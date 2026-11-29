@@ -1,0 +1,103 @@
+[warmly] Merhaba arkadaşlar. TYT'de bu tuzaklara düşmemeniz için, elektrik ve manyetizma konusunda en çok yapılan on hatayı, on tuzak soruyla çözeceğiz. Ben Şafak Hoca. Kaleminizi alın ve ekrana odaklanın. [excited] Haydi başlayalım!
+
+[warmly] Birinci soru. Bir metal telin kesitinden dört saniyede iki coulomb yük geçiyor. Hangi yargılar doğru, bakalım.
+
+[curious] Ekrana bakın. Telde yalnız elektronlar hareket ediyor, artı yükler yerinde duruyor. Akımın oku ise elektronların tersini gösteriyor.
+
+[warmly] Akım, yük bölü zamandır: iki bölü dört, sıfır virgül beş amper. Birinci yargı doğru. Akım, elektronların tersi yönündedir, ikinci yargı yanlış.
+
+[warmly] Metal telde yükü elektronlar taşır, üçüncü yargı doğru. [firmly] Dikkat! Tuzak şu — akımı elektronlarla aynı yönde sanmak.
+
+[excited] Doğru cevap E şıkkı, bir ve üç!
+
+[warmly] İkinci soru. Özdeş K, L ve M lambaları bir üretece seri bağlanıyor. Hangi yargılar doğrudur?
+
+[curious] Elektronları izleyin. Devrenin her yerinde aynı hızla dolaşıyorlar ve üç lamba da yanıyor.
+
+[warmly] Seri bağlı lambalardan aynı akım geçer, birinci yargı doğru. Akım lambalarda harcanmaz, azalmaz. Bu yüzden ikinci yargı yanlış.
+
+[warmly] Özdeş lambalar eşit parlaklıkta yanar, üçüncü yargı doğru. [firmly] Dikkat! Tuzak şu — akımın ilk lambada harcandığını sanmak.
+
+[excited] Doğru cevap C şıkkı, bir ve üç!
+
+[warmly] Üçüncü soru. Seri bağlı özdeş K ve L lambalarından, L'nin uçları dirençsiz bir telle birleştiriliyor. Hangi yargılar doğrudur?
+
+[curious] Mavi teli izleyin. Tel bağlanınca L sönüyor, K ise daha parlak yanıyor.
+
+[warmly] L kısa devre olur, üzerinden akım geçmez, birinci yargı doğru. Toplam direnç yarıya iner, K daha parlak yanar, ikinci yargı da doğru.
+
+[warmly] Devreden geçen akım iki katına çıkar, üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — lamba sönünce akımın azaldığını sanmak.
+
+[excited] Doğru cevap B şıkkı, bir ve iki!
+
+[warmly] Dördüncü soru. Öğrenci, lambanın akımını ölçmek için ampermetreyi yanlışlıkla lambaya paralel bağlıyor. Hangi yargılar doğrudur?
+
+[curious] Ampermetre bağlanınca lamba sönüyor ve akım birden büyüyor. Uyarıya dikkat edin!
+
+[warmly] Ampermetrenin direnci çok küçüktür, lamba kısa devre olur ve söner. Ampermetreden çok büyük akım geçer, ampermetre zarar görebilir.
+
+[warmly] Ampermetre devreye seri bağlanır, üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — ampermetreyi paralel bağlamak.
+
+[excited] Doğru cevap D şıkkı, bir ve iki!
+
+[warmly] Beşinci soru. Öğrenci, lambanın gerilimini ölçmek için voltmetreyi yanlışlıkla lambaya seri bağlıyor. Hangi yargılar doğrudur?
+
+[curious] Voltmetre devreye girince lamba sönüyor ve akım oku kayboluyor.
+
+[warmly] Voltmetrenin direnci çok büyüktür, devreden akım geçmez, lamba yanmaz. Voltmetre ise yaklaşık olarak üretecin gerilimini gösterir.
+
+[warmly] Voltmetre, gerilimini ölçtüğü yere paralel bağlanır, üçüncü yargı da doğru. [firmly] Dikkat! Tuzak şu — voltmetreyi seri bağlamak.
+
+[excited] Doğru cevap E şıkkı, bir, iki ve üç!
+
+[warmly] Altıncı soru. Bir çubuk mıknatıs ortasından kesilerek ikiye ayrılıyor. Hangi yargılar doğrudur?
+
+[curious] Mıknatısı izleyin. Kesilir kesilmez her parçada hem N hem S kutbu oluşuyor ve parçalar birbirine yaklaşıyor.
+
+[warmly] Tek kutuplu mıknatıs yoktur, birinci yargı yanlış. Her parçada N ve S kutbu oluşur, ikinci yargı doğru.
+
+[warmly] Kesilen uçlar zıt kutuptur ve birbirini çeker, üçüncü yargı doğru. [firmly] Dikkat! Tuzak şu — kesilince N ve S kutuplarının ayrıldığını sanmak.
+
+[excited] Doğru cevap D şıkkı, iki ve üç!
+
+[warmly] Yedinci soru. Bir mıknatıs; demir çiviler, alüminyum folyo ve bakır tele yaklaştırılıyor. Hangi yargılar doğrudur?
+
+[curious] Mıknatıs iniyor. İki uçtaki çiviler sıçrayıp yapışıyor, diğerleri yerinden kıpırdamıyor.
+
+[warmly] Demir çiviler mıknatısa çekilir, birinci yargı doğru. Alüminyum ve bakır mıknatısa çekilmez, ikinci yargı yanlış.
+
+[warmly] Mıknatısın iki kutbu da demiri çeker, üçüncü yargı doğru. [firmly] Dikkat! Tuzak şu — mıknatısın her metali çektiğini sanmak.
+
+[excited] Doğru cevap C şıkkı, bir ve üç!
+
+[warmly] Sekizinci soru. Bir çubuk mıknatısın manyetik alan çizgileriyle ilgili hangi yargılar doğrudur?
+
+[curious] Alan çizgileri çiziliyor. Oklara bakın. Kutupların yanında çizgiler sık, uzakta ise seyrek.
+
+[warmly] Dışarıda çizgiler N kutbundan çıkar, S kutbuna girer, birinci yargı doğru. Çizgilerin sık olduğu yerde alan şiddetlidir, ikinci yargı yanlış.
+
+[warmly] Alan çizgileri birbirini kesmez, üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — seyrek çizgiyi güçlü alan sanmak.
+
+[excited] Doğru cevap A şıkkı, yalnız bir!
+
+[warmly] Dokuzuncu soru. Dünya'nın manyetik alanı ve pusula ile ilgili hangi yargılar doğrudur?
+
+[curious] Pusulayı izleyin. İğne birkaç kez salınıyor ve kırmızı N ucu kuzeyde duruyor.
+
+[warmly] Pusulanın N ucu coğrafi kuzeyi gösterir, birinci yargı doğru. Zıt kutuplar çekildiği için coğrafi kuzeyde manyetik S kutbu vardır, ikinci yargı doğru.
+
+[warmly] Aynı kutuplar birbirini iter, N ucunu S kutbu çeker. Üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — kuzeyde manyetik N kutbu var sanmak.
+
+[excited] Doğru cevap B şıkkı, bir ve iki!
+
+[warmly] Onuncu soru. Düz bir telin çevresine pusulalar konuyor ve telden akım geçiriliyor. Hangi yargılar doğrudur?
+
+[curious] Akım geçince pusulalar teli çevreleyerek diziliyor. Akım ters çevrilince iğneler de dönüyor.
+
+[warmly] Akım geçen tel çevresinde manyetik alan oluşturur, birinci yargı doğru. Alan çizgileri teli çevreleyen çemberlerdir, ikinci yargı doğru.
+
+[warmly] Akım ters dönünce iğneler de ters döner, üçüncü yargı doğru. [firmly] Dikkat! Tuzak şu — akımın manyetik alan oluşturmadığını sanmak.
+
+[excited] Doğru cevap E şıkkı, bir, iki ve üç!
+
+[excited] Evet arkadaşlar, on tuzağın hepsini birlikte çözdük! [warmly] Bu videoyu kaydedin ve sınavdan önce bir kez daha tekrar edin. Sıradaki konumuz basınç, görüşmek üzere.
