@@ -2845,90 +2845,90 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     [/km\/h|km\/sa/, [`v (m/s) = ${F('v (km/h)', '3,6')}`]],
     [/temel büyüklük|türetilmiş|si birim/, ['SI temel: kütle (kg), uzunluk (m), zaman (s), akım (A), sıcaklık (K), madde miktarı (mol), ışık şiddeti (cd)']],
     [/vektör|bileşke/, [`R<sup>2</sup> = ${k2(s('F', '1'))} + ${k2(s('F', '2'))} + 2${s('F', '1')}${s('F', '2')} cos θ`, `dik iki vektör: R = ${SQ(`${k2(s('F', '1'))} + ${k2(s('F', '2'))}`)}`, `${s('F', 'x')} = F cos θ · ${s('F', 'y')} = F sin θ`]],
-    [/bağıl|akıntı|yüzücü|nehir|kayık|gözlemci/, [`${s('v', 'bağıl')} = ${s('v', 'cisim')} − ${s('v', 'gözlemci')}`, `karşıya geçiş: t = ${F('nehir genişliği', s('v', 'dik'))}`]],
+    [/bağıl|akıntı|yüzücü|nehir|kayık|birbirine göre/, [`${s('v', 'bağıl')} = ${s('v', 'cisim')} − ${s('v', 'gözlemci')}`, `karşıya geçiş: t = ${F('nehir genişliği', s('v', 'dik'))}`]],
     // --- doğrusal hareket
     [/ortalama hız|ortalama sürat/, [`${s('v', 'ort')} = ${F('Δx', 'Δt')}`, `ortalama sürat = ${F('alınan yol', 'süre')}`]],
     [/sabit hız|düzgün doğrusal|hızla gid|km\/h|m\/s hızla|kaç saniye|kaç dakika/, ['x = v · t']],
-    [/ivme|hızlan|yavaşla|fren/, [`a = ${F('Δv', 'Δt')}`, `v = ${s('v', '0')} + a · t`, `x = ${s('v', '0')} · t + ${Y} a ${k2('t')}`, `${k2('v')} = ${k2(s('v', '0'))} + 2 a x`]],
-    [/grafi/, ['x–t grafiğinde eğim = hız', 'v–t grafiğinde eğim = ivme, alan = yer değiştirme', 'a–t grafiğinde alan = hız değişimi']],
-    [/serbest düş|serbest bırak|yükseklikten bırakıl|durgun bırakıl/, [`h = ${Y} g ${k2('t')}`, 'v = g · t', `${k2('v')} = 2 g h`]],
-    [/yukarı atıl|düşey atış|düşey yukarı/, [`${s('t', 'çıkış')} = ${F(s('v', '0'), 'g')}`, `${s('h', 'max')} = ${F(k2(s('v', '0')), '2g')}`, `${s('t', 'uçuş')} = ${F(`2${s('v', '0')}`, 'g')}`]],
+    [/(?<!merkezcil |açısal |teğetsel )ivme(?!si \(a\) kaç m\/s²\?$)|hızlan|yavaşla|fren/, [`a = ${F('Δv', 'Δt')}`, `v = ${s('v', '0')} + a · t`, `x = ${s('v', '0')} · t + ${Y} a ${k2('t')}`, `${k2('v')} = ${k2(s('v', '0'))} + 2 a x`]],
+    [/(konum|yer değiştirme|hız|ivme|x|v|a)\s?[–-]\s?(zaman|t) grafi|hız[–-]zaman|konum[–-]zaman/, ['x–t grafiğinde eğim = hız', 'v–t grafiğinde eğim = ivme, alan = yer değiştirme', 'a–t grafiğinde alan = hız değişimi']],
+    [/serbest düş|serbest bırak/, [`h = ${Y} g ${k2('t')}`, 'v = g · t', `${k2('v')} = 2 g h`]],
+    [/yukarı atıl|düşey atış|düşey yukarı atıl/, [`${s('t', 'çıkış')} = ${F(s('v', '0'), 'g')}`, `${s('h', 'max')} = ${F(k2(s('v', '0')), '2g')}`, `${s('t', 'uçuş')} = ${F(`2${s('v', '0')}`, 'g')}`]],
     [/yatay atıl|yatay atış|yatay hız/, [`x = ${s('v', '0')} · t`, `h = ${Y} g ${k2('t')}`, `${s('v', 'y')} = g · t · v = ${SQ(`${k2(s('v', 'x'))} + ${k2(s('v', 'y'))}`)}`]],
     [/eğik atış|açıyla atıl|menzil|tepe nokta/, [`${s('v', '0x')} = ${s('v', '0')} cos θ · ${s('v', '0y')} = ${s('v', '0')} sin θ`, `${s('t', 'çıkış')} = ${F(s('v', '0y'), 'g')}`, `${s('h', 'max')} = ${F(k2(s('v', '0y')), '2g')}`, `menzil x = ${s('v', '0x')} · ${s('t', 'uçuş')}`]],
     // --- dinamik
     [/net kuvvet|newton|kuvvet uygul|ivmesi kaç|ivme kaç|ivmesiyle/, [`${s('F', 'net')} = m · a`]],
     [/ağırlık|kütlesi.*kg|mg\b/, ['G = m · g']],
-    [/sürtünme/, [`${s('f', 's')} = k · N`, `durgun: ${s('f', 's')} ≤ ${s('f', 'max')} = ${s('k', 's')} · N`]],
+    [/sürtünme(?! yok)(?!siz)/, [`${s('f', 's')} = k · N`, `durgun: ${s('f', 's')} ≤ ${s('f', 'max')} = ${s('k', 's')} · N`]],
     [/eğik düzlem|eğimli|rampa/, ['eğime paralel: mg sin θ', 'eğime dik: N = mg cos θ']],
-    [/ip gerilme|makara|bağlı|vagon|sistem/, [`a = ${F(s('F', 'net'), s('m', 'toplam'))}`, 'her cisim için ayrı: F<sub>net</sub> = m · a']],
+    [/ip gerilme|birbirine bağlı|sistemin ivme|iple bağlı/, [`a = ${F(s('F', 'net'), s('m', 'toplam'))}`, 'her cisim için ayrı: F<sub>net</sub> = m · a']],
     [/asansör/, ['yukarı ivme: N = m(g + a)', 'aşağı ivme: N = m(g − a)']],
-    [/momentum|itme/, ['p = m · v', 'F · Δt = Δp']],
-    [/çarpış|yapışık|kenetlen|patla|ayrıl/, [`${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} = ${s('m', '1')}${s('v', '1')}′ + ${s('m', '2')}${s('v', '2')}′`, `yapışırsa: ${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} = (${s('m', '1')} + ${s('m', '2')}) v′`]],
-    [/tork|döndürme etkisi|kaldıraç|tahterevalli|menteşe|denge şart|dengede kal|dengede dur|destek|çubuk dengede|bu dengede|tepki kuvveti/, ['τ = F · d', 'dengede: Στ = 0 · ΣF = 0']],
+    [/momentum|(?:^|[^a-zçğıöşü])itme(si)?(?![a-zçğıöşü])|impuls/, ['p = m · v', 'F · Δt = Δp']],
+    [/çarpış|yapış|kenetlen|patlay|patlıyor|patladı|çarpıp|geri tepme/, [`${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} = ${s('m', '1')}${s('v', '1')}′ + ${s('m', '2')}${s('v', '2')}′`, `yapışırsa: ${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} = (${s('m', '1')} + ${s('m', '2')}) v′`]],
+    [/tork|döndürme etkisi|kaldıraç|tahterevalli|menteşe|denge şart|dengede kal|dengede dur|destek|çubuk dengede|bu dengede/, ['τ = F · d', 'dengede: Στ = 0 · ΣF = 0']],
     [/kütle merkez|ağırlık merkez/, [`${s('x', 'KM')} = ${F(`${s('m', '1')}${s('x', '1')} + ${s('m', '2')}${s('x', '2')} + …`, `${s('m', '1')} + ${s('m', '2')} + …`)}`]],
-    [/basit makine|makara|palanga|çıkrık|vida|eğik düzlem.*kuvvet|kuvvet kazanç/, ['F · (kuvvet kolu) = Y · (yük kolu)', `kuvvetten kazanç = ${F('Y', 'F')}`, `verim = ${F('yararlı iş', 'harcanan iş')} · 100`]],
+    [/basit makine|palanga|çıkrık|vida|eğik düzlem.*kuvvet|kuvvet kazanç/, ['F · (kuvvet kolu) = Y · (yük kolu)', `kuvvetten kazanç = ${F('Y', 'F')}`, `verim = ${F('yararlı iş', 'harcanan iş')} · 100`]],
     // --- enerji
     [/kinetik/, [`${s('E', 'k')} = ${Y} m ${k2('v')}`]],
-    [/potansiyel enerji|yüksekliğ|yükseklikten|yükseğe/, [`${s('E', 'p')} = m · g · h`]],
-    [/(?:^|[^a-zçğıöşü])(yay|yayın|yaya|yayı|yaydan)(?![a-zçğıöşü])|esnek|yay sabit/, ['F = k · x', `${s('E', 'yay')} = ${Y} k ${k2('x')}`]],
+    [/potansiyel enerji|yükseklikten (bırak|düş|atıl)|yüksekliğe (çık|kaldır|yüksel)|yükseğe/, [`${s('E', 'p')} = m · g · h`]],
+    [/^(?!.*(atma|dalga|ince yay|kalın yay|yansı)).*((?:^|[^a-zçğıöşü])(yay|yayın|yaya|yayı|yaydan)(?![a-zçğıöşü])|yay sabit|lastiğ|uzama[–-]kuvvet)/, ['F = k · x', `${s('E', 'yay')} = ${Y} k ${k2('x')}`]],
     [/(?:^|[^a-zçğıöşü])(iş|işi|işin|işe)(?![a-zçğıöşü])|yapılan iş|joule/, ['W = F · x · cos θ', 'W = ΔE']],
-    [/güç(?!lü)|gücü|watt|\d\s*w(?![a-zçğıöşü])|motor/, [`P = ${F('W', 't')}`, 'P = F · v']],
+    [/^(?!.*(lamba|ampul|ütü|ısıtıcı|fırın|kettle|v'luk|volt|direnç|priz|elektrik)).*(güç(?!lü)|gücü|watt|\d\s*w(?![a-zçğıöşü])|motor|vinç)/, [`P = ${F('W', 't')}`, 'P = F · v']],
     [/verim/, [`verim = ${F('yararlı enerji', 'harcanan enerji')} · 100`]],
-    [/korun|mekanik enerji|sürtünmesiz/, [`${s('E', 'k')} + ${s('E', 'p')} = sabit`, `${Y} m ${k2(s('v', '1'))} + m g ${s('h', '1')} = ${Y} m ${k2(s('v', '2'))} + m g ${s('h', '2')}`]],
+    [/enerji korun|mekanik enerji|sürtünmesiz (ray|rampa|eğik|yol|pist)|sürtünme yok.*(yüksek|hız|enerji)|durgun bırakıl|yükseklikten.*hız|dibinde.*hız|hızla var|yüksekliğe in|en çok .* yüksel/, [`${s('E', 'k')} + ${s('E', 'p')} = sabit`, `${Y} m ${k2(s('v', '1'))} + m g ${s('h', '1')} = ${Y} m ${k2(s('v', '2'))} + m g ${s('h', '2')}`]],
     // --- çembersel, kütle çekimi, harmonik
-    [/periyot|frekans|tur |turu|devir/, [`T = ${F('1', 'f')}`, `T = ${F('2πr', 'v')} = ${F('2π', 'ω')}`]],
-    [/açısal hız|ω/, [`ω = ${F('2π', 'T')} = 2πf`, 'v = ω · r']],
+    [/(bir|tam|kaç) tur|turu kaç|tur atıyor|devir|çember|dönme dolap|dönen/, [`T = ${F('1', 'f')}`, `T = ${F('2πr', 'v')} = ${F('2π', 'ω')}`]],
+    [/açısal hız/, [`ω = ${F('2π', 'T')} = 2πf`, 'v = ω · r']],
     [/merkezcil|çembersel|viraj|döngü|kova|dönme dolap|konik/, [`${s('a', 'm')} = ${F(k2('v'), 'r')} = ${k2('ω')} r`, `${s('F', 'm')} = m ${F(k2('v'), 'r')}`]],
     [/viraj/, [`${s('v', 'max')} = ${SQ('μ g r')}`]],
     [/tepede|kova|döngü/, [`tepede en küçük hız: ${s('v', 'min')} = ${SQ('g r')}`]],
     [/açısal ivme|teğetsel/, [`α = ${F(s('a', 't'), 'r')}`]],
-    [/kütle çekim|gezegen|uydu|kepler|yer çekimi ivmesi/, [`F = G ${F(`${s('m', '1')} ${s('m', '2')}`, k2('d'))}`, `g = ${F('G M', k2('R'))}`, `${F(k2('T'), `r<sup>3</sup>`)} = sabit (Kepler)`]],
-    [/harmonik|sarkaç|salınım|yay-kütle|yaya bağlı/, [`sarkaç: T = 2π ${SQ(F('L', 'g'))}`, `yay–kütle: T = 2π ${SQ(F('m', 'k'))}`]],
+    [/kütle çekim|gezegen|(?:^|[^a-zçğıöşü])uydu(nun|lar|ya)?(?![a-zçğıöşü])|kepler|yer çekimi ivmesi/, [`F = G ${F(`${s('m', '1')} ${s('m', '2')}`, k2('d'))}`, `g = ${F('G M', k2('R'))}`, `${F(k2('T'), `r<sup>3</sup>`)} = sabit (Kepler)`]],
+    [/harmonik|sarka[çc]|salınım|yay\s?[-–]\s?kütle|yaya bağlı/, [`sarkaç: T = 2π ${SQ(F('L', 'g'))}`, `yay–kütle: T = 2π ${SQ(F('m', 'k'))}`]],
     // --- madde
     [/özkütle|yoğunluk|g\/cm/, [`d = ${F('m', 'V')}`]],
     [/karış/, [`${s('d', 'karışım')} = ${F(`${s('m', '1')} + ${s('m', '2')}`, `${s('V', '1')} + ${s('V', '2')}`)}`]],
-    [/dayanıklılık/, [`dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'boyut')}`]],
+    [/dayanıklı/, [`dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'boyut')}`]],
     // --- ısı
-    [/ısı|sıcaklık|kalori|cal\b|°c/, ['Q = m · c · ΔT', 'ısı sığası: C = m · c']],
-    [/erime|donma|buharlaş|kaynama|yoğuşma|hal değiş|buz/, ['Q = m · L', 'hal değişirken sıcaklık sabit kalır']],
-    [/denge sıcaklı|karıştırıl|ısıl denge/, [`${s('Q', 'alınan')} = ${s('Q', 'verilen')}`]],
-    [/genleş|uzama|boy uzar/, [`ΔL = ${s('L', '0')} · λ · ΔT`, `ΔV = ${s('V', '0')} · α · ΔT`]],
+    [/(?:^|[^a-zçğıöşü])ısı|sıcaklık|kalori|°c/, ['Q = m · c · ΔT', 'ısı sığası: C = m · c']],
+    [/eritmek|erimesi için|eritilmesi|eriyor|tamamen eri|hal değiş|buharlaş|yoğuş|donma ısı|erime ısı|kaynama ısı|l_eri|buz .*suya at|buzu .*su yap/, ['Q = m · L', 'hal değişirken sıcaklık sabit kalır']],
+    [/denge sıcaklı|ısıl denge|°c.*karıştırıl|karıştırıl.*°c|son sıcaklı/, [`${s('Q', 'alınan')} = ${s('Q', 'verilen')}`]],
+    [/genleş|(ısıtıl|ısınınca|ısıtılınca)[^.]*uza|boyca uzama|uzama katsayı|bimetal|delikli|deliğin|halkasından geç|rayların arası/, [`ΔL = ${s('L', '0')} · λ · ΔT`, `ΔV = ${s('V', '0')} · α · ΔT`]],
     [/kelvin|fahrenheit|termometre|°x/, ['K = °C + 273', `${F('C − 0', '100')} = ${F('F − 32', '180')} = ${F('X − alt', 'üst − alt')}`]],
     [/iletim|ısı iletim/, [`ısı iletim hızı ∝ ${F('k · A · ΔT', 'L')}`]],
     // --- basınç, kaldırma
     [/basınç/, [`katı: P = ${F('F', 'A')}`, 'sıvı: P = h · d · g']],
-    [/kaldırma|batan|batar|yüzer|yüzen|askıda/, [`${s('F', 'k')} = ${s('V', 'batan')} · ${s('d', 'sıvı')} · g`, `yüzen/askıda: ${s('F', 'k')} = G`]],
-    [/hidrolik|pascal|piston/, [`${F(s('F', '1'), s('A', '1'))} = ${F(s('F', '2'), s('A', '2'))}`]],
+    [/kaldırma|batan|batar|yüzer|yüzen|yüzüyor|askıda|batırıl|suya batı|dinamometre.*su/, [`${s('F', 'k')} = ${s('V', 'batan')} · ${s('d', 'sıvı')} · g`, `yüzen/askıda: ${s('F', 'k')} = G`]],
+    [/hidrolik|pascal|küçük piston|büyük piston|piston(lar)?.*(alan|kuvvet)|lift/, [`${F(s('F', '1'), s('A', '1'))} = ${F(s('F', '2'), s('A', '2'))}`]],
     [/açık hava|barometre|torricelli|atmosfer basınc|cmhg/, [`${s('P', '0')} = h · ${s('d', 'cıva')} · g (deniz seviyesinde 76 cmHg)`]],
     [/gaz basınc|manometre|boyle|kapalı kap/, ['P · V = sabit (sabit sıcaklık)', `${s('P', 'gaz')} = ${s('P', '0')} ± h`]],
-    [/bernoulli|akış|daralan|kesit alan/, [`${s('A', '1')}${s('v', '1')} = ${s('A', '2')}${s('v', '2')}`, 'dar kesitte hız büyük, basınç küçük']],
+    [/bernoulli|akış hızı|daralan|kesiti daral|fırtına|çatıların uç|hızlı geçen/, [`${s('A', '1')}${s('v', '1')} = ${s('A', '2')}${s('v', '2')}`, 'dar kesitte hız büyük, basınç küçük']],
     // --- elektrostatik
-    [/coulomb|elektriksel kuvvet|yükler arası|itme kuvvet|çekme kuvvet/, [`F = k ${F(`${s('q', '1')} ${s('q', '2')}`, k2('d'))}`]],
+    [/coulomb|elektriksel kuvvet|yükler arası|yükler(in)? birbirine|iki yük|yük(ler)? arasındaki/, [`F = k ${F(`${s('q', '1')} ${s('q', '2')}`, k2('d'))}`]],
     [/elektrik alan/, [`E = k ${F('q', k2('d'))}`, 'F = q · E']],
     [/elektrik(sel)? potansiyel|potansiyel fark/, [`V = k ${F('q', 'd')}`, 'W = q · ΔV']],
     [/dokundur|özdeş küre|yük paylaş|topraklan/, [`özdeş kürelerde: q′ = ${F(`${s('q', '1')} + ${s('q', '2')}`, '2')}`, 'yük yarıçapla orantılı paylaşılır; toplam yük korunur']],
     [/kondansatör|elektrik(sel)? sığa|levhalı/, [`C = ${F('q', 'V')}`, `C = ε ${F('A', 'd')}`, `E = ${Y} C ${k2('V')}`]],
     [/paralel levha|levhalar aras/, [`E = ${F('V', 'd')}`, 'F = q · E']],
     // --- elektrik akımı
-    [/akım|direnç|ohm|gerilim|volt|ampul|devre/, ['V = I · R', `I = ${F('q', 't')}`]],
-    [/seri/, [`${s('R', 'eş')} = ${s('R', '1')} + ${s('R', '2')} + …`]],
-    [/paralel/, [`${F('1', s('R', 'eş'))} = ${F('1', s('R', '1'))} + ${F('1', s('R', '2'))} + …`]],
-    [/güç(?!lü)|gücü|watt|parlak|kwh|enerji tüket|fatura/, [`P = V · I = ${k2('I')} R = ${F(k2('V'), 'R')}`, 'E = P · t']],
-    [/özdirenç|kesit|telin boy/, [`R = ρ ${F('L', 'A')}`]],
-    [/emk|üreteç|iç direnç|pil/, [`I = ${F('ε', 'R + r')}`]],
+    [/(?<!elektrik )akım(?!ı,)|direnç|ohm|(?<!yüzey )gerilim|volt|ampul|devre/, ['V = I · R', `I = ${F('q', 't')}`]],
+    [/seri bağl|seri (direnç|lamba|ampul|kol)/, [`${s('R', 'eş')} = ${s('R', '1')} + ${s('R', '2')} + …`]],
+    [/paralel bağl|paralel (direnç|lamba|ampul|kol|dirençler)/, [`${F('1', s('R', 'eş'))} = ${F('1', s('R', '1'))} + ${F('1', s('R', '2'))} + …`]],
+    [/elektrik(sel)? güç|ampul.*güç|lamba.*güç|güç.*(ampul|lamba|direnç)|parlaklı|kwh|enerji tüket|fatura|\d\s*w(?![a-zçğıöşü]).*(lamba|ampul|ütü|ısıtıcı|fırın)|(lamba|ampul|ütü|ısıtıcı|fırın|kettle).*\d\s*w(?![a-zçğıöşü])|ısınır|ısı üret/, [`P = V · I = ${k2('I')} R = ${F(k2('V'), 'R')}`, 'E = P · t']],
+    [/özdirenç|telin (boy|kesit|uzunlu)|iletken telin|tel(in)? direnc|tel.*kesit|kesit.*tel/, [`R = ρ ${F('L', 'A')}`]],
+    [/emk|üreteç|iç direnç|(?:^|[^a-zçğıöşü])pil(in|ler|i|e)?(?![a-zçğıöşü])/, [`I = ${F('ε', 'R + r')}`]],
     // --- manyetizma, indüksiyon, AC
     [/manyetik alan|akım geçen tel|bobin|selenoid/, [`düz tel: B = 2k ${F('I', 'd')}`, 'tel kuvveti: F = B · I · L']],
     [/yüklü parçacık|lorentz|manyetik kuvvet/, ['F = q · v · B', `r = ${F('m v', 'q B')}`]],
-    [/indüksiyon|manyetik akı|(?:^|[^a-zçğıöşü])akı(?![a-zçğıöşü])|faraday|lenz|dinamo/, ['Φ = B · A', `ε = −${F('ΔΦ', 'Δt')}`, 'hareketli çubuk: ε = B · L · v']],
-    [/transformatör/, [`${F(s('V', '1'), s('V', '2'))} = ${F(s('N', '1'), s('N', '2'))}`, `${s('V', '1')}${s('I', '1')} = ${s('V', '2')}${s('I', '2')} (ideal)`]],
-    [/alternatif|etkin değer|maksimum değer/, [`${s('V', 'etkin')} = ${F(s('V', 'max'), SQ('2'))}`]],
+    [/indüksiyon|manyetik akı|(?:^|[^a-zçğıöşü])akı(?![a-zçğıöşü])|faraday|lenz|dinamo(?!metre)/, ['Φ = B · A', `ε = −${F('ΔΦ', 'Δt')}`, 'hareketli çubuk: ε = B · L · v']],
+    [/transformatör|birinci bobin|ikinci bobin|primer|sekonder/, [`${F(s('V', '1'), s('V', '2'))} = ${F(s('N', '1'), s('N', '2'))}`, `${s('V', '1')}${s('I', '1')} = ${s('V', '2')}${s('I', '2')} (ideal)`]],
+    [/alternatif|etkin değer|maksimum değer|tepe değer|en büyük gerilim|ac kaynak/, [`${s('V', 'etkin')} = ${F(s('V', 'max'), SQ('2'))}`]],
     // --- dalgalar
-    [/dalga|frekans|dalga boyu|ses/, ['v = λ · f', `f = ${F('1', 'T')}`]],
-    [/ipte|yay dalga|gerilme kuvvet/, [`v = ${SQ(F('F', 'μ'))}`]],
+    [/dalga|ses(?![a-zçğıöşü])|sesin|titreşim/, ['v = λ · f', `f = ${F('1', 'T')}`]],
+    [/ipteki dalga|ip(te)? (ilerleyen )?dalga|yay dalga|dalganın ipte/, [`v = ${SQ(F('F', 'μ'))}`]],
     [/young|girişim|saçak/, [`Δx = ${F('λ L', 'd')}`]],
     [/tek yarık|kırınım/, [`merkezi aydınlık saçak genişliği = ${F('2 λ L', 'a')}`]],
-    [/doppler/, ['yaklaşan kaynak → algılanan f büyük · uzaklaşan → küçük']],
-    [/ses rezonans|açık uçlu|kapalı uçlu|hava sütun|borusu/, [`iki ucu açık: L = n ${F('λ', '2')}`, `bir ucu kapalı: L = (2n − 1) ${F('λ', '4')}`]],
+    [/doppler|ambulans|siren|kaynak .*yaklaş|yaklaşan kaynak/, ['yaklaşan kaynak → algılanan f büyük · uzaklaşan → küçük']],
+    [/ses rezonans|açık uçlu|kapalı uçlu|hava sütun|(org|flüt|ses) borusu/, [`iki ucu açık: L = n ${F('λ', '2')}`, `bir ucu kapalı: L = (2n − 1) ${F('λ', '4')}`]],
     // --- optik
     [/düzlem ayna/, ['görüntü uzaklığı = cisim uzaklığı · boy aynı']],
     [/çukur ayna|tümsek ayna|(?:^|[^a-zçğıöşü])ayna/, [`${F('1', 'f')} = ${F('1', s('d', 'cisim'))} + ${F('1', s('d', 'görüntü'))}`, `f = ${F('r', '2')}`, `büyütme = ${F(s('h', 'g'), s('h', 'c'))} = ${F(s('d', 'g'), s('d', 'c'))}`]],
@@ -2936,35 +2936,35 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     [/kırılma|kırıcılık|snell|ışığın hızı|prizma/, [`${s('n', '1')} sin ${s('θ', '1')} = ${s('n', '2')} sin ${s('θ', '2')}`, `n = ${F('c', 'v')}`]],
     [/tam yansıma|sınır açı/, [`sin ${s('θ', 'sınır')} = ${F(s('n', 'az'), s('n', 'çok'))}`]],
     [/aydınlanma|ışık şiddeti|lüks|lümen/, [`E = ${F('I', k2('d'))}`]],
-    [/renk|filtre|boya/, ['ışıkta: kırmızı + yeşil = sarı · kırmızı + mavi = magenta · yeşil + mavi = cyan · üçü = beyaz']],
+    [/renkli ışık|ışık renk|filtre|renklerin karış|beyaz ışık/, ['ışıkta: kırmızı + yeşil = sarı · kırmızı + mavi = magenta · yeşil + mavi = cyan · üçü = beyaz']],
     // --- modern fizik
     [/foton|ışık enerji|ışığın enerji/, ['E = h · f', `E = ${F('h c', 'λ')}`]],
     [/fotoelektrik|eşik|bağlanma enerji|söküm|fotosel/, [`${s('E', 'k')} = h f − ${s('W', '0')}`, `eşik frekansı: ${s('f', '0')} = ${F(s('W', '0'), 'h')}`]],
     [/de broglie|madde dalga/, [`λ = ${F('h', 'p')} = ${F('h', 'm v')}`]],
-    [/bohr|enerji seviye|hidrojen|yörünge|spektrum/, [`${s('E', 'n')} = −${F('13,6', k2('n'))} eV`, `ΔE = ${s('E', 'üst')} − ${s('E', 'alt')} = h f`]],
+    [/bohr|enerji seviye|hidrojen|elektron.*yörünge|yörünge.*elektron|spektrum|n = \d+['’]?(ten|den|e|ye|a|ya)(?![a-zçğıöşü])/, [`${s('E', 'n')} = −${F('13,6', k2('n'))} eV`, `ΔE = ${s('E', 'üst')} − ${s('E', 'alt')} = h f`]],
     [/yarı ömür|yarılanma|radyoaktif|bozunma/, [`N = ${s('N', '0')} · (${Y})<sup>t / T</sup>`]],
-    [/görelilik|zaman genişle|boy kısal|ışık hızına yakın|müon|ışık hızının|0,\d+ ?c\b/, [`γ = ${F('1', SQ(`1 − ${F(k2('v'), k2('c'))}`))}`, `Δt = γ · ${s('Δt', '0')} · L = ${F(s('L', '0'), 'γ')}`, `E = m ${k2('c')}`]],
+    [/görelilik|zaman genişle|boyu? kısal|ışık hızına yakın|müon|ışık hızının|0,\d+ ?c\b/, [`γ = ${F('1', SQ(`1 − ${F(k2('v'), k2('c'))}`))}`, `Δt = γ · ${s('Δt', '0')} · L = ${F(s('L', '0'), 'γ')}`, `E = m ${k2('c')}`]],
     [/noktasal yük|iki yük|yüklü .*küre|μc|yüklü iki/, [`F = k ${F(`${s('q', '1')} ${s('q', '2')}`, k2('d'))}`, 'etki = tepki: iki yük birbirine EŞİT büyüklükte, zıt yönlü kuvvet uygular']],
-    [/elektroskop|topuz|iletken telle|yük.*toplan|sürt.*yüklen|nötr|yüklü çubuk/, ['sürtünmede yalnız elektron geçer; toplam yük korunur', `özdeş iletkenler birleşince: q′ = ${F(`${s('q', '1')} + ${s('q', '2')}`, '2')}`, 'iletkende yük dış yüzeyde, sivri uçlarda toplanır', 'aynı işaretli yükler iter, zıt işaretliler çeker; nötr cisim yüklü cisme çekilir']],
+    [/elektroskop|topuz|iletken telle|yük.*toplan|sürt.*yüklen|nötr(?!on)|yüklü çubuk/, ['sürtünmede yalnız elektron geçer; toplam yük korunur', `özdeş iletkenler birleşince: q′ = ${F(`${s('q', '1')} + ${s('q', '2')}`, '2')}`, 'iletkende yük dış yüzeyde, sivri uçlarda toplanır', 'aynı işaretli yükler iter, zıt işaretliler çeker; nötr cisim yüklü cisme çekilir']],
     [/potansiyeli/, [`V = k ${F('q', 'd')}`]],
     [/tekerle|yuvarlan/, [`${s('v', 'merkez')} = ω · r`, 'yere değen nokta: v = 0 · en üst nokta: v = 2 ' + s('v', 'merkez')]],
     [/sarka[çc]/, [`T = 2π ${SQ(F('L', 'g'))}`]],
-    [/k₁|k₂|kaynaktan|yol farkı|çizgi üzerinde/, [`yol farkı = |${s('d', '1')} − ${s('d', '2')}| = n · λ → dolgun (katar) çizgi`, `yol farkı = (n − ${Y}) · λ → düğüm çizgisi`]],
+    [/k₁|k₂|yol farkı|dolgun çizgi|düğüm çizgi|katar çizgi/, [`yol farkı = |${s('d', '1')} − ${s('d', '2')}| = n · λ → dolgun (katar) çizgi`, `yol farkı = (n − ${Y}) · λ → düğüm çizgisi`]],
     [/kuark|baryon|mezon|lepton|proton ve nötron/, ['proton = u u d · nötron = u d d', `u: +${F('2', '3')} e · d: −${F('1', '3')} e`, 'baryon: 3 kuark · mezon: kuark + karşıt kuark']],
-    [/yarı iletken|n-tipi|p-tipi|silisyum|fosfor|bor|değerlik/, ['5 değerlikli katkı (P, As) → n-tipi (fazla elektron)', '3 değerlikli katkı (B, Al) → p-tipi (hol)']],
+    [/yarı iletken|n-tipi|p-tipi|silisyum|fosfor|bor atom|değerlik(li)? (elektron|atom)/, ['5 değerlikli katkı (P, As) → n-tipi (fazla elektron)', '3 değerlikli katkı (B, Al) → p-tipi (hol)']],
     [/pozitron|yok olma|pet|anihilasyon/, [`e<sup>+</sup> + e<sup>−</sup> → 2γ · her foton E = ${s('m', 'e')} ${k2('c')} ≈ 0,511 MeV`]],
-    [/kutu|kuyu|parçacık.*kutu/, [`${s('E', 'n')} = ${F(`${k2('n')} ${k2('h')}`, `8 m ${k2('L')}`)}`, `${s('E', 'n')} ∝ ${F(k2('n'), k2('L'))}`, 'n. durumda kutu içinde n − 1 düğüm (olasılık sıfır) noktası']],
-    [/engel|tünelleme|geçme olasılığı/, ['T ≈ e<sup>−2κa</sup> · kalınlık (a) artınca olasılık üstel azalır']],
+    [/kuantum kuyu|kutudaki parçacık|parçacık.*kutu|kutunun boyu|sonsuz kuyu/, [`${s('E', 'n')} = ${F(`${k2('n')} ${k2('h')}`, `8 m ${k2('L')}`)}`, `${s('E', 'n')} ∝ ${F(k2('n'), k2('L'))}`, 'n. durumda kutu içinde n − 1 düğüm (olasılık sıfır) noktası']],
+    [/tünelleme|engelden geçme olasılı|geçme olasılığı|potansiyel engel/, ['T ≈ e<sup>−2κa</sup> · kalınlık (a) artınca olasılık üstel azalır']],
     [/birim hücre|kübik|bcc|fcc/, ['basit kübik: 1 atom · hacim merkezli (BCC): 2 · yüzey merkezli (FCC): 4', `köşe atomu ${F('1', '8')} · yüz atomu ${F('1', '2')} · merkez atomu 1 sayılır`]],
-    [/orbital|ml\b|m<sub>l<\/sub>|kuantum sayı/, ['l için ml: −l … +l → (2l + 1) değer', 'n için l: 0 … n − 1']],
+    [/orbital|kuantum sayı/, ['l için ml: −l … +l → (2l + 1) değer', 'n için l: 0 … n − 1']],
     [/kübit|ψ|süperpozisyon|dolanık/, ['|ψ⟩ = α|0⟩ + β|1⟩ · P(0) = |α|² · P(1) = |β|²', '|α|² + |β|² = 1 · dolanık çiftte biri ölçülünce diğeri belirlenir']],
     [/kırmızıya kayma|gökada|hubble/, [`z = ${F('Δλ', s('λ', '0'))} ≈ ${F('v', 'c')}`, `v = ${s('H', '0')} · d (Hubble)`]],
     [/kara delik|olay ufku|schwarzschild/, [`${s('R', 's')} = ${F(`2 G M`, k2('c'))}`]],
     [/mıknatıs|kutup/, ['mıknatıs kırılınca her parça yine N ve S kutuplu olur (tek kutup yoktur)', 'aynı kutuplar iter, zıt kutuplar çeker']],
     [/tabana uygula|kap tabanı|ağzı dar|ağzı geniş/, ['taban basıncı: P = h · d · g · taban kuvveti: F = P · A', 'ağzı dar kapta tabana kuvvet > suyun ağırlığı; ağzı geniş kapta <']],
-    [/uzay|tübitak|türksat|kurum/, ['Türkiye Uzay Ajansı (TUA): Türkiye\'nin uzay çalışmalarını yürütür']],
-    [/(^|[^a-z])mr(?![a-z])|manyetik rezonans/, ['MR: güçlü manyetik alan + radyo dalgaları (iyonlaştırıcı değil)', 'röntgen/BT: X ışını · PET: pozitron–elektron yok olması (gama)']],
-    [/bilimsel|teori|hipotez|kanun|model/, ['hipotez: test edilebilir öneri · teori: kanıtlarla desteklenmiş açıklama (değişebilir) · kanun: olayın NASIL olduğunu söyler', 'bilimsel bilgi kesin değildir; yeni kanıtlarla değişebilir']],
+    [/uzay ajans|uzay çalışma|tua\b/, ['Türkiye Uzay Ajansı (TUA): Türkiye\'nin uzay çalışmalarını yürütür']],
+    [/(^|[^a-zçğıöşü])mr(?![a-zçğıöşü])|manyetik rezonans/, ['MR: güçlü manyetik alan + radyo dalgaları (iyonlaştırıcı değil)', 'röntgen/BT: X ışını · PET: pozitron–elektron yok olması (gama)']],
+    [/bilimsel|teori(?!k)|hipotez|bilimsel model/, ['hipotez: test edilebilir öneri · teori: kanıtlarla desteklenmiş açıklama (değişebilir) · kanun: olayın NASIL olduğunu söyler', 'bilimsel bilgi kesin değildir; yeni kanıtlarla değişebilir']],
     [/yer değiştirme|alınan yol/, ['yer değiştirme = son konum − ilk konum (vektör)', 'alınan yol = gidilen toplam uzunluk (skaler) · düz yolda tek yönde gidilirse ikisi eşit']],
     [/yenilenebilir|santral|enerji kaynağ/, ['yenilenebilir: güneş, rüzgâr, hidroelektrik, jeotermal, biyokütle, dalga', 'yenilenemez: kömür, petrol, doğal gaz, nükleer']],
     [/eğik geçer|havadan suya|sudan havaya|ortam değiştir/, ['az yoğun → çok yoğun ortam: ışık normale YAKLAŞIR, hızı azalır', `${s('n', '1')} sin ${s('θ', '1')} = ${s('n', '2')} sin ${s('θ', '2')}`]],
@@ -2972,21 +2972,87 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     [/alan çizgi/, ['alan çizgileri (+) yükten çıkar, (−) yüke girer', 'çizgilerin sık olduğu yerde alan şiddetli; çizgiler kesişmez']],
     [/α parçacı|alfa|beta|gama|kütle numara|atom numara/, [`α bozunması: <sup>A</sup><sub>Z</sub>X → <sup>A−4</sup><sub>Z−2</sub>Y + <sup>4</sup><sub>2</sub>α`, 'β⁻ bozunması: Z bir artar, A değişmez · γ: A ve Z değişmez']],
     [/terazi/, ['eşit kollu terazi: sol kefedeki kütle = sağ kefedeki kütle ise denge', 'ağır basan kefedeki toplam kütle büyüktür']],
-    [/cisim gerçek|odak|sanal görüntü|gerçek görüntü|ters görüntü|düz görüntü|görüntünün|aynanın önün|merceğin önün/, [`${F('1', 'f')} = ${F('1', s('d', 'cisim'))} + ${F('1', s('d', 'görüntü'))}`, 'çukur ayna / ince kenarlı mercek: cisim odaktan uzaktaysa gerçek ve ters, odak içindeyse sanal ve düz görüntü', 'tümsek ayna / kalın kenarlı mercek: her zaman sanal, düz, küçük görüntü']],
+    [/cisim gerçek|(?:^|[^a-zçğıöşü])odak|sanal görüntü|gerçek görüntü|ters görüntü|düz görüntü|görüntünün|aynanın önün|merceğin önün/, [`${F('1', 'f')} = ${F('1', s('d', 'cisim'))} + ${F('1', s('d', 'görüntü'))}`, 'çukur ayna / ince kenarlı mercek: cisim odaktan uzaktaysa gerçek ve ters, odak içindeyse sanal ve düz görüntü', 'tümsek ayna / kalın kenarlı mercek: her zaman sanal, düz, küçük görüntü']],
     [/dönme kinetik|eylemsizlik moment|açısal momentum|dönen|yuvarlan/, [`${s('E', 'dönme')} = ${Y} I ${k2('ω')}`, 'L = I · ω (dış tork yoksa korunur)']],
     [/elektron durum|spin|kabuk/, ['n. kabukta en fazla 2n² elektron', '(n, l, m<sub>l</sub>, m<sub>s</sub>): m<sub>s</sub> = ±½']],
+    [/kaymadan|kaymaması|tabla|döner platform|dönen disk/, [`${s('f', 's,max')} = μ m g = m ${k2('ω')} r`, `${s('ω', 'max')} = ${SQ(F('μ g', 'r'))}`]],
+    [/konik sarkaç/, [`tan θ = ${F(`${k2('ω')} r`, 'g')}`, `askı noktasının altındaki derinlik: h = ${F('g', k2('ω'))}`]],
+    [/m\s?[–-]\s?v grafi|kütle\s?[–-]\s?hacim grafi|kütle–hacim/, [`m–V grafiğinde eğim = özkütle: d = ${F('m', 'V')}`]],
+    [/4 ?°c|su .*ısıtılırken.*özkütle|suyun özkütlesi.*sıcaklık/, ['su 4 °C\'ta en yoğundur: 0 → 4 °C ısınırken hacim azalır (d artar), 4 °C\'tan sonra hacim artar (d azalır)', `d = ${F('m', 'V')}`]],
+    [/şırınga|gaz sıkıştır|pistonla sıkıştır/, ['kütle değişmez; hacim azalınca özkütle artar', `d = ${F('m', 'V')} · P · V = sabit`]],
+    [/iletim|konveksiyon|ısı ışıma|ışımayla ısı|yalıtım|termos|vakum|çift cam|dokunulduğunda|daha soğuk hisse|metal ve tahta/, ['ısı yayılma yolları: iletim (temasla, katılarda) · konveksiyon (akışkanın hareketiyle) · ışıma (boşlukta da olur)', 'metal iyi iletken: elden ısıyı hızlı çeker → daha soğuk hissedilir · gazlar ve boşluk iyi yalıtkan', 'koyu/mat yüzey ışımayı iyi soğurur; parlak yüzey yansıtır']],
+    [/bimetal|delik/, ['bimetal ısıtılınca uzama katsayısı KÜÇÜK olan metalin tarafına bükülür; büyük olan dış yayda kalır', 'delik ve boşluklar da malzemeyle aynı oranda genleşir (büyür)', `ΔL = ${s('L', '0')} · λ · ΔT`]],
+    [/iç enerji|ortalama kinetik|ısı ile sıcaklık|ısı ve sıcaklık/, ['sıcaklık: taneciklerin ortalama kinetik enerjisinin ölçüsü (°C, K)', 'iç enerji: taneciklerin toplam enerjisi; kütleye bağlıdır · ısı: sıcaklık farkıyla aktarılan enerji (J, cal)', 'ısı her zaman sıcaktan soğuğa akar']],
+    [/faraday kafes|yıldırım|metal gövde|içi boş metal|iletken.*içi/, ['iletkende fazla yük dış yüzeyde toplanır', 'iletkenin içinde elektrik alan sıfırdır (Faraday kafesi)']],
+    [/düdüklü|kaynama noktası|basınç.*kayna/, ['basınç artınca kaynama noktası yükselir (düdüklüde su ~120 °C\'ta kaynar)', 'yükseklere çıkınca açık hava basıncı azalır, kaynama noktası düşer']],
+    [/kuruma|buharlaşma hızı|çamaşır/, ['buharlaşma hızı: sıcaklık, yüzey alanı ve rüzgâr artınca artar; ortamın nemi artınca azalır']],
+    [/u borusu|bileşik kap|sağ kol|sol kol/, ['U borusunda aynı sıvı içindeki aynı yatay seviyede basınçlar eşittir', `${s('h', '1')} · ${s('d', '1')} = ${s('h', '2')} · ${s('d', '2')}`, 'bir kol x kadar alçalırsa öbür kol x kadar yükselir (eşit kesit)']],
+    [/elektromıknatıs|sarım|çivi.*tel/, ['bobinin (elektromıknatısın) manyetik alanı sarım sayısı ve akımla artar', 'demir çekirdek manyetik alanı güçlendirir']],
+    [/sağ el|bobinin hangi ucu|n kutbu.*bobin|bobin.*n kutbu/, ['sağ el kuralı (bobin): dört parmak akım yönünde kıvrılır, başparmak N kutbunu gösterir', 'düz tel: başparmak akım yönünde, kıvrılan parmaklar manyetik alan yönünde']],
+    [/pusula|manyetik kutup|coğrafi kuzey/, ['pusulanın N ucu, mıknatısın S kutbuna (zıt kutba) döner', "Dünya'nın coğrafi kuzeyinde manyetik S kutbu vardır", 'alan çizgileri mıknatısın dışında N\'den S\'ye']],
+    [/(^|[^a-zçğıöşü])atma(?!sfer|n)|sabit uç|serbest uç|ince yay|kalın yay/, ['sabit uçtan yansıyan atma TERS döner · serbest uçtan yansıyan DÜZ döner', 'ince → kalın yay: yansıyan ters, iletilen düz · kalın → ince: yansıyan ve iletilen düz', `v = ${SQ(F('F', 'μ'))}: kalın (μ büyük) yayda hız küçük`, 'karşılaşan atmalar üst üste biner (genlikler toplanır), sonra değişmeden yollarına devam eder']],
+    [/tsunami|sığ bölge|sığ su|sığ kısm|derin bölge/, ['su dalgası derin → sığ: hız ve dalga boyu azalır, frekans değişmez', 'v = λ · f (frekansı kaynak belirler)']],
+    [/tiz|pes|sesin .*(şiddet|yükseklik)|sesi açıl|ince ses|kalın ses/, ['frekans büyük → ince (tiz) ses · frekans küçük → kalın (pes)', 'genlik büyük → şiddetli (yüksek) ses · frekans değişmez']],
+    [/boşlukta|ses .*yayıl|mekanik dalga|ses dalga/, ['ses mekanik dalgadır: madde ister, boşlukta yayılmaz', 'ses hızı: katıda > sıvıda > gazda · havada ≈ 340 m/s (ışıktan çok yavaş)']],
+    [/deprem|p dalga|s dalga|boyuna|enine/, ['boyuna dalga: tanecikler yayılma doğrultusunda titreşir (ses, P dalgası)', 'enine dalga: tanecikler yayılmaya dik titreşir (ipte dalga, S dalgası) · P, S\'den hızlıdır']],
+    [/gitar|telin (titreşen )?boy|tel(in)? uzunluğu.*frekans/, [`temel frekans: f = ${F('v', '2L')}`, 'tel boyu kısalırsa frekans artar (ince ses)']],
+    [/yankı|şimşek|gök gürültüsü/, ['x = v · t', `yankıda ses gidip gelir: d = ${F(`${s('v', 'ses')} · t`, '2')}`]],
+    [/tutulma/, ['Güneş tutulması: Güneş – Ay – Dünya (Ay\'ın gölgesi Dünya\'ya düşer)', 'Ay tutulması: Güneş – Dünya – Ay (Dünya\'nın gölgesi Ay\'a düşer)']],
+    [/ayna.*dön|dönd.*ayna/, ['düzlem ayna α kadar döndürülürse yansıyan ışın 2α döner', 'gelme açısı = yansıma açısı (normale göre)']],
+    [/iki düzlem ayna|aynalar arasındaki açı|açı olan iki .*ayna/, [`görüntü sayısı: n = ${F('360°', 'α')} − 1`]],
+    [/kendini (baştan ayağa|tam)|tam göre|boyunu gör/, [`kişinin kendini tam görmesi için ayna boyu en az ${F('h', '2')}`, 'aynaya uzaklık bunu değiştirmez']],
+    [/aynaya .*(yaklaş|hızla)|ayna .*uzaklaş|görüntü(sü)?.*hız/, ['düzlem aynada görüntü, aynaya cisimle aynı uzaklıktadır', 'cisim aynaya v ile yaklaşırsa görüntüsüne 2v ile yaklaşır · ayna v ile uzaklaşırsa görüntü cisimden 2v ile uzaklaşır']],
+    [/miyop|hipermetrop|gözlük/, ['miyop (uzağı göremez): kalın kenarlı (ıraksak) mercek', 'hipermetrop (yakını göremez): ince kenarlı (yakınsak) mercek']],
+    [/mercek .*(su|sıvı)(yun)? içine|suya konursa|sıvıya konursa/, ['ortamın kırıcılığı merceğinkine yaklaştıkça kırılma azalır → odak uzaklığı artar']],
+    [/yarısı .*kapat|kartonla kapat|bir kısmı kapat/, ['merceğin bir kısmı kapatılırsa görüntünün tamamı yine oluşur; yalnız parlaklığı azalır']],
+    [/ışık.*perde|perde.*renk|ışıkla aydınlat|görünen (top|kâğıt|cisim)|renkte görün|beyaz ışık/, ['ışıkta: kırmızı + yeşil = sarı · kırmızı + mavi = magenta · yeşil + mavi = cyan · üçü = beyaz', 'renkli cisim yalnız kendi rengindeki ışığı yansıtır; o ışık yoksa siyah görünür (sarı cisim kırmızı ve yeşili yansıtır)']],
+    [/makara|palanga/, ['sabit makara: F = G (yalnız kuvvetin yönünü değiştirir)', `hareketli makara: F = ${F('G', '2')} · ip 2h çekilince yük h yükselir`, 'iş korunur: F · (çekilen ip) = G · h · kuvvetten kazanılan yoldan kaybedilir']],
+    [/esnek çarp/, ['esnek çarpışmada momentum VE kinetik enerji korunur', 'eşit kütlelerde (biri duruyorsa) hızlar değiş tokuş edilir']],
+    [/bobin.*(alternatif|frekans|ac)|kondansatör.*(alternatif|frekans|ac)|reaktans|empedans|rlc|x_l|x_c|ac devre|alternatif akım devre/, [`${s('X', 'L')} = ω L = 2π f L · ${s('X', 'C')} = ${F('1', 'ω C')}`, `Z = ${SQ(`${k2('R')} + ${k2(`(${s('X', 'L')} − ${s('X', 'C')})`)}`)} · ${s('I', 'etkin')} = ${F(s('V', 'etkin'), 'Z')}`, `rezonans: ${s('X', 'L')} = ${s('X', 'C')} → Z = R (en küçük), akım en büyük · kondansatör doğru akımı geçirmez`]],
+    [/paralel (düz )?tel|iki tel|teller birbirine/, ['aynı yönde akım taşıyan paralel teller birbirini ÇEKER, zıt yönde akım taşıyanlar İTER', `${F('F', 'L')} = 2k ${F(`${s('I', '1')} ${s('I', '2')}`, 'd')}`]],
+    [/kepler|günberi|günöte|taranan alan|elips|gezegen.*(hız|yörünge)/, ['1. yasa: yörüngeler elipstir, Güneş odaklardan birindedir', '2. yasa: eşit sürelerde eşit alanlar taranır → günberide (yakın) hızlı, günötede yavaş', `3. yasa: ${F(k2('T'), 'a<sup>3</sup>')} = sabit (AB ve yıl biriminde ${k2('T')} = a<sup>3</sup>)`]],
+    [/balmer|lyman|paschen|ışıma serisi|seri ışıma/, ['Lyman: n → 1 (morötesi) · Balmer: n → 2 (görünür) · Paschen: n → 3 (kızılötesi)', `n düzeyinden yapılabilecek farklı ışıma sayısı: ${F('n (n − 1)', '2')}`, `ΔE = ${s('E', 'üst')} − ${s('E', 'alt')} = h f`]],
+    [/rutherford|altın levha/, ['atomun büyük kısmı boşluktur (α\'ların çoğu sapmaz)', '(+) yük ve kütlenin neredeyse tamamı küçük bir çekirdekte toplanır (az sayıda α büyük açıyla saçılır)']],
+    [/β⁺|beta artı|n\/p|nötron sayısının proton/, ['β⁻: nötron → proton + elektron (Z bir artar, A değişmez) · n/p büyük olan çekirdek', 'β⁺: proton → nötron + pozitron (Z bir azalır, A değişmez) · n/p < 1 olan çekirdek']],
+    [/füzyon|fisyon/, ['füzyon: hafif çekirdekler birleşir (Güneş, yıldızlar) · fisyon: ağır çekirdek bölünür (nükleer santral)', 'açığa çıkan enerji: E = Δm · c²']],
+    [/big bang|evrenin genişle|kozmik mikrodalga|hubble|kırmızıya kayma/, ['Big Bang kanıtları: gökadaların uzaklaşması (kırmızıya kayma, Hubble), kozmik mikrodalga arka plan ışıması, hafif element (H, He) bolluğu', `z = ${F('Δλ', s('λ', '0'))} ≈ ${F('v', 'c')} · v = ${s('H', '0')} · d`]],
+    [/şiddeti (iki|artır|art)|şiddetli .*ışık|ışığın şiddeti/, ['ışık şiddeti artınca sökülen elektron SAYISI (fotoakım) artar', `${s('E', 'k,max')} = h f − ${s('W', '0')}: yalnız frekansa bağlıdır, şiddete bağlı değildir · f < ${s('f', '0')} ise hiç elektron sökülmez`]],
+    [/tanecik model|dalga model|ikili doğa|dalga–parçacık/, ['tanecik modeliyle açıklanan: fotoelektrik olay, Compton saçılması, siyah cisim ışıması', 'dalga modeliyle açıklanan: girişim, kırınım, kutuplanma · ikisiyle de: yansıma, kırılma']],
+    [/taşıyıcı|temel kuvvet|higgs|gluon|bozon/, ['temel kuvvetler – taşıyıcılar: elektromanyetik – foton · güçlü çekirdek – gluon · zayıf çekirdek – W, Z bozonları · kütle çekim – graviton (varsayımsal)', 'Higgs alanıyla etkileşen parçacıklar kütle kazanır; foton ve gluon kütlesizdir']],
+    [/elektromanyetik dalga|em dalga|ivmeli yük|radyo dalga|gama ışın|boşlukta.*hız/, ['ivmeli hareket eden yük elektromanyetik dalga yayar (sabit hızlı yük yaymaz)', 'bütün EM dalgalar boşlukta c = 3 · 10⁸ m/s ile yayılır · c = λ · f']],
+    [/michelson|esir|ether/, ['Michelson–Morley: ışık hızı her yönde aynı ölçüldü → esir (ether) yoktur', 'özel göreliliğin temeli: ışığın boşluktaki hızı her gözlemci için c']],
+    [/lazer/, ['lazer: uyarılmış emisyon · nüfus terslenmesi gerekir', 'lazer ışığı tek renkli (tek dalga boyu), eş fazlı (koherent), paralel ve yoğundur']],
+    [/röntgen tüp|x ışınının en küçük|kv ile hızlandır/, [`${s('λ', 'min')} = ${F('h c', 'e V')} (elektronun bütün kinetik enerjisi tek fotona)`]],
+    [/güneş pil|güneş panel|fotovoltaik/, ['güneş pili: P–N ekleminde foton elektron–hol çifti oluşturur → ışık enerjisi elektrik enerjisine dönüşür']],
+    [/diyot/, ['diyot (P–N eklem) akımı yalnız tek yönde geçirir → alternatif akımı doğrultur']],
+    [/ultrason|ses dalgalarından|sonar|ekografi/, ['ultrason (USG) ve sonar yüksek frekanslı SES dalgası kullanır (iyonlaştırıcı değil)', 'MR: manyetik alan + radyo dalgası · röntgen/BT: X ışını · PET: gama']],
+    [/süper ?iletken|kritik sıcaklık|meissner/, ['kritik sıcaklığın altında direnç SIFIR olur → akım kayıpsız akar', 'manyetik alanı dışlar (Meissner etkisi): maglev trenleri, MR mıknatısları, hızlandırıcılar']],
     [/compton/, [`Δλ = ${F('h', `${s('m', 'e')} c`)} (1 − cos θ)`]],
     [/siyah cisim|wien|ısıl ışıma/, [`${s('λ', 'max')} · T = sabit`]],
   ];
-  const GENEL = ['ivme|hızlan', 'sabit hız', 'grafi', 'net kuvvet', 'ağırlık', 'güç|watt', 'akım|direnç', 'dalga|frekans', 'basınç/', 'periyot|frekans', 'potansiyel enerji', 'kinetik'];
+  const TEK = [
+    [/fiziğin (hangi )?alt dal|alt dalı|alt dalların/, ['Mekanik: kuvvet ve hareket · Termodinamik: ısı ve sıcaklık · Optik: ışık · Elektromanyetizma: elektrik ve manyetizma', 'Atom fiziği: atom ve elektron · Nükleer fizik: çekirdek, fisyon, füzyon, radyoaktivite · Katıhal: katılar, yarı iletken · Yüksek enerji ve plazma fiziği']],
+    [/temel büyüklük|türetilmiş|si birim|si sistem|si'da|birimi nedir|birimi hangisi|hangi büyüklüğün birimi/, ['SI temel büyüklükler: uzunluk (m), kütle (kg), zaman (s), sıcaklık (K), elektrik akımı (A), madde miktarı (mol), ışık şiddeti (cd)', 'türetilmiş: temellerden elde edilir (hız m/s, kuvvet N = kg·m/s², enerji J = kg·m²/s², basınç Pa)']],
+    [/vektörel|skaler/, ['vektörel: büyüklük + yön (kuvvet, ağırlık, hız, ivme, yer değiştirme, momentum, elektrik alan)', 'skaler: yalnız büyüklük (kütle, zaman, sıcaklık, enerji, iş, sürat, özkütle, hacim)']],
+    [/kılcal|adezyon|kohezyon|yüzey gerilim|deterjan|ıslat|içbükey|tümsek görün|damlanın küre|cam boruda|boruda suyun/, ['adezyon > kohezyon: sıvı yüzeyi ıslatır, kılcalda YÜKSELİR, yüzey çukur (su–cam)', 'kohezyon > adezyon: sıvı ıslatmaz, kılcalda ALÇALIR, yüzey tümsek (cıva–cam)', `kılcal yükselme ∝ ${F('1', 'boru yarıçapı')} (boru inceldikçe artar)`, 'yüzey gerilimi kohezyondan gelir; deterjan ve sıcaklık artışı azaltır']],
+    [/bilimsel|hipotez|teori(?!k)|bilimsel kanun/, ['hipotez: test edilebilir geçici açıklama · teori: kanıtlarla desteklenmiş açıklama · kanun: olayın NASIL olduğunu söyler', 'bilimsel bilgi kesin değildir; yeni kanıtlarla değişebilir · sınanabilir ve yanlışlanabilir']],
+    [/kütle ile ağırlık|ağırlık ile kütle/, ['kütle: madde miktarı, skaler, kg, her yerde aynı · eşit kollu terazi ile ölçülür', 'ağırlık: G = m · g, vektörel, N, yere göre değişir · dinamometre ile ölçülür']],
+    [/birimi değildir|enerji birimi/, ['enerji (iş, ısı) birimleri: J, kJ, cal, kWh, eV', 'güç birimi: W = J/s (enerji birimi değildir)']],
+    [/termometre|°x|°y\b|kelvin|fahrenheit|celsius/, [`${F('C − 0', '100')} = ${F('F − 32', '180')} = ${F('X − (X erime)', '(X kaynama) − (X erime)')}`, 'K = °C + 273 · sıcaklık FARKI: Δ°C = ΔK · Δ°F = 1,8 · Δ°C']],
+    [/yenilenebilir|santral/, ['yenilenebilir: güneş, rüzgâr, hidroelektrik, jeotermal, biyokütle, dalga', 'yenilenemez: kömür, petrol, doğal gaz, nükleer']],
+    [/ısı verir|ısı alır|çevresine ısı|ısı vererek|ısı alarak/, ['ısı VEREN hal değişimleri: yoğuşma, donma, kırağılaşma', 'ısı ALAN hal değişimleri: erime, buharlaşma, süblimleşme', 'Q = m · L (hal değişiminde sıcaklık sabit)']],
+    [/hangi aletle ölçülür|ölçüm aleti|ölçülür ve/, ['kütle: eşit kollu terazi · ağırlık/kuvvet: dinamometre (N) · zaman: kronometre · uzunluk: cetvel', 'akım: ampermetre (seri) · gerilim: voltmetre (paralel) · sıcaklık: termometre · basınç: barometre/manometre']],
+  ];
+  const GENEL = ['hızlan|yavaşla', 'sabit hız', 'grafi', 'net kuvvet', 'ağırlık', 'watt', 'direnç|ohm', 'dalga|ses', 'basınç/', 'sıcaklık|kalori', 'potansiyel enerji', 'kinetik', 'manyetik alan|akım geçen', 'vektör|bileşke', '(bir|tam|kaç) tur', 'enerji korun'];
   const genelMi = re => GENEL.some(g => String(re).includes(g));
-  const duz = h => String(h || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+  const duz = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').replace(/I/g, 'ı').replace(/İ/g, 'i').toLowerCase();   // Türkçe büyük I → ı
   const say = h => /\d/.test(String(h).replace(/<su[bp]>[^<]*<\/su[bp]>/g, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ''));
   const _d = document.createElement('div');
   const anahtar = h => h.replace(/<[^>]+>|\s/g, '');
   // çözümdeki ve bilgideki sarı çerçeveli formüller (sayı içermeyenler)
   function cerceveli(Q) { _d.innerHTML = (Q.s || []).concat(Q.b || []).join(' '); return [..._d.querySelectorAll('.fm')].filter(e => !e.parentElement.closest('.fm')).map(e => e.outerHTML).filter(h => !say(h)); }
   function kutuphane(Q) { const kok = duz(Q.t), sik = duz((Q.o || []).join(' ')), cozum = duz((Q.s || []).join(' ')), soru = kok + ' ' + sik;
+    const tek = []; TEK.forEach(([re, L]) => { if (re.test(kok)) tek.push(...L); }); if (tek.length) return tek.map(f => `<span class="fm">${f}</span>`);   // kavram sorusu: yalnız kural
     const ok_ = [], sk = [], gen = [], sonra = [];
     K.forEach(([re, L]) => { if (genelMi(re)) { if (re.test(soru)) gen.push(...L); else if (re.test(cozum)) sonra.push(...L); }
       else if (re.test(kok)) ok_.push(...L); else if (re.test(sik)) sk.push(...L); else if (re.test(cozum)) sonra.push(...L); });
@@ -2996,11 +3062,193 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const tekCerceve = h => { _d.innerHTML = h; _d.querySelectorAll('.fm .fm').forEach(e => { e.replaceWith(...e.childNodes); }); const d = _d.firstElementChild;
     if (d && d.classList.contains('fm') && d.childElementCount === 1 && d.firstElementChild.classList.contains('fm')) d.replaceWith(d.firstElementChild); return _d.innerHTML; };
   const imza = h => anahtar(h.replace(/<sub>[^<]*<\/sub>/g, '_'));
-  function tamamla(Q, L) { const gor = new Set(), out = [];
-    const ekle = h0 => { const h = tekCerceve(h0), k = imza(h); if (!k || gor.has(k)) return; gor.add(k); out.push(h); };
+  // SORUYA ÖZEL formüller (tek tek gözden geçirilip yazıldı): anahtar = soru metninin ilk 48 harfi (etiketsiz, küçük harf)
+  const OZEL = {};
+  const ozelAnahtar = t => duz(t).replace(/[^a-z0-9çğıöşü]/g, '').slice(0, 40);   // yalnız harf/rakam: boşluk, satır sonu, noktalama farkı tutmaz
+  const ozelEkle = (bas, L) => { OZEL[ozelAnahtar(bas)] = L; };
+  const ozelKullanilan = new Set();
+  function tamamla(Q, L) { const ak = ozelAnahtar(Q.t), k_ = OZEL[ak] ? ak : Object.keys(OZEL).find(k => ak.startsWith(k)), oz = k_ && OZEL[k_]; if (oz) ozelKullanilan.add(k_); if (oz) return oz.map(f => tekCerceve(`<span class="fm">${f}</span>`));
+    const gor = new Set(), out = [];
+    const ekle = h0 => { const h = tekCerceve(h0), k = imza(h); if (!k || gor.has(k) || /[✓✗]/.test(h)) return; /* çözümden ✓/✗ işaretli satır alınmaz */ gor.add(k); out.push(h); };
     (L || []).forEach(ekle); cerceveli(Q).forEach(ekle); if (out.length < 3) kutuphane(Q).forEach(ekle);
     return out.slice(0, 5); }
-  window.FORMUL = { K, tamamla, kutuphane, cerceveli };
+  window.FORMUL = { K, ozelKullanilan, ozelAnahtar, tamamla, kutuphane, cerceveli, OZEL, ozelEkle, F, SQ, s, k2, Y };
+})();
+</script>
+<script>// =====================================================================================
+// SORUYA ÖZEL FORMÜLLER — her soru tek tek gözden geçirildi; kütüphanenin yetmediği / yanlış seçtiği
+// sorulara o soruyu çözdürecek formüller burada yazılır. Anahtar: soru metninin başı (ilk 48 harf).
+// =====================================================================================
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  const am = `${s('a', 'm')} = ${F(k2('v'), 'r')} = ${k2('ω')} r`, Fm = `${s('F', 'm')} = m ${F(k2('v'), 'r')}`;
+  const eyl = 'kuvvet biterse cisim, o anki hızıyla TEĞET doğrultuda düzgün doğrusal gider (eylemsizlik)';
+  // ---- Çembersel hareket (roket, araba, kova, döngü) ----
+  O("İp koparsa roket hangi yolu izler?", [eyl, 'hız her an çembere teğettir', am]);
+  O("Kırmızı arabanın (r = 10 m) açısal hızı (ω) kaç rad/s?", [`ω = ${F('v', 'r')}`, 'v = ω · r']);
+  O("Kırmızı araba (r = 10 m, v = 10 m/s) bir turu kaç saniyede tamamlar?", [`T = ${F('2πr', 'v')}`, `T = ${F('2π', 'ω')} · ω = ${F('v', 'r')}`]);
+  O("Kova tepedeyken suyu çembersel yolda tutan merkezcil kuvveti hangi kuv", ['tepede kova tabanı suyun üstünde → N aşağı', `N + mg = m ${F(k2('v'), 'r')}`, Fm]);
+  O("Bu kez kova tepeden v = 4 m/s ile geçecek. Su dökülür mü?", [`dökülmeme şartı: ${F(k2('v'), 'r')} ≥ g`, `${s('v', 'min')} = ${SQ('g r')}`, `N + mg = m ${F(k2('v'), 'r')}`]);
+  O("Kova bu kez tepeden v = 2 m/s hızla geçecek şekilde çevrilecek. Su ne", [`dökülmeme şartı: ${F(k2('v'), 'r')} ≥ g`, `${s('v', 'min')} = ${SQ('g r')}`, `N + mg = m ${F(k2('v'), 'r')}`]);
+  O("Tren h = 45 m yükseklikten durgun bırakıldı. Döngünün dibinde hızı (v)", [`m g h = ${Y} m ${k2('v')}`, `v = ${SQ('2 g h')}`]);
+  O("Tren döngünün yan noktasında (çeyrek tur). Trenin açısal ivmesi (α) ka", ['yan noktada mg teğet doğrultuda → teğetsel ivme ' + s('a', 't') + ' = g', `α = ${F(s('a', 't'), 'r')}`]);
+  O("Tepede yükseklik 2r = 20 m. Trenin hızının karesi (v²) kaçtır?", [`m g h = m g (2r) + ${Y} m ${k2('v')}`, `${k2('v')} = 2 g (h − 2r)`]);
+  O("İp koparsa cisim nasıl hareket eder? (yatay düzlem, sürtünme yok)", [eyl, 'net kuvvet sıfır → hız sabit (büyüklük ve yön)']);
+  O("Konik sarkaç ω = 2 rad/s açısal hızla dönüyor. Top askı noktasının kaç", [`tan θ = ${F(`${k2('ω')} r`, 'g')}`, `r = h tan θ → h = ${F('g', k2('ω'))}`]);
+  O("Düzgün çembersel hareket yapan bir cisim için,I. Hız vektörü sabittir.", ['hız teğet; büyüklüğü (sürat) sabit, yönü sürekli değişir', `${s('a', 'm')} = ${F(k2('v'), 'r')} · yönü her an merkeze`]);
+  O("Bir mobilya ustası aynı tahtadan bir tabure ve bütün boyutları 2 katı", ['boyutlar k katı → hacim (ağırlık) k³ katı · kesit alanı k² katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);
+  // ---- Fizik bilimine giriş / madde ----
+  O('Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', ['E = P · t (enerji = güç · zaman)', '1 kWh = 1000 W · 3600 s = 3,6 · 10⁶ J']);
+  O("Hangi madde suya (1 g/cm³) bırakılınca yüzer?", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
+  O("Tablodaki maddelerden hangisi suda yüzer? (d_su = 1 g/cm³)", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
+  O("Yarıçapı r, yüksekliği h olan silindirin r ve h değerleri 4 katına çık", ['bütün boyutlar k katı → kesit k² katı · hacim k³ katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);
+  const kilcal = ['adezyon > kohezyon: sıvı camı ıslatır, kılcalda YÜKSELİR, yüzey çukur (su–cam)', 'kohezyon > adezyon: sıvı camı ıslatmaz, kılcalda ALÇALIR, yüzey tümsek (cıva–cam)', `kılcal yükselme (alçalma) ∝ ${F('1', 'boru yarıçapı')}`];
+  O("Cam boru cıvaya daldırıldığında cıvanın borudaki seviyesi kaptakinden", kilcal);
+  O("Aynı sıvıya daldırılan cam borular inceldikçe suyun yükselme miktarı n", kilcal);
+  O("I. Su damlasının küre biçimini almasıII. Suyun cam boruda yükselmesiII", ['damla küre: kohezyon → yüzey gerilimi (en küçük yüzey alanı)', ...kilcal.slice(0, 2)]);
+  O("Su 0 °C'den 10 °C'ye ısıtılırken özkütlesi nasıl değişir?", ["su 4 °C'ta en yoğundur: 0 → 4 °C hacim azalır (d artar), 4 °C'tan sonra hacim artar (d azalır)", `d = ${F('m', 'V')}`]);
+  O("Ucu kapalı şırıngadaki gaz, piston itilerek sıkıştırılıyor. Gazın kütl", ['kapalı kapta kütle değişmez', `d = ${F('m', 'V')} → V azalınca d artar`]);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  // ---- Hareket ve kuvvet (TYT3, kitap) ----
+  O("Masadaki 3 kg'lık kutu elle 10 N düşey yukarı çekiliyor", ['dengede: ΣF = 0', 'N + F = m · g → N = mg − F', 'N yüzeye dik, yüzeyden kutuya doğru (yukarı)']);
+  O("Tavana iple asılı 4 kg'lık kutu dengede. İpteki gerilme kuvveti kaç N'dur", ['dengede: T = m · g', 'etki–tepki: kutu Dünya\'yı mg ile yukarı çeker (farklı cisme etki eder)']);
+  O("Atın arabayı çektiği kuvvet ile arabanın atı çektiği kuvvet eşit ve zıt", ['etki–tepki kuvvetleri FARKLI cisimlere etki eder, birbirini götürmez', 'sistemi hareket ettiren: yerin atın ayaklarına uyguladığı sürtünme (dış kuvvet)']);
+  O("Masa üzerinde duran kitaba etki eden ağırlık ile masanın kitaba uyguladığı", ['dengede: N = m · g (eşit ve zıt)', 'N ile mg etki–tepki çifti DEĞİLDİR: ikisi de kitaba etki eder', 'mg\'nin tepkisi: kitabın Dünya\'yı çekmesi']);
+  O("Sürtünmesiz yatay düzlemde hareket eden bir cismin sabit hızla gitmeye", ['Newton 1. yasa: net kuvvet sıfırsa cisim sabit hızla gider (eylemsizlik)', `${s('F', 'net')} = m · a → a = 0`]);
+  O("Sabit hızla düz yolda giden bir arabaya etki eden net kuvvet için hangisi", ['sabit hız → a = 0', `${s('F', 'net')} = m · a = 0`]);
+  O("Masa üzerinde duran kitap için;I. Kitabın ağırlığı ile masanın kitaba tepki", ['dengede: N = m g, ikisi de kitaba etki eder → etki–tepki çifti değil', 'etki–tepki: kitap masayı iter ↔ masa kitabı iter; Dünya kitabı çeker ↔ kitap Dünya\'yı çeker']);
+  O("Yatay masa üzerinde duran bir kitap için,I. Kitabın Dünya'yı çektiği kuvvet", ['dengede: N = m g, ikisi de kitaba etki eder → etki–tepki çifti değil', 'etki–tepki: kitap masayı iter ↔ masa kitabı iter; Dünya kitabı çeker ↔ kitap Dünya\'yı çeker']);
+  O("Yağmur damlası yere yaklaşırken bir süre sonra sabit hızla düşmeye başlıyor", ['hava direnci hızla artar; ağırlığa eşit olunca net kuvvet 0 → limit (sabit) hız', `${s('F', 'net')} = mg − ${s('F', 'direnç')} = 0`]);
+  O("Konum–zaman grafiği zaman eksenine paralel bir doğru olan cisim için", ['x–t grafiğinde eğim = hız', 'eğim sıfır (yatay doğru) → v = 0, cisim duruyor']);
+  O("Konum–zaman grafiği yatay doğru olan bir araç için hangisi doğrudur?", ['x–t grafiğinde eğim = hız', 'eğim sıfır (yatay doğru) → v = 0, cisim duruyor']);
+  O("Paralel raylarda aynı yöne giden 200 m uzunluğundaki X treni 25 m/s", [`${s('v', 'bağıl')} = ${s('v', '1')} − ${s('v', '2')} (aynı yön)`, `geçme süresi t = ${F(`${s('L', '1')} + ${s('L', '2')}`, s('v', 'bağıl'))}`]);
+  O("Aralarında 300 m olan K ve L araçları birbirine doğru 10 m/s ve 20 m/s", [`karşılaşma: t = ${F('aradaki uzaklık', `${s('v', '1')} + ${s('v', '2')}`)}`, 'x = v · t']);
+  O("Aralarında 10 m olan iki araba 3 m/s ve 2 m/s sabit hızlarla birbirine", [`karşılaşma: t = ${F('aradaki uzaklık', `${s('v', '1')} + ${s('v', '2')}`)}`, 'x = v · t']);
+  O("Aynı yönde hareket eden arabalardan arkadaki 4 m/s, öndeki 1 m/s hızla", [`yetişme: t = ${F('aradaki uzaklık', `${s('v', 'arka')} − ${s('v', 'ön')}`)}`, 'x = v · t']);
+  O("K aracı x = 0'dan +10 m/s, L aracı x = 60 m'den −5 m/s ile sabit hızla", [`x = ${s('x', '0')} + v · t (her araç için)`, `karşılaşınca ${s('x', 'K')} = ${s('x', 'L')}`]);
+  O("Durgun K aracı 4 m/s² ivmeyle kalkarken yanından L aracı 10 m/s sabit hızla", [`ivmeli: x = ${Y} a ${k2('t')}`, 'sabit hızlı: x = v · t', `yetişince ${s('x', 'K')} = ${s('x', 'L')}`]);
+  O("20 m/s sabit hızla giden araç 1,2 km uzunluğundaki tüneli kaç saniyede", ['x = v · t → t = ' + F('x', 'v'), '1 km = 1000 m']);
+  O("Hangisi yenilenebilir enerji kaynağıdır?", ['yenilenebilir: güneş, rüzgâr, hidroelektrik, jeotermal, biyokütle, dalga', 'yenilenemez: kömür, petrol, doğal gaz, nükleer']);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  O("Aynı maddeden yapılmış K (L, ΔT), L (2L, ΔT/2), M (L/2, 4ΔT)", [`ΔL = ${s('L', '0')} · λ · ΔT (aynı madde → λ aynı)`, 'uzama ∝ L · ΔT: her çubuk için L · ΔT çarpımını karşılaştır']);
+  O("Havada 45 N gösteren dinamometreye asılı cisim tamamen suya batırılınca", ['dinamometre (suda) = G − ' + s('F', 'k'), `${s('F', 'k')} = ${s('V', 'batan')} · ${s('d', 'su')} · g`, `${F(s('d', 'cisim'), s('d', 'su'))} = ${F('G', s('F', 'k'))} (tamamen batınca)`]);
+  O("Havada 30 N gelen 1 dm³'lük cisim hacminin yarısı suya batacak şekilde", ['dinamometre = G − ' + s('F', 'k'), `${s('F', 'k')} = ${s('V', 'batan')} · ${s('d', 'su')} · g (yalnız batan hacim)`, '1 dm³ = 1 L = 10⁻³ m³ · su: 1000 kg/m³']);
+  O("Bir çocuk karşısındaki kayalığa bağırıyor ve sesinin yankısını", [`yankı: ses gidip gelir → d = ${F(`${s('v', 'ses')} · t`, '2')}`, 'x = v · t']);
+  O("Havada odak uzaklığı f olan cam mercek suyun içine konursa odak uzaklığı", ['ortamın kırıcılığı merceğinkine yaklaştıkça ışık daha az kırılır → odak uzaklığı artar', `${s('n', 'cam')} > ${s('n', 'su')} > ${s('n', 'hava')}`]);
+  O("Gerçek görüntü veren ince kenarlı merceğin üst yarısı siyah kartonla", ['merceğin bir kısmı kapatılırsa görüntünün tamamı yine oluşur', 'mercekten geçen ışık azaldığı için görüntü yalnız sönükleşir']);
+  O("Genlikleri 3 cm ve 2 cm olan iki tümsek atma bir yayda karşılaşıyor", ['üst üste binme (süperpozisyon): aynı yönlü genlikler toplanır, zıt yönlüler çıkarılır', 'karşılaşma sonrası atmalar değişmeden yollarına devam eder']);
+  O("Yukarı atılan top en tepe noktasındayken (hava direnci yok) için hangisi", ['tepe noktasında anlık hız v = 0', 'ivme her an g (düşey aşağı) — tepede de değişmez', `${s('t', 'çıkış')} = ${F(s('v', '0'), 'g')}`]);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  const ip = [`sistemin ivmesi: a = ${F(s('F', 'net'), s('m', 'toplam'))}`, `masadaki A için: T − ${s('f', 's')} = ${s('m', 'A')} · a`, `asılı B için: ${s('m', 'B')} g − T = ${s('m', 'B')} · a`];
+  O("İpteki gerilme kuvveti kaç N'dur?", ip);
+  O("Aynı sistemde (A = 3 kg, B = 3 kg, μ = 0,2) ipteki gerilme kuvveti", [...ip, `${s('f', 's')} = μ · ${s('m', 'A')} · g`]);
+  O("Bu 4 saniyede araba kaç metre yol alır?", [`x = ${s('v', '0')} t + ${Y} a ${k2('t')}`, 'v–t grafiğinin altındaki alan = yer değiştirme']);
+  O("Blok 4 kat yüksekten bırakılırsa yaydaki en büyük sıkışma kaç katına", [`m g h = ${Y} k ${k2('x')}`, `x ∝ ${SQ('h')}`]);
+  O("Genlik 0,1 m ise bloğun en büyük hızı kaç m/s'dir?", [`ω = ${SQ(F('k', 'm'))}`, `${s('v', 'max')} = A · ω`, `${Y} k ${k2('A')} = ${Y} m ${k2(s('v', 'max'))}`]);
+  O("Röntgen (X ışını) görüntüsünde kemiklerin beyaz görünmesinin", ['X ışını yoğun dokuda (kemik) daha çok soğurulur → filme ulaşmaz → açık (beyaz) görünür', 'yumuşak doku X ışınını geçirir → film kararır']);
+  O("Lotus çiçeği yaprağının nano boyuttaki yapısı sayesinde su tutmaması", ['lotus etkisi: nano ölçekli pürüzlü yüzey suyu itar (süperhidrofobik)', 'uygulama: su ve kir tutmayan kumaş, cam, boya (nanoteknoloji)']);
+  O("Aynı durumda klasik bir parçacık (E = 3 eV, V₀ = 4 eV) engelin", [`klasik: E < ${s('V', '0')} ise engel aşılamaz (${s('E', 'k')} = E − ${s('V', '0')} < 0 olamaz)`, 'kuantum: tünelleme olasılığı sıfır değildir']);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  O("Bir noktaya etki eden birbirine dik 6 N ve 8 N'luk kuvvetlerle birlikte", [`dik kuvvetlerin bileşkesi: R = ${SQ(`${k2(s('F', '1'))} + ${k2(s('F', '2'))}`)}`, 'denge için üçüncü kuvvet bileşkeye EŞİT büyüklükte ve ZIT yönlü olmalı (ΣF = 0)']);
+  O("Aynı kayık karşı kıyıya vardığında, hareket ettiği noktanın tam karşısı", [`karşıya geçiş süresi: t = ${F('nehir genişliği', s('v', 'dik'))}`, `sürüklenme: x = ${s('v', 'akıntı')} · t`]);
+  O("Masa ile A arasında sürtünme katsayısı 0,1 olursa ivme kaç m/s² olur?", [`${s('f', 's')} = μ · ${s('m', 'A')} · g`, `a = ${F(`${s('m', 'B')} g − ${s('f', 's')}`, `${s('m', 'A')} + ${s('m', 'B')}`)}`]);
+  O("Dolap en az kaç N'luk kuvvetle kaymaya başlar?", [`kaymaya başlama: F = ${s('f', 's,max')} = ${s('μ', 's')} · N`, 'yatay zeminde N = m · g']);
+  O("Hareket eden bir cisme etki eden bütün kuvvetlerin bileşkesi sıfır olursa", ['Newton 1. yasa: ΣF = 0 → a = 0', 'hareket eden cisim sabit hızla doğrusal gitmeye devam eder (eylemsizlik)']);
+  O("Hareket ederken ip kopuyor (masa sürtünmesiz). A bloğu bundan sonra", ['ip kopunca A\'ya yatayda net kuvvet kalmaz → a = 0', 'kopma anındaki hızla sabit hızlı (düzgün doğrusal) devam eder']);
+  O("A bloğu B'yi çekiyor, B de A'yı çekiyor (ip aracılığıyla). Hangisi doğ", ['kütlesiz ipte gerilme her noktada aynıdır: iki uca eşit T', 'etki–tepki kuvvetleri eşit büyüklükte, zıt yönlü ve farklı cisimlere etki eder']);
+  O("Topun çıkabildiği en büyük yükseklik kaç m'dir?", [`${s('v', '0y')} = ${s('v', '0')} sin θ`, `${s('h', 'max')} = ${F(k2(s('v', '0y')), '2g')}`, `ortalama hızla: h = ${F(`${s('v', '0y')} + 0`, '2')} · ${s('t', 'çıkış')}`]);
+  O("Cisim yere kaç m/s hızla çarpar?", ['serbest düşme: v = g · t', `${k2('v')} = 2 g h`]);
+  O("Gülle yere kaç m/s hızla çarpar?", [`${s('v', 'x')} = ${s('v', '0')} (sabit) · ${s('v', 'y')} = g · t`, `v = ${SQ(`${k2(s('v', 'x'))} + ${k2(s('v', 'y'))}`)}`]);
+  O("Eğik atılan cismin tepe noktasında ivmesi nedir?", ['hava direnci yoksa tek kuvvet ağırlıktır → ivme her an g, düşey aşağı', `tepede ${s('v', 'y')} = 0 ama ${s('v', 'x')} ≠ 0`]);
+  O("Blok düzlemin altına kaç m/s hızla ulaşır?", [`m g h = ${Y} m ${k2('v')}`, `v = ${SQ('2 g h')}`]);
+  O("Aynı blok rampanın dibine (yaydan önce) kaç m/s hızla ulaşır?", [`m g h = ${Y} m ${k2('v')}`, `v = ${SQ('2 g h')}`]);
+  O("Yay sabiti k olan yay x kadar sıkıştırılıp önündeki cisim sürtünmesiz", [`${Y} k ${k2('x')} = ${Y} m ${k2('v')} (yay enerjisi → kinetik)`, `${Y} k ${k2('x')} = m g h (en yüksek noktada)`]);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  const sifir = [`alanın sıfır olduğu noktada: k ${F(s('q', '1'), k2('x'))} = k ${F(s('q', '2'), k2('(d − x)'))}`, 'aynı işaretli yüklerde bu nokta iki yükün arasında, küçük yüke yakındır'];
+  O("Rayda duran 1 kg ve 3 kg'lık vagonlar, aralarına sıkıştırılmış hafif", ['başta toplam momentum sıfır → sonra da sıfır', `0 = ${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} → hızlar zıt yönlü, kütleyle ters orantılı`, `yay enerjisi: ${Y} k ${k2('x')} = ${Y} ${s('m', '1')} ${k2(s('v', '1'))} + ${Y} ${s('m', '2')} ${k2(s('v', '2'))}`]);
+  O("Bir halkanın (yüzük) kütle merkezi nerededir?", ['türdeş ve simetrik cisimde kütle merkezi simetri merkezindedir', 'kütle merkezi cismin dışında (boşlukta) olabilir: halka, at nalı']);
+  O("+1 μC ve +4 μC'luk yükler 3 m aralıklı. Aralarında alanın sıfır olduğu", sifir);
+  O("+4 μC ve +9 μC'luk yükler 5 m aralıklı. Aralarında bileşke alanın sıfı", sifir);
+  O("Noktasal yükten d uzaklıkta alan E'dir. 3d uzaklıkta alan kaç E olur?", [`E = k ${F('q', k2('d'))} → E ∝ ${F('1', k2('d'))}`]);
+  O("x = 0'da +9q, x = 4 m'de +q yükü var. İkisinin arasına konan q₃ yükü", ['q₃ dengede: iki yükün uyguladığı kuvvetler eşit ve zıt', `k ${F(`${s('q', '1')} ${s('q', '3')}`, k2('x'))} = k ${F(`${s('q', '2')} ${s('q', '3')}`, k2('(d − x)'))} (q₃ sadeleşir)`]);
+  O("Paralel levhalar arasında durgun bırakılan bir elektron nasıl hareket", ['elektron (−) yüklü: kuvvet alana ZIT yönde → (+) levhaya doğru', `F = q · E · E = ${F('V', 'd')} (düzgün alan) → a = ${F('q E', 'm')} sabit`]);
+  O("+4 μC ve −4 μC'luk yüklerin tam orta noktasında potansiyel kaç V'tur?", [`potansiyeller skaler toplanır: ${s('V', 'top')} = k ${F(s('q', '1'), s('d', '1'))} + k ${F(s('q', '2'), s('d', '2'))}`, 'eşit ve zıt yüklerin ortasında V = 0 (ama E ≠ 0)']);
+  O("+Q ve −Q yüklerinin tam ortasındaki noktada potansiyel ve alan için", [`V = k ${F('Q', 'd')} − k ${F('Q', 'd')} = 0 (skaler toplam)`, `alanlar aynı yönde (+Q'dan −Q'ya) toplanır: E = 2k ${F('Q', k2('d'))}`]);
+  O("Yük, yükü merkez alan bir çember (eş potansiyel yüzey) üzerinde bir no", ['W = q · ΔV', 'eş potansiyel yüzeyde ΔV = 0 → W = 0']);
+  O("2 μC'luk yük + levhadan − levhaya ulaşınca kinetik enerjisi kaç J arta", [`${s('ΔE', 'k')} = q · V (elektriksel iş kinetik enerjiye dönüşür)`]);
+  O("Çubuğa etki eden manyetik kuvvetin yönü nedir?", ['Lenz kuralı: indüksiyon akımı, onu oluşturan harekete KARŞI koyacak yönde kuvvet doğurur', 'F = B · I · L (yönü hareket yönüne zıt)']);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  O("0,4 m uzunluğundaki iletken çubuk, bir ucu etrafında 0,5 T'lık alana", [`ucu etrafında dönen çubuk: ε = ${Y} B ω ${k2('L')}`, '(çubuğun ortalama hızı: ' + s('v', 'ort') + ' = ' + F('ω L', '2') + ')']);
+  O("Güçlü bir mıknatıs dik duran bakır borunun içinden bırakılıyor", ['mıknatıs düşerken borudaki akı değişir → bakırda indüksiyon (girdap) akımı oluşur', 'Lenz: bu akım mıknatısın düşüşüne karşı koyar → mıknatıs daha yavaş düşer']);
+  O("Yüklü parçacık düzgün manyetik alanda çembersel yörüngede dönerken kin", ['manyetik kuvvet (F = q v B) her an hıza diktir → iş yapmaz', 'W = 0 → kinetik enerji (sürat) değişmez, yalnız yön değişir']);
+  O("2 kg'lık cisim 4 m yarıçaplı çembersel yörüngede 3 m/s hızla dönüyor", ['noktasal cismin açısal momentumu: L = m · v · r', 'L = I · ω (I = m ' + k2('r') + ')']);
+  O("Aynı kütle ve yarıçaptaki dolu silindir ile halka aynı eğik düzlemden", [`${s('I', 'dolu silindir')} = ${Y} m ${k2('r')} · ${s('I', 'halka')} = m ${k2('r')}`, `m g h = ${Y} m ${k2('v')} + ${Y} I ${k2('ω')}: I küçük olan daha hızlı iner`]);
+  O("Uluslararası Uzay İstasyonu'ndaki astronotun \"ağırlıksız\" görünmesinin", ['istasyon ve astronot birlikte Dünya\'ya doğru serbest düşer (yörüngede dolanarak)', 'çekim (g) sıfır değildir; birlikte düştükleri için N = 0 → ağırlıksızlık hissi']);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  const kep = ['1. yasa: yörünge elipstir, Güneş odaklardan birindedir', '2. yasa: eşit sürelerde eşit alanlar taranır → Güneş\'e yakınken (günberi) hızlı, uzakken (günöte) yavaş', `3. yasa: ${F(k2('T'), 'a<sup>3</sup>')} = sabit`];
+  O("Gezegenin yörüngede çizgisel hızı en büyük olduğu yer neresidir?", kep);
+  O("Kepler'in 1. kanununa göre Güneş, gezegen yörüngesinin neresindedir?", kep);
+  O("Gezegen günberiden günöteye giderken çizgisel hızı nasıl değişir?", kep);
+  O("Gezegen yörüngesinde nerede en hızlıdır?", kep);
+  const ac = [`${s('X', 'L')} = 2π f L: frekans artınca bobinin direnci (reaktansı) ARTAR`, `${s('X', 'C')} = ${F('1', '2π f C')}: frekans artınca kondansatörün reaktansı AZALIR`, `Z = ${SQ(`${k2('R')} + ${k2(`(${s('X', 'L')} − ${s('X', 'C')})`)}`)} · ${s('I', 'etkin')} = ${F(s('V', 'etkin'), 'Z')}`];
+  O("Bir lamba bobinle, özdeş başka bir lamba kondansatörle seri bağlanıp", ac);
+  O("Alternatif akım devresinde kaynağın frekansı artırılırsa,I. Bobinin in", ac);
+  O("Rezonans frekansında çalışan seri RLC devresinde kaynağın frekansı art", [`rezonansta ${s('X', 'L')} = ${s('X', 'C')} → Z = R en küçük, akım en büyük`, 'frekans değişince ' + s('X', 'L') + ' ≠ ' + s('X', 'C') + ' → Z artar, akım azalır', `Z = ${SQ(`${k2('R')} + ${k2(`(${s('X', 'L')} − ${s('X', 'C')})`)}`)}`]);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  O("Hidrojende elektron n = 4'ten n = 2'ye inerken açısal momentumu nasıl", [`Bohr: L = n ${F('h', '2π')}`, `ΔL = (${s('n', '2')} − ${s('n', '1')}) ${F('h', '2π')}`]);
+  O("Cıva atomunun enerji seviyeleri 4,86 eV, 6,67 eV, 8,84 eV ve 10,4 eV", ['çarpan elektron, atomu ancak tam ΔE kadar enerjiyle uyarabilir (yalnız izinli seviyeler)', `elektronda kalan enerji: ${s('E', 'k')} = E − ΔE`]);
+  O("Hareketli gözlemciye göre durgun bir cismin boyu kısalıyorsa, cismin k", [`boy kısalması: L = ${F(s('L', '0'), 'γ')} (gözlemciye göre)`, `cismin kendi çerçevesinde (öz) boyu ${s('L', '0')}: değişmez`]);
+})();
+(function () {
+  const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
+  O("n = 3 durumunda kutunun içinde (duvarlar hariç) bulunma olasılığının s", ['n. durumda dalga fonksiyonunun n tümseği, duvarlar hariç n − 1 düğümü vardır', 'düğüm noktasında bulunma olasılığı |ψ|² = 0']);
+  O("Engeli tünelleyerek geçen 3 eV'luk elektronun öbür taraftaki kinetik e", ['tünelleme: parçacık engeli enerji harcamadan (sıçramadan) geçer', `${s('E', 'k')} = E − V (engel dışında V = 0)`]);
+  O("Tarama tünelleme mikroskobunun atomları görebilmesinin temel sebebi ne", ['tünelleme akımı uç–yüzey uzaklığına üstel bağlıdır', 'T ≈ e^−2κa: uzaklık biraz değişince akım çok değişir → atom ölçeğinde ayırma']);
+  O("Düzlemler arası uzaklığı 0,2 nm olan kristalde birinci dereceden (n =", ['Bragg yasası: 2 d sin θ = n λ', 'd: düzlemler arası uzaklık · θ: yüzeyle yapılan açı']);
+  O("Kritik sıcaklığı 92 K olan YBCO, sıvı azotun kaynama noktasında (77 K)", [`T < ${s('T', 'c')} ise süperiletken: direnç SIFIR`, 'sıvı azot 77 K\'de kaynar → ucuz soğutma (yüksek sıcaklık süperiletkenleri)']);
+  O("0,05 kg'lık mıknatıs süperiletken üzerinde hareketsiz asılı duruyor. M", ['dengede net kuvvet sıfır: itme kuvveti = G', 'G = m · g', 'Meissner etkisi: süperiletken manyetik alanı dışlar → mıknatıs itilir']);
+  O("Süperiletken bir halkada başlatılan akım, halka T_c'nin altında tutulu", ['R = 0 → ısı kaybı yok: P = I² · R = 0', 'akım kaynak olmadan sonsuza dek dolanır (kalıcı akım)']);
+  O("Disk ısınıp T_c'yi geçince mıknatısa etki eden kuvvetler için hangisi", [`T > ${s('T', 'c')}: süperiletkenlik ve Meissner itmesi kaybolur`, 'G = m · g · net kuvvet = kuvvetlerin vektörel toplamı']);
+  O("v = 0,6 c için Lorentz çarpanı γ kaçtır?", [`γ = ${F('1', SQ('1 − ' + F(k2('v'), k2('c'))))}`]);
+  O("Foton 90° saçılırsa dalga boyu kaç pm artar?", [`Compton: Δλ = ${F('h', s('m', 'e') + ' c')} (1 − cos θ)`, `${F('h', s('m', 'e') + ' c')}: Compton dalga boyu (sabit; gelen dalga boyuna bağlı değil)`]);
+  O("Foton geri saçılırsa (θ = 180°) dalga boyundaki artış kaç pm'dir?", [`Compton: Δλ = ${F('h', s('m', 'e') + ' c')} (1 − cos θ)`, `${F('h', s('m', 'e') + ' c')}: Compton dalga boyu (sabit; gelen dalga boyuna bağlı değil)`]);
+  O("Konum belirsizliği yarıya indirilirse en küçük momentum belirsizliği n", [`Heisenberg: Δx · Δp ≥ ${F('h', '4π')}`, 'Δx · Δp en az sabit → Δx ile Δp ters orantılı']);
+  O("Bir elektron Δx = 1 · 10⁻¹⁰ m içinde bulunuyor. En küçük momentum beli", [`Heisenberg: Δx · Δp ≥ ${F('h', '4π')}`, `${s('Δp', 'min')} = ${F('h', '4π Δx')}`]);
+  O("Aynı elektronun hız belirsizliği yaklaşık kaç m/s'dir?", [`Δv = ${F('Δp', 'm')}`, `Heisenberg: Δx · Δp ≥ ${F('h', '4π')}`]);
+  O("Belirsizlik ilkesi neden bir futbol topunun hareketinde fark edilmez?", [`Δx · Δv ≥ ${F('h', '4π m')}`, 'h ≈ 6,6 · 10⁻³⁴ J·s']);
+  O("n = 3 için açısal momentum kuantum sayısı l hangi değerleri alabilir?", ['n için l: 0, 1, … , n − 1', 'l için m_l: −l … +l → (2l + 1) değer']);
+  O("1000 J ısı 500 K'lik cisimden 250 K'lik cisme akıyor. Toplam entropi d", [`ΔS = ${F('Q', 'T')}`, `sıcak cisim: ${s('ΔS', '1')} = −${F('Q', s('T', '1'))} · soğuk cisim: ${s('ΔS', '2')} = +${F('Q', s('T', '2'))}`, `${s('ΔS', 'top')} = ${s('ΔS', '1')} + ${s('ΔS', '2')} (kendiliğinden olayda > 0)`]);
+  O("Bir anda E alanı +y, B alanı +z yönündedir. Dalga hangi yönde ilerler?", ['EM dalga E × B yönünde ilerler (E, B ve ilerleme yönü birbirine dik)', 'sağ el: parmaklar E\'den B\'ye kıvrılınca başparmak ilerleme yönü']);
+  O("Maxwell denklemlerinden hangisi \"manyetik tek kutup (monopol) yoktur\"", ['Gauss (elektrik): yük → elektrik alan · Gauss (manyetizma): kapalı yüzeyden net manyetik akı sıfır → tek kutup yok', 'Faraday: değişen B → E · Ampère–Maxwell: akım ve değişen E → B']);
+  O("Uyarılmış salmada çıkan ikinci foton gelen fotona göre nasıldır?", ['uyarılmış salma: gelen foton, uyarılmış atomdan ÖZDEŞ ikinci foton çıkarır', 'aynı frekans (enerji), aynı faz, aynı yön ve kutuplanma', `E = h f = ${s('E', 'üst')} − ${s('E', 'alt')}`]);
+  O("Nüfus terslenmesi ne demektir?", ['nüfus terslenmesi: üst enerji düzeyindeki atom sayısı alt düzeydekinden fazla', 'lazer için gerekir (uyarılmış salma soğurmadan baskın olur)', `ΔE = ${s('E', 'üst')} − ${s('E', 'alt')} = h f`]);
+  O("He-4 çekirdeğinin kütle eksikliği 0,0304 u'dur. Bağlanma enerjisi yakl", ['bağlanma enerjisi: E = Δm · c²', '1 u ≙ 931,5 MeV']);
+  O("He-4 için nükleon başına bağlanma enerjisi yaklaşık kaç MeV'tur?", [`nükleon başına: ${F(s('E', 'b'), 'A')}`, 'E = Δm · c² · 1 u ≙ 931,5 MeV']);
+  O("Yarı ömrü 10 s olan bir izotopun bozunma sabiti kaç s⁻¹'dir?", [`λ = ${F('ln 2', s('T', '½'))} ≈ ${F('0,693', s('T', '½'))}`, `N = ${s('N', '0')} · e^−λt`]);
+  O("β⁻ bozunumunda kuark düzeyinde ne olur?", ['β⁻: bir d kuarkı u kuarkına dönüşür (zayıf kuvvet, W⁻ bozonu)', 'nötron (u d d) → proton (u u d) + elektron + karşıt nötrino']);
+  O("Elektromanyetik kuvveti taşıyan parçacık hangisidir?", ['temel kuvvetler – taşıyıcılar: elektromanyetik – foton · güçlü – gluon · zayıf – W, Z · kütle çekim – graviton (varsayımsal)']);
+  O("3 kübitlik bir sistemin genel durumu kaç karmaşık genlikle tanımlanır", ['n kübit → 2ⁿ temel durum (|00…0⟩ … |11…1⟩)', 'genel durum 2ⁿ karmaşık genlikle yazılır · olasılıklar toplamı 1']);
+  O("X (NOT) kapısı |0⟩ durumunu neye dönüştürür?", ['X (NOT) kapısı: |0⟩ ↔ |1⟩ (klasik DEĞİL kapısı)', '|ψ⟩ = α|0⟩ + β|1⟩ → X|ψ⟩ = β|0⟩ + α|1⟩']);
+  O("Kozmik mikrodalga arka planın sıcaklığı 2,7 K'dir. Işımanın en şiddetl", [`Wien: ${s('λ', 'max')} · T = 2,9 · 10⁻³ m·K`, 'sıcaklık düşük → en şiddetli dalga boyu uzun (mikrodalga)']);
+  O("Hubble sabiti daha büyük ölçülseydi", [`v = ${s('H', '0')} · d`, `evren yaşı ≈ ${F('1', s('H', '0'))}`]);
+  O("Kapalı bir kabinde serbest bırakılan topun düştüğü görülüyor. Kabin iç", ['eşdeğerlik ilkesi: kütle çekim alanı ile ivmeli sistem içeriden ayırt edilemez', 'kabin a = g ile yukarı ivmelense de, g alanında dursa da top a = g ile düşer']);
+  O("Bir saat dağın tepesinde, öbürü deniz kıyısında. Kütle çekim etkisiyle", ['genel görelilik: kütle çekimi güçlü yerde zaman YAVAŞ akar', `g = ${F('G M', k2('R'))} (R: merkeze uzaklık)`]);
 })();
 </script>
 <script>// TYT 1 · Fizik Bilimine Giriş — TYT 2 · Madde ve Özellikleri — TYT 3 · Hareket ve Kuvvet
