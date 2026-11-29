@@ -584,6 +584,11 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 @media (max-width: 560px) { .gorev-tablo .orta-hiza { width: auto; padding: 6px 4px; } .gorev-tablo .kz-meta { display: none; } }
 @media (max-width: 560px) { .gorev-tablo th { font-size: 12px; white-space: normal; overflow-wrap: anywhere; } }
 
+/* Yuvarlanırken patiler havayı tırmalar, kuyruk hızlı sallanır */
+.uzum-kedi.yuvarlaniyor .ar1, .uzum-kedi.yuvarlaniyor .on2 { animation: adimA .2s ease-in-out infinite alternate; }
+.uzum-kedi.yuvarlaniyor .ar2, .uzum-kedi.yuvarlaniyor .on1 { animation: adimB .2s ease-in-out infinite alternate; }
+.uzum-kedi.yuvarlaniyor .kuyruk { animation-duration: .3s; }
+
 </style>
 </head>
 <body class="kilitli">
@@ -5306,11 +5311,25 @@ async function mZipla(k, x, y, yuk = 60, ms = 620) {
   k.classList.remove('kondu');
 }
 /** Yerde yuvarlanır (bir tam tur). */
-async function mYuvarlan(k, dx, ms = 1150) {
-  const x = k.x + dx;
-  const a = k.animate([{ transform: kTr(k.x, k.y, 0) }, { transform: kTr(k.x + dx / 2, k.y + 6, dx < 0 ? -180 : 180), offset: .5 }, { transform: kTr(x, k.y, dx < 0 ? -360 : 360) }], { duration: ms, easing: 'ease-in-out', fill: 'both' });
+async function mYuvarlan(k, dx, ms = 1700) {
+  const x0 = k.x, y0 = k.y, x = k.x + dx, yon = dx < 0 ? -1 : 1;
+  // Kedi kendi merkezinde döner; yan yatınca ve sırtüstüyken gövdesi yere değsin diye yüksekliği ayarlanır
+  // Her aşama kendi içinde yumuşak (yavaş başlar, yavaş biter); aşamaların süresi ayrı ayrı ayarlıdır
+  const kare = (o, f, dy, r, ek = '') => ({ offset: o, transform: kTr(x0 + dx * f, y0 + dy, yon * r) + ek, easing: 'ease-in-out' });
+  k.classList.add('yuvarlaniyor');
+  const a = k.animate([
+    kare(0, 0, 0, 0),
+    kare(.14, .02, 5, -4 * yon, ' scale(1.04, .9)'),     // çömelir
+    kare(.3, .2, 10, 90),                                  // yan yatar
+    kare(.44, .45, 24, 175),                               // sırtüstü
+    kare(.62, .55, 26, 185),                               // sırtüstü kıpırdanır (patiler havada)
+    kare(.8, .82, 10, 270),                                // öbür yanına geçer
+    kare(.92, .97, 3, 352, ' scale(1.03, .94)'),         // kalkar
+    kare(1, 1, 0, 360),
+  ], { duration: ms, easing: 'linear', fill: 'both' });
   k.x = x;
   await a.finished;
+  k.classList.remove('yuvarlaniyor');
   k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(k.x, k.y) }], { duration: 1, fill: 'both' });
 }
 async function mPati(k) { k.classList.add('pati-at'); await beklet(480); k.classList.remove('pati-at'); }
@@ -5914,18 +5933,41 @@ async function oyunKutu() {
     k.yon(!solda);
     await mHazirlan(k, 500);
     if (surum !== kt.surum || kt.elde) continue;
-    // İçine atlar: kutu kedinin önüne geçer, yalnızca kafası görünür
-    await mZipla(k, kt.x + 48 - KW / 2, kt.y - 30, 70, 620);   // kafası kutunun ağzından görünür
+    // İçine atlar: kutu kedinin önüne geçer; animasyondaki gibi yalnızca kafası görünür
+    await mZipla(k, kt.x + 48 - KW / 2, kt.y - 22, 70, 620);
     if (surum !== kt.surum || kt.elde) { kutu.classList.remove('onde'); continue; }
     kutu.classList.add('onde'); k.classList.add('icinde');
+    const icY = k.y, icX = k.x;
+    const yerinde = () => surum === kt.surum && !kt.elde && oyunSuruyor();
+    const bekle = async ms => { for (let t = 0; t < ms && yerinde(); t += 150) await beklet(150); };
     await kBalon(k, sec(['Miyav! 📦', 'Burası benim!', 'Mırr…']), 1200);
-    for (let t = 0; t < 12 && surum === kt.surum && oyunSuruyor(); t++) await beklet(200);
+    // Kutu taşınmadıkça içinde kalır
+    while (yerinde()) {
+      await bekle(rnd(900, 1800));
+      if (!yerinde()) break;
+      const ne = Math.random();
+      if (ne < .4) {
+        // Kutunun içine saklanır, sonra "Cee!" diye kafasını çıkarır
+        await k.animate([{ transform: kTr(icX, icY) }, { transform: kTr(icX, icY + 46) }], { duration: 260, easing: 'ease-in', fill: 'both' }).finished;
+        await bekle(rnd(700, 1500));
+        await k.animate([{ transform: kTr(icX, icY + 46) }, { transform: kTr(icX, icY - 4), offset: .8 }, { transform: kTr(icX, icY) }], { duration: 380, easing: 'ease-out', fill: 'both' }).finished;
+        if (yerinde()) await kBalon(k, 'Cee! 👀', 900);
+      } else if (ne < .7) {
+        // Başını yana eğip bakar
+        const r = sec([-10, 10]);
+        await k.animate([{ transform: kTr(icX, icY, 0) }, { transform: kTr(icX, icY, r), offset: .3 }, { transform: kTr(icX, icY, r), offset: .7 }, { transform: kTr(icX, icY, 0) }], { duration: 1200, easing: 'ease-in-out', fill: 'both' }).finished;
+      } else if (ne < .85) {
+        k.yon(!k.sol);                                    // öbür tarafa döner
+      } else await kBalon(k, sec(['Miyav!', 'Mırr…', 'Burası çok rahat 📦']), 1000);
+    }
     k.classList.remove('icinde');
-    // Dışarı fırlar (kutu taşındıysa onun peşinden)
+    k.animate([{ transform: kTr(icX, icY) }, { transform: kTr(icX, icY) }], { duration: 1, fill: 'both' });
+    k.x = icX; k.y = icY;
+    if (!oyunSuruyor()) break;
+    // Kutu taşındı: dışarı fırlar ve peşinden gider
     const yon = Math.random() < .5 ? -1 : 1;
-    await mZipla(k, sinirla(k.x + yon * 130, 0, ekran().w - KW), Math.min(ekran().h - KH - 8, kt.y + 70 - KH), 80, 640);
+    await mZipla(k, sinirla(k.x + yon * 130, 0, ekran().w - KW), Math.min(ekran().h - KH - 8, icY + 92 - KH + 22), 80, 640);
     kutu.classList.remove('onde');
-    if (surum === kt.surum && Math.random() < .5) { await mYuvarlan(k, yon * 60); }
   }
   kutu.classList.remove('onde');
   await oyunCikis(k);

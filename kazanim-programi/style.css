@@ -572,3 +572,8 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .gorev-kutusu { min-width: 0; max-width: 100%; }   /* dar ekranda taşmasın; tablo kendi içinde kayar */
 @media (max-width: 560px) { .gorev-tablo .orta-hiza { width: auto; padding: 6px 4px; } .gorev-tablo .kz-meta { display: none; } }
 @media (max-width: 560px) { .gorev-tablo th { font-size: 12px; white-space: normal; overflow-wrap: anywhere; } }
+
+/* Yuvarlanırken patiler havayı tırmalar, kuyruk hızlı sallanır */
+.uzum-kedi.yuvarlaniyor .ar1, .uzum-kedi.yuvarlaniyor .on2 { animation: adimA .2s ease-in-out infinite alternate; }
+.uzum-kedi.yuvarlaniyor .ar2, .uzum-kedi.yuvarlaniyor .on1 { animation: adimB .2s ease-in-out infinite alternate; }
+.uzum-kedi.yuvarlaniyor .kuyruk { animation-duration: .3s; }
