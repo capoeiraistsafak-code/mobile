@@ -294,6 +294,8 @@ dialog::backdrop { background: rgba(70, 40, 30, .4); }
 
     <div class="kart">
       <h2>📱 Çalışma</h2>
+      <label class="anahtar"><span>Tamam diyene kadar dakikada bir hatırlat</span><input type="checkbox" id="tekrarAcik"><span class="cubuk"></span></label>
+      <p class="aciklama">Açıksa notun saati geldikten sonra Üzüm her dakika gelir, notu 5 saniye gösterip çıkar. “Tamam, hallettim” dersen durur. Hiç cevap vermezsen en fazla 1 saat (60 kez) gelir.</p>
       <label class="anahtar"><span>Sistem bildirimi de göster</span><input type="checkbox" id="sistemBildirim"><span class="cubuk"></span></label>
       <p class="aciklama">Açıksa bu sekme arka plandayken de bilgisayarın / telefonun bildirimi gelir (tarayıcı izin ister).</p>
       <div class="bilgi">ℹ️ Bu, Üzüm Hatırlatıcı'nın <b>tarayıcı sürümüdür</b>: hatırlatmalar bu sayfa açıkken (sekme arka planda olsa da) çalışır. Sayfa kapalıyken kaçırılan hatırlatmaları Üzüm, sayfayı açınca gösterir.<br><b>Telefon açılınca başlat</b> ve <b>arka planda çalış</b> özellikleri yalnızca Android uygulamasında (APK) vardır.</div>
@@ -438,7 +440,7 @@ const SES_ADLARI = [
 // ------------------------------------------------------------------ Kayıt (bu tarayıcıda)
 const ANAHTAR = 'uzum-hatirlatici-v1';
 function bosVeri() {
-  return { notlar: [], sonId: 0, ayar: { gun: 1, saat: 9, dakika: 0, sesAcik: true, ses: 'kedi1', sistemBildirim: false, sarkiAd: '', sarkiSaniye: 30 } };
+  return { notlar: [], sonId: 0, ayar: { gun: 1, saat: 9, dakika: 0, sesAcik: true, ses: 'kedi1', sistemBildirim: false, sarkiAd: '', sarkiSaniye: 30, tekrar: true } };
 }
 let V = bosVeri();
 try { const s = localStorage.getItem(ANAHTAR); if (s) V = Object.assign(bosVeri(), JSON.parse(s)); } catch (e) {}
@@ -485,6 +487,18 @@ function ilerlet(onceki, gun, h, m, simdi = Date.now()) {
 }
 function yenidenHesapla(n) { n.sonraki = ilkZaman(efSaat(n), efDakika(n)); n.ertele = 0; }
 
+/** Tekrar aralığı (dakikada bir) ve Üzüm'ün notu gösterme süresi (5 saniye). */
+const ZAMAN = { tekrar: 60 * 1000, gosterim: 5000 };
+/** Not saati geldi: "Tamam" denene kadar dakikada bir tekrar etsin. */
+function beklet(n, simdi) {
+  n.bekliyor = !!V.ayar.tekrar; n.tekrarSayisi = 0; n.tekrarZamani = n.bekliyor ? simdi + ZAMAN.tekrar : 0;
+}
+/** "Tamam, hallettim": dakikalık tekrar durur. */
+function onayla(id) {
+  const n = V.notlar.find(x => x.id === id);
+  if (n) { n.bekliyor = false; n.tekrarZamani = 0; n.tekrarSayisi = 0; kaydet(); }
+}
+
 /** Zamanı gelen notları bulur; sayfa kapalıyken kaçırılanlar da bir kez gösterilir. */
 function kontrol() {
   const simdi = Date.now();
@@ -493,14 +507,22 @@ function kontrol() {
     if (!n.acik) continue;
     if (n.ertele && n.ertele <= simdi) {
       n.ertele = 0; degisti = true;
+      beklet(n, simdi);
       hatirlat(n, false);
     }
     if (n.sonraki && n.sonraki <= simdi) {
       const kacti = simdi - n.sonraki > 5 * 60 * 1000;
       n.sonraki = ilerlet(n.sonraki, efGun(n), efSaat(n), efDakika(n), simdi);
       degisti = true;
+      beklet(n, simdi);
       hatirlat(n, kacti);
     } else if (!n.sonraki) { yenidenHesapla(n); degisti = true; }
+    // Saati geldi, "Tamam" denmedi: Üzüm dakikada bir yine gelir (en fazla 60 kez)
+    if (n.bekliyor && n.tekrarZamani && n.tekrarZamani <= simdi) {
+      degisti = true;
+      if (!V.ayar.tekrar || (n.tekrarSayisi || 0) >= 60) { n.bekliyor = false; n.tekrarZamani = 0; }
+      else { n.tekrarSayisi = (n.tekrarSayisi || 0) + 1; n.tekrarZamani = simdi + ZAMAN.tekrar; hatirlat(n, false); }
+    }
   }
   if (degisti) { kaydet(); listeyiCiz(); }
 }
@@ -657,6 +679,7 @@ function ayarlariDoldur() {
   $('genelGun').value = V.ayar.gun;
   $('genelSaat').value = saatYazi(V.ayar.saat, V.ayar.dakika);
   $('sesAcik').checked = V.ayar.sesAcik;
+  $('tekrarAcik').checked = V.ayar.tekrar;
   $('sistemBildirim').checked = V.ayar.sistemBildirim && 'Notification' in window && Notification.permission === 'granted';
   $('sesler').innerHTML = SES_ADLARI.concat([['sarki', '🎵 Telefondan / bilgisayardan şarkı']]).map(([k, ad]) => `<label><input type="radio" name="ses" value="${k}"${k === V.ayar.ses ? ' checked' : ''}><span>${ad}</span></label>`).join('');
   $('sesler').classList.toggle('pasif', !V.ayar.sesAcik);
@@ -705,6 +728,11 @@ function sarkiGuncelle(zorla) {
   $('sarkiKutu').hidden = !(zorla || V.ayar.ses === 'sarki');
   $('sarkiAd').textContent = V.ayar.sarkiAd ? 'Seçilen şarkı: ' + V.ayar.sarkiAd : 'Henüz şarkı seçilmedi.';
 }
+$('tekrarAcik').addEventListener('change', e => {
+  V.ayar.tekrar = e.target.checked;
+  if (!e.target.checked) V.notlar.forEach(n => { n.bekliyor = false; n.tekrarZamani = 0; });
+  kaydet();
+});
 $('sistemBildirim').addEventListener('change', async e => {
   if (e.target.checked) {
     if (!('Notification' in window)) { yazi('Bu tarayıcı bildirim göstermiyor.'); e.target.checked = false; return; }
@@ -852,11 +880,19 @@ async function ekraniAc() {
   $('hDugmeler').style.opacity = 1;
   mesgul = false;
   $('hTamam').focus();
+  otoZamanla();
 }
-async function tamam(ertele) {
+// Üzüm notu 5 saniye gösterir, sonra kendiliğinden çıkar (dakika sonra yine gelir)
+let otoZaman = null;
+function otoZamanla() { clearTimeout(otoZaman); otoZaman = setTimeout(() => ayril('cik'), ZAMAN.gosterim); }
+function tamam(ertele) { return ayril(ertele ? 'ertele' : 'tamam'); }
+/** cik: 5 saniye doldu (cevap yok, dakika sonra yine gelir) · tamam: tekrar durur · ertele: 10 dk sonra yeniden başlar */
+async function ayril(nasil) {
   if (mesgul || !simdiki) return;
   mesgul = true;
-  sarkiDurdur();
+  clearTimeout(otoZaman);
+  if (nasil !== 'cik') { sarkiDurdur(); onayla(simdiki.id); }
+  const ertele = nasil === 'ertele';
   if (ertele && simdiki.id) {
     const n = V.notlar.find(x => x.id === simdiki.id);
     if (n) { n.ertele = Date.now() + 10 * 60 * 1000; kaydet(); }
@@ -876,6 +912,7 @@ async function tamam(ertele) {
     await bulutAc();
     $('hDugmeler').style.opacity = 1;
     mesgul = false;
+    otoZamanla();
   } else {
     // Hepsi bitti: Üzüm sağa yürüyüp gider
     await bekle(800);
@@ -889,7 +926,7 @@ async function tamam(ertele) {
 $('hTamam').addEventListener('click', () => tamam(false));
 $('hAlarmKapat').addEventListener('click', sarkiDurdur);
 $('hErtele').addEventListener('click', () => tamam(true));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hatirlat').hidden) tamam(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hatirlat').hidden) ayril('cik'); });
 
 // ------------------------------------------------------------------ Kısa bilgi yazısı
 let yaziZaman;
