@@ -295,9 +295,14 @@
   FZ.terazi = (g) => { const a = new THREE.Group(); g.add(a);
     ekle(a, M(new THREE.BoxGeometry(1.5, 0.22, 1.2), 0x334155, { edge: true }), 0, 0.11, 0);
     ekle(a, M(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 24), 0xd1d5db), 0, 0.27, -0.05);                      // kefe
-    const ek = M(new THREE.BoxGeometry(0.6, 0.12, 0.02), 0x14532d); ekle(a, ek, 0, 0.12, 0.61); ek.material.emissive = new THREE.Color(0x22c55e); ek.material.emissiveIntensity = 0.4;
-    [-0.5, 0.5].forEach(x => ekle(a, M(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), 0x9ca3af), x, 0.12, 0.61));
-    return a; };
+    // dijital gösterge (LCD): a.yaz('21,6 g') ile güncellenir; yalnız yazı değişince yeniden çizilir
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96; const cx = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv);
+    const ek = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.17), new THREE.MeshBasicMaterial({ map: tx })); ek.position.set(0.08, 0.115, 0.614); a.add(ek); tx.anisotropy = 4;
+    ekle(a, M(new THREE.BoxGeometry(0.92, 0.2, 0.01), 0x111827), 0.08, 0.115, 0.6);
+    ekle(a, M(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), 0x9ca3af), -0.58, 0.115, 0.61).rotation.x = Math.PI / 2;   // açma / dara tuşu
+    let son = null; a.yaz = t => { if (t === son) return; son = t; cx.fillStyle = '#0c2a14'; cx.fillRect(0, 0, 384, 96);
+      cx.fillStyle = '#7CFC8A'; cx.font = 'bold 70px "DejaVu Sans Mono", Menlo, Consolas, monospace'; cx.textAlign = 'right'; cx.textBaseline = 'middle'; cx.fillText(t, 370, 52); tx.needsUpdate = true; };
+    a.yaz('0 g'); return a; };
   // ---- Laboratuvar camı ve ölçü kapları ----
   FZ.camMat = (renk = 0xe0f2fe, op = 0.22) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 110, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
   // Dereceli silindir (mezür): cam boru, altıgen cam taban, üstte döküm ağzı ve kalın ağız halkası, bölme çizgileri.

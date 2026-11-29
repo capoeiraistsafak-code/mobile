@@ -53,7 +53,9 @@
       o.igne.visible = yuz && p >= 1 && S.push > 0; o.igne.position.set(0.05, y + side / 2 + 0.8, 0);
       const h = Math.min(10 * ADIM + 0.08, Math.max(0.01, Vb * akan * OLC)); o.silSu.scale.y = h / 0.01; o.silSu.position.y = h / 2 + 0.02;
       o.damla.visible = S.kos && akan > 0 && akan < 1; o.damla.position.set(o.UC.x, o.UC.y - ((S.t * 2) % 1) * (o.UC.y - 0.05 - h), 0);
-      FZ.setTag('ozT', p < 0.05 ? `${fs(m)} g` : '0 g'); FZ.show('ozT', V3(TER_X, 1.25, 0.6), 1);
+      // tartının dijital göstergesi: cisim kefedeyken kütlesi, kalkınca 0 g (değer kısa sürede yerine oturur)
+      const hedef = p < 0.05 ? m : 0; S.gos = S.gos == null ? hedef : S.gos + (hedef - S.gos) * Math.min(1, dt * 9); if (Math.abs(S.gos - hedef) < 0.05) S.gos = hedef;
+      o.ekran.yaz(`${fs(Math.round(S.gos * 10) / 10)} g`); FZ.show('ozT', V3(TER_X, 1.25, 0.6), 0);
       FZ.setTag('ozV', `${fs(Vb * akan)} cm³`); FZ.show('ozV', V3(SIL_X, 10 * ADIM + 0.55, 0.4), 1);
       FZ.show('ozI', V3(0.05, y + side / 2 + 1.75, 0), o.igne.visible ? 1 : 0);
       FZ.setTag('ozD', S.p >= 1 ? `${ad}: d = ${fs(m)} / ${fs(Vb)} = ${fs(m / Vb)} g/cm³` : `${ad} · kenar ${fs(S.a)} cm`);
