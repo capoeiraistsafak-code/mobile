@@ -231,6 +231,7 @@ span.q { min-width: 24px; height: 24px; cursor: default; border-radius: 7px; }
 .q.D { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
 .q.Y { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
 .q.B { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.q.X { background: var(--th); border-color: var(--line); color: var(--muted); opacity: .7; }   /* girmediği seçmeli soru */
 .qrow { display: flex; flex-wrap: wrap; gap: 5px; }
 .ogr-sonuc { padding: 12px 14px; }
 .ogr-sonuc .ad { font-weight: 800; margin-bottom: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -753,6 +754,9 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
     <h1><span aria-hidden="true">📝</span> Sınavlar</h1>
     <div class="toolbar">
       <button class="btn primary" id="btnYeniSinav">➕ Yeni sınav</button>
+      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+        <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
+      </label>
       <button class="btn" data-ornek="anahtar">📄 Örnek cevap anahtarı</button>
     </div>
     <div class="grid2 wide-right">
@@ -773,7 +777,10 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
       <select id="snSinav" aria-label="Sınav"></select>
       <select id="snSinif" aria-label="Sınıf"></select>
       <label class="btn primary">📥 Excel'den sonuç yükle
-        <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input">
+        <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
+      </label>
+      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+        <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
       <button class="btn" data-ornek="sonuc">📄 Örnek Excel</button>
     </div>
@@ -1304,6 +1311,310 @@ function bekleyenKazanimlariBagla() {
   if (n) kaydet();
   return n;
 }
+
+// ---------------------------------------------------------------------------
+// K12 SINAV DOSYALARI: "Sınav Ayrıntı Raporu" (Excel: cevap anahtarı + kazanımlar) ve
+// "Sınav Karnesi" (PDF: her sayfa bir öğrenci; konu tablosunda her soru için doğru/yanlış).
+// Sınav, öğrenciler ve sınıflar bulunur; yoksa açılır. Sonuçlar girilir.
+// Sonuç değerleri: 'Y' yanlış, 'B' boş, 'X' bu soruya girmedi (seçmeli blok), yazılmayan = doğru.
+// ---------------------------------------------------------------------------
+const trBas = w => trUpper(w.charAt(0)) + trLower(w.slice(1));
+const adDuzelt = s => String(s || '').trim().split(/\s+/).filter(Boolean).map(w => w.split('-').map(trBas).join('-')).join(' ');
+/** "HİRANUR DOĞAN" → { ad: 'Hiranur', soyad: 'Doğan' } (son kelime soyad). */
+function adSoyadAyir(tam) {
+  const p = adDuzelt(tam).split(' ');
+  return p.length < 2 ? { ad: p[0] || '', soyad: '' } : { ad: p.slice(0, -1).join(' '), soyad: p[p.length - 1] };
+}
+/** İki ad aynı kişi olabilir mi? Soyad aynı ve adlardan biri diğerinin içinde ("Ayşe Nur" ~ "Ayşe", "Ayşenur" ~ "Ayşe Nur"). */
+function adUyumlu(a1, s1, a2, s2) {
+  if (!norm(s1) || norm(s1) !== norm(s2)) return false;
+  const k1 = String(a1).split(/\s+/).map(norm).filter(Boolean), k2 = String(a2).split(/\s+/).map(norm).filter(Boolean);
+  if (!k1.length || !k2.length) return false;
+  if (k1.join('') === k2.join('')) return true;
+  return k1.every(x => k2.includes(x)) || k2.every(x => k1.includes(x));
+}
+const noNormal = v => String(v ?? '').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+/** Öğrenciyi bulur: önce TC, sonra numara + uyumlu ad, sonra (numara yoksa) aynı sınıfta/seviyede uyumlu ad. */
+function ogrenciBulEslestir({ ad, soyad, no, tc, sinifId, seviye }, ornek = false) {
+  const havuz = S.ogrenciler.filter(o => !!o.ornek === !!ornek);
+  if (tc) { const o = havuz.find(o => o.tc && o.tc === tc); if (o) return o; }
+  if (no) {
+    const ayniNo = havuz.filter(o => o.no && noNormal(o.no) === noNormal(no));
+    const o = ayniNo.find(o => adUyumlu(o.ad, o.soyad, ad, soyad));
+    if (o) return o;
+  }
+  const uyumlu = havuz.filter(o => adUyumlu(o.ad, o.soyad, ad, soyad) && (!no || !o.no || noNormal(o.no) === noNormal(no)) && (!tc || !o.tc));
+  return (sinifId && uyumlu.find(o => o.sinifId === sinifId))
+    || (seviye && uyumlu.find(o => sinifBul(o.sinifId)?.seviye === seviye))
+    || (uyumlu.length === 1 && !sinifId && !seviye ? uyumlu[0] : null);
+}
+/** Karnedeki şube yazısı: "12/MF-A OKUL", "12/MF/A KURS", "12/12/DK" → { seviye, sube, tip }. */
+function karneSubeCoz(metin) {
+  let t = String(metin || '').trim();
+  if (!t) return null;
+  let tip = null;
+  const son = /\s+(OKUL|KURS|DERSHANE|ETÜT)$/i.exec(t);
+  if (son) { tip = /okul/i.test(son[1]) ? 'okul' : 'kurs'; t = t.slice(0, son.index).trim(); }
+  const parca = t.split(/[\/\s]+/).filter(Boolean);
+  const seviye = seviyeCoz(parca[0]);
+  if (!seviye || !S.seviyeler.includes(seviye)) { const c = sinifCoz(t); return c ? { ...c, tip } : null; }
+  const sube = trUpper(parca.slice(1).filter(x => norm(x) !== norm(parca[0])).join('-')) || '';
+  return { seviye, sube, tip };
+}
+/** Sınıfı bulur (açmaz). */
+function sinifAra({ seviye, sube, tip }) {
+  const kurum = seviyeliKurum(seviye, tip || varsayilanTip());
+  return S.siniflar.find(x => !x.ornek && x.kurum === kurum && x.seviye === seviye && trUpper(x.sube) === trUpper(sube))
+    || (!tip ? S.siniflar.find(x => !x.ornek && x.seviye === seviye && trUpper(x.sube) === trUpper(sube)) : null) || null;
+}
+/** Sınıfı bulur, yoksa açar. */
+function sinifBulAc({ seviye, sube, tip }) {
+  let c = sinifAra({ seviye, sube, tip });
+  if (c) return { c, yeni: false };
+  const kurum = seviyeliKurum(seviye, tip || varsayilanTip());
+  c = { id: uid(), kurum, seviye, sube: trUpper(sube) };
+  S.siniflar.push(c);
+  return { c, yeni: true };
+}
+const sinavAdBul = ad => S.sinavlar.find(s => !s.ornek && norm(s.ad) === norm(ad));
+/** YKS düzeni (soru sayısına ve sınav adına göre). */
+function yksDuzeni(ad, n) {
+  const t = trUpper(ad);
+  if (/\bAYT\b/.test(t) || n === 166 || n === 160) return n <= 160 ? 'AYT160' : 'AYT166';
+  if (/\bTYT\b/.test(t) || n === 125 || n === 120) return n <= 120 ? 'TYT120' : 'TYT125';
+  return null;
+}
+/** Din ve onun yerine seçilen Felsefe soruları (öğrenci yalnızca birini çözer). */
+function secmeliBloklar(s) {
+  const din = s.sorular.filter(q => q.blok === 'din').map(q => String(q.no)), sec = s.sorular.filter(q => q.blok === 'secmeli').map(q => String(q.no));
+  if (din.length && sec.length) return { din, sec };
+  const n = s.sorular.length, ar = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
+  if (n === 125) return { din: ar(56, 60), sec: ar(61, 65) };
+  if (n === 166) return { din: ar(75, 80), sec: ar(81, 86) };
+  return null;
+}
+/** Seçmeli kural: hiç dokunulmayan blok "girmedi" (X) olur; ikisi de boşsa seçmeli Felsefe girmedi sayılır. */
+function secmeliUygula(s, r) {
+  const bl = secmeliBloklar(s);
+  if (!bl) return;
+  const dokunuldu = l => l.some(no => r[no] !== 'B');
+  const dinD = dokunuldu(bl.din), secD = dokunuldu(bl.sec);
+  const girmedi = !secD ? bl.sec : !dinD ? bl.din : [];
+  girmedi.forEach(no => { r[no] = 'X'; });
+}
+
+// --- Sınav Ayrıntı Raporu (Excel) ---
+const ayrintiRaporuMu = satirlar => {
+  const bi = satirlar.slice(0, 10).findIndex(r => r.map(norm).includes('alttest') && r.map(norm).some(c => c === 'dogrucevap'));
+  return bi;
+};
+function altTestDers(t) {
+  const d = String(t || '').replace(/\([^)]*\)\s*$/, '').trim();
+  if (/matematik|geometri/i.test(d)) return 'Matematik';
+  if (/felsefe_?\s*se[cç]meli/i.test(d)) return 'Felsefe';
+  if (/^din/i.test(d)) return DIN;
+  return d.replace(/_/g, ' ');
+}
+/** Raporu sınava uygular: sorular, dersler, cevaplar, kazanımlar (yoksa eklenir), B kitapçığı karşılığı. */
+function ayrintiRaporuUygula(satirlar, dosya, hedefSinav = null) {
+  const bi = ayrintiRaporuMu(satirlar);
+  const b = satirlar[bi].map(norm);
+  const c = ad => b.indexOf(ad);
+  const iNo = c('') >= 0 ? c('') : c('sira'), iAlt = c('alttest'), iSoru = c('soru'), iCevap = c('dogrucevap'), iB = b.findIndex(h => h.startsWith('bformu')),
+    iKod = c('kazanimkodu'), iKz = c('kazanim');
+  const baslik = satirlar.slice(0, bi).flat().filter(Boolean).join(' ');
+  const ad = (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(baslik) || [])[1] || dosyaAdiTemiz(dosya);
+  const veri = satirlar.slice(bi + 1).filter(r => r[iCevap] || r[iKod]);
+  let s = hedefSinav || sinavAdBul(ad), yeni = false;
+  if (!s) { s = { id: uid(), ad: ad.trim(), tarih: bugun(), kurum: varsayilanKurum(), seviye: '', sorular: [] }; S.sinavlar.push(s); yeni = true; }
+  // Alt testlerin ilk soru numarası (B formu dönüşümü alt test içindedir)
+  const ilk = {};
+  veri.forEach((r, i) => { const no = parseInt(r[iNo], 10) || i + 1; if (!(r[iAlt] in ilk)) ilk[r[iAlt]] = no; });
+  let kzYeni = 0, bagli = 0;
+  veri.forEach((r, i) => {
+    const no = String(parseInt(r[iNo], 10) || i + 1);
+    let q = s.sorular.find(x => String(x.no) === no);
+    if (!q) { q = { no, ders: '', kazanimId: '', cevap: '' }; s.sorular.push(q); }
+    q.ders = altTestDers(r[iAlt]) || q.ders;
+    if (r[iCevap]) q.cevap = trUpper(r[iCevap]).trim();
+    if (/felsefe_?\s*se[cç]meli/i.test(r[iAlt])) q.blok = 'secmeli'; else if (/^din/i.test(String(r[iAlt]))) q.blok = 'din';
+    if (iB >= 0 && r[iB]) q.bNo = String(ilk[r[iAlt]] - 1 + parseInt(r[iB], 10));
+    const kod = String(r[iKod] || '').trim(), metin = String(r[iKz] || '').trim();
+    if (kod || metin) {
+      let k = kod ? kazanimBulKodVeyaMetin(kod, q.ders) : null;
+      if (!k && kod) { k = { id: uid(), kod, ders: q.ders, seviye: '', unite: '', konu: metin.replace(/\.$/, ''), metin: metin || kod }; S.kazanimlar.push(k); kzYeni++; if (!S.dersler.some(d => norm(d) === norm(q.ders))) S.dersler.push(q.ders); }
+      if (k) { q.kazanimId = k.id; delete q.kazanimKod; bagli++; }
+    }
+  });
+  s.sorular.sort((a, b) => cmpTr(a.no, b.no));
+  return { s, yeni, soru: veri.length, kzYeni, bagli };
+}
+
+// --- Sınav Karnesi (PDF) ---
+/** Karne PDF'ini okur. Karne değilse null döner. */
+async function karneOku(file) {
+  const lib = await pdfKutuphanesi();
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const ogrenciler = [];
+  let sinavAdi = '', tarih = '', anahtar = null;
+  for (let n = 1; n <= doc.numPages; n++) {
+    const it = (await (await doc.getPage(n)).getTextContent()).items.filter(i => i.str && i.str.trim())
+      .map(i => ({ x: i.transform[4], y: i.transform[5], s: i.str.replace(/\s+/g, ' ').trim(), r: i.str }));
+    const sat = [];
+    it.sort((a, b) => b.y - a.y).forEach(o => { const s = sat.find(s => Math.abs(s.y - o.y) <= 2); if (s) s.l.push(o); else sat.push({ y: o.y, l: [o] }); });
+    sat.forEach(s => s.l.sort((a, b) => a.x - b.x));
+    const bul = re => { for (const s of sat) { const o = s.l.find(o => re.test(o.s)); if (o) return { s, o }; } return null; };
+    // Etiketin sağındaki değer; uzun değerler (ad, şube) etiketin üstüne ve altına iki satır olarak bölünebilir
+    const sonra = (e, maxX) => {
+      if (!e) return '';
+      const l = sat.filter(s => Math.abs(s.y - e.s.y) <= 6).flatMap(s => s.l.filter(o => o.x > e.o.x + 1 && o.x < maxX));
+      return l.sort((a, b) => b.y - a.y || a.x - b.x).reduce((m, o) => !m ? o.s : /[\/-]$/.test(m) || /^[\/-]/.test(o.s) ? m + o.s : m + ' ' + o.s, '').trim();
+    };
+    const adE = bul(/^Öğrenci Adı$/), noE = bul(/^Numara\b/), subeE = bul(/^Şube$/), sAdE = bul(/^Adı$/), tarE = bul(/^Tarihi$/), kitE = bul(/^Kitapçık$/), konuE = bul(/^Konu Adı$/);
+    if (!adE || !konuE) { if (n === 1) return null; continue; }
+    const ad = sonra(adE, noE && noE.s === adE.s ? noE.o.x : adE.o.x + 200);
+    const no = noE ? (noE.o.s.replace(/^Numara\s*/, '') || sonra(noE, subeE && subeE.s === noE.s ? subeE.o.x : noE.o.x + 50)) : '';
+    const sube = subeE ? sonra(subeE, subeE.o.x + 95) : '';
+    if (sAdE && !sinavAdi) sinavAdi = sonra(sAdE, sAdE.o.x + 230).replace(/\s*Alan$/, '');
+    if (tarE && !tarih) { const m = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(sonra(tarE, tarE.o.x + 100)); if (m) tarih = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+    const kit = kitE ? sonra(kitE, kitE.o.x + 40).charAt(0) : '';
+    const tcE = it.find(o => /^\d{11}$/.test(o.s));
+    // Cevap anahtarı (A kitapçığında soru sırasıdır)
+    if (!anahtar && trUpper(kit) !== 'B') {
+      const harf = sat.filter(s => s.l.some(o => o.s === 'Cevap Anahtarı')).map(s => s.l.filter(o => o.x > (s.l.find(o => o.s === 'Cevap Anahtarı').x + 20)).map(o => o.s).join('').replace(/[^A-E]/gi, '')).join('');
+      if (harf) anahtar = trUpper(harf);
+    }
+    // Konu Analizi tablosu: iki sütun; her sütunda Konu Adı | Sayı | Doğ | Yan | %
+    const basSat = konuE.s;
+    const basliklar = basSat.l.filter(o => /^(Konu Adı|Sayı|Doğ|Yan|%)$/.test(o.s));
+    const sutunlar = [];
+    const konuBas = basliklar.filter(o => o.s === 'Konu Adı');
+    konuBas.forEach((k, i) => {
+      const sinir = konuBas[i + 1] ? konuBas[i + 1].x - 10 : Infinity;
+      const al = ad => basliklar.find(o => o.s === ad && o.x > k.x && o.x < sinir);
+      const say = al('Sayı'), dog = al('Doğ'), yan = al('Yan'), yuz = al('%');
+      if (say && dog && yan) sutunlar.push({ sayX: say.x, yuzX: yuz ? yuz.x : yan.x + 16 });
+    });
+    // Sütun sınırları: bir sütun, öncekinin "%" sütunundan hemen sonra başlar
+    sutunlar.forEach((c, i) => { c.bas = i ? sutunlar[i - 1].yuzX + 8 : 0; c.bitis = sutunlar[i + 1] ? c.yuzX + 8 : Infinity; });
+    const girisler = [];
+    for (const c of sutunlar) {
+      let cur = null;
+      for (const s of sat.filter(s => s.y < basSat.y - 2)) {
+        const l = s.l.filter(o => o.x >= c.bas && o.x < c.bitis);
+        if (!l.length) continue;
+        const adParca = l.filter(o => o.x < c.sayX - 6).map(o => o.s).join(' ').trim();
+        const sayilar = l.filter(o => o.x >= c.sayX - 6).flatMap(o => o.s.split(' ').map(t => ({ x: o.x, t })));
+        if (adParca) {
+          if (adParca.startsWith('- ') || !cur) { cur = { ad: adParca.replace(/^-\s*/, ''), baslik: !adParca.startsWith('- '), u: null }; girisler.push(cur); }
+          else cur.ad += ' ' + adParca;
+        }
+        if (sayilar.length >= 3 && cur && !cur.u) {
+          const say = +sayilar[0].t, dog = +sayilar[1].t, yan = +sayilar[2].t;
+          if (Number.isFinite(say) && Number.isFinite(dog) && Number.isFinite(yan)) cur.u = [say, dog, yan];
+        }
+      }
+    }
+    const sorular = girisler.filter(g => g.u && g.u[0] === 1);
+    ogrenciler.push({ sayfa: n, ad, no: no.trim(), tc: tcE ? tcE.s : '', sube, kitapcik: kit, konular: sorular.map(g => g.ad.trim()), sonuc: sorular.map(g => g.u[1] ? 'D' : g.u[2] ? 'Y' : 'B') });
+  }
+  if (!ogrenciler.length) return null;
+  return { sinavAdi: sinavAdi || dosyaAdiTemiz(file.name), tarih, anahtar, ogrenciler };
+}
+/** Karneyi programa işler: sınav, sınıflar, öğrenciler ve sonuçlar. */
+function karneUygula(k) {
+  const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
+  const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, uyari: [] };
+  // Sınıflar ve öğrenciler
+  const seviyeler = k.ogrenciler.map(o => karneSubeCoz(o.sube)?.seviye).filter(Boolean);
+  const cokSeviye = seviyeler.sort((a, b) => seviyeler.filter(x => x === b).length - seviyeler.filter(x => x === a).length)[0] || '';
+  const eslesen = k.ogrenciler.map(ko => {
+    const { ad, soyad } = adSoyadAyir(ko.ad);
+    if (!ad) return null;
+    const sb = karneSubeCoz(ko.sube);
+    let sinif = sb ? sinifAra(sb) : null;            // sınıf yalnızca yeni öğrenci için açılır
+    let o = ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sinif?.id, seviye: sb?.seviye || cokSeviye });
+    if (o) {
+      rapor.ogrBulundu++;
+      if (!o.no && ko.no) o.no = ko.no;
+      if (!o.tc && ko.tc) o.tc = ko.tc;
+    } else {
+      if (!sinif && sb) { const r = sinifBulAc(sb); sinif = r.c; if (r.yeni) rapor.sinifYeni.push(sinifAdi(r.c)); }
+      if (!sinif) {   // şubesi yazılmamış yeni öğrenci: aynı karnedeki en yaygın sınıf seviyesinde "Şubesiz" sınıfa
+        const sv = cokSeviye || S.seviyeler[S.seviyeler.length - 1];
+        const r = sinifBulAc({ seviye: sv, sube: 'ŞUBESİZ', tip: null }); sinif = r.c; if (r.yeni) rapor.sinifYeni.push(sinifAdi(r.c));
+        rapor.subesiz++;
+      }
+      o = { id: uid(), no: ko.no || '', ad, soyad, sinifId: sinif.id };
+      if (ko.tc) o.tc = ko.tc;
+      S.ogrenciler.push(o); rapor.ogrYeni++;
+    }
+    return { ko, o };
+  }).filter(Boolean);
+  // Sınav: adıyla bulunur, yoksa açılır (dersler YKS sırasından, konular karnedeki konu tablosundan)
+  let s = sinavAdBul(k.sinavAdi);
+  const konular = (k.ogrenciler.find(o => o.konular.length === n) || k.ogrenciler[0]).konular;
+  const duzen = yksDuzeni(k.sinavAdi, n);
+  if (!s) {
+    const sinif0 = eslesen[0] && sinifBul(eslesen[0].o.sinifId);
+    s = { id: uid(), ad: k.sinavAdi, tarih: k.tarih || bugun(), kurum: sinif0?.kurum || varsayilanKurum(), seviye: cokSeviye || '', sorular: [] };
+    S.sinavlar.push(s); rapor.sinavYeni = true;
+  } else if (k.tarih && (!s.tarih || s.tarih === bugun())) s.tarih = k.tarih;
+  for (let i = 1; i <= n; i++) {
+    let q = s.sorular.find(x => String(x.no) === String(i));
+    if (!q) { q = { no: String(i), ders: duzen ? duzenDers(duzen, i) : '', kazanimId: '', cevap: '' }; s.sorular.push(q); rapor.soruEklendi++; }
+    if (!q.ders && duzen) q.ders = duzenDers(duzen, i);
+    if (!q.kazanimId && !q.konu && konular[i - 1]) q.konu = konular[i - 1].replace(/\.$/, '');
+    if (!q.cevap && k.anahtar && k.anahtar.length === n) q.cevap = k.anahtar[i - 1];
+  }
+  s.sorular.sort((a, b) => cmpTr(a.no, b.no));
+  k12SinavlaraBagla();
+  // Sonuçlar
+  S.sonuclar[s.id] = S.sonuclar[s.id] || {};
+  for (const { ko, o } of eslesen) {
+    if (ko.sonuc.length !== n) { rapor.uyari.push(`${adSoyad(o)}: karnesi okunamadı`); continue; }
+    const r = {};
+    ko.sonuc.forEach((d, i) => { if (d !== 'D') r[String(i + 1)] = d; });
+    secmeliUygula(s, r);
+    S.sonuclar[s.id][o.id] = r;
+    rapor.sonuc++;
+  }
+  return { s, ...rapor };
+}
+
+/** "K12 sınav dosyası yükle": dosyanın türünü kendisi tanır (karne PDF'i ya da ayrıntı raporu Excel'i). */
+const k12SinavDosyasiYukle = tekIslem(async fileList => {
+  const kartlar = [];
+  // Önce raporlar (cevap anahtarı, kazanımlar), sonra karneler işlenir
+  const dosyalar = [...fileList].sort((a, b) => (PDF_UZANTI.test(a.name) ? 1 : 0) - (PDF_UZANTI.test(b.name) ? 1 : 0));
+  for (const f of dosyalar) {
+    try {
+      if (PDF_UZANTI.test(f.name)) {
+        const k = await karneOku(f);
+        if (!k) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu PDF bir K12 sınav karnesine benzemiyor (öğrenci adı ve konu analizi tablosu bulunamadı).' }); continue; }
+        const r = karneUygula(k);
+        const not = [];
+        if (r.sinifYeni.length) not.push(`Açılan sınıf: ${[...new Set(r.sinifYeni)].join(', ')}.`);
+        if (r.subesiz) not.push(`${r.subesiz} öğrencinin karnesinde şube yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
+        if (r.uyari.length) not.push(r.uyari.slice(0, 5).join(' · '));
+        kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.sonuc} öğrencinin sonucu girildi. ${r.ogrYeni} öğrenci eklendi, ${r.ogrBulundu} öğrenci zaten vardı.${r.sinavYeni ? ' Sınav açıldı.' : ''}`, not: not.join(' ') });
+        filtre.snSinav = r.s.id; filtre.seciliSinav = r.s.id;
+      } else {
+        const sayfalar = await excelOku(f);
+        const sy = sayfalar.find(x => ayrintiRaporuMu(x.satirlar) >= 0);
+        if (!sy) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu Excel bir K12 Sınav Ayrıntı Raporu değil. Öğrenci, kazanım, cevap anahtarı ve sonuç Excel\'leri için ilgili sekmedeki düğmeyi kullan.' }); continue; }
+        const r = ayrintiRaporuUygula(sy.satirlar, f.name);
+        kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.soru} sorunun dersi, doğru cevabı ve kazanımı yüklendi.${r.yeni ? ' Sınav açıldı.' : ''}`, not: r.kzYeni ? `${r.kzYeni} kazanım programda yoktu, eklendi.` : '' });
+        filtre.seciliSinav = r.s.id; filtre.snSinav = r.s.id;
+      }
+    } catch (e) {
+      console.error(e);
+      kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
+    }
+  }
+  kaydet(); ciz();
+  sonucGoster(kartlar);
+});
 
 // ---------------------------------------------------------------------------
 // Sekmeler
@@ -1951,11 +2262,14 @@ function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
     const ayniTip = o => kurumTipi(sinifBul(o.sinifId)?.kurum) === kurumTipi(kurum);
     const mevcut = no
       ? S.ogrenciler.find(o => !o.ornek && o.no === no && ayniTip(o) && !sonuc.dokunulan.has(o.id))
-      : S.ogrenciler.find(o => !o.ornek && norm(adSoyad(o)) === norm(ad + ' ' + soyad) && o.sinifId === sinif.id && !sonuc.dokunulan.has(o.id));
+      : (S.ogrenciler.find(o => !o.ornek && norm(adSoyad(o)) === norm(ad + ' ' + soyad) && o.sinifId === sinif.id && !sonuc.dokunulan.has(o.id))
+        || S.ogrenciler.find(o => !o.ornek && adUyumlu(o.ad, o.soyad, ad, soyad) && o.sinifId === sinif.id && !sonuc.dokunulan.has(o.id)));
     if (mevcut) {
       sonuc.dokunulan.add(mevcut.id);
       if (ayar.cakisma === 'atla') { sonuc.atlandi++; continue; }
-      Object.assign(mevcut, { ad: ad.trim(), soyad: soyad.trim(), sinifId: sinif.id, kaynakId });
+      // Adın biri yazılmamışsa (ör. "Ayşe Nur" yerine "Ayşe") daha uzun olan ad korunur
+      const uzunAd = adUyumlu(mevcut.ad, mevcut.soyad, ad, soyad) && mevcut.ad.trim().split(/\s+/).length > ad.trim().split(/\s+/).length ? mevcut.ad : ad.trim();
+      Object.assign(mevcut, { ad: uzunAd, soyad: soyad.trim(), sinifId: sinif.id, kaynakId });
       sonuc.guncellendi++;
     } else {
       const o = { id: uid(), no, ad: ad.trim(), soyad: soyad.trim(), sinifId: sinif.id, kaynakId };
@@ -2262,6 +2576,13 @@ const anahtarIceAktar = tekIslem(anahtarIceAktarIc);
 async function anahtarIceAktarIc(s, file) {
   let sayfalar;
   try { sayfalar = await excelOku(file); } catch (e) { sonucGoster([{ ok: false, baslik: `${file.name} açılamadı`, detay: 'Dosya bozuk olabilir ya da Excel dosyası değil.', ornek: 'anahtar' }]); return; }
+  const rs = sayfalar.find(x => ayrintiRaporuMu(x.satirlar) >= 0);
+  if (rs) {   // K12 Sınav Ayrıntı Raporu: seçili sınava uygulanır
+    const r = ayrintiRaporuUygula(rs.satirlar, file.name, s);
+    kaydet(); cizSinav();
+    sonucGoster([{ ok: true, baslik: `${file.name} aktarıldı`, detay: `${r.soru} sorunun dersi, doğru cevabı ve kazanımı yüklendi: ${s.ad}.`, not: r.kzYeni ? `${r.kzYeni} kazanım programda yoktu, eklendi.` : '' }]);
+    return;
+  }
   const parcalar = sayfalar.map(x => otomatikParca({ dosya: file.name, yol: file.name, sayfa: x.sayfa, satirlar: x.satirlar }, ALANLAR_ANAHTAR));
   const p = parcalar.find(x => x.es.no !== undefined && (x.es.konu !== undefined || x.es.kazanim !== undefined || x.es.cevap !== undefined));
   if (!p) {
@@ -3060,7 +3381,7 @@ function cizSonuc() {
     const r = sn[o.id];
     const y = r ? Object.values(r).filter(v => v === 'Y').length : 0;
     const b = r ? Object.values(r).filter(v => v === 'B').length : 0;
-    const d = s.sorular.length - y - b;
+    const d = s.sorular.length - y - b - (r ? Object.values(r).filter(v => v === 'X').length : 0);
     return `<div class="ogr-sonuc card" data-ogr="${o.id}">
       <div class="ad">${esc(o.no)} ${esc(adSoyad(o))}
         ${r ? `<span class="chip green">${d} D</span><span class="chip red">${y} Y</span><span class="chip orange">${b} B</span>` : '<span class="chip">girilmedi</span>'}
@@ -3071,7 +3392,7 @@ function cizSonuc() {
         <label>Boş sorular<input data-hizli="B" inputmode="numeric" value="${esc(hizliMetin(r, 'B'))}" placeholder="ör. 5 9"></label>
       </div>
       ${dersGruplari.map(g => `<div class="ders-grup"><span class="dersad">${esc(g.ders || 'Ders yok')}</span><div class="qrow">
-        ${g.sorular.map(q => { const v = r?.[q.no] || 'D'; return `<button type="button" class="q ${v}" data-qno="${esc(q.no)}" title="${esc(kazanimEtiket(kazanimBul(q.kazanimId)))}">${esc(q.no)}<small>${v}</small></button>`; }).join('')}
+        ${g.sorular.map(q => { const v = r?.[q.no] || 'D'; return `<button type="button" class="q ${v}" data-qno="${esc(q.no)}" title="${esc(v === 'X' ? 'Bu soruya girmedi (seçmeli)' : kazanimEtiket(kazanimBul(q.kazanimId)))}">${esc(q.no)}<small>${v === 'X' ? '–' : v}</small></button>`; }).join('')}
       </div></div>`).join('')}
     </div>`;
   }).join('');
@@ -3092,6 +3413,8 @@ function hizliGiris(input) {
   if (hatali.length) toast(`Sınavda olmayan soru numarası: ${[...new Set(hatali)].join(', ')}`, 4000);
   else if (iki.length) toast(`${iki.join(', ')} hem yanlış hem boş yazılmış; boş olarak kaydedildi.`, 4000);
   const r = {};
+  const eski = S.sonuclar[s.id]?.[ogrId] || {};
+  Object.keys(eski).forEach(n => { if (eski[n] === 'X') r[n] = 'X'; });   // girmediği seçmeli sorular korunur
   y.filter(n => gecerli.has(n)).forEach(n => { r[n] = 'Y'; });
   b.filter(n => gecerli.has(n)).forEach(n => { r[n] = 'B'; });
   S.sonuclar[s.id] = S.sonuclar[s.id] || {};
@@ -3109,21 +3432,21 @@ function soruDurumDegistir(ogrId, qno, el) {
   const s = sinavBul(filtre.snSinav);
   S.sonuclar[s.id] = S.sonuclar[s.id] || {};
   const r = S.sonuclar[s.id][ogrId] = S.sonuclar[s.id][ogrId] || {};
-  const sira = { D: 'Y', Y: 'B', B: 'D' };
+  const sira = { D: 'Y', Y: 'B', B: 'D', X: 'D' };
   const yeni = sira[r[qno] || 'D'];
   if (yeni === 'D') delete r[qno]; else r[qno] = yeni;
   kaydet();
   el.className = 'q ' + yeni;
-  el.querySelector('small').textContent = yeni;
+  el.querySelector('small').textContent = yeni === 'X' ? '–' : yeni;
   // özet çiplerini güncelle
   const kart = el.closest('.ogr-sonuc');
-  const y = Object.values(r).filter(v => v === 'Y').length, b = Object.values(r).filter(v => v === 'B').length;
+  const y = Object.values(r).filter(v => v === 'Y').length, b = Object.values(r).filter(v => v === 'B').length, x = Object.values(r).filter(v => v === 'X').length;
   kart.querySelector('[data-hizli="Y"]').value = hizliMetin(r, 'Y');
   kart.querySelector('[data-hizli="B"]').value = hizliMetin(r, 'B');
   const ad = kart.querySelector('.ad');
   $$('.chip', ad).forEach(c => c.remove());
   ad.querySelector('[data-sonuc-sil]').insertAdjacentHTML('beforebegin',
-    `<span class="chip green">${s.sorular.length - y - b} D</span><span class="chip red">${y} Y</span><span class="chip orange">${b} B</span>`);
+    `<span class="chip green">${s.sorular.length - y - b - x} D</span><span class="chip red">${y} Y</span><span class="chip orange">${b} B</span>`);
 }
 /** Sonuç sayfasını sınava uygular: soru numaralı sütunlar ya da tek "cevaplar" sütunu. */
 function sonucParcaUygula(s, p) {
@@ -3146,6 +3469,7 @@ function sonucParcaUygula(s, p) {
       let x = null;
       if (k.no) x = havuz.find(y => y.no === String(k.no).trim()) || havuz.find(y => noNorm(y.no) && noNorm(y.no) === noNorm(k.no));
       if (!x && k.adsoyad) x = havuz.find(y => norm(adSoyad(y)) === norm(k.adsoyad));
+      if (!x && k.adsoyad) { const a = adSoyadAyir(k.adsoyad); const l = havuz.filter(y => adUyumlu(y.ad, y.soyad, a.ad, a.soyad)); if (l.length === 1) x = l[0]; }
       return x;
     };
     o = ara(ayni) || ara(S.ogrenciler);
@@ -3232,6 +3556,7 @@ function konuAnalizi(ogrId, sinavIdler) {
       if (!harita.has(key)) harita.set(key, { key, ders, konu, toplam: 0, d: 0, y: 0, b: 0, sorular: [] });
       const e = harita.get(key);
       const durum = r[q.no] || 'D';
+      if (durum === 'X') continue;   // bu soruya girmedi (seçmeli)
       e.toplam++;
       if (durum === 'Y') e.y++; else if (durum === 'B') e.b++; else e.d++;
       if (durum !== 'D') e.sorular.push(`${s.ad} #${q.no}`);
@@ -3319,10 +3644,10 @@ function cizAnaliz() {
     ${girilmis.length > 1 ? analizHepsi('sinav') : ''}
     ${girilmis.length ? girilmis.map(s => {
       const r = S.sonuclar[s.id][o.id];
-      const y = Object.values(r).filter(v => v === 'Y').length, b = Object.values(r).filter(v => v === 'B').length;
+      const y = Object.values(r).filter(v => v === 'Y').length, b = Object.values(r).filter(v => v === 'B').length, x = Object.values(r).filter(v => v === 'X').length;
       return `<label class="kz-row" style="border:0;padding:4px"><input type="checkbox" data-an-sinav="${s.id}" ${analizSecim.sinavlar.has(s.id) ? 'checked' : ''}>
         <span>${esc(s.ad)} <span class="muted small">${tarihTr(s.tarih)}</span>
-        <span class="chip green">${s.sorular.length - y - b} D</span> <span class="chip red">${y} Y</span> <span class="chip orange">${b} B</span></span></label>`;
+        <span class="chip green">${s.sorular.length - y - b - x} D</span> <span class="chip red">${y} Y</span> <span class="chip orange">${b} B</span></span></label>`;
     }).join('') : '<p class="muted">Bu öğrenci için girilmiş sınav sonucu yok. “Sonuç Girişi” sekmesinden girin.</p>'}
   </div>
 
@@ -4177,7 +4502,7 @@ function tumExcel() {
   ekle('Sınav Soruları', S.sinavlar.flatMap(s => s.sorular.map(q => ({ 'Sınav': s.ad, 'Tarih': s.tarih, 'Soru No': q.no, 'Ders': q.ders, 'Kazanım Kodu': kazanimBul(q.kazanimId)?.kod || '', 'Kazanım': kazanimBul(q.kazanimId)?.metin || '', 'Cevap': q.cevap }))));
   ekle('Yanlış-Boş', S.sinavlar.flatMap(s => Object.entries(S.sonuclar[s.id] || {}).flatMap(([oid, r]) => {
     const o = ogrenciBul(oid);
-    return Object.entries(r).map(([no, d]) => { const q = s.sorular.find(x => String(x.no) === no); const k = kazanimBul(q?.kazanimId); return { 'Sınav': s.ad, 'Öğrenci No': o?.no, 'Öğrenci': o ? adSoyad(o) : '', 'Soru': no, 'Durum': d === 'Y' ? 'Yanlış' : 'Boş', 'Ders': q?.ders || '', 'Kazanım Kodu': k?.kod || '', 'Kazanım': k?.metin || '' }; });
+    return Object.entries(r).filter(([, d]) => d !== 'X').map(([no, d]) => { const q = s.sorular.find(x => String(x.no) === no); const k = kazanimBul(q?.kazanimId); return { 'Sınav': s.ad, 'Öğrenci No': o?.no, 'Öğrenci': o ? adSoyad(o) : '', 'Soru': no, 'Durum': d === 'Y' ? 'Yanlış' : 'Boş', 'Ders': q?.ders || '', 'Kazanım Kodu': k?.kod || '', 'Kazanım': k?.metin || '' }; });
   })));
   excelIndir(wb, `Kazanim_Takip_${bugun()}.xlsx`);
 }
@@ -4358,7 +4683,12 @@ function olaylar() {
   // Sonuç girişi
   $('#snSinav').onchange = e => { filtre.snSinav = e.target.value; cizSonuc(); };
   $('#snSinif').onchange = e => { filtre.snSinif = e.target.value; cizSonuc(); };
-  $('#snFiles').addEventListener('change', e => { sonucIceAktar(e.target.files); e.target.value = ''; });
+  $('#snFiles').addEventListener('change', e => {
+    const f = [...e.target.files]; e.target.value = '';
+    if (f.some(x => PDF_UZANTI.test(x.name))) k12SinavDosyasiYukle(f);   // K12 sınav karnesi
+    else sonucIceAktar(f);
+  });
+  $$('[data-k12-sinav]').forEach(inp => inp.addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) k12SinavDosyasiYukle(f); }));
   $('#sonucAlan').addEventListener('change', e => { if (e.target.dataset.hizli) hizliGiris(e.target); });
   $('#sonucAlan').addEventListener('click', e => {
     const q = e.target.closest('[data-qno]');

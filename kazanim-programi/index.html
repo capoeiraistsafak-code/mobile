@@ -192,6 +192,9 @@
     <h1><span aria-hidden="true">📝</span> Sınavlar</h1>
     <div class="toolbar">
       <button class="btn primary" id="btnYeniSinav">➕ Yeni sınav</button>
+      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+        <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
+      </label>
       <button class="btn" data-ornek="anahtar">📄 Örnek cevap anahtarı</button>
     </div>
     <div class="grid2 wide-right">
@@ -212,7 +215,10 @@
       <select id="snSinav" aria-label="Sınav"></select>
       <select id="snSinif" aria-label="Sınıf"></select>
       <label class="btn primary">📥 Excel'den sonuç yükle
-        <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input">
+        <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
+      </label>
+      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+        <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
       <button class="btn" data-ornek="sonuc">📄 Örnek Excel</button>
     </div>
