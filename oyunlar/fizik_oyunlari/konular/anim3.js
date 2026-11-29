@@ -28,7 +28,7 @@
       const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
       const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false }); FZ.menisku(silSu, 'su');
-      const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
+      const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false }); damla.userData.damla = true;   // akış motoru: damla izlenmez, kamera sabit
       const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
       // m–V grafiği (arka panoda)

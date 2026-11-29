@@ -1468,7 +1468,7 @@ const GRUPLAR = new Set(MISSIONS.map(m => m.group));
 function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 
 function startMission(M) {
-  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(); }
+  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(false, true); }
   PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
   showOnly(M); M.reset(); tagSifirla();
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);

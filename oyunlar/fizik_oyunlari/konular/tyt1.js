@@ -79,7 +79,7 @@
       const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false }); FZ.menisku(tsu, 'su');
       const kup = kutu(g, 0.9, 0.9, 0.9, 0xf97316, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0xf97316, -1, 4.4, 0); yar.visible = false;
       [kup, yar].forEach(k => { k.material.emissive = new FZ.THREE.Color(0xf97316); k.material.emissiveIntensity = 0.45; });   // suyun (mavi) zıt rengi: turuncu, suda net görünür
-      const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });
+      const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false }); dama.userData.damla = true;   // akış motoru: damla izlenmez, kamera sabit
       kart('f2m', '', '#f59e0b'); kart('f2v', '', '#38bdf8');
       return { kup, yar, tsu, dama, UC };
     },

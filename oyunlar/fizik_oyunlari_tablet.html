@@ -1626,7 +1626,7 @@ const GRUPLAR = new Set(MISSIONS.map(m => m.group));
 function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 
 function startMission(M) {
-  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(); }
+  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(false, true); }
   PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
   showOnly(M); M.reset(); tagSifirla();
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
@@ -2908,7 +2908,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false }); FZ.menisku(tsu, 'su');
       const kup = kutu(g, 0.9, 0.9, 0.9, 0xf97316, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0xf97316, -1, 4.4, 0); yar.visible = false;
       [kup, yar].forEach(k => { k.material.emissive = new FZ.THREE.Color(0xf97316); k.material.emissiveIntensity = 0.45; });   // suyun (mavi) zıt rengi: turuncu, suda net görünür
-      const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });
+      const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false }); dama.userData.damla = true;   // akış motoru: damla izlenmez, kamera sabit
       kart('f2m', '', '#f59e0b'); kart('f2v', '', '#38bdf8');
       return { kup, yar, tsu, dama, UC };
     },
@@ -6217,7 +6217,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
       const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false }); FZ.menisku(silSu, 'su');
-      const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
+      const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false }); damla.userData.damla = true;   // akış motoru: damla izlenmez, kamera sabit
       const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
       // m–V grafiği (arka panoda)
@@ -10862,7 +10862,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }
 
     // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------
-    kamSifirla(geriDon) { const k = this.kam; if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; }
+    kamSifirla(geriDon, tam) { const k = this.kam; if (tam) k.kutu = null;   // damla kadrajı görev boyunca saklanır (aşama başında kaymasın)
+      if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
     _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
         const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
         if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
@@ -10875,12 +10876,20 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       let hedef = null;
       if (sc.takipFn) hedef = sc.takipFn(sc.S, sc.nes) || null;                  // sahne kendi izleme noktasını verebilir
       if (hedef) k.izlenen = k.izlenen || 'sahne';
-      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik; const P = V3();
+      let sabit = false;
+      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik, damla = false; const P = V3(); k.dongu = k.dongu || new Set();
         for (const o of this._adaylar(sc.group)) { o.getWorldPosition(P); const e = k.onceki.get(o); k.onceki.set(o, P.clone());
-          if (!e) continue; const h = P.distanceTo(e) / dt; if (h > enHiz && h < 60) { enHiz = h; en = o; } }
-        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; } }
+          if (!e) continue; const d = P.distanceTo(e), h = d / dt;
+          // TEKRARLI hareket (damla, akış): bir karede başa sıçrıyorsa ya da sahne damla diye işaretlediyse İZLENMEZ;
+          // yolunun tamamı (kabın borusundan ikinci kaba) kadraja alınır ve kamera SABİT durur
+          if (o.userData.damla || (d > 0.5 && h > 25)) k.dongu.add(o);
+          if (k.dongu.has(o)) { if (h > 0.05) { damla = true; k.kutu = (k.kutu || new FZ.THREE.Box3()).expandByPoint(P); } continue; }
+          if (h > enHiz && h < 60) { enHiz = h; en = o; } }
+        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; }
+        else if (damla && k.kutu) { hedef = k.kutu.getCenter(V3()); sabit = true; k.izlenen = 'damla'; } }
       if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
-        const ofs = k.base[0].clone().sub(k.base[1]).multiplyScalar(0.8), bak = hedef.clone().add(V3(0, 0.4, 0));
+        const boy = sabit ? Math.max(2.6, k.kutu.getSize(V3()).length()) : 0;   // damla yolu + boru ucu + kap kadrajda
+        const ofs = k.base[0].clone().sub(k.base[1]).normalize().multiplyScalar(sabit ? boy * 2.2 : k.base[0].distanceTo(k.base[1]) * 0.8), bak = hedef.clone().add(V3(0, sabit ? 0.25 : 0.4, 0));
         camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false); }
       else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
     }

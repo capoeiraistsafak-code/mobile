@@ -104,7 +104,8 @@
     adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }
 
     // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------
-    kamSifirla(geriDon) { const k = this.kam; if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; }
+    kamSifirla(geriDon, tam) { const k = this.kam; if (tam) k.kutu = null;   // damla kadrajı görev boyunca saklanır (aşama başında kaymasın)
+      if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
     _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
         const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
         if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
@@ -117,12 +118,20 @@
       let hedef = null;
       if (sc.takipFn) hedef = sc.takipFn(sc.S, sc.nes) || null;                  // sahne kendi izleme noktasını verebilir
       if (hedef) k.izlenen = k.izlenen || 'sahne';
-      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik; const P = V3();
+      let sabit = false;
+      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik, damla = false; const P = V3(); k.dongu = k.dongu || new Set();
         for (const o of this._adaylar(sc.group)) { o.getWorldPosition(P); const e = k.onceki.get(o); k.onceki.set(o, P.clone());
-          if (!e) continue; const h = P.distanceTo(e) / dt; if (h > enHiz && h < 60) { enHiz = h; en = o; } }
-        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; } }
+          if (!e) continue; const d = P.distanceTo(e), h = d / dt;
+          // TEKRARLI hareket (damla, akış): bir karede başa sıçrıyorsa ya da sahne damla diye işaretlediyse İZLENMEZ;
+          // yolunun tamamı (kabın borusundan ikinci kaba) kadraja alınır ve kamera SABİT durur
+          if (o.userData.damla || (d > 0.5 && h > 25)) k.dongu.add(o);
+          if (k.dongu.has(o)) { if (h > 0.05) { damla = true; k.kutu = (k.kutu || new FZ.THREE.Box3()).expandByPoint(P); } continue; }
+          if (h > enHiz && h < 60) { enHiz = h; en = o; } }
+        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; }
+        else if (damla && k.kutu) { hedef = k.kutu.getCenter(V3()); sabit = true; k.izlenen = 'damla'; } }
       if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
-        const ofs = k.base[0].clone().sub(k.base[1]).multiplyScalar(0.8), bak = hedef.clone().add(V3(0, 0.4, 0));
+        const boy = sabit ? Math.max(2.6, k.kutu.getSize(V3()).length()) : 0;   // damla yolu + boru ucu + kap kadrajda
+        const ofs = k.base[0].clone().sub(k.base[1]).normalize().multiplyScalar(sabit ? boy * 2.2 : k.base[0].distanceTo(k.base[1]) * 0.8), bak = hedef.clone().add(V3(0, sabit ? 0.25 : 0.4, 0));
         camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false); }
       else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
     }
