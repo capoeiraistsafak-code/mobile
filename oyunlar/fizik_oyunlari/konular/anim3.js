@@ -9,7 +9,8 @@
   // ÖZKÜTLE: terazi → taşırma kabı → dereceli silindir (1 cm = 0,28 birim)
   // =====================================================================
   const MAT = [['Altın', 19.3, 0xd4a72c], ['Demir', 7.9, 0x4b5563], ['Alüminyum', 2.7, 0xa9b3c1], ['Cam', 2.5, 0x7fc6dc], ['Buz', 0.92, 0xcfe8f5], ['Tahta', 0.5, 0xb08150]];
-  const CM = 0.28, SU_Y = 1.75, KAB_X = 0, SIL_X = 2.6, TER_X = -3.6;
+  const CM = 0.28, BZ = 0.7, SU_L = 1.75, SU_Y = SU_L + BZ, KAB_X = 0, SIL_X = 2.04, TER_X = -3.6;   // BZ: taşırma kabının durduğu kriko yüksekliği
+  const ADIM = 0.16, OLC = ADIM / 15;   // dereceli silindir: her çizgi 15 cm³ = ADIM birim
   const sOz = sahne({ icon: '⚖️', cam: [[1.3, 3.8, 13], [1.3, 1.6, 0]], plate: [12, 5, 0, 0],
     data: [['Suyun özkütlesi', '1 g/cm³']],
     S0: () => ({ mi: 2, a: 2, p: 0, kos: 0, push: 0, iit: 0, graf: 0 }),
@@ -17,13 +18,15 @@
       // terazi
       const ekran = FZ.terazi(g); ekran.scale.setScalar(1.9); ekran.position.set(TER_X, 0, 0);   // dijital terazi (kefe y ≈ 0,56)
       // taşırma kabı (cam silindir), su, oluk
-      silindir(g, 0.95, 0.95, 2.1, 0xbfdbfe, KAB_X, 1.05, 0, { op: 0.25, edge: false });
-      const su = silindir(g, 0.92, 0.92, SU_Y - 0.05, 0x3b82f6, KAB_X, (SU_Y - 0.05) / 2 + 0.03, 0, { op: 0.45, edge: false });
-      const oluk = kutu(g, 1.2, 0.06, 0.18, 0x94a3b8, KAB_X + 1.35, SU_Y - 0.2, 0); oluk.rotation.z = -0.35;
+      // laboratuvar krikosu (taşırma kabı yüksekte dursun, taşan su dereceli silindirin ağzına aksın)
+      kutu(g, 2.0, 0.08, 1.9, 0x475569, KAB_X, 0.04, 0); kutu(g, 2.0, 0.08, 1.9, 0x64748b, KAB_X, BZ - 0.04, 0);
+      [-1, 1].forEach(sz => [-1, 1].forEach(sx => { const k = kutu(g, Math.hypot(1.45, BZ - 0.16), 0.05, 0.05, 0x94a3b8, KAB_X, BZ / 2, sz * 0.85, { edge: false }); k.rotation.z = sx * Math.atan2(BZ - 0.16, 1.45); }));
+      const kab = FZ.tasirmaKabi(g, { r: 0.95, h: 2.1, boru: 1.19, aci: 0.3 }); kab.position.set(KAB_X, BZ, 0);
+      const UC = V3(KAB_X + kab.ucX, BZ + kab.ucY, 0);
+      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.45, edge: false });
       // dereceli silindir
-      silindir(g, 0.36, 0.36, 2.6, 0xe0f2fe, SIL_X, 1.3, 0, { op: 0.25, edge: false });
-      for (let i = 1; i <= 10; i++) kutu(g, 0.12, 0.015, 0.02, 0x334155, SIL_X - 0.3, i * 0.24, 0.36, { edge: false });
-      [2, 4, 6, 8, 10].forEach(i => FZ.yazi(g, `${i * 15}`, SIL_X - 0.72, i * 0.24, 0.38, 0.22)); FZ.yazi(g, 'cm³', SIL_X, 2.8, 0.38, 0.22);   // her çizgi 15 cm³
+      const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
+      FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
       const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false });
       const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
       const kup = kutu(g, 1, 1, 1, 0xa9b3c1, TER_X, 0.56, 0);
@@ -33,7 +36,7 @@
       const eks = duz(g, 0xe5e7eb), cizg = [0xd4a72c, 0x3b82f6, 0xb08150].map(c => duz(g, c));
       kart('ozT', '', '#0f766e'); kart('ozV', '', '#2563eb'); kart('ozD', '', '#F5C400'); etiket('ozI', 'iğne', '#334155');
       ['ozg1', 'ozg2', 'ozg3'].forEach((id, i) => etiket(id, ['Alüminyum 2,7', 'Su 1', 'Tahta 0,5'][i], ['#a16207', '#2563eb', '#92400e'][i]));
-      return { ekran, su, silSu, damla, kup, igne, pano, eks, cizg };
+      return { ekran, su, silSu, damla, kup, igne, pano, eks, cizg, UC };
     },
     tick(S, dt, o) {
       const [ad, d, renk] = MAT[S.mi], V = S.a ** 3, m = d * V, yuz = d < 1, side = S.a * CM;
@@ -42,16 +45,16 @@
       const sub = yuz ? d + (1 - d) * S.push : 1, Vb = V * sub, akan = Math.max(0, Math.min(1, (S.p - 0.6) / 0.4));
       o.kup.material.color.setHex(renk); o.kup.scale.setScalar(side);
       // küpün yolu: terazi → kabın üstü → suya
-      const p = S.p, son = yuz ? SU_Y - side * sub + side / 2 : 0.05 + side / 2;
+      const p = S.p, son = yuz ? SU_Y - side * sub + side / 2 : BZ + 0.1 + side / 2;
       let x, y;
       if (p < 0.5) { const q = FZ.ease(p / 0.5); x = TER_X + (KAB_X - TER_X) * q; y = 0.56 + side / 2 + Math.sin(q * Math.PI) * 1.6 + q * (SU_Y + 0.6 - 0.56); }
       else { const q = FZ.ease((p - 0.5) / 0.5); x = KAB_X; y = SU_Y + 0.6 + side / 2 + (son - SU_Y - 0.6 - side / 2) * q; }
       o.kup.position.set(x, y, 0);
       o.igne.visible = yuz && p >= 1 && S.push > 0; o.igne.position.set(0.05, y + side / 2 + 0.8, 0);
-      const h = Math.min(2.5, Math.max(0.01, Vb * akan * 0.016)); o.silSu.scale.y = h / 0.01; o.silSu.position.y = h / 2 + 0.02;
-      o.damla.visible = S.kos && akan > 0 && akan < 1; o.damla.position.y = 0.4 + h + ((S.t * 2) % 1) * (SU_Y - 0.4 - h);
+      const h = Math.min(10 * ADIM + 0.08, Math.max(0.01, Vb * akan * OLC)); o.silSu.scale.y = h / 0.01; o.silSu.position.y = h / 2 + 0.02;
+      o.damla.visible = S.kos && akan > 0 && akan < 1; o.damla.position.set(o.UC.x, o.UC.y - ((S.t * 2) % 1) * (o.UC.y - 0.05 - h), 0);
       FZ.setTag('ozT', p < 0.05 ? `${fs(m)} g` : '0 g'); FZ.show('ozT', V3(TER_X, 1.25, 0.6), 1);
-      FZ.setTag('ozV', `${fs(Vb * akan)} cm³`); FZ.show('ozV', V3(SIL_X, 2.95, 0.4), 1);
+      FZ.setTag('ozV', `${fs(Vb * akan)} cm³`); FZ.show('ozV', V3(SIL_X, 10 * ADIM + 0.55, 0.4), 1);
       FZ.show('ozI', V3(0.05, y + side / 2 + 1.75, 0), o.igne.visible ? 1 : 0);
       FZ.setTag('ozD', S.p >= 1 ? `${ad}: d = ${fs(m)} / ${fs(Vb)} = ${fs(m / Vb)} g/cm³` : `${ad} · kenar ${fs(S.a)} cm`);
       FZ.show('ozD', V3(1.5, 3.9, 0), 1);

@@ -298,6 +298,75 @@
     const ek = M(new THREE.BoxGeometry(0.6, 0.12, 0.02), 0x14532d); ekle(a, ek, 0, 0.12, 0.61); ek.material.emissive = new THREE.Color(0x22c55e); ek.material.emissiveIntensity = 0.4;
     [-0.5, 0.5].forEach(x => ekle(a, M(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), 0x9ca3af), x, 0.12, 0.61));
     return a; };
+  // ---- Laboratuvar camı ve ölçü kapları ----
+  FZ.camMat = (renk = 0xe0f2fe, op = 0.22) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 110, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
+  // Dereceli silindir (mezür): cam boru, altıgen cam taban, üstte döküm ağzı ve kalın ağız halkası, bölme çizgileri.
+  // o = { r, h, adim (çizgi aralığı), n (çizgi sayısı), yaz: i => yazı | null }. Tabanı y = 0.
+  FZ.dereceliSilindir = (g, o) => { const { r = 0.36, h = 2.6, adim = 0.24, n = 10, yaz = null } = o || {}; const a = new THREE.Group(); g.add(a);
+    const cm = FZ.camMat(); const bor = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true), cm); bor.position.y = h / 2; bor.userData.golgesiz = true; a.add(bor);
+    const dip = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05, 28), FZ.camMat(0xe0f2fe, 0.35)); dip.position.y = 0.025; a.add(dip);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(r * 2.05, r * 2.25, 0.09, 6), FZ.camMat(0xdbeafe, 0.5)); tb.position.y = 0.045; tb.rotation.y = Math.PI / 6; a.add(tb);   // altıgen taban
+    const boyun = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.6, 0.08, 28), FZ.camMat(0xdbeafe, 0.45)); boyun.position.y = 0.13; a.add(boyun);
+    const hal = new THREE.Mesh(new THREE.TorusGeometry(r * 1.03, 0.025, 8, 32), FZ.camMat(0xffffff, 0.6)); hal.rotation.x = Math.PI / 2; hal.position.y = h; a.add(hal);   // ağız halkası
+    const ag = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 3, 1, true), FZ.camMat(0xffffff, 0.5)); ag.rotation.z = Math.PI / 2 + 0.5; ag.position.set(-r - 0.04, h + 0.02, 0); a.add(ag);   // döküm ağzı
+    const cizM = new THREE.MeshBasicMaterial({ color: 0x1e3a8a });
+    for (let i = 1; i <= n; i++) { const uzun = i % 2 === 0, L = uzun ? 0.22 : 0.13; const c = new THREE.Mesh(new THREE.BoxGeometry(L, 0.016, 0.004), cizM); c.position.set(-r * 0.25, i * adim, r * 0.99); a.add(c);
+      const yarim = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.01, 0.004), cizM); yarim.position.set(-r * 0.25 - 0.075, (i - 0.5) * adim, r * 0.99); a.add(yarim);
+      const y = yaz && yaz(i); if (y) FZ.yazi(a, y, -r - 0.3, i * adim, r * 0.99 + 0.02, 0.2); }
+    return a; };
+  // Taşırma kabı: şeffaf akrilik silindir, kalın taban, ağız halkası; ağzın biraz altından yana ve aşağı eğik döküm borusu.
+  // Tabanı y = 0, borunun ucu yerel (a.ucX, a.ucY). o = { r, h, boru (boru uzunluğu), aci }
+  FZ.tasirmaKabi = (g, o) => { const { r = 1, h = 2.2, boru = 0.9, aci = 0.5 } = o || {}; const a = new THREE.Group(); g.add(a);
+    const gv = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 36, 1, true), FZ.camMat(0xdbeafe, 0.2)); gv.position.y = h / 2; gv.userData.golgesiz = true; a.add(gv);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.06, 0.1, 36), FZ.camMat(0xcbd5e1, 0.55)); tb.position.y = 0.05; a.add(tb);
+    const hal = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 8, 40), FZ.camMat(0xffffff, 0.55)); hal.rotation.x = Math.PI / 2; hal.position.y = h; a.add(hal);
+    const y0 = h - 0.28, c = Math.cos(aci), sn = Math.sin(aci);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, boru, 14, 1, true), FZ.camMat(0xdbeafe, 0.45)); br.rotation.z = Math.PI / 2 - aci; br.position.set(r + c * boru / 2 - 0.05, y0 - sn * boru / 2, 0); a.add(br);
+    const ic = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, boru, 10), new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, depthWrite: false })); ic.rotation.z = br.rotation.z; ic.position.copy(br.position); a.add(ic);
+    const yk = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 16), FZ.camMat(0xffffff, 0.6)); yk.position.set(r - 0.02, y0, 0); yk.rotation.y = Math.PI / 2; a.add(yk);   // borunun kaba birleştiği yer
+    a.ucX = r + c * boru - 0.05; a.ucY = y0 - sn * boru; a.suY = y0;    // su bu yüksekliğe kadar dolar
+    return a; };
+  // Eşit kollu terazi (fotoğraftaki gibi): yuvarlak ahşap ayak + pirinç ağırlık yuvaları, ince pirinç direk, tepede askı halkası,
+  // kolu taşıyan çatal; ibre kolun ortasından YUKARI, çatalın içinde salınır; uçları kıvrık halkalı kol; üçer zincirle asılı pirinç kefeler.
+  // a.kol (döner), a.kefe[0/1] (asma noktası), a.ayarla(eğim), a.KEFE_Y: kefe tabanının asma noktasına göre yüksekliği
+  FZ.esitTerazi = (g) => { const a = new THREE.Group(); g.add(a);
+    const pirinc = () => { const m = FZ.metal(0xd4af37); m.shininess = 120; return m; }, ahsap = new THREE.MeshPhongMaterial({ color: 0x6b3420, specular: 0x332211, shininess: 25 });
+    const C = (r1, r2, h, m, x, y, z, seg = 20) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m); c.position.set(x, y, z); c.castShadow = true; a.add(c); return c; };
+    C(0.62, 0.64, 0.3, ahsap, 0, 0.15, 0, 40);                                                       // ahşap ayak
+    const kn = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 6, 40), ahsap); kn.rotation.x = Math.PI / 2; kn.position.y = 0.3; a.add(kn);
+    C(0.16, 0.16, 0.02, pirinc(), 0, 0.31, 0, 24);                                                    // direk dibindeki pirinç pul
+    [[0.32, 0.22, 0.07], [0.12, 0.42, 0.06], [-0.1, 0.44, 0.05], [0.4, -0.05, 0.05]].forEach(([x, z, r]) => { C(r, r, 0.07, pirinc(), x, 0.335, z, 14); C(r * 0.45, r * 0.45, 0.04, pirinc(), x, 0.39, z, 10); });   // ağırlık takımı
+    C(0.028, 0.03, 1.72, pirinc(), 0, 1.17, 0, 12);                                                  // ince direk
+    const ask = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 16, Math.PI * 1.5), pirinc()); ask.position.set(0, 2.1, 0); ask.rotation.z = -Math.PI / 4; a.add(ask);   // tepedeki askı
+    // çatal (makas): kolun mili bu çatalın içinde; üst çubukta orta çentiği
+    [-0.055, 0.055].forEach(z => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.012), pirinc()); p.position.set(0, 1.83, z); a.add(p); });
+    const ust = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.13), pirinc()); ust.position.set(0, 2.03, 0); a.add(ust);
+    const cen = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.14), new THREE.MeshBasicMaterial({ color: 0x7f1d1d })); cen.position.set(0, 1.995, 0); a.add(cen);
+    // kol: ince pirinç çubuk, ortası kalın; uçları yukarı kıvrılıp halkayla biter; ortadan yukarı ibre
+    const kol = new THREE.Group(); kol.position.y = 1.65; a.add(kol);
+    const ks = new THREE.Shape(); ks.moveTo(-1.12, -0.018); ks.lineTo(-0.12, -0.035); ks.quadraticCurveTo(0, -0.06, 0.12, -0.035); ks.lineTo(1.12, -0.018); ks.lineTo(1.12, 0.018); ks.lineTo(0.12, 0.035); ks.quadraticCurveTo(0, 0.05, -0.12, 0.035); ks.lineTo(-1.12, 0.018);
+    const kg = new THREE.ExtrudeGeometry(ks, { depth: 0.04, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }); kg.translate(0, 0, -0.02);
+    const km = new THREE.Mesh(kg, pirinc()); km.castShadow = true; kol.add(km);
+    [-1, 1].forEach(sx => { const kv = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 12, Math.PI / 2), pirinc()); kv.position.set(sx * 1.14, 0.06, 0); kv.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI; kol.add(kv);   // kıvrık uç
+      const hk = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12), pirinc()); hk.position.set(sx * 1.2, 0.0, 0); kol.add(hk); });   // halka
+    const mil = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.14, 10), FZ.metal(0x9ca3af)); mil.rotation.x = Math.PI / 2; kol.add(mil);
+    const ibre = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.34, 6), pirinc()); ibre.position.set(0, 0.19, 0); kol.add(ibre);   // ibre yukarı (çatalın içinde)
+    // kefeler: kanca + 3 zincir + pirinç tabak
+    const KY = -1.0; a.KEFE_Y = KY + 0.03;
+    a.kefe = [-1.2, 1.2].map(x => { const k = new THREE.Group(); a.add(k);
+      const kc = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12, Math.PI * 1.4), pirinc()); kc.position.y = -0.03; k.add(kc);
+      [0, 1, 2].forEach(i => { const f = i / 3 * Math.PI * 2 + Math.PI / 2, ux = Math.cos(f) * 0.47, uz = Math.sin(f) * 0.47, alt = V3(ux, KY + 0.04, uz), ust = V3(0, -0.06, 0);
+        const d = alt.clone().sub(ust), z = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, d.length(), 4), FZ.metal(0x8a8f98)); z.position.copy(ust).addScaledVector(d, 0.5); z.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); k.add(z); });
+      const tab = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.38, 0.005], [0.49, 0.045], [0.51, 0.07], [0.5, 0.075]].map(([r, y]) => new THREE.Vector2(r, y)), 32), FZ.metal(0xc9a23a)); tab.material.side = THREE.DoubleSide; tab.position.y = KY; tab.castShadow = true; k.add(tab);
+      k.x0 = x; return k; });
+    a.kol = kol; a.ayarla = th => { kol.rotation.z = th; a.kefe.forEach((k, i) => { const s = i ? 1 : -1; k.position.set(s * 1.2 * Math.cos(th), 1.65 + s * 1.2 * Math.sin(th), 0); }); }; a.ayarla(0); return a; };
+  // Pazar ağırlığı (döküm demir): altıgen basamaklı gövde, üstte tutma halkası. Tabanı y = 0; b: boyut çarpanı
+  FZ.pazarAgirligi = (g, b = 1) => { const a = new THREE.Group(); a.scale.setScalar(b); g.add(a);
+    const m = new THREE.MeshPhongMaterial({ color: 0x232327, specular: 0x666666, shininess: 35 });
+    const P = (r1, r2, h, y) => { const x = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 6), m); x.position.y = y; x.castShadow = true; a.add(x); return x; };
+    P(0.16, 0.17, 0.03, 0.015); P(0.15, 0.16, 0.13, 0.11); P(0.11, 0.15, 0.04, 0.195); P(0.06, 0.08, 0.04, 0.235);
+    const hl = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 14), m); hl.position.y = 0.3; a.add(hl);
+    a.boy = 0.36 * b; return a; };
   // Kancalı ağırlık (laboratuvar kütlesi): tabanı y = 0, boy ≈ h
   FZ.agirlik = (g, renk = 0x9ca3af, h = 0.6, r = 0.25) => { const a = new THREE.Group(); g.add(a);
     const gv = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 0.75, 20), FZ.metal(renk)); gv.castShadow = true; ekle(a, gv, 0, h * 0.375, 0);

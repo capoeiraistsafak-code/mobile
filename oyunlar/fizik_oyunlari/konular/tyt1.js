@@ -69,25 +69,28 @@
     data: [['Suyun özkütlesi', '1 g/cm³'], ['Özkütle', 'd = m / V']],
     S0: () => ({ in: 0, bas: 0, kes: 0, mGr: 540, V: 200 }),
     kur(g) {
-      const kap = silindir(g, 1.1, 1.1, 2.6, 0x93c5fd, -1, 1.3, 0, { op: 0.35, edge: false });
-      const su = silindir(g, 1.05, 1.05, 2.3, 0x38bdf8, -1, 1.15, 0, { op: 0.75, edge: false });
-      const oluk = kutu(g, 1.2, 0.12, 0.3, 0x94a3b8, 0.45, 2.3, 0); oluk.rotation.z = -0.35;
-      const behir = silindir(g, 0.75, 0.75, 1.6, 0xbfdbfe, 1.7, 0.8, 0, { op: 0.35, edge: false });
-      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.7, 0.5, 0, { op: 0.8, edge: false });
+      const kap = FZ.tasirmaKabi(g, { r: 1.1, h: 2.6, boru: 1.17, aci: 0.35 }); kap.position.x = -1;   // taşırma kabı: su, döküm borusunun hizasına kadar dolu
+      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.7, edge: false });
+      // beher (toplama kabı): cam, ağız halkası ve döküm ağzı
+      const behir = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 1.6, 32, 1, true), FZ.camMat()); behir.position.set(1.15, 0.8, 0); g.add(behir);
+      const bdip = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 0.06, 32), FZ.camMat(0xe0f2fe, 0.4)); bdip.position.set(1.15, 0.03, 0); g.add(bdip);
+      const bhal = new FZ.THREE.Mesh(new FZ.THREE.TorusGeometry(0.76, 0.025, 8, 36), FZ.camMat(0xffffff, 0.6)); bhal.rotation.x = Math.PI / 2; bhal.position.set(1.15, 1.6, 0); g.add(bhal);
+      const UC = V3(-1 + kap.ucX, kap.ucY, 0);
+      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false });
       const kup = kutu(g, 0.9, 0.9, 0.9, 0x9ca3af, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0x9ca3af, -1, 4.4, 0); yar.visible = false;
       const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });
       kart('f2m', '', '#f59e0b'); kart('f2v', '', '#38bdf8');
-      return { kup, yar, tsu, dama };
+      return { kup, yar, tsu, dama, UC };
     },
     tick(S, dt, o) {
       if (S.bas && S.in < 1) S.in = Math.min(1, S.in + dt * 0.35);
       const k = FZ.ease(S.in); o.kup.position.set(-1, 4.4 - k * 3.6, 0);
       const tasan = Math.max(0, (k - 0.55) / 0.45);                            // küp suya girdikçe taşma kabından su akar
       o.tsu.scale.y = 0.05 + 0.95 * tasan; o.tsu.position.y = o.tsu.scale.y * 0.5;
-      o.dama.visible = S.bas && tasan > 0 && tasan < 1; if (o.dama.visible) o.dama.position.y = 2.1 - ((S.t * 2) % 1) * 1.1;
+      o.dama.visible = S.bas && tasan > 0 && tasan < 1; if (o.dama.visible) { const f = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - f * (o.UC.y - o.tsu.scale.y), 0); }   // damla borunun ucundan behere düşer
       if (S.kes) { const a = Math.min(1, S.kes); o.kup.scale.x = 0.5; o.kup.position.x = -1.25 - a * 0.4; o.yar.visible = true; o.yar.position.set(-0.75 + a * 0.4, o.kup.position.y, 0); }
       FZ.show('f2m', o.kup.position.clone().add(V3(0, 0.9, 0)), S.in < 0.3 ? 1 : 0, 0, -10); FZ.setTag('f2m', `m = ${S.mGr} g`);
-      FZ.show('f2v', V3(1.7, 1.9, 0), tasan > 0.99 ? 1 : 0, 0, -10); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`);
+      FZ.show('f2v', V3(1.15, 1.9, 0), tasan > 0.99 ? 1 : 0, 0, -10); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`);
     },
     basla(S, o) { o.kup.scale.set(1, 1, 1); o.yar.visible = false; },
     qp: () => V3(-1, 3.6, 0) });

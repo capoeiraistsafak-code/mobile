@@ -11,11 +11,6 @@
     silindir(a, 0.05, 0.05, 0.12, 0x9ca3af, 0, 0.36, 0, { edge: false }); a.ibre = ib; return a; };
   const ampermetre = g => { const a = new THREE.Group(); g.add(a); kutu(a, 0.6, 0.45, 0.3, 0x1f2937, 0, 0.225, 0); const y = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xfef9c3 })); y.position.set(0, 0.17, 0.152); a.add(y);
     kutu(a, 0.01, 0.16, 0.01, 0xdc2626, 0.03, 0.25, 0.16, { edge: false }).rotation.z = -0.5; [-0.18, 0.18].forEach((x, i) => silindir(a, 0.04, 0.04, 0.06, i ? 0xdc2626 : 0x111827, x, 0.48, 0.05, { edge: false })); const l = FZ.levha(a, 'A', 0.12, 0.12, '#fef9c3', '#111827', 0, 0.08, 0.16); return a; };
-  // Eşit kollu terazi: a.kol (dönen), a.kefe[0/1]; a.ayarla(eğim)
-  const terazi = g => { const a = new THREE.Group(); g.add(a); kutu(a, 0.8, 0.1, 0.5, 0x78350f, 0, 0.05, 0); silindir(a, 0.05, 0.05, 1.6, 0x9ca3af, 0, 0.85, 0, { edge: false });
-    const kol = new THREE.Group(); kol.position.y = 1.65; a.add(kol); kutu(kol, 2.6, 0.06, 0.06, 0x9ca3af, 0, 0, 0);
-    a.kefe = [-1.2, 1.2].map(x => { const k = new THREE.Group(); a.add(k); [-0.2, 0.2].forEach(dz => { const ip = silindir(k, 0.006, 0.006, 0.7, 0x111827, 0, -0.35, dz, { edge: false }); }); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.05, 24), FZ.metal(0xd4a72c)); t.position.y = -0.72; k.add(t); k.x0 = x; return k; });
-    a.kol = kol; a.ayarla = th => { kol.rotation.z = th; a.kefe.forEach((k, i) => { const s = i ? 1 : -1; k.position.set(s * 1.2 * Math.cos(th), 1.65 + s * 1.2 * Math.sin(th), 0); }); }; a.ayarla(0); return a; };
 
   const sMd = sahne({ icon: '⚖️', cam: [[2.2, 3.2, 10], [2.2, 1.2, 0]], plate: [12, 5, 0, 0], data: [['Suyun özkütlesi', '1 g/cm³']],
     cam2: S => ({ lab: [[2.0, 3.2, 8.5], [2.0, 1, 0]], terazi: [[2.2, 3, 9], [2.2, 1.2, 0]], karisim: [[2.2, 3.4, 10], [2.2, 1.2, 0]], dayan: [[2.2, 3, 9], [2.2, 0.9, 0]] })[S.mod],
@@ -28,8 +23,8 @@
       const am = ampermetre(G.lab); am.position.set(0.4, 0.96, 0); al.push(am);
       const tz = FZ.terazi(G.lab); tz.position.set(1.6, 0.96, 0); tz.scale.setScalar(0.8); al.push(tz);
       const din = new THREE.Group(); din.position.set(2.0, 2.4, 0.6); G.lab.add(din); const dg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8, 12), FZ.metal()); din.add(dg); silindir(din, 0.008, 0.008, 0.4, 0x111827, 0, -0.6, 0, { edge: false }); al.push(din);
-      const ter = terazi(G.terazi); ter.position.x = 0;
-      const blk = []; for (let i = 0; i < 6; i++) { const m = kutu(G.terazi, 0.3, 0.3, 0.3, 0xef4444, 0, 0, 0); m.visible = false; blk.push(m); }
+      const ter = FZ.esitTerazi(G.terazi); ter.position.x = 0;
+      const blk = []; for (let i = 0; i < 6; i++) { const m = FZ.pazarAgirligi(G.terazi, 1); m.visible = false; blk.push(m); }   // pazar ağırlıkları (döküm demir)
       // karışım: iki beher + karışım kabı + yoğunluk kulesi
       const bh = [-1.6, 1.6].map((x, i) => { const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 1.4, 24, 1, true), CAM()); c2.position.set(x, 0.72, 0); G.karisim.add(c2); return silindir(G.karisim, 0.5, 0.48, 1, i ? 0xfacc15 : 0x3b82f6, x, 0.5, 0, { op: 0.6, edge: false }); });
       const kk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.8, 24, 1, true), CAM()); kk.position.set(0, 0.92, -1.4); G.karisim.add(kk);
@@ -50,7 +45,7 @@
       } else if (S.mod === 'terazi') {
         const m = a => a.reduce((x, y) => x + y.m, 0), ml = m(S.sol), mr = m(S.sag), th = Math.max(-0.25, Math.min(0.25, (ml - mr) * 0.08));
         o.ter.kol.rotation.z += (th - o.ter.kol.rotation.z) * Math.min(1, dt * 3); o.ter.ayarla(o.ter.kol.rotation.z);
-        let n = 0; [[S.sol, 0], [S.sag, 1]].forEach(([L, s]) => { const k = o.ter.kefe[s]; L.forEach((b, j) => { const m2 = o.blk[n++]; m2.visible = true; m2.material.color.setHex(b.c); m2.position.set(k.position.x - 0.2 + j * 0.34, k.position.y - 0.52, 0); FZ.setTag(['k3a', 'k3b', 'k3c', 'k3d', 'k3e'][Math.min(4, n - 1)], b.ad); FZ.show(['k3a', 'k3b', 'k3c', 'k3d', 'k3e'][Math.min(4, n - 1)], m2.position.clone().add(V3(0, 0.35, 0.2)), 1); }); });
+        let n = 0; [[S.sol, 0], [S.sag, 1]].forEach(([L, s]) => { const k = o.ter.kefe[s]; L.forEach((b, j) => { const m2 = o.blk[n++]; m2.visible = true; const bs = 0.78 * Math.cbrt(b.m); m2.scale.setScalar(bs); m2.position.set(k.position.x + (j - (L.length - 1) / 2) * 0.29, k.position.y + o.ter.KEFE_Y, 0); FZ.setTag(['k3a', 'k3b', 'k3c', 'k3d', 'k3e'][Math.min(4, n - 1)], b.ad); FZ.show(['k3a', 'k3b', 'k3c', 'k3d', 'k3e'][Math.min(4, n - 1)], m2.position.clone().add(V3(0, 0.36 * bs + 0.22, 0.2)), 1); }); });
         for (; n < o.blk.length; n++) o.blk[n].visible = false;
         FZ.setTag('k3K', Math.abs(th) < 0.01 ? 'Terazi dengede' : th > 0 ? 'Sol kefe ağır' : 'Sağ kefe ağır'); FZ.show('k3K', V3(0, 3, 0), 1);
       } else if (S.mod === 'karisim') {
