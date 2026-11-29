@@ -51,9 +51,8 @@
     _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }
 
     // ---------- sahne durumunun kopyası (aynı olaya ikinci soru gelince sahne baştan oynasın) ----------
-    _kopya(S) { const c = {}; for (const [k, v] of Object.entries(S)) {
-        if (v == null || typeof v !== 'object') c[k] = v; else if (Array.isArray(v)) c[k] = v.length && typeof v[0] === 'object' ? [] : v.slice();
-        else if (typeof v.clone === 'function') c[k] = v.clone(); } return c; }
+    _kopya(S) { const kop = v => v == null || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(kop) : typeof v.clone === 'function' ? v.clone() : undefined;
+      const c = {}; for (const [k, v] of Object.entries(S)) { const y = kop(v); if (y !== undefined || v === undefined) c[k] = y; } return c; }   // iç içe diziler ve vektörler korunur
     _geriYukle(S, c) { Object.assign(S, this._kopya(c)); }
 
     // ---------- 1. ÖNCE: hikâye ----------
