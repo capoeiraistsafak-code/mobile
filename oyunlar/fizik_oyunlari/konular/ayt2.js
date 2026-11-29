@@ -7,13 +7,13 @@
   // =====================================================================
   // AYT 5 · ATIŞLAR — top atan namlu ve yörünge (1 birim = 20 m)
   // =====================================================================
-  const K5 = 1 / 20;
-  const s5 = sahne({ icon: '🏀', cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [24, 6, 3, 0],
+  const K5 = 1 / 20, TOP5 = 0.75, R5 = 0.1;   // top arabası ölçeği, gülle yarıçapı
+  const s5 = sahne({ icon: '🏀', cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [26, 6, 2, 0],
     data: [['g', '10 m/s²'], ['Hava direnci', 'yok']],
     S0: () => ({ v0: 50, th: 37, tt: 0, kos: 0, mod: 'egik', h0: 0, iz: [] }),
     kur(g) {
-      const namlu = silindir(g, 0.18, 0.22, 1.2, 0x334155, -8, 0.6, 0); const masa = kutu(g, 1.5, 1, 1.2, 0x92400e, -8, 0.5, 0); masa.visible = false;
-      const t1 = top(g, 0.2, 0xf97316, -8, 0.6, 0), t2 = top(g, 0.2, 0x3b82f6, -8, 0.6, 0.6);
+      const namlu = FZ.topArabasi(g, TOP5); const masa = kutu(g, 2.4, 1, 1.4, 0x92400e, -9.1, 0.5, 0); masa.visible = false;
+      const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
       const iz = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xb45309 })); g.add(iz);
       etiket('a5x', 'v<sub>x</sub>', '#16a34a'); etiket('a5y', 'v<sub>y</sub>', '#0891b2'); etiket('a5g', 'g', '#9333ea'); kart('a5t', '', '#F5C400');
       return { namlu, masa, t1, t2, iz, ox: ok(0x22c55e, 'a5x'), oy: ok(0x06b6d4, 'a5y'), og: ok(0xa855f7, 'a5g') };
@@ -23,9 +23,13 @@
       const ucus = yatay ? Math.sqrt(2 * S.h0 / 10) : 2 * vy0 / 10;
       if (S.kos) { S.tt = Math.min(ucus, S.tt + dt * 1.2); if (S.tt >= ucus) S.kos = 0; }
       const x = vx * S.tt, y = S.h0 + vy0 * S.tt - 5 * S.tt * S.tt, vy = vy0 - 10 * S.tt;
-      o.masa.visible = yatay; o.masa.scale.y = S.h0 * K5; o.masa.position.y = S.h0 * K5 / 2;
-      o.namlu.position.set(-8, S.h0 * K5 + 0.35, 0); o.namlu.rotation.z = -(Math.PI / 2 - th);
-      const p = V3(-8 + x * K5, S.h0 * K5 + 0.2 + y * K5 - S.h0 * K5, 0); o.t1.position.copy(p);
+      // top, gülle namlu ağzından çıkacak şekilde yerleşir: yatay atışta ağız h0 yüksekliğinde, eğik atışta iniş düzeyi ağız düzeyidir
+      const taban = yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
+      o.masa.visible = yatay; o.masa.scale.y = taban; o.masa.position.y = taban / 2;
+      o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x; const Ly = ag.y;
+      // eğik atışta topun yüksekliği önemsenmez (atış yerden sayılır): ağız yüksekliği uçuş boyunca sıfıra iner, gülle menzil noktasında yere düşer
+      const ek = yatay ? 0 : (Ly - R5) * (ucus > 0 ? S.tt / ucus : 0);
+      const p = V3(-8 + x * K5, Ly + (y - S.h0) * K5 - ek, 0); o.t1.position.copy(p);
       o.t2.visible = yatay; if (yatay) o.t2.position.set(-8, p.y, 0.8);
       if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
       if (S.tt > 0) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1);
@@ -37,7 +41,7 @@
   const sifirla5 = S => { S.tt = 0; S.kos = 0; S.iz = []; };
   const d5 = ders(s5, { yk: 'AYT5-d1', no: 1, icon: '🎯', name: 'Top neden eğri çizer?', task: 'Yatay atış, eğik atış, tepe noktası, uçuş süresi ve menzil.', steps: [
     { k: { tur: 'merak', b: 'Masadan yatay itilen top mu, bırakılan top mu önce düşer?', m: ['Biri ileri doğru hızlı gidiyor, diğeri dümdüz düşüyor...', 'Atış hareketini iki ayrı harekete bölerek çözeceğiz.'], dugme: 'Başlayalım ▶︎' } },
-    { do: S => { S.mod = 'yatay'; S.h0 = 45; S.v0 = 20; sifirla5(S); }, p: { t: '45 m yükseklikten biri yatay atılıyor (turuncu), diğeri serbest bırakılıyor (mavi). Hangisi yere önce düşer?', o: ['Yatay atılan', 'Serbest bırakılan', 'İkisi aynı anda', 'Hıza bağlı, bilinemez'], d: 2 } },
+    { do: S => { S.mod = 'yatay'; S.h0 = 45; S.v0 = 20; sifirla5(S); }, p: { t: '45 m yükseklikten biri yatay atılıyor (gülle), diğeri serbest bırakılıyor (mavi). Hangisi yere önce düşer?', o: ['Yatay atılan', 'Serbest bırakılan', 'İkisi aynı anda', 'Hıza bağlı, bilinemez'], d: 2 } },
     { sub: 'İkisini aynı anda bırakalım.', go: '▶︎ Bırak' },
     { do: S => { S.kos = 1; }, sub: 'Yükseklikleri her an aynı…', until: S => !S.kos },
     { k: { tur: 'gozlem', sonuc: true, b: 'Hareketler birbirinden bağımsız', f: ['a5x', 'a5y', 'a5t'], m: ['Yatayda kuvvet yok → v<sub>x</sub> sabit. Düşeyde yalnız g → serbest düşme.', `İkisi de ${FM(`h = ${F('1', '2')} g t<sup>2</sup>`)} → t = 3 s sonra yere düşer. Yatay atılan 20 · 3 = 60 m ileriye.`] } },

@@ -65,17 +65,17 @@
       const ov = [-2.4, 0, 2.4].map((x, i) => ok(0x111827, 'bsv' + i));
       // GAZ: Torricelli barometresi (cıva) + kapalı kaptaki gaz ve açık uçlu cıva manometresi
       kutu(G.gaz, 1.4, 0.3, 1, 0x9ca3af, -0.9, 0.15, 0, { op: 0.6 });
-      const civaK = kutu(G.gaz, 1.3, 0.2, 0.9, 0xb4b8c0, -0.9, 0.18, 0, { edge: false }); civaK.material = FZ.metal(0xb4b8c0);
+      const civaK = kutu(G.gaz, 1.3, 0.2, 0.9, 0xb4b8c0, -0.9, 0.18, 0, { edge: false }); civaK.material = FZ.civaMat();
       silindir(G.gaz, 0.13, 0.13, 4.4, 0xdbeafe, -0.9, 2.3, 0, { op: 0.3, edge: false });
-      const bCiva = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.metal(0xb4b8c0)); G.gaz.add(bCiva);
+      const bCiva = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); G.gaz.add(bCiva);
       const cetvel = kutu(G.gaz, 0.06, 4, 0.02, 0xfef3c7, -0.55, 2.2, 0, { edge: false });
       const fl = new THREE.Mesh(new THREE.SphereGeometry(0.8, 24, 16), CAM()); fl.position.set(1, 1.2, 0); G.gaz.add(fl);
       const gz = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xef4444 })); m.userData = { v: V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() }; m.position.set(1 + (Math.random() - 0.5) * 0.8, 1.2 + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8); G.gaz.add(m); gz.push(m); }
       silindir(G.gaz, 0.08, 0.08, 1.1, 0xdbeafe, 2.3, 1.2, 0, { op: 0.3, edge: false }).rotation.z = Math.PI / 2;
       [2.85, 3.75].forEach(x => silindir(G.gaz, 0.12, 0.12, 3.2, 0xdbeafe, x, 2, 0, { op: 0.3, edge: false }));
       kutu(G.gaz, 1.0, 0.2, 0.22, 0xdbeafe, 3.3, 0.45, 0, { op: 0.3, edge: false });
-      const mc = [2.85, 3.75].map(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.metal(0xb4b8c0)); m.position.x = x; G.gaz.add(m); return m; });
-      kutu(G.gaz, 0.9, 0.12, 0.18, 0xb4b8c0, 3.3, 0.45, 0, { edge: false }).material = FZ.metal(0xb4b8c0);
+      const mc = [2.85, 3.75].map(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); m.position.x = x; G.gaz.add(m); return m; });
+      kutu(G.gaz, 0.9, 0.12, 0.18, 0xb4b8c0, 3.3, 0.45, 0, { edge: false }).material = FZ.civaMat();
       // KALDIRMA: su kabı, dinamometre, cisim
       const kk = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 2.6, 32, 1, true), CAM()); kk.position.set(0, 1.3, 0); G.kald.add(kk); kutu(G.kald, 2.5, 0.06, 2.5, 0x334155, 0, 0.03, 0);
       const ksu = silindir(G.kald, 1.12, 1.12, 1, 0x3b82f6, 0, 0.8, 0, { op: 0.5, edge: false }); ksu.material = SIVI(0x3b82f6, 0.5);

@@ -200,6 +200,45 @@
   // Parlak metal malzeme (ışık yansıması görünür)
   FZ.metal = (renk = 0xc0c7d1, op) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 90, transparent: !!op, opacity: op || 1, depthWrite: !op });
   FZ.metalTop = (g, r, x, y, z, renk) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), FZ.metal(renk)); m.castShadow = true; m.position.set(x, y, z); g.add(m); return m; };
+  // cıva: parlak zift siyahı (görünür olsun diye), metal parlaklığında
+  FZ.civaMat = () => new THREE.MeshPhongMaterial({ color: 0x0b0b0e, specular: 0xffffff, shininess: 140 });
+  // gülle: dökme demir top
+  FZ.gulle = (g, r, x = 0, y = 0, z = 0) => FZ.metalTop(g, r, x, y, z, 0x303034);
+  // tekerlekli top (sahra topu): ahşap tekerlek + demir çember, ahşap kundak/kuyruk, dökme demir namlu.
+  // Namlu +x yönüne bakar; a.aci(θ) yükselme açısını verir, a.agiz() namlu ağzının dünya konumunu döndürür.
+  FZ.topArabasi = (g, olcek = 1) => {
+    const a = new THREE.Group(); a.scale.setScalar(olcek); g.add(a);
+    const AHSAP = 0x8a6a45, KOYU = 0x5b4630, DEMIR = 0x3f3f46;
+    const M = (geo, renk) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: renk })); m.castShadow = true; return m; };
+    const koy = (m, x, y, z, p = a) => { m.position.set(x, y, z); p.add(m); return m; };
+    // tekerlekler
+    [-0.42, 0.42].forEach(z => { const t = new THREE.Group(); koy(t, 0, 0.55, z);
+      koy(M(new THREE.TorusGeometry(0.53, 0.035, 6, 32), DEMIR), 0, 0, 0, t);          // demir çember
+      koy(M(new THREE.TorusGeometry(0.48, 0.05, 6, 28), KOYU), 0, 0, 0, t);            // ahşap jant
+      for (let i = 0; i < 12; i++) { const s = koy(M(new THREE.CylinderGeometry(0.018, 0.026, 0.44, 5), AHSAP), 0, 0, 0, t); const f = i * Math.PI / 6; s.rotation.z = f; s.position.set(-Math.sin(f) * 0.25, Math.cos(f) * 0.25, 0); }
+      const gb = koy(M(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 12), KOYU), 0, 0, 0, t); gb.rotation.x = Math.PI / 2;   // göbek
+      const kp = koy(M(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8), DEMIR), 0, 0, 0, t); kp.rotation.x = Math.PI / 2; });
+    const dingil = koy(M(new THREE.CylinderGeometry(0.04, 0.04, 0.86, 8), DEMIR), 0, 0.55, 0); dingil.rotation.x = Math.PI / 2;
+    // kundak yanakları ve yere dayanan kuyruk
+    const A = [0.18, 0.66], B = [-1.45, 0.07], L = Math.hypot(A[0] - B[0], A[1] - B[1]), aci = Math.atan2(A[1] - B[1], A[0] - B[0]);
+    [-0.22, 0.22].forEach(z => { const y = koy(M(new THREE.BoxGeometry(L, 0.16, 0.07), AHSAP), (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z); y.rotation.z = aci; });
+    const ara = koy(M(new THREE.BoxGeometry(0.5, 0.05, 0.48), KOYU), -0.75, 0.33, 0); ara.rotation.z = aci;
+    koy(M(new THREE.BoxGeometry(0.22, 0.12, 0.52), KOYU), -1.36, 0.09, 0);
+    [-0.4, -0.95].forEach(x => { const d = koy(M(new THREE.BoxGeometry(0.04, 0.19, 0.52), DEMIR), x, 0.66 + (x - A[0]) * Math.tan(aci), 0); d.rotation.z = aci; });
+    const hal = koy(M(new THREE.TorusGeometry(0.06, 0.015, 5, 12), DEMIR), -1.5, 0.2, 0); hal.rotation.y = Math.PI / 2;
+    // namlu: dönme mili (muylu) etrafında döner
+    const namlu = new THREE.Group(); koy(namlu, 0.06, 0.8, 0);
+    const pr = [[0, -0.56], [0.15, -0.56], [0.18, -0.52], [0.18, -0.44], [0.165, -0.42], [0.165, -0.1], [0.148, 0.75], [0.168, 0.8], [0.168, 0.86], [0.152, 0.9], [0.162, 0.96], [0.162, 1], [0.135, 1], [0.135, 0.7]].map(([r, y]) => new THREE.Vector2(r, y));
+    const gov = new THREE.Mesh(new THREE.LatheGeometry(pr, 22), FZ.metal(0x55585e)); gov.material.side = THREE.DoubleSide; gov.material.shininess = 40; gov.castShadow = true; gov.rotation.z = -Math.PI / 2; namlu.add(gov);
+    const dg = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), FZ.metal(0x55585e)); dg.position.set(-0.64, 0, 0); namlu.add(dg);
+    const boy = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.08, 8), FZ.metal(0x55585e)); boy.rotation.z = Math.PI / 2; boy.position.set(-0.585, 0, 0); namlu.add(boy);
+    const muy = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.56, 10), FZ.metal(0x55585e)); muy.rotation.x = Math.PI / 2; namlu.add(muy);
+    const ic = new THREE.Mesh(new THREE.CircleGeometry(0.135, 16), new THREE.MeshBasicMaterial({ color: 0x0b0b0c })); ic.rotation.y = Math.PI / 2; ic.position.set(0.7, 0, 0); namlu.add(ic);
+    a.namlu = namlu;
+    a.aci = th => { namlu.rotation.z = th; };
+    a.agiz = () => { a.updateMatrixWorld(true); return namlu.localToWorld(V3(1, 0, 0)); };
+    return a;
+  };
   // Yalıtkan ayak: şeffaf pleksi çubuk + siyah taban (yüksekliği h, üst ucu y = h)
   FZ.yalitkanAyak = (g, x, h, z = 0) => { const a = new THREE.Group(); a.position.set(x, 0, z); g.add(a);
     ekle(a, M(new THREE.CylinderGeometry(0.3, 0.34, 0.08, 18), 0x1f2937), 0, 0.04, 0);
