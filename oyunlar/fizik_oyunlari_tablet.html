@@ -2560,7 +2560,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const M = (geo, renk) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: renk })); m.castShadow = true; return m; };
     const koy = (m, x, y, z, p = a) => { m.position.set(x, y, z); p.add(m); return m; };
     // tekerlekler
-    [-0.42, 0.42].forEach(z => { const t = new THREE.Group(); koy(t, 0, 0.55, z);
+    a.tekerler = [];
+    [-0.42, 0.42].forEach(z => { const t = new THREE.Group(); koy(t, 0, 0.55, z); a.tekerler.push(t);
       koy(M(new THREE.TorusGeometry(0.53, 0.035, 6, 32), DEMIR), 0, 0, 0, t);          // demir çember
       koy(M(new THREE.TorusGeometry(0.48, 0.05, 6, 28), KOYU), 0, 0, 0, t);            // ahşap jant
       for (let i = 0; i < 12; i++) { const s = koy(M(new THREE.CylinderGeometry(0.018, 0.026, 0.44, 5), AHSAP), 0, 0, 0, t); const f = i * Math.PI / 6; s.rotation.z = f; s.position.set(-Math.sin(f) * 0.25, Math.cos(f) * 0.25, 0); }
@@ -2585,6 +2586,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     a.namlu = namlu;
     a.aci = th => { namlu.rotation.z = th; };
     a.agiz = () => { a.updateMatrixWorld(true); return namlu.localToWorld(V3(1, 0, 0)); };
+    a.nokta = lx => { a.updateMatrixWorld(true); return namlu.localToWorld(V3(lx, 0, 0)); };   // namlu ekseni üzerindeki nokta (0: muylu, 1: ağız)
+    a.R = 0.53;
     return a;
   };
   // Yalıtkan ayak: şeffaf pleksi çubuk + siyah taban (yüksekliği h, üst ucu y = h)
@@ -3540,8 +3543,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const namlu = FZ.topArabasi(g, TOP5); const masa = kutu(g, 2.4, 1, 1.4, 0x92400e, -9.1, 0.5, 0); masa.visible = false;
       const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
       const iz = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xb45309 })); g.add(iz);
+      // atış efekti: namlu ağzında alev + barut dumanı
+      const alev = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, depthWrite: false })); alev.visible = false; g.add(alev);
+      const duman = []; for (let i = 0; i < 10; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: i % 3 ? 0xd4d4d8 : 0xa1a1aa, transparent: true, depthWrite: false })); d.visible = false; d.userData.golgesiz = true; g.add(d); duman.push(d); }
       etiket('a5x', 'v<sub>x</sub>', '#16a34a'); etiket('a5y', 'v<sub>y</sub>', '#0891b2'); etiket('a5g', 'g', '#9333ea'); kart('a5t', '', '#F5C400');
-      return { namlu, masa, t1, t2, iz, ox: ok(0x22c55e, 'a5x'), oy: ok(0x06b6d4, 'a5y'), og: ok(0xa855f7, 'a5g') };
+      return { namlu, masa, t1, t2, iz, alev, duman, ox: ok(0x22c55e, 'a5x'), oy: ok(0x06b6d4, 'a5y'), og: ok(0xa855f7, 'a5g') };
     },
     tick(S, dt, o) {
       const yatay = S.mod === 'yatay', th = yatay ? 0 : rad(S.th), vx = S.v0 * Math.cos(th), vy0 = S.v0 * Math.sin(th);
@@ -3551,11 +3557,25 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       // top, gülle namlu ağzından çıkacak şekilde yerleşir: yatay atışta ağız h0 yüksekliğinde, eğik atışta iniş düzeyi ağız düzeyidir
       const taban = yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
       o.masa.visible = yatay; o.masa.scale.y = taban; o.masa.position.y = taban / 2;
-      o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x; const Ly = ag.y;
-      // eğik atışta topun yüksekliği önemsenmez (atış yerden sayılır): ağız yüksekliği uçuş boyunca sıfıra iner, gülle menzil noktasında yere düşer
-      const ek = yatay ? 0 : (Ly - R5) * (ucus > 0 ? S.tt / ucus : 0);
-      const p = V3(-8 + x * K5, Ly + (y - S.h0) * K5 - ek, 0); o.t1.position.copy(p);
-      o.t2.visible = yatay; if (yatay) o.t2.position.set(-8, p.y, 0.8);
+      o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x;
+      // gülle atıştan önce namlunun İÇİNDE durur; atılınca namlu ekseni boyunca ilerleyip ağızdan çıkar (ilk hız namlu doğrultusunda)
+      const P0 = o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
+      // eğik atışta topun yüksekliği önemsenmez (atış yerden sayılır): başlangıç yüksekliği uçuş boyunca sıfıra iner, gülle menzil noktasında yere düşer
+      const ek = yatay ? 0 : (P0.y - R5) * (ucus > 0 ? S.tt / ucus : 0);
+      const p = V3(P0.x + x * K5, P0.y + (y - S.h0) * K5 - ek, 0); o.t1.position.copy(p);
+      // serbest bırakılan mavi top: namludaki gülleyle aynı hizada (aynı yükseklik, aynı yatay konum), topun yanında
+      o.t2.visible = yatay; if (yatay) o.t2.position.set(P0.x, p.y + ek, 0.8);
+      // ateşleme: alev, duman, geri tepme (top arabası geri kayar, tekerlekler döner)
+      if (S.tt < (S._ttOnce || 0) - 1e-9) S._ates = 0; S._ttOnce = S.tt;   // yeni atış (süre başa sarıldı): efektler yeniden başlar
+      if (S.tt > 0 && !S._ates) { S._ates = 1; S.fx = 0; S.agz = agz.clone(); S.U = U.clone(); FZ.SFX && FZ.SFX.snap && FZ.SFX.snap(); }
+      if (S.tt === 0) { S._ates = 0; S.fx = 0; }
+      const fx = S._ates ? (S.fx = (S.fx || 0) + dt) : 0, geri = S._ates ? 0.3 * TOP5 * (1 - Math.exp(-6 * fx)) : 0;
+      o.namlu.position.x -= geri; o.namlu.tekerler.forEach(t => { t.rotation.z = geri / (o.namlu.R * TOP5); });
+      o.alev.visible = S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
+      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = S._ates && a > 0 && a < 3; if (!d.visible) return;
+        const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
+        d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
+        d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
       if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
       if (S.tt > 0) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1);
         if (Math.abs(vy) > 0.5) { FZ.setArrow(o.oy, p.clone().add(V3(0, 0, 0.4)), V3(0, Math.sign(vy), 0), Math.abs(vy) / 25); FZ.show('a5y', p.clone().add(V3(-0.4, vy / 25, 0.4)), 1); }

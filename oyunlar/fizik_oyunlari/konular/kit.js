@@ -212,7 +212,8 @@
     const M = (geo, renk) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: renk })); m.castShadow = true; return m; };
     const koy = (m, x, y, z, p = a) => { m.position.set(x, y, z); p.add(m); return m; };
     // tekerlekler
-    [-0.42, 0.42].forEach(z => { const t = new THREE.Group(); koy(t, 0, 0.55, z);
+    a.tekerler = [];
+    [-0.42, 0.42].forEach(z => { const t = new THREE.Group(); koy(t, 0, 0.55, z); a.tekerler.push(t);
       koy(M(new THREE.TorusGeometry(0.53, 0.035, 6, 32), DEMIR), 0, 0, 0, t);          // demir çember
       koy(M(new THREE.TorusGeometry(0.48, 0.05, 6, 28), KOYU), 0, 0, 0, t);            // ahşap jant
       for (let i = 0; i < 12; i++) { const s = koy(M(new THREE.CylinderGeometry(0.018, 0.026, 0.44, 5), AHSAP), 0, 0, 0, t); const f = i * Math.PI / 6; s.rotation.z = f; s.position.set(-Math.sin(f) * 0.25, Math.cos(f) * 0.25, 0); }
@@ -237,6 +238,8 @@
     a.namlu = namlu;
     a.aci = th => { namlu.rotation.z = th; };
     a.agiz = () => { a.updateMatrixWorld(true); return namlu.localToWorld(V3(1, 0, 0)); };
+    a.nokta = lx => { a.updateMatrixWorld(true); return namlu.localToWorld(V3(lx, 0, 0)); };   // namlu ekseni üzerindeki nokta (0: muylu, 1: ağız)
+    a.R = 0.53;
     return a;
   };
   // Yalıtkan ayak: şeffaf pleksi çubuk + siyah taban (yüksekliği h, üst ucu y = h)
