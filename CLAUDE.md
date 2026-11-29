@@ -53,8 +53,8 @@ Bu projede 4 yardımcı ajan vardır (tanımlar ve çalışma kuralları: `.clau
 
 Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/akis.js` içindeki **Akış Motoru** (`FZ.AKIS`) ile yönetilir. Kullanıcı "akış motoru" dediğinde değişiklik bu dosyada yapılır; konu dosyalarına tek tek dokunulmaz.
 
-- Her soru 4 aşamadır: **ÖNCE** (hikâye sahnesi oynar, kamera hareket eden cismi izler, sorunun anına gelince sahne durur) → **SORU** (donmuş sahnede soru) → **SONRA** (cevaptan sonra sahne kaldığı yerden devam eder) → **BİTİR** (sahne bitince sağ altta "Bitir ✓").
-- Sağ altta **"Sahneyi geç ⏭"** düğmesi vardır (öncede doğrudan soruya, sonrada bitişe atlar).
+- Her soru 4 aşamadır: **ÖNCE** (hikâye sahnesi oynar, kamera hareket eden cismi izler, sorunun anına gelince sahne durur) → **SORU** (donmuş sahnede soru) → **SONRA** (cevaptan sonra sahne kaldığı yerden devam eder) → **BİTİR** (sahne bitince sağ altta **"Soruyu bitir ✓"**; öğretmen basmadan ASLA sonraki adıma geçilmez — görev, ders ve tahmin soruları dahil bütün sorularda; hareketsiz sahnede de, canlandırma kapalıyken de).
+- Sağ altta **"Sahneyi geç ⏭"** düğmesi vardır (öncede doğrudan soruya, sonrada "Soruyu bitir"e atlar; soruyu atlamaz).
 - Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne **baştan oynatılır**.
 - **Kamera takibi** otomatiktir (sahnede en hızlı hareket eden cisim); sahne isterse `takip: (S, nes) => Vector3` ile izlenecek noktayı kendisi verir.
 - Soru ayarı (isteğe bağlı): `q.hikaye = { sure }` / `q.durT` (öncesi süresi, 0 = hikâye yok), `q.sure` (sonrası en fazla), `q.canlandir(S, M)` (özel canlandırma).

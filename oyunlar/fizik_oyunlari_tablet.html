@@ -1801,7 +1801,7 @@ function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
   GAME.q = null; $('qc').classList.add('hide'); $('sub').classList.remove('q'); subSigdir(); CAM.gvo = -200;
   const devam = () => { if (Q.q.after) Q.q.after(GAME.M.S, GAME.M); next(); };
-  if (Q.q.t && !Q.ders && !Q.tahmin && window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU: sahne kaldığı yerden devam → Bitir
+  if (window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU (bütün sorular: görev, ders, tahmin): sahne devam → 'Soruyu bitir'
   else if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
 }
 // ---- Soru çözüldükten sonra CANLANDIRMA: paneller kapanır, sorudaki olay 3D oynar (bütün sorular için motor kuralı) ----
@@ -10766,7 +10766,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 //                       Sorunun sorulduğu ana gelince sahne DURUR.          [Sahneyi geç ⏭]
 //   2. SORU  : sahne donmuş hâldeyken soru sorulur.
 //   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
-//   4. BİTİR : sahne bitince "Bitir ✓" çıkar; öğretmen basınca sonraki adıma geçilir.
+//   4. BİTİR : sahne bitince "Soruyu bitir ✓" çıkar; öğretmen basmadan ASLA sonraki adıma geçilmez (bütün sorularda).
 // Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne baştan oynatılır (TEKRAR).
 //
 // Soru isterse ayarlayabilir:  q.hikaye = { sure: s }  (öncesinde kaç saniye oynasın; 0: hikâye yok)
@@ -10798,7 +10798,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       document.head.appendChild(css);
       const kok = $('stage') || document.body;
       const b1 = document.createElement('button'); b1.id = 'akisGec'; b1.className = 'hide'; b1.textContent = 'Sahneyi geç ⏭'; kok.appendChild(b1);
-      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Bitir ✓'; kok.appendChild(b2);
+      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Soruyu bitir ✓'; kok.appendChild(b2);
       const r = document.createElement('div'); r.id = 'akisRozet'; r.className = 'hide'; kok.appendChild(r);
       b1.onclick = () => { try { SFX.click(); } catch (e) {} this.gec(); };
       b2.onclick = () => { try { SFX.click(); } catch (e) {} this._bitir(); };
@@ -10839,7 +10839,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     // ---------- 3. SONRA: cevaptan sonra sahne devam eder ----------
     soruSonrasi(q, devam) {
       const M = GAME.M, st = M.steps[GAME.i]; this.iptal(true); this._devam = devam;
-      if (!this._acik() || GAME.gez) { this._dur(false); return devam(); }
+      if (GAME.gez) { this._dur(false); return devam(); }                       // yalnız Önceki/Sonraki ile gezinirken
+      if (!this._acik()) { this._dur(false); return this._bitirGoster(); }        // canlandırma kapalıysa sahne yok ama 'Soruyu bitir' yine çıkar
       this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
       try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
       this._dur(false);
@@ -10848,15 +10849,15 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         const gecen = (M.S.t || 0) - t0;
         if (this.kam.izlenen) hareketVar = true;
         const bitti = gecen >= enUzun || (gecen > 1.2 && this.kam.sessiz > this.ayar.sessizBitis);
-        if (bitti) return hareketVar || q.canlandir ? this._bitirGoster() : this._bitir();   // hiçbir şey kıpırdamadıysa ekstra tık istemez
+        if (bitti) return this._bitirGoster();                                   // her soruda: öğretmen 'Soruyu bitir'e basana kadar beklenir
         this._t = requestAnimationFrame(adim); };
       this._t = requestAnimationFrame(adim);
     }
-    _bitirGoster() { this.faz = 'bitir'; this._goster(false, true, null); }
+    _bitirGoster() { cancelAnimationFrame(this._t); this.faz = 'bitir'; this._paneller(false); this._goster(false, true, null); }
     _bitir() { cancelAnimationFrame(this._t); const d = this._devam; this._devam = null; this.faz = null; this._paneller(false); this._goster(false, false, null); this.kamSifirla(true); d && d(); }
 
     // "Sahneyi geç": öncedeysek doğrudan soruya, sonradaysak bitir
-    gec() { if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitir(); }
+    gec() { if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitirGoster(); }   // sonrada geç → 'Soruyu bitir' (soru atlanmaz)
     // gezinme (önceki/sonraki), görev değişimi: her şeyi temizle
     iptal(sessiz) { cancelAnimationFrame(this._t); if (!sessiz) { this._sor = null; this._devam = null; } this.faz = null; this._paneller(false); this._goster(false, false, null); }
     adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }

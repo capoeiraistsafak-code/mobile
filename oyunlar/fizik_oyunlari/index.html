@@ -1643,7 +1643,7 @@ function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
   GAME.q = null; $('qc').classList.add('hide'); $('sub').classList.remove('q'); subSigdir(); CAM.gvo = -200;
   const devam = () => { if (Q.q.after) Q.q.after(GAME.M.S, GAME.M); next(); };
-  if (Q.q.t && !Q.ders && !Q.tahmin && window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU: sahne kaldığı yerden devam → Bitir
+  if (window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU (bütün sorular: görev, ders, tahmin): sahne devam → 'Soruyu bitir'
   else if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
 }
 // ---- Soru çözüldükten sonra CANLANDIRMA: paneller kapanır, sorudaki olay 3D oynar (bütün sorular için motor kuralı) ----
