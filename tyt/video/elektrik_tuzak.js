@@ -135,170 +135,171 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(0, 'E')},
 
-  // 2 · direnç: boy 2 katı ve kesit yarı → 4 katı --------------------------------------------------
-  {konu: 'Direnç',
-   html: `<span class="qt">Aynı maddeden yapılmış X telinin boyu L, kesit alanı A ve direnci R'dir. Y telinin boyu 2L, kesit alanı ${KS('A', '2')}'dir.<br>
-     Buna göre, Y telinin direnci kaç R'dir?</span>` + SK(1, ['4R', '2R', 'R', KS('R', '2'), KS('R', '4')], 1) +
-    SCENE(300, 150, `<rect x="60" y="30" width="120" height="24" rx="4" fill="#fcd34d" stroke="#B45309" stroke-width="2"/>
-      ${T('', 20, 48, 'X', '#16181D', 16)}${T('', 196, 47, 'boy L · kesit A · direnç R', '#16181D', 13)}
-      <rect id="p1y" x="60" y="96" width="120" height="24" rx="4" fill="#fcd34d" stroke="#B45309" stroke-width="2"/>
-      ${T('', 20, 113, 'Y', '#16181D', 16)}${T('p1yn', 60, 145, 'boy 2L · kesit A/2', '#16181D', 13, 'opacity="0"')}`, false) +
-    N(1, 150, 0, 'Direnç: R = ρ · ' + KS('L', 'A') + ' (ρ: özdirenç)', 'telin') +
-    N(2, 150, 1.6, 'Boy 2 katına çıkınca direnç 2 katına çıkar.', 'boy') +
-    N(3, 150, 2.6, 'Kesit yarıya inince direnç yine 2 katına çıkar.', 'kesit') +
-    N(4, 150, 3.6, 'Y telinin direnci: 2 · 2 · R = 4R', 'dört') + TZ(5, 150, 4.6, '"Direnç R olarak kalır" sanmak') +
-    KUTU(1, 6) + CV(10, 150, 5.6, 'A'),
-   init: kur(1, 'A'),
-   steps: [{d: 3.6, o: [], f: s => { const a = ease(prog(s, 0.3, 1.5)), b = ease(prog(s, 1.7, 2.7));
-       at('p1y', 'width', 120 + 120 * a); at('p1y', 'height', 24 - 12 * b); at('p1y', 'y', 96 + 6 * b); at('p1yn', 'opacity', prog(s, 2.7, 3.1)); }},
-     ...ADIM([[1, 2], [3, 4, 5], [6, 7, 8, 9, 10]])],
-   late: () => kutuIsik(1, 'A')},
-
-  // 3 · Ohm yasası: direnç gerilime bağlı değildir -------------------------------------------------
-  {konu: 'Ohm Yasası',
-   html: `<span class="qt">Direnci sabit olan bir iletkenin uçları arasına 6 V gerilim uygulandığında iletkenden 2 A akım geçiyor. Gerilim 12 V yapılıyor.<br>Buna göre,<br>
-     I. İletkenden 4 A akım geçer.<br>II. İletkenin direnci 6 Ω olur.<br>III. Gerilimin akıma oranı (V / I) değişmez.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(2, S1, 1) +
-    SCENE(300, 125, `<line x1="60" y1="105" x2="400" y2="105" stroke="#16181D" stroke-width="2.5"/><line x1="60" y1="105" x2="60" y2="4" stroke="#16181D" stroke-width="2.5"/>
-      ${T('', 352, 97, 'Akım (A)', '#16181D', 13)}${T('', 68, 12, 'Gerilim (V)', '#16181D', 13)}
-      ${T('', 196, 121, '2', '#16181D', 13)}${T('', 336, 121, '4', '#16181D', 13)}${T('', 42, 65, '6', '#16181D', 13)}${T('', 34, 20, '12', '#16181D', 13)}
-      <path id="p2g1" d="M60 60 H200 V105" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" opacity="0"/>
-      <path id="p2g2" d="M60 15 H340 V105" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" opacity="0"/>
-      <line id="p2ln" x1="60" y1="105" x2="60" y2="105" stroke="#1D3FB8" stroke-width="3.5"/>
-      <circle id="p2pt" cx="200" cy="60" r="6" fill="${PLUS}" opacity="0"/>${T('p2pl', 0, 0, '', PLUS, 13)}`, false) +
-    N(1, 125, 0, 'Direnç: R = V / I = 6 V / 2 A = 3 Ω', 'direnç') +
-    N(2, 125, 1, 'I ✓ Akım: I = 12 V / 3 Ω = 4 A', 'dört') +
-    N(3, 125, 2, 'II ✗ yanlış: Direnç gerilime bağlı değildir.', 'bağlı') +
-    N(4, 125, 3, 'III ✓ V / I oranı direnci verir: hep 3 Ω.', 'oran') + TZ(5, 125, 4, '"Gerilim artınca direnç artar" sanmak') +
-    KUTU(2, 6) + CV(10, 125, 5, 'D'),
-   init: kur(2, 'D'),
-   steps: [{d: 3.6, o: [], f: s => { const a = ease(prog(s, 0.2, 1.0)), b = ease(prog(s, 1.5, 2.7));
-       const x = b > 0 ? lerp(200, 340, b) : lerp(60, 200, a), y = b > 0 ? lerp(60, 15, b) : lerp(105, 60, a);
-       at('p2ln', 'x2', x); at('p2ln', 'y2', y); at('p2pt', 'cx', x); at('p2pt', 'cy', y); at('p2pt', 'opacity', s > 1.0 ? 1 : 0);
-       at('p2g1', 'opacity', prog(s, 1.0, 1.3)); at('p2g2', 'opacity', prog(s, 2.7, 3.0));
-       $('p2pl').textContent = s > 2.7 ? '12 V · 4 A' : (s > 1.0 && s < 1.5 ? '6 V · 2 A' : ''); at('p2pl', 'x', x + 10); at('p2pl', 'y', y + 4); }},
-     ...ADIM([[1, 2, 3], [4, 5], [6, 7, 8, 9, 10]])],
-   late: () => kutuIsik(2, 'D')},
-
-  // 4 · seri bağlı özdeş lambalar: akım harcanmaz, parlaklıklar eşit -------------------------------------
+  // 2 · seri bağlı özdeş lambalar: akım harcanmaz, parlaklıklar eşit -------------------------------------
   {konu: 'Seri Bağlama',
    html: `<span class="qt">Özdeş K, L ve M lambaları bir üretece seri bağlanıyor.<br>Buna göre,<br>
      I. Lambaların hepsinden aynı akım geçer.<br>II. Üretece en yakın olan K lambası en parlak yanar.<br>III. Lambaların parlaklıkları eşittir.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(3, S5, 1) +
+     yargılarından hangileri doğrudur?</span>` + SK(1, S5, 1) +
     SCENE(300, 165, TEL('M60 84 V30 H380 V150 H60 V96') + PIL(60, 84) +
-      LAMBA('p3K', 150, 30, 'K') + LAMBA('p3L', 220, 30, 'L') + LAMBA('p3M', 290, 30, 'M') +
-      Array.from({length: 12}, (_, j) => `<circle id="p3e${j}" r="4.5" fill="${EKSI}" opacity="0"/>`).join('') +
+      LAMBA('p1K', 150, 30, 'K') + LAMBA('p1L', 220, 30, 'L') + LAMBA('p1M', 290, 30, 'M') +
+      Array.from({length: 12}, (_, j) => `<circle id="p1e${j}" r="4.5" fill="${EKSI}" opacity="0"/>`).join('') +
       T('', 150, 125, 'Elektronlar devrede dolaşır', EKSI, 13), false) +
     N(1, 165, 0, 'I ✓ Seri bağlı lambalardan aynı akım geçer.', 'aynı') +
     N(2, 165, 1, 'II ✗ yanlış: Akım lambalarda harcanmaz, azalmaz.', 'harcanmaz') +
     N(3, 165, 2, 'III ✓ Özdeş lambalar eşit parlaklıkta yanar.', 'özdeş') + TZ(4, 165, 3, '"Akım ilk lambada harcanır" sanmak') +
-    KUTU(3, 5) + CV(9, 165, 4, 'C'),
-   init: kur(3, 'C'),
+    KUTU(1, 5) + CV(9, 165, 4, 'C'),
+   init: kur(1, 'C'),
    steps: [{d: 3.6, o: [], f: s => { const yol = [[60, 96], [60, 150], [380, 150], [380, 30], [60, 30], [60, 84]];
        // elektronlar üretecin − ucundan çıkar, devreyi dolaşıp + ucuna döner; sayıları ve hızları her yerde aynı
-       for (let j = 0; j < 12; j++) { const [x, y] = yolNokta(yol, j / 12 + 0.07 * s); at('p3e' + j, 'cx', x); at('p3e' + j, 'cy', y); at('p3e' + j, 'opacity', prog(s, 0.1, 0.3)); }
-       const k = prog(s, 0.3, 0.8); yan('p3K', k); yan('p3L', k); yan('p3M', k); }},
+       for (let j = 0; j < 12; j++) { const [x, y] = yolNokta(yol, j / 12 + 0.07 * s); at('p1e' + j, 'cx', x); at('p1e' + j, 'cy', y); at('p1e' + j, 'opacity', prog(s, 0.1, 0.3)); }
+       const k = prog(s, 0.3, 0.8); yan('p1K', k); yan('p1L', k); yan('p1M', k); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
-   late: () => kutuIsik(3, 'C')},
+   late: () => kutuIsik(1, 'C')},
 
-  // 5 · paralel lamba eklemek: kolların parlaklığı değişmez, ana kol akımı artar -----------------------------
-  {konu: 'Paralel Bağlama',
-   html: `<span class="qt">İç direnci önemsiz bir üretece özdeş K ve L lambaları paralel bağlıdır. Devreye özdeş M lambası da paralel bağlanıyor.<br>Buna göre,<br>
-     I. K ve L lambalarının parlaklığı azalır.<br>II. Üreteçten çekilen akım artar.<br>III. Devrenin eşdeğer direnci azalır.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(4, S1, 1) +
-    SCENE(300, 160, TEL('M50 84 V30 H250 M50 96 V150 H250 M150 30 V150 M250 30 V150') + PIL(50, 84) +
-      LAMBA('p4K', 150, 90) + T('', 170, 95, 'K', '#16181D', 14) + LAMBA('p4L', 250, 90) + T('', 270, 95, 'L', '#16181D', 14) +
-      `<g id="p4M" opacity="0">${TEL('M250 30 H350 V150 H250')}${LAMBA('p4Mm', 350, 90)}${T('', 370, 95, 'M', '#16181D', 14)}</g>` +
-      OK('p4I', PLUS), false) +
-    N(1, 160, 0, 'I ✗ yanlış: K ve L\'nin parlaklığı değişmez.', 'parlaklığı') +
-    N(2, 160, 1, 'II ✓ Kol eklenince ana koldaki akım artar.', 'ana') +
-    N(3, 160, 2, 'III ✓ Kol sayısı artınca eşdeğer direnç azalır.', 'eşdeğer') + TZ(4, 160, 3, '"Lamba eklenince hepsi sönükleşir" sanmak') +
-    KUTU(4, 5) + CV(9, 160, 4, 'E'),
-   init: kur(4, 'E'),
-   steps: [{d: 3.6, o: [], f: s => { const k = prog(s, 0.2, 0.6); yan('p4K', k); yan('p4L', k);
-       at('p4M', 'opacity', prog(s, 0.9, 1.4)); yan('p4Mm', prog(s, 1.4, 1.8));
-       const L = 34 + 17 * ease(prog(s, 1.5, 2.3)); arr('p4I', 64, 16, 64 + L, 16, k > 0.02 ? 1 : 0, 'Ana kol akımı', 92, 6); }},
-     ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
-   late: () => kutuIsik(4, 'E')},
-
-  // 6 · kısa devre: L söner, akım artar -----------------------------------------------------------
+  // 3 · kısa devre: L söner, akım artar -----------------------------------------------------------
   {konu: 'Kısa Devre',
    html: `<span class="qt">Özdeş K ve L lambaları iç direnci önemsiz bir üretece seri bağlıdır. L lambasının uçları, direnci önemsiz bir iletken telle birleştiriliyor.<br>Buna göre,<br>
      I. L lambası söner.<br>II. K lambasının parlaklığı artar.<br>III. Devreden geçen akım azalır.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(5, S5, 1) +
-    SCENE(300, 165, TEL('M60 84 V34 H380 V150 H60 V96') + PIL(60, 84) + LAMBA('p5K', 170, 34, 'K') + LAMBA('p5L', 290, 34, 'L') +
-      `<path id="p5by" d="M250 34 V8 H330 V34" fill="none" stroke="#1D3FB8" stroke-width="3.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>` +
-      T('p5byn', 340, 16, 'iletken tel', '#1D3FB8', 13, 'opacity="0"') + OK('p5I', PLUS), false) +
+     yargılarından hangileri doğrudur?</span>` + SK(2, S5, 1) +
+    SCENE(300, 165, TEL('M60 84 V34 H380 V150 H60 V96') + PIL(60, 84) + LAMBA('p2K', 170, 34, 'K') + LAMBA('p2L', 290, 34, 'L') +
+      `<path id="p2by" d="M250 34 V8 H330 V34" fill="none" stroke="#1D3FB8" stroke-width="3.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>` +
+      T('p2byn', 340, 16, 'iletken tel', '#1D3FB8', 13, 'opacity="0"') + OK('p2I', PLUS), false) +
     N(1, 165, 0, 'I ✓ L kısa devre olur, üzerinden akım geçmez.', 'kısa') +
     N(2, 165, 1, 'II ✓ Direnç yarıya iner, K daha parlak yanar.', 'yarıya') +
     N(3, 165, 2, 'III ✗ yanlış: Devreden geçen akım 2 katına çıkar.', 'katına') + TZ(4, 165, 3, '"Lamba sönünce akım azalır" sanmak') +
-    KUTU(5, 5) + CV(9, 165, 4, 'B'),
-   init: kur(5, 'B'),
+    KUTU(2, 5) + CV(9, 165, 4, 'B'),
+   init: kur(2, 'B'),
    steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.7, 1.4), y = ease(prog(s, 1.4, 2.2));
-       at('p5by', 'stroke-dashoffset', 100 * (1 - b)); at('p5byn', 'opacity', prog(s, 1.3, 1.6));
-       const k0 = prog(s, 0.1, 0.4) * 0.55; yan('p5K', k0 + (1.25 - 0.55) * y); yan('p5L', k0 * (1 - y));
-       const L = 50 * (1 + y); arr('p5I', 160, 132, 160 + L, 132, k0 > 0.02 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4); }},
+       at('p2by', 'stroke-dashoffset', 100 * (1 - b)); at('p2byn', 'opacity', prog(s, 1.3, 1.6));
+       const k0 = prog(s, 0.1, 0.4) * 0.55; yan('p2K', k0 + (1.25 - 0.55) * y); yan('p2L', k0 * (1 - y));
+       const L = 50 * (1 + y); arr('p2I', 160, 132, 160 + L, 132, k0 > 0.02 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
-   late: () => kutuIsik(5, 'B')},
+   late: () => kutuIsik(2, 'B')},
 
-  // 7 · elektrik enerjisi ve güç: kWh enerji birimidir -------------------------------------------
-  {konu: 'Elektrik Enerjisi ve Güç',
-   html: `<span class="qt">220 V gerilimle çalışan, gücü 1100 W olan bir ısıtıcı 2 saat çalıştırılıyor.<br>Buna göre,<br>
-     I. Isıtıcıdan 5 A akım geçer.<br>II. Harcanan elektrik enerjisi 2,2 kWh'dir.<br>III. kWh (kilovatsaat) bir güç birimidir.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(6, S1, 1) +
-    SCENE(300, 150, `<rect x="30" y="44" width="160" height="80" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
-      <path id="p6c" d="M45 84 ${Array.from({length: 13}, (_, j) => `q5 ${j % 2 ? 16 : -16} 10 0`).join(' ')}" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
-      ${T('', 46, 34, '220 V · 1100 W', '#16181D', 14)}
-      <circle cx="265" cy="84" r="36" fill="#fff" stroke="#475569" stroke-width="2.5"/><circle cx="265" cy="84" r="3" fill="#16181D"/>
-      <line id="p6h" x1="265" y1="84" x2="265" y2="56" stroke="#16181D" stroke-width="3" stroke-linecap="round"/>
-      ${T('p6t', 226, 140, '', '#16181D', 13)}
-      <rect x="328" y="62" width="100" height="44" rx="6" fill="#16181D"/>${T('p6m', 340, 90, '', '#4ade80', 16)}${T('', 350, 54, 'Sayaç', '#16181D', 13)}`, false) +
-    N(1, 150, 0, 'I ✓ Akım = Güç / Gerilim = 1100 / 220 = 5 A', 'beş') +
-    N(2, 150, 1, 'II ✓ Enerji = Güç · Zaman = 1,1 kW · 2 h = 2,2 kWh', 'enerji') +
-    N(3, 150, 2, 'III ✗ yanlış: kWh bir enerji birimidir.', 'kilovat') + TZ(4, 150, 3, '"kWh güç birimidir" sanmak') +
-    KUTU(6, 5) + CV(9, 150, 4, 'C'),
-   init: kur(6, 'C'),
-   steps: [{d: 3.6, o: [], f: s => { const g = prog(s, 0.2, 0.8);
-       at('p6c', 'stroke', g > 0.5 ? '#ef4444' : '#94a3b8'); at('p6c', 'opacity', 0.6 + 0.4 * g);
-       const t = 2 * ease(prog(s, 0.5, 3.3)), a = t * 360 * Math.PI / 180;
-       at('p6h', 'x2', 265 + 28 * Math.sin(a)); at('p6h', 'y2', 84 - 28 * Math.cos(a));
-       $('p6t').textContent = `Süre: ${virgul(t)} saat`; $('p6m').textContent = `${virgul(1.1 * t)} kWh`; }},
+  // 4 · ampermetre paralel bağlanırsa: kısa devre ---------------------------------------------------
+  {konu: 'Ampermetre',
+   html: `<span class="qt">Bir lambadan geçen akımı ölçmek isteyen öğrenci, ideal ampermetreyi yanlışlıkla lambaya paralel bağlıyor.<br>Buna göre,<br>
+     I. Lamba söner.<br>II. Ampermetreden çok büyük akım geçer, ampermetre zarar görebilir.<br>III. Ampermetre lambanın akımını doğru ölçer.<br>
+     yargılarından hangileri doğrudur?</span>` + SK(3, S6, 1) +
+    SCENE(300, 165, TEL('M60 84 V40 H380 V150 H60 V96') + PIL(60, 84) + LAMBA('p3L', 220, 40, 'Lamba') +
+      `<g id="p3A" opacity="0">${TEL('M160 40 V10 H280 V40')}<circle cx="220" cy="10" r="14" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 214, 15, 'A', '#16181D', 14)}</g>
+      ${T('p3uy', 292, 16, '⚠ aşırı akım', PLUS, 14, 'opacity="0"')}` + OK('p3I', PLUS), false) +
+    N(1, 165, 0, 'I ✓ Ampermetre çok küçük dirençli: lamba söner.', 'küçük') +
+    N(2, 165, 1, 'II ✓ Ampermetreden çok büyük akım geçer.', 'büyük') +
+    N(3, 165, 2, 'III ✗ yanlış: Ampermetre devreye seri bağlanır.', 'seri') + TZ(4, 165, 3, '"Ampermetre paralel bağlanır" sanmak') +
+    KUTU(3, 5) + CV(9, 165, 4, 'D'),
+   init: kur(3, 'D'),
+   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.9, 1.4), y = ease(prog(s, 1.4, 2.2));
+       yan('p3L', prog(s, 0.1, 0.4) * 0.7 * (1 - y)); at('p3A', 'opacity', b);
+       at('p3uy', 'opacity', s > 2.2 ? (Math.sin(s * 14) > 0 ? 1 : 0.35) : 0);
+       const L = 40 * (1 + 1.6 * y); arr('p3I', 150, 132, 150 + L, 132, s > 0.1 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
-   late: () => kutuIsik(6, 'C')},
+   late: () => kutuIsik(3, 'D')},
 
-  // 8 · mıknatıs kesilince: tek kutup olmaz -----------------------------------------------------
+  // 5 · voltmetre seri bağlanırsa: çok büyük direnç, akım geçmez -------------------------------------
+  {konu: 'Voltmetre',
+   html: `<span class="qt">Bir lambanın uçları arasındaki gerilimi ölçmek isteyen öğrenci, ideal voltmetreyi yanlışlıkla lambaya seri bağlıyor.<br>Buna göre,<br>
+     I. Devreden akım geçmez, lamba yanmaz.<br>II. Voltmetre yaklaşık olarak üretecin gerilimini gösterir.<br>III. Voltmetre, gerilimini ölçtüğü lambaya paralel bağlanmalıdır.<br>
+     yargılarından hangileri doğrudur?</span>` + SK(4, S2, 1) +
+    SCENE(300, 165, TEL('M60 84 V40 H380 V82 M380 118 V150 H60 V96') + PIL(60, 84) + LAMBA('p4L', 220, 40, 'Lamba') +
+      `<line id="p4tel" x1="380" y1="82" x2="380" y2="118" stroke="#16181D" stroke-width="3"/>
+      <g id="p4V" opacity="0"><circle cx="380" cy="100" r="18" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 373, 106, 'V', '#16181D', 15)}</g>
+      ${T('p4ok', 100, 112, '', '#1D3FB8', 13)}` + OK('p4I', PLUS), false) +
+    N(1, 165, 0, 'I ✓ Voltmetrenin direnci çok büyük: akım geçmez.', 'büyük') +
+    N(2, 165, 1, 'II ✓ Voltmetre üretecin gerilimini gösterir.', 'üretecin') +
+    N(3, 165, 2, 'III ✓ Voltmetre ölçtüğü yere paralel bağlanır.', 'paralel') + TZ(4, 165, 3, '"Voltmetre seri bağlanır" sanmak') +
+    KUTU(4, 5) + CV(9, 165, 4, 'E'),
+   init: kur(4, 'E'),
+   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.9, 1.3), y = ease(prog(s, 1.3, 2.1));
+       at('p4tel', 'opacity', 1 - b); at('p4V', 'opacity', b);
+       yan('p4L', prog(s, 0.1, 0.4) * 0.7 * (1 - y));
+       const L = 50 * (1 - y); arr('p4I', 150, 132, 150 + L, 132, s > 0.1 && L > 2 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4);
+       $('p4ok').textContent = s > 2.2 ? 'Akım ≈ 0 · V ≈ üreteç gerilimi' : ''; }},
+     ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
+   late: () => kutuIsik(4, 'E')},
+
+  // 6 · mıknatıs kesilince: tek kutup olmaz -----------------------------------------------------
   {konu: 'Mıknatısın Kutupları',
    html: `<span class="qt">Bir çubuk mıknatıs, ortasından kesilerek iki parçaya ayrılıyor.<br>Buna göre,<br>
      I. Parçalardan biri yalnız N, diğeri yalnız S kutbuna sahip olur.<br>II. Her parça, N ve S kutuplu ayrı bir mıknatıs olur.<br>III. Parçaların kesilen uçları birbirini çeker.<br>
-     yargılarından hangileri doğrudur?</span>` + SK(7, S2, 1) +
-    SCENE(300, 140, `<g id="p7A"><rect x="100" y="44" width="60" height="40" fill="${KIR}"/><rect x="160" y="44" width="60" height="40" fill="${KIR}"/>
-        <rect id="p7a2" x="160" y="44" width="60" height="40" fill="${MAV}" opacity="0"/>
+     yargılarından hangileri doğrudur?</span>` + SK(5, S2, 1) +
+    SCENE(300, 140, `<g id="p5A"><rect x="100" y="44" width="60" height="40" fill="${KIR}"/><rect x="160" y="44" width="60" height="40" fill="${KIR}"/>
+        <rect id="p5a2" x="160" y="44" width="60" height="40" fill="${MAV}" opacity="0"/>
         <rect x="100" y="44" width="120" height="40" fill="none" stroke="#16181D" stroke-width="2"/>
-        ${T('', 123, 71, 'N', '#fff', 20)}${T('p7aS', 183, 71, 'S', '#fff', 20, 'opacity="0"')}</g>
-      <g id="p7B"><rect x="220" y="44" width="60" height="40" fill="${MAV}"/><rect x="280" y="44" width="60" height="40" fill="${MAV}"/>
-        <rect id="p7m1" x="220" y="44" width="60" height="40" fill="${KIR}" opacity="0"/>
+        ${T('', 123, 71, 'N', '#fff', 20)}${T('p5aS', 183, 71, 'S', '#fff', 20, 'opacity="0"')}</g>
+      <g id="p5B"><rect x="220" y="44" width="60" height="40" fill="${MAV}"/><rect x="280" y="44" width="60" height="40" fill="${MAV}"/>
+        <rect id="p5m1" x="220" y="44" width="60" height="40" fill="${KIR}" opacity="0"/>
         <rect x="220" y="44" width="120" height="40" fill="none" stroke="#16181D" stroke-width="2"/>
-        ${T('p7mN', 242, 71, 'N', '#fff', 20, 'opacity="0"')}${T('', 303, 71, 'S', '#fff', 20)}</g>
-      <line id="p7k" x1="220" y1="30" x2="220" y2="98" stroke="#16181D" stroke-width="2" stroke-dasharray="5 4" opacity="0"/>
-      ${OK('p7Fa', '#16A34A')}${OK('p7Fb', '#16A34A')}`, false) +
+        ${T('p5mN', 242, 71, 'N', '#fff', 20, 'opacity="0"')}${T('', 303, 71, 'S', '#fff', 20)}</g>
+      <line id="p5k" x1="220" y1="30" x2="220" y2="98" stroke="#16181D" stroke-width="2" stroke-dasharray="5 4" opacity="0"/>
+      ${OK('p5Fa', '#16A34A')}${OK('p5Fb', '#16A34A')}`, false) +
     N(1, 140, 0, 'I ✗ yanlış: Tek kutuplu mıknatıs yoktur.', 'tek') +
     N(2, 140, 1, 'II ✓ Her parçada N ve S kutbu oluşur.', 'her') +
     N(3, 140, 2, 'III ✓ Kesilen uçlar zıt kutuptur, birbirini çeker.', 'zıt') + TZ(4, 140, 3, '"Kesilince N ve S ayrılır" sanmak') +
-    KUTU(7, 5) + CV(9, 140, 4, 'D'),
-   init: kur(7, 'D'),
-   steps: [{d: 3.6, o: [], f: s => { at('p7k', 'opacity', s > 0.2 && s < 0.7 ? 1 : 0);
+    KUTU(5, 5) + CV(9, 140, 4, 'D'),
+   init: kur(5, 'D'),
+   steps: [{d: 3.6, o: [], f: s => { at('p5k', 'opacity', s > 0.2 && s < 0.7 ? 1 : 0);
        const ay = ease(prog(s, 0.5, 1.1)), ce = ease(prog(s, 2.2, 3.2)), dx = 50 * ay - 38 * ce;
-       at('p7A', 'transform', `translate(${-dx} 0)`); at('p7B', 'transform', `translate(${dx} 0)`);
-       const r = prog(s, 0.6, 0.9); at('p7a2', 'opacity', r); at('p7aS', 'opacity', r); at('p7m1', 'opacity', r); at('p7mN', 'opacity', r);
+       at('p5A', 'transform', `translate(${-dx} 0)`); at('p5B', 'transform', `translate(${dx} 0)`);
+       const r = prog(s, 0.6, 0.9); at('p5a2', 'opacity', r); at('p5aS', 'opacity', r); at('p5m1', 'opacity', r); at('p5mN', 'opacity', r);
        const L = 34 * prog(s, 2.0, 2.3);      // çekim kuvvetleri: eşit büyüklükte, zıt yönlü
-       arr('p7Fa', 150 - dx, 104, 150 - dx + L, 104, L > 2 ? 1 : 0); arr('p7Fb', 290 + dx, 104, 290 + dx - L, 104, L > 2 ? 1 : 0); }},
+       arr('p5Fa', 150 - dx, 104, 150 - dx + L, 104, L > 2 ? 1 : 0); arr('p5Fb', 290 + dx, 104, 290 + dx - L, 104, L > 2 ? 1 : 0); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
-   late: () => kutuIsik(7, 'D')},
+   late: () => kutuIsik(5, 'D')},
+
+  // 7 · mıknatıs her metali çekmez; iki kutup da demiri çeker ---------------------------------------
+  {konu: 'Manyetik Maddeler',
+   html: `<span class="qt">Bir çubuk mıknatıs; demir çiviler, alüminyum folyo ve bakır tel parçalarına yaklaştırılıyor.<br>Buna göre,<br>
+     I. Demir çiviler mıknatısa çekilir.<br>II. Alüminyum folyo ve bakır tel mıknatısa çekilir.<br>III. Mıknatısın N ve S kutuplarının ikisi de demir çiviyi çeker.<br>
+     yargılarından hangileri doğrudur?</span>` + SK(6, S4, 1) +
+    SCENE(300, 168, `<g id="p6m"><rect x="70" y="0" width="150" height="34" fill="${KIR}"/><rect x="220" y="0" width="150" height="34" fill="${MAV}"/>
+        <rect x="70" y="0" width="300" height="34" fill="none" stroke="#16181D" stroke-width="2"/>${T('', 88, 24, 'N', '#fff', 18)}${T('', 342, 24, 'S', '#fff', 18)}</g>
+      <line x1="20" y1="140" x2="420" y2="140" stroke="#94a3b8" stroke-width="3"/>
+      ${[0, 1].map(j => `<g id="p6c${j}"><rect x="-3" y="-26" width="6" height="26" fill="#64748b"/><rect x="-8" y="-30" width="16" height="5" fill="#64748b"/></g>`).join('')}
+      <rect x="160" y="128" width="40" height="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>${T('', 150, 160, 'Alüminyum', '#64748b', 11)}
+      <path d="M240 136 q10 -10 20 0 t20 0" fill="none" stroke="#c2410c" stroke-width="3"/>${T('', 245, 160, 'Bakır', '#c2410c', 11)}
+      ${T('', 62, 160, 'Demir', '#334155', 11)}${T('', 342, 160, 'Demir', '#334155', 11)}`, false) +
+    N(1, 168, 0, 'I ✓ Demir çiviler mıknatısa çekilir.', 'demir') +
+    N(2, 168, 1, 'II ✗ yanlış: Alüminyum ve bakır çekilmez.', 'alüminyum') +
+    N(3, 168, 2, 'III ✓ Mıknatısın iki kutbu da demiri çeker.', 'kutbu') + TZ(4, 168, 3, '"Mıknatıs her metali çeker" sanmak') +
+    KUTU(6, 5) + CV(9, 168, 4, 'C'),
+   init: kur(6, 'C'),
+   steps: [{d: 3.6, o: [], f: s => { const m = ease(prog(s, 0.2, 1.0)); at('p6m', 'transform', `translate(0 ${30 * m})`);
+       for (let j = 0; j < 2; j++) { const x = [80, 360][j], k = ease(prog(s, 1.1 + j * 0.4, 1.6 + j * 0.4));
+         at('p6c' + j, 'transform', `translate(${x} ${lerp(140, 64, k)}) rotate(${180 * k})`); } }},
+     ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
+   late: () => kutuIsik(6, 'C')},
+
+  // 8 · alan çizgileri: N'den çıkar S'ye girer, kesişmez, sık yerde alan güçlü -------------------------
+  {konu: 'Manyetik Alan Çizgileri',
+   html: `<span class="qt">Bir çubuk mıknatısın manyetik alan çizgileriyle ilgili,<br>
+     I. Mıknatısın dışında N kutbundan çıkıp S kutbuna girerler.<br>II. Çizgilerin seyrek olduğu yerde manyetik alan daha şiddetlidir.<br>III. Alan çizgileri birbirini kesebilir.<br>
+     yargılarından hangileri doğrudur?</span>` + SK(7, S1, 1) +
+    SCENE(300, 155, `<g id="p7f" fill="none" stroke="#7c3aed" stroke-width="2.2">
+        ${[[40, 18, 4], [68, 40, 9], [96, 62, 13]].map(([h, w, e]) => [-1, 1].map(g => `<path class="p7c" d="M290 ${78 + g * e} C ${290 + w} ${78 + g * h}, ${150 - w} ${78 + g * h}, 150 ${78 + g * e}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>`).join('')).join('')}
+        <path class="p7c" d="M290 78 H436" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><path class="p7c" d="M4 78 H150" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></g>
+      <g id="p7ok" opacity="0" fill="#7c3aed">${[[40, 4], [68, 9], [96, 13]].map(([h, e]) => [78 - 0.75 * h - 0.25 * e, 78 + 0.75 * h + 0.25 * e].map(y => `<polygon points="212,${y} 224,${y - 6} 224,${y + 6}"/>`).join('')).join('')}
+        <polygon points="420,78 408,72 408,84"/><polygon points="100,78 88,72 88,84"/></g>
+      <rect x="150" y="64" width="70" height="28" fill="${MAV}"/><rect x="220" y="64" width="70" height="28" fill="${KIR}"/>
+      ${T('', 162, 84, 'S', '#fff', 16)}${T('', 268, 84, 'N', '#fff', 16)}
+      <circle id="p7s1" cx="310" cy="78" r="22" fill="none" stroke="#16A34A" stroke-width="2.5" opacity="0"/>${T('p7t1', 326, 116, 'Sık: alan şiddetli', '#16A34A', 12, 'opacity="0"')}
+      <circle id="p7s2" cx="220" cy="8" r="0" fill="none" opacity="0"/>${T('p7t2', 300, 150, 'Seyrek: alan zayıf', '#B45309', 12, 'opacity="0"')}`, false) +
+    N(1, 155, 0, 'I ✓ Dışarıda çizgiler N\'den çıkar, S\'ye girer.', 'dışarıda') +
+    N(2, 155, 1, 'II ✗ yanlış: Sık olduğu yerde alan şiddetlidir.', 'sık') +
+    N(3, 155, 2, 'III ✗ yanlış: Alan çizgileri birbirini kesmez.', 'kesmez') + TZ(4, 155, 3, '"Seyrek çizgi, güçlü alan" sanmak') +
+    KUTU(7, 5) + CV(9, 155, 4, 'A'),
+   init: kur(7, 'A'),
+   steps: [{d: 3.6, o: [], f: s => { const k = ease(prog(s, 0.2, 1.8));
+       document.querySelectorAll('.p7c').forEach(e => e.setAttribute('stroke-dashoffset', 100 * (1 - k)));
+       at('p7ok', 'opacity', prog(s, 1.6, 2.0)); at('p7s1', 'opacity', prog(s, 2.2, 2.5));
+       at('p7t1', 'opacity', prog(s, 2.2, 2.5)); at('p7t2', 'opacity', prog(s, 2.7, 3.0)); }},
+     ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
+   late: () => kutuIsik(7, 'A')},
 
   // 9 · Dünya'nın manyetik alanı: coğrafi kuzeyde manyetik S kutbu --------------------------------------
   {konu: 'Dünya\'nın Manyetik Alanı',
    html: `<span class="qt">Dünya'nın manyetik alanı ve pusula ile ilgili,<br>
-     I. Pusula iğnesinin N kutbu coğrafi kuzeyi gösterir.<br>II. Coğrafi kuzey kutbunun yakınında Dünya'nın manyetik S kutbu bulunur.<br>III. Mıknatısın dışında manyetik alan çizgileri S kutbundan N kutbuna doğrudur.<br>
+     I. Pusula iğnesinin N kutbu coğrafi kuzeyi gösterir.<br>II. Coğrafi kuzey kutbunun yakınında Dünya'nın manyetik S kutbu bulunur.<br>III. Pusula iğnesinin N ucunu, Dünya'nın manyetik N kutbu çeker.<br>
      yargılarından hangileri doğrudur?</span>` + SK(8, S5, 1) +
     SCENE(300, 175, `<g id="p8f" opacity="0" fill="none" stroke="#7c3aed" stroke-width="2.5">
         <path d="M140 126 C 20 176, 20 0, 140 50"/><path d="M140 126 C 260 176, 260 0, 140 50"/>
@@ -312,7 +313,7 @@ window.KONU = {
       ${T('', 300, 150, 'Pusula (kırmızı uç: N)', '#16181D', 13)}`, false) +
     N(1, 175, 0, 'I ✓ Pusulanın N ucu coğrafi kuzeyi gösterir.', 'pusulanın') +
     N(2, 175, 1, 'II ✓ Coğrafi kuzeyde manyetik S kutbu vardır.', 'zıt') +
-    N(3, 175, 2, 'III ✗ yanlış: Dışarıda çizgiler N\'den S\'ye gider.', 'dışarıda') + TZ(4, 175, 3, '"Kuzeyde manyetik N kutbu var" sanmak') +
+    N(3, 175, 2, 'III ✗ yanlış: Aynı kutuplar iter, N ucunu S çeker.', 'aynı') + TZ(4, 175, 3, '"Kuzeyde manyetik N kutbu var" sanmak') +
     KUTU(8, 5) + CV(9, 175, 4, 'B'),
    init: kur(8, 'B'),
    steps: [{d: 3.6, o: [], f: s => { at('p8f', 'opacity', prog(s, 0.2, 0.8));
@@ -377,12 +378,12 @@ window.KONU = {
   const M = KONU.meta; M.toplam = 10; M.sayfa = 5;
   const no = +b, ilk = (no - 1) * 5;
   M.bolum = no + '. BÖLÜM';                                                     // kapakta kırmızı rozet
-  KONU.hook.html = KONU.hook.html.replace('10 TUZAK · <b>10 SORU</b>', `<b>${no}. BÖLÜM</b> · TUZAK ${ilk + 1}–${ilk + 5}`);
+  KONU.hook.html = KONU.hook.html.replace('10 TUZAK · <b>10 SORU</b>', `<b>${no}. BÖLÜM</b> · ${no === 1 ? 'ELEKTRİK' : 'MANYETİZMA'}`);
   const f0 = KONU.hook.f;
   KONU.hook.f = t => { f0(t);                                                   // girişte bölüm yazısı baştan görünür; bu bölümün kartları öne çıkar
     const al = prog(t, 0.8, 1.3); st('hkAlt', {opacity: al, transform: `scale(${0.8 + 0.2 * ease(al)})`});
     for (let i = 0; i < 10; i++) if (i < ilk || i >= ilk + 5) $('hkk' + i).style.opacity *= 0.35; };
   if (b === '1') { KONU.P = KONU.P.slice(0, 5); M.puanYok = true; M.bosYazi = 'Devamı 2. bölümde ➜'; M.bitti = '5 TUZAK ÇÖZÜLDÜ';
-    M.sonraki = '2. bölüm · Tuzak 6–10'; M.outroSure = 3.5; M.kapakAlt = 'Tuzak 1–5'; }
-  else { KONU.P = KONU.P.slice(5); M.ilk = 5; M.kapakAlt = 'Tuzak 6–10'; }   // giriş konuşması 1. bölümle aynı
+    M.sonraki = '2. bölüm · Manyetizma'; M.outroSure = 3.5; M.kapakAlt = 'Tuzak 1–5'; M.baslik = M.unite = 'Elektrik'; M.hookBaslik = 'ELEKTRİK'; }
+  else { KONU.P = KONU.P.slice(5); M.ilk = 5; M.kapakAlt = 'Tuzak 6–10'; M.baslik = M.unite = 'Manyetizma'; M.hookBaslik = 'MANYETİZMA'; }   // giriş konuşması 1. bölümle aynı
 })();
