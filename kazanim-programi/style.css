@@ -527,3 +527,20 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .dinlenme-gunler { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .dinlenme-gunler label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .dinlenme-gunler select { width: auto; }
+
+/* Etüt */
+.etut-filtre { align-items: center; }
+.etut-enaz { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.etut-enaz input { width: 64px; text-align: center; }
+/* Konu kutuları: geniş ekranda soldan sağa yan yana, sığmayınca alt satıra; telefonda alt alta */
+.etut-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 6px 0 14px; }
+.etut-konu { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--card); box-shadow: 0 2px 8px var(--shadow); }
+.etut-baslik { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed var(--line-strong); }
+.etut-baslik b { font-family: var(--font-baslik); font-size: 1.05rem; color: var(--primary); }
+.etut-ogr { margin: 0; padding-left: 26px; }
+.etut-ogr li { padding: 2px 0; }
+.etut-ogr .ogr-link { font-weight: 700; }
+.etut-sinif { color: var(--muted); font-size: .88em; margin-left: 4px; }
+.etut-eslesmeyen { margin-top: 12px; }
+.es-tablo select { width: 100%; }
+.konu-liste { margin: 4px 0 10px; padding-left: 24px; }

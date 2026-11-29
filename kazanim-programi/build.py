@@ -20,5 +20,10 @@ else:
     x = open('vendor/xlsx.full.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
     h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script>' + x + '</script>')
-    h = h.replace('<script src="app.js"></script>', '<script>\n' + js + '\n</script>')
+    # PDF okuyucu (pdf.js) yalnızca PDF seçilince çalıştırılır; tek dosyada metin olarak durur
+    pw = open('vendor/pdf.worker.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
+    pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
+    gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
+           + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
+    h = h.replace('<script src="app.js"></script>', gom + '<script>\n' + js + '\n</script>')
     open('KazanimTakip.html', 'w', encoding='utf-8').write(h)

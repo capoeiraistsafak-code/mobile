@@ -63,6 +63,7 @@
     <button data-tab="sonuc"><span aria-hidden="true">✏️</span> Sonuç Girişi</button>
     <button data-tab="analiz"><span aria-hidden="true">🔍</span> Öğrenci Analizi</button>
     <button data-tab="sinifanaliz"><span aria-hidden="true">📊</span> Sınıf Analizi</button>
+    <button data-tab="etut"><span aria-hidden="true">📌</span> Etüt</button>
     <button data-tab="ayar"><span aria-hidden="true">⚙️</span> Ayarlar</button>
     <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><span aria-hidden="true">🚪</span> Çıkış</button>
   </nav>
@@ -96,9 +97,9 @@
       <div class="adim">
         <div class="adim-no">2</div>
         <h2>Kazanımları yükle</h2>
-        <p>K12'den aldığın kazanım listesini seç.</p>
+        <p>K12'den aldığın kazanım listesini (Excel ya da PDF) seç.</p>
         <div class="adim-btn">
-          <label class="btn primary">📥 Excel seç<input type="file" id="panelKzFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input"></label>
+          <label class="btn primary">📥 Excel seç<input type="file" id="panelKzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input"></label>
           <button class="btn" data-ornek="kazanim">📄 Örnek Excel</button>
         </div>
       </div>
@@ -163,8 +164,8 @@
   <section id="tab-kazanim" class="tab">
     <h1><span aria-hidden="true">📚</span> Kazanımlar</h1>
     <div class="toolbar">
-      <label class="btn primary">📥 Excel'den kazanım yükle
-        <input type="file" id="kzFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input">
+      <label class="btn primary">📥 Excel / PDF'den kazanım yükle
+        <input type="file" id="kzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
       </label>
       <label class="btn">📁 Klasörden yükle
         <input type="file" id="kzFolder" webkitdirectory directory multiple class="dosya-input">
@@ -237,6 +238,40 @@
       <select id="saSinif" aria-label="Sınıf"></select>
     </div>
     <div id="sinifAnalizAlan"></div>
+  </section>
+
+  <!-- ETÜT -->
+  <section id="tab-etut" class="tab">
+    <h1><span aria-hidden="true">📌</span> Etüt</h1>
+    <p class="muted">Öğrencilerin çözemediği soruların kazanımlarını MEB kitaplarındaki konulara bağlar ve <b>konu bazında</b> etüt listesi hazırlar.</p>
+    <div class="card">
+      <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
+      <p class="muted small">Her ders ve sınıf için kitaptaki konuları yükle. Aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
+      <div class="toolbar">
+        <label class="btn primary" id="btnKonuYukle">📥 Excel'den konu listesi yükle
+          <input type="file" id="konuDosya" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
+        </label>
+        <button class="btn" data-ornek="konu">📄 Örnek Excel</button>
+      </div>
+      <div id="konuListeleri"></div>
+    </div>
+    <div class="card">
+      <h2>🔗 Kazanım – konu eşleştirmesi</h2>
+      <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
+      <p id="esOzet"></p>
+      <div class="filters"><select id="esDers" aria-label="Ders"></select></div>
+      <div id="esTablo"></div>
+    </div>
+    <div class="card">
+      <h2>📝 Etüt listesi</h2>
+      <div class="filters etut-filtre">
+        <select id="etSinav" aria-label="Sınav"></select>
+        <select id="etSinif" aria-label="Sınıf"></select>
+        <select id="etDers" aria-label="Ders"></select>
+        <label class="etut-enaz">En az <input type="number" id="etEnAz" min="1" max="50" aria-label="En az soru"> soruyu çözemeyen öğrenci</label>
+      </div>
+      <div id="etutAlan"></div>
+    </div>
   </section>
 
   <!-- AYARLAR -->
