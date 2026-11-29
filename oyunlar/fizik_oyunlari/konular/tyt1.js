@@ -70,13 +70,13 @@
     S0: () => ({ in: 0, bas: 0, kes: 0, mGr: 540, V: 200 }),
     kur(g) {
       const kap = FZ.tasirmaKabi(g, { r: 1.1, h: 2.6, boru: 1.17, aci: 0.35 }); kap.position.x = -1;   // taşırma kabı: su, döküm borusunun hizasına kadar dolu
-      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.38, edge: false }); su.material.depthWrite = false;
+      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.38, edge: false }); su.material.depthWrite = false; FZ.menisku(su, 'su');
       // beher (toplama kabı): cam, ağız halkası ve döküm ağzı
       const behir = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 1.6, 32, 1, true), FZ.camMat()); behir.position.set(1.15, 0.8, 0); g.add(behir);
       const bdip = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 0.06, 32), FZ.camMat(0xe0f2fe, 0.4)); bdip.position.set(1.15, 0.03, 0); g.add(bdip);
       const bhal = new FZ.THREE.Mesh(new FZ.THREE.TorusGeometry(0.76, 0.025, 8, 36), FZ.camMat(0xffffff, 0.6)); bhal.rotation.x = Math.PI / 2; bhal.position.set(1.15, 1.6, 0); g.add(bhal);
       const UC = V3(-1 + kap.ucX, kap.ucY, 0);
-      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false });
+      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false }); FZ.menisku(tsu, 'su');
       const kup = kutu(g, 0.9, 0.9, 0.9, 0xf97316, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0xf97316, -1, 4.4, 0); yar.visible = false;
       [kup, yar].forEach(k => { k.material.emissive = new FZ.THREE.Color(0xf97316); k.material.emissiveIntensity = 0.45; });   // suyun (mavi) zıt rengi: turuncu, suda net görünür
       const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });

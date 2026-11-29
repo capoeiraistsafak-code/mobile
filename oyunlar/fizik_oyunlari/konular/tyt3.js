@@ -11,7 +11,7 @@
     S0: () => ({ bat: 0, hedef: 0, G: 15, V: 500, dSiv: 1000 }),
     kur(g) {
       silindir(g, 1.8, 1.8, 3, 0xbfdbfe, 0, 1.5, 0, { op: 0.25, edge: false });
-      const su = silindir(g, 1.75, 1.75, 2.4, 0x38bdf8, 0, 1.2, 0, { op: 0.55, edge: false });
+      const su = silindir(g, 1.75, 1.75, 2.4, 0x38bdf8, 0, 1.2, 0, { op: 0.55, edge: false }); FZ.menisku(su, 'su');
       kutu(g, 0.12, 6, 0.12, 0x64748b, -2.4, 3, 0); kutu(g, 2.6, 0.12, 0.12, 0x64748b, -1.15, 6, 0);
       const din = silindir(g, 0.18, 0.18, 0.9, 0xf8fafc, 0, 5.4, 0, { op: 0.55 });   // dinamometre: şeffaf tüp, içinde yay, ölçek çizgileri, üst halka ve alt kanca
       { const y = FZ.yay(g, 0.11, 8, 0x64748b, 0.018); y.rotation.z = -Math.PI / 2; y.position.set(0, 5.8, 0); y.scale.x = 0.75;

@@ -223,6 +223,14 @@
   FZ.metalTop = (g, r, x, y, z, renk) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), FZ.metal(renk)); m.castShadow = true; m.position.set(x, y, z); g.add(m); return m; };
   // cıva: parlak zift siyahı (görünür olsun diye), metal parlaklığında
   FZ.civaMat = () => new THREE.MeshPhongMaterial({ color: 0x0b0b0e, specular: 0xffffff, shininess: 140 });
+  // Menisküs: sıvı sütununun (CylinderGeometry) üst yüzeyi. 'su': adezyon > kohezyon → yüzey ÇUKUR (kenarlarda yükselir, ortası aşağı bombeli);
+  // 'civa': kohezyon > adezyon → yüzey TÜMSEK (yukarı bombeli). Dar boruda belirgin, geniş kapta yalnız kenarda. Sıvının y ölçeği değişse de bozulmaz.
+  FZ.menisku = (sivi, tip = 'su') => { const p = sivi.geometry.parameters, R = p.radiusTop, H = p.height, dar = R < 0.2, d = dar ? 0.7 * R : 0.07, k = dar ? 2 : 8, N = 14, P = [];
+    for (let i = 0; i <= N; i++) { const r = R * i / N, u = Math.pow(r / R, k); P.push(new THREE.Vector2(r, tip === 'civa' ? d * (1 - u) : d * u)); }
+    if (tip !== 'civa') P.push(new THREE.Vector2(R, 0));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(P, 28), sivi.material); m.position.y = H / 2; m.userData.golgesiz = true; sivi.add(m);
+    const eski = sivi.onBeforeRender; sivi.onBeforeRender = function (...x) { const sy = sivi.scale.y; m.visible = sy > 1e-3; if (m.visible) m.scale.y = 1 / sy; return eski.apply(this, x); };
+    return m; };
   // gülle: dökme demir top
   FZ.gulle = (g, r, x = 0, y = 0, z = 0) => FZ.metalTop(g, r, x, y, z, 0x303034);
   // tekerlekli top (sahra topu): ahşap tekerlek + demir çember, ahşap kundak/kuyruk, dökme demir namlu.

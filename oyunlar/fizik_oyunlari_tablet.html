@@ -2571,6 +2571,14 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   FZ.metalTop = (g, r, x, y, z, renk) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), FZ.metal(renk)); m.castShadow = true; m.position.set(x, y, z); g.add(m); return m; };
   // cıva: parlak zift siyahı (görünür olsun diye), metal parlaklığında
   FZ.civaMat = () => new THREE.MeshPhongMaterial({ color: 0x0b0b0e, specular: 0xffffff, shininess: 140 });
+  // Menisküs: sıvı sütununun (CylinderGeometry) üst yüzeyi. 'su': adezyon > kohezyon → yüzey ÇUKUR (kenarlarda yükselir, ortası aşağı bombeli);
+  // 'civa': kohezyon > adezyon → yüzey TÜMSEK (yukarı bombeli). Dar boruda belirgin, geniş kapta yalnız kenarda. Sıvının y ölçeği değişse de bozulmaz.
+  FZ.menisku = (sivi, tip = 'su') => { const p = sivi.geometry.parameters, R = p.radiusTop, H = p.height, dar = R < 0.2, d = dar ? 0.7 * R : 0.07, k = dar ? 2 : 8, N = 14, P = [];
+    for (let i = 0; i <= N; i++) { const r = R * i / N, u = Math.pow(r / R, k); P.push(new THREE.Vector2(r, tip === 'civa' ? d * (1 - u) : d * u)); }
+    if (tip !== 'civa') P.push(new THREE.Vector2(R, 0));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(P, 28), sivi.material); m.position.y = H / 2; m.userData.golgesiz = true; sivi.add(m);
+    const eski = sivi.onBeforeRender; sivi.onBeforeRender = function (...x) { const sy = sivi.scale.y; m.visible = sy > 1e-3; if (m.visible) m.scale.y = 1 / sy; return eski.apply(this, x); };
+    return m; };
   // gülle: dökme demir top
   FZ.gulle = (g, r, x = 0, y = 0, z = 0) => FZ.metalTop(g, r, x, y, z, 0x303034);
   // tekerlekli top (sahra topu): ahşap tekerlek + demir çember, ahşap kundak/kuyruk, dökme demir namlu.
@@ -2865,13 +2873,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ in: 0, bas: 0, kes: 0, mGr: 540, V: 200 }),
     kur(g) {
       const kap = FZ.tasirmaKabi(g, { r: 1.1, h: 2.6, boru: 1.17, aci: 0.35 }); kap.position.x = -1;   // taşırma kabı: su, döküm borusunun hizasına kadar dolu
-      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.38, edge: false }); su.material.depthWrite = false;
+      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.38, edge: false }); su.material.depthWrite = false; FZ.menisku(su, 'su');
       // beher (toplama kabı): cam, ağız halkası ve döküm ağzı
       const behir = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 1.6, 32, 1, true), FZ.camMat()); behir.position.set(1.15, 0.8, 0); g.add(behir);
       const bdip = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 0.06, 32), FZ.camMat(0xe0f2fe, 0.4)); bdip.position.set(1.15, 0.03, 0); g.add(bdip);
       const bhal = new FZ.THREE.Mesh(new FZ.THREE.TorusGeometry(0.76, 0.025, 8, 36), FZ.camMat(0xffffff, 0.6)); bhal.rotation.x = Math.PI / 2; bhal.position.set(1.15, 1.6, 0); g.add(bhal);
       const UC = V3(-1 + kap.ucX, kap.ucY, 0);
-      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false });
+      const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false }); FZ.menisku(tsu, 'su');
       const kup = kutu(g, 0.9, 0.9, 0.9, 0xf97316, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0xf97316, -1, 4.4, 0); yar.visible = false;
       [kup, yar].forEach(k => { k.material.emissive = new FZ.THREE.Color(0xf97316); k.material.emissiveIntensity = 0.45; });   // suyun (mavi) zıt rengi: turuncu, suda net görünür
       const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });
@@ -3062,7 +3070,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     kur(g) {
       const ocak = FZ.ocak(g, 1.75); const alev = ocak.alev;   // gerçek ocak: düğmeli, ızgaralı; alev mavi gaz halkası
       silindir(g, 1, 0.9, 2, 0xbfdbfe, 0, 1.6, 0, { op: 0.3, edge: false });
-      const su = silindir(g, 0.95, 0.88, 1, 0x38bdf8, 0, 1.2, 0, { op: 0.8, edge: false });
+      const su = silindir(g, 0.95, 0.88, 1, 0x38bdf8, 0, 1.2, 0, { op: 0.8, edge: false }); FZ.menisku(su, 'su');
       silindir(g, 0.12, 0.12, 3, 0xf8fafc, 1.7, 1.9, 0, { op: 0.6 });
       const civa = silindir(g, 0.07, 0.07, 1, 0xef4444, 1.7, 0.9, 0.02, { edge: false });
       FZ.olcek(g, 1.92, 0.05, [0, 20, 40, 60, 80, 100].map(T => [0.75 + T / 100 * 2.3, `${T}`]), 1, 0.22); FZ.yazi(g, '°C', 1.7, 3.6, 0.05, 0.22);
@@ -3241,7 +3249,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ bat: 0, hedef: 0, G: 15, V: 500, dSiv: 1000 }),
     kur(g) {
       silindir(g, 1.8, 1.8, 3, 0xbfdbfe, 0, 1.5, 0, { op: 0.25, edge: false });
-      const su = silindir(g, 1.75, 1.75, 2.4, 0x38bdf8, 0, 1.2, 0, { op: 0.55, edge: false });
+      const su = silindir(g, 1.75, 1.75, 2.4, 0x38bdf8, 0, 1.2, 0, { op: 0.55, edge: false }); FZ.menisku(su, 'su');
       kutu(g, 0.12, 6, 0.12, 0x64748b, -2.4, 3, 0); kutu(g, 2.6, 0.12, 0.12, 0x64748b, -1.15, 6, 0);
       const din = silindir(g, 0.18, 0.18, 0.9, 0xf8fafc, 0, 5.4, 0, { op: 0.55 });   // dinamometre: şeffaf tüp, içinde yay, ölçek çizgileri, üst halka ve alt kanca
       { const y = FZ.yay(g, 0.11, 8, 0x64748b, 0.018); y.rotation.z = -Math.PI / 2; y.position.set(0, 5.8, 0); y.scale.x = 0.75;
@@ -6176,11 +6184,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       [-1, 1].forEach(sz => [-1, 1].forEach(sx => { const k = kutu(g, Math.hypot(1.45, BZ - 0.16), 0.05, 0.05, 0x94a3b8, KAB_X, BZ / 2, sz * 0.85, { edge: false }); k.rotation.z = sx * Math.atan2(BZ - 0.16, 1.45); }));
       const kab = FZ.tasirmaKabi(g, { r: 0.95, h: 2.1, boru: 1.19, aci: 0.3 }); kab.position.set(KAB_X, BZ, 0);
       const UC = V3(KAB_X + kab.ucX, BZ + kab.ucY, 0);
-      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.32, edge: false }); su.material.depthWrite = false;
+      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.32, edge: false }); su.material.depthWrite = false; FZ.menisku(su, 'su');
       // dereceli silindir
       const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
-      const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false });
+      const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false }); FZ.menisku(silSu, 'su');
       const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
       const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
@@ -6271,11 +6279,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const kupler = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.45, a * 0.45, a * 0.45, 0xf59e0b, -3 + i * 2.4 + a * 0.1, a * 0.225, 0));
       // kılcallık: su (sol) ve cıva (sağ) kapları, üç ince boru
       const kap = (x, renk) => { kutu(G.kilcal, 2.4, 1.1, 1.3, 0xbfdbfe, x, 0.55, 0, { op: 0.25, edge: false }); return kutu(G.kilcal, 2.3, 0.8, 1.2, renk, x, 0.42, 0, { op: 0.6, edge: false }); };
-      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat();
+      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat(); kc.material.transparent = true; kc.material.opacity = 0.72; kc.material.depthWrite = false;   // kesit gibi: borudaki alçalan, tümsek cıva görünsün
       const borular = [], sivi = [];
       [-1.8, 1.8].forEach((cx, k) => [0.04, 0.07, 0.11].forEach((r, i) => { const x = cx - 0.75 + i * 0.75;
         borular.push(silindir(G.kilcal, r + 0.025, r + 0.025, 2.6, 0xe0f2fe, x, 1.5, 0, { op: 0.3, edge: false }));
-        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); sv.userData = { r, x, cıva: k }; sivi.push(sv); }));
+        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); FZ.menisku(sv, k ? 'civa' : 'su'); /* su: çukur (adezyon), cıva: tümsek (kohezyon) */ sv.userData = { r, x, cıva: k }; sivi.push(sv); }));
       // yüzey gerilimi: su teknesi, iğne, su böceği
       kutu(G.yuzey, 5, 0.9, 2, 0xbfdbfe, 0, 0.45, 0, { op: 0.25, edge: false });
       const suY = kutu(G.yuzey, 4.9, 0.8, 1.9, 0x3b82f6, 0, 0.4, 0, { op: 0.45, edge: false });
@@ -7093,7 +7101,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const oc = FZ.ocak(G.egri, 1.6); oc.position.set(2.2, 0.1, 0); const alev = oc.alev;
       silindir(G.egri, 0.65, 0.6, 1.3, 0xe0f2fe, 2.2, 1.35, 0, { op: 0.25, edge: false });
       const buz = [[1.98, -0.12], [2.42, -0.12], [2.2, 0.26]].map(([x, z]) => { const b_ = kutu(G.egri, 0.36, 0.36, 0.36, 0xbae6fd, x, 0.9, z); b_.material.emissive = new THREE.Color(0x0ea5e9); b_.material.emissiveIntensity = 0.25; return b_; });   // opak açık mavi buz küpleri (kabın tabanında)
-      const su = silindir(G.egri, 0.58, 0.58, 1, 0x3b82f6, 2.2, 0.75, 0, { op: 0.55, edge: false });
+      const su = silindir(G.egri, 0.58, 0.58, 1, 0x3b82f6, 2.2, 0.75, 0, { op: 0.55, edge: false }); FZ.menisku(su, 'su');
       const buhar = []; for (let i = 0; i < 10; i++) buhar.push(top(G.egri, 0.07, 0xf1f5f9, 2.2, 2, 0, { op: 0.7, edge: false }));
       const pano = kutu(G.egri, 4, 3.3, 0.05, 0x111827, -1.8, 2.45, GZ - 0.05, { edge: false });
       const eks = duz(G.egri, 0xe5e7eb); FZ.setLine(eks, [V3(GX(0), GY(140), GZ), V3(GX(0), GY(-20), GZ), V3(-0.1, GY(-20), GZ)]);
@@ -7329,8 +7337,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       // SIVI: üç kap (silindir, ağzı geniş, ağzı dar) + musluklar + P–t panosu
       const kap = KAP.map((rt, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt + 0.03, 0.53, KH, 32, 1, true), CAM()); m.position.set(KX[i], KH / 2 + 0.06, 0); G.sivi.add(m);
         kutu(G.sivi, 1.25, 0.06, 1.25, 0x334155, KX[i], 0.03, 0); return m; });
-      const su = KAP.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI()); G.sivi.add(m); return m; });
-      const yagK = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI(0xfacc15, 0.7)); G.sivi.add(yagK);
+      const su = KAP.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI()); G.sivi.add(m); FZ.menisku(m, 'su'); return m; });
+      const yagK = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI(0xfacc15, 0.7)); G.sivi.add(yagK); FZ.menisku(yagK, 'su');
       const mus = KX.map(x => musluk(G.sivi, x + 0.05, KH + 0.55));
       const pano = kutu(G.sivi, 3.6, 2.2, 0.05, 0x111827, 5.6, 2.4, -0.4, { edge: false });
       const eks = duz(G.sivi, 0xe5e7eb), cz = [0x3b82f6, 0x22c55e, 0xf97316].map(c => duz(G.sivi, c));
@@ -7358,18 +7366,18 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       kutu(G.gaz, 1.4, 0.3, 1, 0x9ca3af, -0.9, 0.15, 0, { op: 0.6 });
       const civaK = kutu(G.gaz, 1.3, 0.2, 0.9, 0xb4b8c0, -0.9, 0.18, 0, { edge: false }); civaK.material = FZ.civaMat();
       silindir(G.gaz, 0.13, 0.13, 4.4, 0xdbeafe, -0.9, 2.3, 0, { op: 0.3, edge: false });
-      const bCiva = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); G.gaz.add(bCiva);
+      const bCiva = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); G.gaz.add(bCiva); FZ.menisku(bCiva, 'civa');
       const cetvel = kutu(G.gaz, 0.06, 4, 0.02, 0xfef3c7, -0.55, 2.2, 0, { edge: false });
       const fl = new THREE.Mesh(new THREE.SphereGeometry(0.8, 24, 16), CAM()); fl.position.set(1, 1.2, 0); G.gaz.add(fl);
       const gz = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xef4444 })); m.userData = { v: V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() }; m.position.set(1 + (Math.random() - 0.5) * 0.8, 1.2 + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8); G.gaz.add(m); gz.push(m); }
       silindir(G.gaz, 0.08, 0.08, 1.1, 0xdbeafe, 2.3, 1.2, 0, { op: 0.3, edge: false }).rotation.z = Math.PI / 2;
       [2.85, 3.75].forEach(x => silindir(G.gaz, 0.12, 0.12, 3.2, 0xdbeafe, x, 2, 0, { op: 0.3, edge: false }));
       kutu(G.gaz, 1.0, 0.2, 0.22, 0xdbeafe, 3.3, 0.45, 0, { op: 0.3, edge: false });
-      const mc = [2.85, 3.75].map(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); m.position.x = x; G.gaz.add(m); return m; });
+      const mc = [2.85, 3.75].map(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), FZ.civaMat()); m.position.x = x; G.gaz.add(m); FZ.menisku(m, 'civa'); return m; });
       kutu(G.gaz, 0.9, 0.12, 0.18, 0xb4b8c0, 3.3, 0.45, 0, { edge: false }).material = FZ.civaMat();
       // KALDIRMA: su kabı, dinamometre, cisim
       const kk = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 2.6, 32, 1, true), CAM()); kk.position.set(0, 1.3, 0); G.kald.add(kk); kutu(G.kald, 2.5, 0.06, 2.5, 0x334155, 0, 0.03, 0);
-      const ksu = silindir(G.kald, 1.12, 1.12, 1, 0x3b82f6, 0, 0.8, 0, { op: 0.5, edge: false }); ksu.material = SIVI(0x3b82f6, 0.5);
+      const ksu = silindir(G.kald, 1.12, 1.12, 1, 0x3b82f6, 0, 0.8, 0, { op: 0.5, edge: false }); ksu.material = SIVI(0x3b82f6, 0.5); FZ.menisku(ksu, 'su');
       kutu(G.kald, 0.15, 5.2, 0.15, 0x475569, -2, 2.6, 0); kutu(G.kald, 2.2, 0.12, 0.15, 0x475569, -0.95, 5.15, 0);
       const din = new THREE.Group(); G.kald.add(din);
       const dg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.1, 14), FZ.metal(0xe5e7eb)); dg.position.y = -0.55; din.add(dg);
@@ -7641,7 +7649,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.55, 0.9, 24, 1, true), FZ.metal(0x9ca3af)); d.material.side = THREE.DoubleSide; d.position.y = 0.45; a.add(d);
     const t = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), FZ.metal(0x6b7280)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; a.add(t);
     [-1, 1].forEach(s => { const k = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: 0x111827 })); k.position.set(s * 0.66, 0.75, 0); k.rotation.z = s * Math.PI / 2; a.add(k); });
-    const su = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.55, 1, 24), SIVI()); a.add(su); a.su = su; a.m = m;
+    const su = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.55, 1, 24), SIVI()); a.add(su); FZ.menisku(su, 'su'); a.su = su; a.m = m;
     a.seviye = m => { const h = 0.22 * m; su.scale.y = h; su.position.y = h / 2 + 0.01; }; a.seviye(m); return a; };
 
   // TOK: madde – öz ısı tablosu (cal/g·°C)
@@ -7655,7 +7663,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const tn = [-2.4, 0, 2.4].map((x, i) => tencere(G.tencere, x, i + 1));
       const tm = [-2.4, 0, 2.4].map(x => { const t = termometre(G.tencere, x + 0.25, 0.1, 1.5, [[0, '0'], [0.5, '50'], [1, '100°C']]); t.position.y = 0.6; return t; });
       // karışım: iki beher → kalorimetre
-      const bh = [-1.6, 1.6].map((x, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 1.2, 24, 1, true), CAM()); c.position.set(x, 0.62, 0); G.karisim.add(c); const s = silindir(G.karisim, 0.5, 0.47, 1, i ? 0x60a5fa : 0xef4444, x, 0.5, 0, { op: 0.6, edge: false }); return s; });
+      const bh = [-1.6, 1.6].map((x, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 1.2, 24, 1, true), CAM()); c.position.set(x, 0.62, 0); G.karisim.add(c); const s = silindir(G.karisim, 0.5, 0.47, 1, i ? 0x60a5fa : 0xef4444, x, 0.5, 0, { op: 0.6, edge: false }); FZ.menisku(s, 'su'); return s; });
       const kal = new THREE.Group(); kal.position.set(0, 0, -1.3); G.karisim.add(kal);
       const kd = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.4, 28, 1, true), FZ.metal(0xd1d5db)); kd.material.side = THREE.DoubleSide; kd.position.y = 0.7; kal.add(kd);
       const kks = silindir(kal, 0.75, 0.75, 1, 0x8b5cf6, 0, 0.5, 0, { op: 0.65, edge: false });

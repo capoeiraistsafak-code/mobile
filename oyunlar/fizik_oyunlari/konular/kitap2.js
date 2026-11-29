@@ -17,7 +17,7 @@
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.55, 0.9, 24, 1, true), FZ.metal(0x9ca3af)); d.material.side = THREE.DoubleSide; d.position.y = 0.45; a.add(d);
     const t = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), FZ.metal(0x6b7280)); t.rotation.x = -Math.PI / 2; t.position.y = 0.01; a.add(t);
     [-1, 1].forEach(s => { const k = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: 0x111827 })); k.position.set(s * 0.66, 0.75, 0); k.rotation.z = s * Math.PI / 2; a.add(k); });
-    const su = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.55, 1, 24), SIVI()); a.add(su); a.su = su; a.m = m;
+    const su = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.55, 1, 24), SIVI()); a.add(su); FZ.menisku(su, 'su'); a.su = su; a.m = m;
     a.seviye = m => { const h = 0.22 * m; su.scale.y = h; su.position.y = h / 2 + 0.01; }; a.seviye(m); return a; };
 
   // TOK: madde – öz ısı tablosu (cal/g·°C)
@@ -31,7 +31,7 @@
       const tn = [-2.4, 0, 2.4].map((x, i) => tencere(G.tencere, x, i + 1));
       const tm = [-2.4, 0, 2.4].map(x => { const t = termometre(G.tencere, x + 0.25, 0.1, 1.5, [[0, '0'], [0.5, '50'], [1, '100°C']]); t.position.y = 0.6; return t; });
       // karışım: iki beher → kalorimetre
-      const bh = [-1.6, 1.6].map((x, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 1.2, 24, 1, true), CAM()); c.position.set(x, 0.62, 0); G.karisim.add(c); const s = silindir(G.karisim, 0.5, 0.47, 1, i ? 0x60a5fa : 0xef4444, x, 0.5, 0, { op: 0.6, edge: false }); return s; });
+      const bh = [-1.6, 1.6].map((x, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 1.2, 24, 1, true), CAM()); c.position.set(x, 0.62, 0); G.karisim.add(c); const s = silindir(G.karisim, 0.5, 0.47, 1, i ? 0x60a5fa : 0xef4444, x, 0.5, 0, { op: 0.6, edge: false }); FZ.menisku(s, 'su'); return s; });
       const kal = new THREE.Group(); kal.position.set(0, 0, -1.3); G.karisim.add(kal);
       const kd = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.4, 28, 1, true), FZ.metal(0xd1d5db)); kd.material.side = THREE.DoubleSide; kd.position.y = 0.7; kal.add(kd);
       const kks = silindir(kal, 0.75, 0.75, 1, 0x8b5cf6, 0, 0.5, 0, { op: 0.65, edge: false });

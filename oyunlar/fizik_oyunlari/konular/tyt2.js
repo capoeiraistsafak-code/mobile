@@ -76,7 +76,7 @@
     kur(g) {
       const ocak = FZ.ocak(g, 1.75); const alev = ocak.alev;   // gerçek ocak: düğmeli, ızgaralı; alev mavi gaz halkası
       silindir(g, 1, 0.9, 2, 0xbfdbfe, 0, 1.6, 0, { op: 0.3, edge: false });
-      const su = silindir(g, 0.95, 0.88, 1, 0x38bdf8, 0, 1.2, 0, { op: 0.8, edge: false });
+      const su = silindir(g, 0.95, 0.88, 1, 0x38bdf8, 0, 1.2, 0, { op: 0.8, edge: false }); FZ.menisku(su, 'su');
       silindir(g, 0.12, 0.12, 3, 0xf8fafc, 1.7, 1.9, 0, { op: 0.6 });
       const civa = silindir(g, 0.07, 0.07, 1, 0xef4444, 1.7, 0.9, 0.02, { edge: false });
       FZ.olcek(g, 1.92, 0.05, [0, 20, 40, 60, 80, 100].map(T => [0.75 + T / 100 * 2.3, `${T}`]), 1, 0.22); FZ.yazi(g, '°C', 1.7, 3.6, 0.05, 0.22);

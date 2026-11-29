@@ -23,11 +23,11 @@
       [-1, 1].forEach(sz => [-1, 1].forEach(sx => { const k = kutu(g, Math.hypot(1.45, BZ - 0.16), 0.05, 0.05, 0x94a3b8, KAB_X, BZ / 2, sz * 0.85, { edge: false }); k.rotation.z = sx * Math.atan2(BZ - 0.16, 1.45); }));
       const kab = FZ.tasirmaKabi(g, { r: 0.95, h: 2.1, boru: 1.19, aci: 0.3 }); kab.position.set(KAB_X, BZ, 0);
       const UC = V3(KAB_X + kab.ucX, BZ + kab.ucY, 0);
-      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.32, edge: false }); su.material.depthWrite = false;
+      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.32, edge: false }); su.material.depthWrite = false; FZ.menisku(su, 'su');
       // dereceli silindir
       const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
-      const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false });
+      const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false }); FZ.menisku(silSu, 'su');
       const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
       const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
@@ -118,11 +118,11 @@
       const kupler = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.45, a * 0.45, a * 0.45, 0xf59e0b, -3 + i * 2.4 + a * 0.1, a * 0.225, 0));
       // kılcallık: su (sol) ve cıva (sağ) kapları, üç ince boru
       const kap = (x, renk) => { kutu(G.kilcal, 2.4, 1.1, 1.3, 0xbfdbfe, x, 0.55, 0, { op: 0.25, edge: false }); return kutu(G.kilcal, 2.3, 0.8, 1.2, renk, x, 0.42, 0, { op: 0.6, edge: false }); };
-      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat();
+      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat(); kc.material.transparent = true; kc.material.opacity = 0.72; kc.material.depthWrite = false;   // kesit gibi: borudaki alçalan, tümsek cıva görünsün
       const borular = [], sivi = [];
       [-1.8, 1.8].forEach((cx, k) => [0.04, 0.07, 0.11].forEach((r, i) => { const x = cx - 0.75 + i * 0.75;
         borular.push(silindir(G.kilcal, r + 0.025, r + 0.025, 2.6, 0xe0f2fe, x, 1.5, 0, { op: 0.3, edge: false }));
-        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); sv.userData = { r, x, cıva: k }; sivi.push(sv); }));
+        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); FZ.menisku(sv, k ? 'civa' : 'su'); /* su: çukur (adezyon), cıva: tümsek (kohezyon) */ sv.userData = { r, x, cıva: k }; sivi.push(sv); }));
       // yüzey gerilimi: su teknesi, iğne, su böceği
       kutu(G.yuzey, 5, 0.9, 2, 0xbfdbfe, 0, 0.45, 0, { op: 0.25, edge: false });
       const suY = kutu(G.yuzey, 4.9, 0.8, 1.9, 0x3b82f6, 0, 0.4, 0, { op: 0.45, edge: false });
