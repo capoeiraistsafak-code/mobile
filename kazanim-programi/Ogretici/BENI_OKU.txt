@@ -10,7 +10,10 @@ Dosyalar (sırayla yüklenince birbirine bağlanır):
   2. Ornek_Kazanim_Listesi_9.xlsx    -> Kazanımlar sayfasından yüklenir
   3. Ornek_Cevap_Anahtari.xlsx       -> Sınavlar sayfasında, sınavı seçince yüklenir
   4. Ornek_Sinav_Sonuclari.xlsx      -> Sonuç Girişi sayfasından yüklenir
-  5. Ornek_Konu_Listesi_9.xlsx      -> Etüt sayfasından yüklenir (MEB kitaplarındaki konular)
+  5. Ornek_Konu_Listesi_MEB_2026-2027.xlsx -> Etüt sayfasından yüklenir
+     MEB 2026-2027 konu listesi: her ders ayrı sayfada, sınıflar renkli bantlarla ayrılır.
+     Bu liste programda zaten yüklü gelir. Seneye yeni yılın listesini aynı düzende
+     hazırlayıp yükleyebilir, eskisini Etüt sayfasından silebilirsin.
 
 K12'den indirdiğin "Kazanım Listesi" dosyalarını (Excel ya da PDF) olduğu gibi
 Kazanımlar sayfasından yükleyebilirsin; dersler soru sırasından kendiliğinden bulunur.

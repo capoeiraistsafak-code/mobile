@@ -4800,7 +4800,7 @@ function etutAyrintiVeri(key) {
     x.detay.forEach(({ s, q, d }) => { if (!g.has(s.id)) g.set(s.id, { s, l: [] }); g.get(s.id).l.push({ q, d }); });
     const sinavlar = [...g.values()].sort((a, b) => cmpTr(a.s.tarih || '', b.s.tarih || '')).map(({ s, l }) => ({
       ad: `${s.ad}${s.tarih ? ' (' + tarihTr(s.tarih) + ')' : ''}`,
-      sorular: l.sort((a, b) => cmpTr(a.q.no, b.q.no)).map(({ q, d }) => ({ no: q.no, d, kz: soruKzAd(q) })),
+      sorular: l.sort((a, b) => cmpTr(a.q.no, b.q.no)).map(({ q, d }) => ({ no: q.no, d, kz: kz.size > 1 ? soruKzAd(q) : '' })),   // tek kazanımsa her soruda tekrar yazılmaz
     }));
     return { x, sinavlar };
   });
