@@ -42,3 +42,8 @@ Seçilen saat bugün henüz geçmediyse ilk hatırlatma **bugün**, geçtiyse **
 - Üzüm çizimleri `tools/uzum/uzum_parcalar.js` içindeki SVG'lerden PNG'ye çevrilir (`node tools/uzum/uzum_parcalar.js`, Playwright gerekir). Yandan görünüşün parçaları (gövde, 4 bacak, kuyruk, göz kapağı) ayrı resimlerdir ve `UzumView` bunları eklem noktalarından döndürerek canlandırır.
 - Sesler `tools/sesleri_uret.py` ile kodla sentezlenmiştir (telif sorunu yoktur). Yeniden üretmek için: `python3 tools/sesleri_uret.py`.
 - APK debug anahtarıyla imzalıdır (Play Store için değil, doğrudan kurulum içindir).
+
+## Tarayıcı (HTML) sürümü
+`web/uzum-hatirlatici.html` tek dosyadır; telefonda ya da bilgisayarda tarayıcıyla açılır, internet gerekmez (yazı tipleri internet yoksa sistem yazı tipine döner).
+Aynı özellikler ve aynı Üzüm animasyonları vardır. Farklar: hatırlatmalar sayfa açıkken çalışır (sekme arka planda olabilir), sayfa kapalıyken kaçırılanlar sayfa açılınca gösterilir; “telefon açılınca başlat” ve “arka planda çalış” yalnızca APK'da vardır. Notlar tarayıcıda saklanır, Ayarlar'dan yedek alınıp yüklenebilir.
+Yeniden üretmek için: `python3 tools/html_yap.py` (`web/sablon.html` + sesler).
