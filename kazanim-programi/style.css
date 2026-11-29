@@ -585,3 +585,28 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .etut-arac { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
 .etut-arac select { flex: 1 1 140px; min-width: 0; }
 .etut-konu.verilen { background: var(--th); }
+
+/* Kısaltılmış etüt listeleri */
+.etut-kisa-tik { margin: 0 8px 0 0; }
+.etut-liste.kisa .etut-ogr li:nth-child(n+6) { display: none; }
+.etut-ok { position: sticky; bottom: 10px; z-index: 2; display: block; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 999px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--primary); font: 800 13px var(--font-govde); cursor: pointer;
+  box-shadow: 0 4px 12px var(--shadow-strong); }
+.etut-ok:hover, .etut-ok:focus-visible { background: var(--primary-soft); }
+
+/* Etüt ayrıntı penceresi ve konu listeleri */
+dialog.genis { width: min(1180px, calc(100vw - 24px)); }
+.etut-ayrinti-ac { all: unset; cursor: pointer; }
+.etut-ayrinti-ac:hover b, .etut-ayrinti-ac:focus-visible b { text-decoration: underline; color: var(--primary); }
+.etut-ayrinti-ac:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.etut-ay-ust { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.etut-ay-ust > div { display: flex; flex-direction: column; gap: 1px; padding: 8px 14px; border-radius: 14px; background: var(--primary-soft); }
+.etut-ay-kz { margin: 4px 0 12px; padding-left: 22px; }
+.etut-ay-tablo td { vertical-align: top; }
+.etut-ay-tablo td > div + div { margin-top: 3px; }
+.etut-enaz select { width: auto; min-width: 64px; display: inline-block; margin: 0 4px; }
+.konu-liste-detay > summary { cursor: pointer; font-weight: 700; padding: 6px 2px; }
+@media print {
+  #printArea .etut-ay-ust > div { background: #fff; border: 1px solid #bbb; }
+  #printArea .etut-ay-ust { gap: 6px; }
+}

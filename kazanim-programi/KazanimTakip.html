@@ -597,6 +597,31 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .etut-arac select { flex: 1 1 140px; min-width: 0; }
 .etut-konu.verilen { background: var(--th); }
 
+/* Kısaltılmış etüt listeleri */
+.etut-kisa-tik { margin: 0 8px 0 0; }
+.etut-liste.kisa .etut-ogr li:nth-child(n+6) { display: none; }
+.etut-ok { position: sticky; bottom: 10px; z-index: 2; display: block; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 999px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--primary); font: 800 13px var(--font-govde); cursor: pointer;
+  box-shadow: 0 4px 12px var(--shadow-strong); }
+.etut-ok:hover, .etut-ok:focus-visible { background: var(--primary-soft); }
+
+/* Etüt ayrıntı penceresi ve konu listeleri */
+dialog.genis { width: min(1180px, calc(100vw - 24px)); }
+.etut-ayrinti-ac { all: unset; cursor: pointer; }
+.etut-ayrinti-ac:hover b, .etut-ayrinti-ac:focus-visible b { text-decoration: underline; color: var(--primary); }
+.etut-ayrinti-ac:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.etut-ay-ust { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.etut-ay-ust > div { display: flex; flex-direction: column; gap: 1px; padding: 8px 14px; border-radius: 14px; background: var(--primary-soft); }
+.etut-ay-kz { margin: 4px 0 12px; padding-left: 22px; }
+.etut-ay-tablo td { vertical-align: top; }
+.etut-ay-tablo td > div + div { margin-top: 3px; }
+.etut-enaz select { width: auto; min-width: 64px; display: inline-block; margin: 0 4px; }
+.konu-liste-detay > summary { cursor: pointer; font-weight: 700; padding: 6px 2px; }
+@media print {
+  #printArea .etut-ay-ust > div { background: #fff; border: 1px solid #bbb; }
+  #printArea .etut-ay-ust { gap: 6px; }
+}
+
 </style>
 </head>
 <body class="kilitli">
@@ -841,12 +866,15 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
     <p class="muted">Öğrencilerin çözemediği soruların kazanımlarını MEB kitaplarındaki konulara bağlar ve <b>konu bazında</b> etüt listesi hazırlar.</p>
     <div class="card">
       <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
-      <p class="muted small">Her ders ve sınıf için kitaptaki konuları yükle. Aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
+      <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
       <div class="toolbar">
         <label class="btn primary" id="btnKonuYukle">📥 Excel'den konu listesi yükle
           <input type="file" id="konuDosya" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
         </label>
         <button class="btn" data-ornek="konu">📄 Örnek Excel</button>
+        <button class="btn" id="btnMebKonu">📚 MEB 2026–2027 listesini yükle</button>
+        <button class="btn" id="btnKonuExcel">📤 Konu listelerini Excel'e aktar</button>
+        <button class="btn danger" id="btnKonuHepsiSil">🗑️ Tüm listeleri sil</button>
       </div>
       <div id="konuListeleri"></div>
     </div>
@@ -863,7 +891,7 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
         <select id="etSinav" aria-label="Sınav"></select>
         <select id="etSinif" aria-label="Sınıf"></select>
         <select id="etDers" aria-label="Ders"></select>
-        <label class="etut-enaz">En az <input type="number" id="etEnAz" min="1" max="50" aria-label="En az soru"> soruyu çözemeyen öğrenci</label>
+        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> yanlış ya da boş yapan öğrenci</label>
       </div>
       <div id="etutAlan"></div>
     </div>
@@ -1099,7 +1127,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], animasyon: true, animasyonAralik: 5, oyunlar: true, oyunSure: 60 };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, animasyon: true, animasyonAralik: 5, oyunlar: true, oyunSure: 60 };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -1384,6 +1412,63 @@ function ogrenciBulEslestir({ ad, soyad, no, tc, sinifId, seviye }, ornek = fals
     || (seviye && uyumlu.find(o => sinifBul(o.sinifId)?.seviye === seviye))
     || (uyumlu.length === 1 && !sinifId && !seviye ? uyumlu[0] : null);
 }
+/** Öğrencinin sonucu olan en son sınavın tarihi (haric: hesaba katılmayan sınav). */
+function ogrSonSinavTarihi(oid, haric = null) {
+  let t = '';
+  for (const s of S.sinavlar) if (s.id !== haric && S.sonuclar[s.id]?.[oid] && String(s.tarih || '') > t) t = String(s.tarih || '');
+  return t;
+}
+/** Sınav, öğrencinin en son tarihli sınavıysa öğrenciyi sınavdaki şubesine aktarır (şube yoksa açılır). */
+function sinifDegistir(o, sb, s) {
+  if (!o || !sb || !sb.seviye) return null;
+  const son = ogrSonSinavTarihi(o.id, s.id);
+  if (son && String(s.tarih || '') < son) return null;     // daha yeni bir sınavda başka sınıftaydı
+  let hedef = sinifAra(sb), yeni = '';
+  if (hedef?.id === o.sinifId) return null;
+  if (!hedef) { const r = sinifBulAc(sb); hedef = r.c; if (r.yeni) yeni = sinifAdi(r.c); }
+  if (hedef.id === o.sinifId) return null;
+  const eski = sinifBul(o.sinifId);
+  o.sinifId = hedef.id;
+  return { yazi: `${adSoyad(o)} (${eski ? sinifAdi(eski, true) : '?'} → ${sinifAdi(hedef, true)})`, yeni };
+}
+/** Aynı öğrenci iki kez kayıtlıysa (aynı TC ya da aynı numara + aynı ad soyad) tek kayıtta birleştirir.
+ *  Kalan kayıt, en son tarihli sınavdaki kayıttır; öğrenci o sınavdaki sınıfında görünür. */
+function ogrenciCiftleriniBirlestir() {
+  const l = S.ogrenciler.filter(o => !o.ornek);
+  const gitti = new Set(), birlesen = [];
+  const ayni = (a, b) => (a.tc && b.tc) ? a.tc === b.tc
+    : !!(a.no && b.no && noNormal(a.no) === noNormal(b.no) && adUyumlu(a.ad, a.soyad, b.ad, b.soyad));
+  for (let i = 0; i < l.length; i++) {
+    let a = l[i];
+    if (gitti.has(a.id)) continue;
+    for (let j = i + 1; j < l.length; j++) {
+      const b = l[j];
+      if (gitti.has(b.id) || !ayni(a, b)) continue;
+      const [kal, git] = ogrSonSinavTarihi(b.id) > ogrSonSinavTarihi(a.id) ? [b, a] : [a, b];
+      ogrenciBirlestir(kal, git);
+      gitti.add(git.id);
+      birlesen.push(adSoyad(kal));
+      if (git === a) a = kal;
+    }
+  }
+  if (gitti.size) S.ogrenciler = S.ogrenciler.filter(o => !gitti.has(o.id));
+  return birlesen;
+}
+function ogrenciBirlestir(kal, git) {
+  for (const sid of Object.keys(S.sonuclar)) {
+    const r = S.sonuclar[sid];
+    if (!r[git.id]) continue;
+    if (!r[kal.id]) r[kal.id] = r[git.id];
+    delete r[git.id];
+  }
+  S.planlar.forEach(p => { if (p.ogrenciId === git.id) p.ogrenciId = kal.id; });
+  const degis = l => [...new Set((l || []).map(id => id === git.id ? kal.id : id))];
+  Object.values(S.etutDuzen || {}).forEach(dz => { dz.ekle = degis(dz.ekle); dz.cikar = degis(dz.cikar); });
+  (S.etutler || []).forEach(v => { v.ogrenciler = degis(v.ogrenciler); });
+  if (!kal.no && git.no) kal.no = git.no;
+  if (!kal.tc && git.tc) kal.tc = git.tc;
+  if (String(git.ad || '').length > String(kal.ad || '').length && adUyumlu(kal.ad, kal.soyad, git.ad, git.soyad)) kal.ad = git.ad;   // ikinci adı da yazılı olan
+}
 /** Karnedeki şube yazısı: "12/MF-A OKUL", "12/MF/A KURS", "12/12/DK" → { seviye, sube, tip }. */
 function karneSubeCoz(metin) {
   let t = String(metin || '').trim();
@@ -1560,7 +1645,7 @@ async function karneOku(file) {
 /** Karneyi programa işler: sınav, sınıflar, öğrenciler ve sonuçlar. */
 function karneUygula(k) {
   const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
-  const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, uyari: [] };
+  const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], sinifDegisen: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, uyari: [] };
   // Sınıflar ve öğrenciler
   const seviyeler = k.ogrenciler.map(o => karneSubeCoz(o.sube)?.seviye).filter(Boolean);
   const cokSeviye = seviyeler.sort((a, b) => seviyeler.filter(x => x === b).length - seviyeler.filter(x => x === a).length)[0] || '';
@@ -1572,6 +1657,7 @@ function karneUygula(k) {
     let o = ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sinif?.id, seviye: sb?.seviye || cokSeviye });
     if (o) {
       rapor.ogrBulundu++;
+      if (sb) return { ko, o, sb, vardi: true };
       if (!o.no && ko.no) o.no = ko.no;
       if (!o.tc && ko.tc) o.tc = ko.tc;
     } else {
@@ -1605,6 +1691,12 @@ function karneUygula(k) {
   }
   s.sorular.sort((a, b) => cmpTr(a.no, b.no));
   k12SinavlaraBagla();
+  // Sınıf değişikliği: öğrenci bu (en son tarihli) sınavda başka bir şubedeyse o şubeye aktarılır
+  for (const x of eslesen) {
+    if (!x.vardi) continue;
+    const d = sinifDegistir(x.o, x.sb, s);
+    if (d) { rapor.sinifDegisen.push(d.yazi); if (d.yeni) rapor.sinifYeni.push(d.yeni); }
+  }
   // Sonuçlar
   S.sonuclar[s.id] = S.sonuclar[s.id] || {};
   for (const { ko, o } of eslesen) {
@@ -1621,6 +1713,7 @@ function karneUygula(k) {
 /** "K12 sınav dosyası yükle": dosyanın türünü kendisi tanır (karne PDF'i ya da ayrıntı raporu Excel'i). */
 const k12SinavDosyasiYukle = tekIslem(async fileList => {
   const kartlar = [];
+  const ciftKontrol = () => { const b = ogrenciCiftleriniBirlestir(); if (b.length) kartlar.push({ ok: true, baslik: 'Çift kayıtlar birleştirildi', detay: `${b.length} öğrenci iki ayrı kayıt olarak görünüyordu; en son sınavdaki sınıfında tek kayıt yapıldı: ${b.slice(0, 5).join(', ')}${b.length > 5 ? '…' : ''}.` }); };
   // Önce raporlar (cevap anahtarı, kazanımlar), sonra karneler işlenir
   const dosyalar = [...fileList].sort((a, b) => (PDF_UZANTI.test(a.name) ? 1 : 0) - (PDF_UZANTI.test(b.name) ? 1 : 0));
   for (const f of dosyalar) {
@@ -1631,6 +1724,7 @@ const k12SinavDosyasiYukle = tekIslem(async fileList => {
         const r = karneUygula(k);
         const not = [];
         if (r.sinifYeni.length) not.push(`Açılan sınıf: ${[...new Set(r.sinifYeni)].join(', ')}.`);
+        if (r.sinifDegisen.length) not.push(`Sınıfı değişen ${r.sinifDegisen.length} öğrenci en son sınavdaki şubesine aktarıldı: ${r.sinifDegisen.slice(0, 5).join(', ')}${r.sinifDegisen.length > 5 ? '…' : ''}.`);
         if (r.subesiz) not.push(`${r.subesiz} öğrencinin karnesinde şube yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
         if (r.uyari.length) not.push(r.uyari.slice(0, 5).join(' · '));
         kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.sonuc} öğrencinin sonucu girildi. ${r.ogrYeni} öğrenci eklendi, ${r.ogrBulundu} öğrenci zaten vardı.${r.sinavYeni ? ' Sınav açıldı.' : ''}`, not: not.join(' ') });
@@ -1648,6 +1742,7 @@ const k12SinavDosyasiYukle = tekIslem(async fileList => {
       kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
     }
   }
+  ciftKontrol();
   kaydet(); ciz();
   sonucGoster(kartlar);
 });
@@ -2937,6 +3032,145 @@ const ORNEK_EXCELLER = {
     genislik: [12, 20, 5, 5, 5, 5, 5, 5],
   },
 };
+// --- Renkli Excel: başlıklar renkli, satırlar çizgili ve kenarlıklı (kütüphanesiz, küçük bir xlsx yazıcı) ---
+const CRC_TABLO = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLO[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/** Sıkıştırmasız zip: [{ad, veri}] → Uint8Array */
+function zipYap(dosyalar) {
+  const enc = new TextEncoder(), parca = [], merkez = [];
+  let ofs = 0;
+  for (const f of dosyalar) {
+    const ad = enc.encode(f.ad), v = enc.encode(f.veri), crc = crc32(v);
+    const h = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [12, 0x21, 2], [14, crc, 4], [18, v.length, 4], [22, v.length, 4], [26, ad.length, 2]]
+      .forEach(([o, x, n]) => n === 4 ? h.setUint32(o, x, true) : h.setUint16(o, x, true));
+    parca.push(new Uint8Array(h.buffer), ad, v);
+    const m = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [14, 0x21, 2], [16, crc, 4], [20, v.length, 4], [24, v.length, 4], [28, ad.length, 2], [42, ofs, 4]]
+      .forEach(([o, x, n]) => n === 4 ? m.setUint32(o, x, true) : m.setUint16(o, x, true));
+    merkez.push(new Uint8Array(m.buffer), ad);
+    ofs += 30 + ad.length + v.length;
+  }
+  const mb = merkez.reduce((a, x) => a + x.length, 0);
+  const son = new DataView(new ArrayBuffer(22));
+  son.setUint32(0, 0x06054b50, true); son.setUint16(8, dosyalar.length, true); son.setUint16(10, dosyalar.length, true); son.setUint32(12, mb, true); son.setUint32(16, ofs, true);
+  const hepsi = [...parca, ...merkez, new Uint8Array(son.buffer)];
+  const out = new Uint8Array(hepsi.reduce((a, x) => a + x.length, 0));
+  let p = 0; hepsi.forEach(x => { out.set(x, p); p += x.length; });
+  return out;
+}
+const xmlEsc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+/** İki rengi karıştırır (#rrggbb, oran 0–1: ikinci renkten ne kadar). */
+function renkKaris(a, b, oran) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * oran).toString(16).padStart(2, '0')).join('');
+}
+const sutunHarf = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+/** sayfalar: [{ad, baslik, aciklama:[], basliklar:[], satirlar:[[...] | {bant:'…'}], genislik:[], renk:'#rrggbb'}] → xlsx baytları */
+function renkliExcel(sayfalar) {
+  const fontlar = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'], dolgular = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const kenarlar = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfler = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const bul = (l, x) => { let i = l.indexOf(x); if (i < 0) { l.push(x); i = l.length - 1; } return i; };
+  const argb = h => 'FF' + h.slice(1).toUpperCase();
+  const stil = ({ kalin, italik, boy = 11, renk = '#333333', dolgu, kenar, kaydir, yatay, dikey = 'center' }) => {
+    const f = bul(fontlar, `<font>${kalin ? '<b/>' : ''}${italik ? '<i/>' : ''}<sz val="${boy}"/><color rgb="${argb(renk)}"/><name val="Calibri"/><family val="2"/></font>`);
+    const d = dolgu ? bul(dolgular, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(dolgu)}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    const k = kenar ? bul(kenarlar, `<border>${['left', 'right', 'top', 'bottom'].map(y => `<${y} style="thin"><color rgb="${argb(kenar)}"/></${y}>`).join('')}<diagonal/></border>`) : 0;
+    return bul(xfler, `<xf numFmtId="0" fontId="${f}" fillId="${d}" borderId="${k}" xfId="0" applyFont="1"${d ? ' applyFill="1"' : ''}${k ? ' applyBorder="1"' : ''} applyAlignment="1"><alignment vertical="${dikey}"${yatay ? ` horizontal="${yatay}"` : ''}${kaydir ? ' wrapText="1"' : ''}/></xf>`);
+  };
+  const adlar = new Set();
+  const sayfaXml = sayfalar.map(sy => {
+    const n = Math.max(sy.basliklar.length, 1), son = sutunHarf(n - 1), renk = sy.renk || '#E07A8B';
+    const koyu = renkKaris(renk, '#000000', 0.18), acik = renkKaris(renk, '#ffffff', 0.9), cizgi = renkKaris(renk, '#ffffff', 0.95), bantR = renkKaris(renk, '#ffffff', 0.72), kenar = renkKaris(renk, '#ffffff', 0.55);
+    const sBaslik = stil({ kalin: true, boy: 16, renk: '#ffffff', dolgu: renk, dikey: 'center' });
+    const sAcik = stil({ italik: true, boy: 10, renk: '#4a4a4a', dolgu: acik, kaydir: true });
+    const sSutun = stil({ kalin: true, renk: '#ffffff', dolgu: koyu, kenar: koyu, yatay: 'center', kaydir: true });
+    const sHucre = [stil({ kenar, kaydir: true }), stil({ kenar, kaydir: true, dolgu: cizgi })];
+    const sBant = stil({ kalin: true, boy: 12, renk: koyu, dolgu: bantR, kenar });
+    const toplamGen = (sy.genislik || []).reduce((a, x) => a + x, 0) || n * 14;
+    const satirlar = [], birlestir = [];
+    let r = 0;
+    const hucre = (c, v, st) => `<c r="${sutunHarf(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+    const satir = (icerik, ht) => satirlar.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${icerik}</row>`);
+    const tumSatir = (v, st, ht) => { r++; satir(hucre(0, v, st) + Array.from({ length: n - 1 }, (_, i) => `<c r="${sutunHarf(i + 1)}${r}" s="${st}"/>`).join(''), ht); if (n > 1) birlestir.push(`A${r}:${son}${r}`); };
+    tumSatir(sy.baslik, sBaslik, 30);
+    (sy.aciklama || []).forEach(a => tumSatir(a, sAcik, Math.max(18, 14 * Math.ceil(String(a).length / Math.max(30, toplamGen * 1.05)) + 4)));
+    r++; satir('', 8);
+    r++; satir(sy.basliklar.map((b, c) => hucre(c, b, sSutun)).join(''), 24);
+    const donmaSatiri = r;
+    let z = 0;
+    (sy.satirlar || []).forEach(x => {
+      if (!Array.isArray(x)) { tumSatir(x.bant, sBant, 22); z = 0; return; }
+      r++; satir(Array.from({ length: n }, (_, c) => hucre(c, x[c] ?? '', sHucre[z % 2])).join('')); z++;
+    });
+    let ad = String(sy.ad || 'Sayfa').replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim() || 'Sayfa';
+    for (let i = 2; adlar.has(ad); i++) ad = ad.slice(0, 28) + ' ' + i;
+    adlar.add(ad);
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><tabColor rgb="${argb(renk)}"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${donmaSatiri}" topLeftCell="A${donmaSatiri + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${(sy.genislik || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${satirlar.join('')}</sheetData>
+${birlestir.length ? `<mergeCells count="${birlestir.length}">${birlestir.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+</worksheet>`;
+    return { ad, xml };
+  });
+  const stiller = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="${fontlar.length}">${fontlar.join('')}</fonts><fills count="${dolgular.length}">${dolgular.join('')}</fills>
+<borders count="${kenarlar.length}">${kenarlar.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${xfler.length}">${xfler.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const dosyalar = [
+    { ad: '[Content_Types].xml', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${sayfaXml.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { ad: '_rels/.rels', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { ad: 'xl/workbook.xml', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sayfaXml.map((x, i) => `<sheet name="${xmlEsc(x.ad)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+    { ad: 'xl/_rels/workbook.xml.rels', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sayfaXml.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sayfaXml.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { ad: 'xl/styles.xml', veri: stiller },
+    ...sayfaXml.map((x, i) => ({ ad: `xl/worksheets/sheet${i + 1}.xml`, veri: x.xml })),
+  ];
+  return zipYap(dosyalar);
+}
+function renkliExcelIndir(sayfalar, ad) {
+  indir(new Blob([renkliExcel(sayfalar)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ad);
+}
+// Her dersin kendi rengi (Excel sekmeleri ve başlıkları)
+const DERS_RENK = { 'Türkçe': '#E0607E', 'Türk Dili ve Edebiyatı': '#C2477A', 'Matematik': '#3F7DD8', 'Fizik': '#7B5CD6', 'Kimya': '#1F9E8F',
+  'Biyoloji': '#3E9E4F', 'Tarih': '#B5793B', 'Coğrafya': '#2B8CB0', 'Felsefe': '#8E6C8A', 'Felsefe Grubu': '#A0607E', 'Din Kültürü ve Ahlak Bilgisi': '#5B8A72' };
+const dersRengi = d => DERS_RENK[d] || ['#E07A8B', '#7B5CD6', '#3F7DD8', '#1F9E8F', '#B5793B'][[...String(d)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
+const ORNEK_RENK = { ogrenci: '#E07A8B', kazanim: '#7B5CD6', anahtar: '#3F7DD8', sonuc: '#1F9E8F' };
+/** Konu listelerini ders ders sayfalara ayırır (her sınıf bir renkli bant). */
+function konuSayfalari(konular, aciklama) {
+  const dersler = [...new Set(konular.map(t => t.ders))];
+  const sira = Object.keys(MEB_KONU_2026);
+  dersler.sort((a, b) => ((sira.indexOf(a) + 1) || 99) - ((sira.indexOf(b) + 1) || 99) || cmpTr(a, b));
+  return dersler.map(d => {
+    const l = konular.filter(t => t.ders === d).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+    const satirlar = [];
+    let sv = null;
+    l.forEach(t => {
+      if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
+      satirlar.push([d, t.seviye, t.unite || '', t.ad, (t.kodlar || []).join(' '), (t.anahtar || []).join(', ')]);
+    });
+    return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${MEB_KONU_KAYNAK})`, aciklama,
+      basliklar: ['Ders', 'Sınıf', 'Ünite / Tema', 'Konu', 'Kazanım Kodları', 'Anahtar Kelimeler'], satirlar, genislik: [16, 7, 30, 52, 22, 40] };
+  });
+}
+const KONU_ACIKLAMA = [
+  'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar renkli bantlarla ayrılır. Konuları MEB ders kitabındaki sırayla yazın.',
+  'Kazanım Kodları: Bu konuya ait kazanımların kodları (ör. MAT.9.1.1, FİZ.10.2.1). Kodu aynı olan kazanım kendiliğinden bu konuya bağlanır. Birden çok kodu boşlukla ayırın.',
+  'Anahtar Kelimeler (isteğe bağlı): Yayınevi sınavlarında bu konu için kullanılan başka adlar (ör. “deltoid, yamuk”). Kazanım adında bu kelimeler geçerse kazanım bu konuya bağlanır.',
+  'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. Gelecek yıl yeni listeyi yükleyip eskisini silebilirsiniz.',
+];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
 function ornekExcelVeri(tur) {
   const o = ORNEK_EXCELLER[tur];
@@ -2946,14 +3180,21 @@ function ornekExcelVeri(tur) {
   const merges = [0, ...o.aciklama.map((_, i) => i + 1)].map(r => ({ s: { r, c: 0 }, e: { r, c: Math.max(sutun - 1, 5) } }));
   return { ...o, aoa, merges };
 }
+/** Örnek Excel'in renkli sayfaları ve dosya adı. Konu örneği: MEB 2026–2027 listesi, ders ders. */
+function ornekExcelSayfalari(tur) {
+  if (tur === 'konu') return { dosya: 'Ornek_Konu_Listesi_MEB_2026-2027.xlsx', sayfalar: konuSayfalari(mebKonuListesi(), KONU_ACIKLAMA) };
+  const o = ORNEK_EXCELLER[tur];
+  return { dosya: o.dosya, sayfalar: [{ ad: o.sayfa, baslik: o.baslik, aciklama: o.aciklama, basliklar: o.basliklar, satirlar: o.satirlar, genislik: o.genislik, renk: ORNEK_RENK[tur] }] };
+}
 function ornekExcelIndir(tur) {
-  const v = ornekExcelVeri(tur);
-  const ws = XLSX.utils.aoa_to_sheet(v.aoa);
-  ws['!merges'] = v.merges;
-  ws['!cols'] = v.genislik.map(w => ({ wch: w }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, v.sayfa);
-  excelIndir(wb, v.dosya);
+  const v = ornekExcelSayfalari(tur);
+  renkliExcelIndir(v.sayfalar, v.dosya);
+}
+/** Programdaki konu listelerini (örnekler hariç) aynı renkli düzende Excel'e aktarır: düzenleyip yeniden yüklenebilir. */
+function konuListesiExcel() {
+  const l = S.konular.filter(t => !t.ornek);
+  if (!l.length) { toast('Aktarılacak konu listesi yok.'); return; }
+  renkliExcelIndir(konuSayfalari(l, KONU_ACIKLAMA), `Konu_Listeleri_${bugun()}.xlsx`);
 }
 
 // ---------------------------------------------------------------------------
@@ -4134,6 +4375,29 @@ function sinifAnalizExcel() {
   excelIndir(wb, `Sinif_Konu_Analizi_${sinavAdi}${sinif ? '_' + dosyaAdi(sinifAdi(sinif, true)) : ''}.xlsx`);
 }
 
+// MEB 2026–2027 konu listesi: MEB'in 2026–2027 taslak yıllık planlarındaki (tymm.meb.gov.tr) ünite/tema ve konu
+// başlıkları ile kazanım (öğrenme çıktısı) kodları. Planında konu başlığı olmayan dersler (Türkçe dil bilgisi,
+// Türk Dili ve Edebiyatı, Din Kültürü, 12. sınıf Tarih/İnkılap, Felsefe Grubu) MEB ders kitaplarının konu başlıklarıyla
+// yazıldı. Her konu: [ünite, konu, kazanım kodları (boşlukla), anahtar kelimeler (virgülle)].
+const MEB_KONU_KAYNAK = 'MEB 2026–2027';
+const MEB_KONU_2026 = {"Türkçe":{"9":[["Sözcükte Anlam","Sözcükte Anlam","","sözcükte anlam, kelimede anlam, gerçek anlam, mecaz anlam, metne sözcük yerleştirme"],["Sözcükte Anlam","Söz Öbeklerinde Anlam (Deyim, Atasözü)","","söz öbeği, söz öbeklerinde anlam, deyim, atasözü, ikileme"],["Sözcükte Anlam","Sözcükler Arası Anlam İlişkileri","","eş anlamlı, zıt anlamlı, sözcükler arası anlam"],["Cümlede Anlam","Cümlede Anlam","","cümlede anlam, cümle anlamı, iki cümleyi karşılaştırma, neden sonuç, amaç sonuç, koşul sonuç"],["Cümlede Anlam","Cümle Yorumlama","","cümleyi yorumlama, cümle yorumu, cümlenin içerik"],["Paragraf","Paragrafta Anlam (Ana Düşünce, Yardımcı Düşünce)","","paragraf, ana düşünce, yardımcı düşünce, paragrafın konusu, paragrafta anlam, parçadaki cümle"],["Paragraf","Paragrafın Yapısı","","paragrafın yapısı, paragraf tamamlama, paragrafta cümlelerin yeri, cümlelerin yerini değiştirme, akışı bozan, paragrafa cümle yerleştirme, paragrafı ikiye bölme"],["Paragraf","Anlatım Biçimleri ve Düşünceyi Geliştirme Yolları","","anlatım biçim, düşünceyi geliştirme, anlatım teknik, tanımlama, örnekleme, karşılaştırma"],["Ses Bilgisi","Ses Bilgisi (Ses Olayları)","","ses bilgisi, ses olay, ünlü uyumu, ünsüz benzeşmesi"],["Yazım ve Noktalama","Yazım Kuralları","","yazım, imla, bitişik ve ayrı yazılan, büyük harf"],["Yazım ve Noktalama","Noktalama İşaretleri","","noktalama"]],"10":[["Sözcük Yapısı","Kök ve Ekler (Yapım Ekleri, Çekim Ekleri)","","kök, yapım eki, çekim eki, ekler"],["Sözcük Yapısı","Sözcükte Yapı (Basit, Türemiş, Birleşik Sözcük)","","sözcükte yapı, basit sözcük, türemiş, birleşik sözcük"],["Sözcük Türleri","İsimler (Adlar)","","isim, isimler"],["Sözcük Türleri","İsim Tamlamaları","","tamlama, isim tamlaması"],["Sözcük Türleri","Sıfatlar (Ön Adlar)","","sıfat"],["Sözcük Türleri","Zamirler (Adıllar)","","zamir, adıl"],["Sözcük Türleri","Zarflar (Belirteçler)","","zarf, belirteç"],["Sözcük Türleri","Edat, Bağlaç ve Ünlem","","edat, bağlaç, ünlem"]],"11":[["Fiiller","Fiiller (Kip, Kişi, Anlam Özellikleri)","","fiil, kip, fiilde anlam"],["Fiiller","Ek Fiil","","ek fiil, ek eylem"],["Fiiller","Fiilimsiler (Eylemsiler)","","fiilimsi, eylemsi, isim fiil, sıfat fiil, zarf fiil"],["Fiiller","Fiilde Çatı","","çatı"],["Cümle Bilgisi","Cümlenin Ögeleri","","öge, cümlenin ögeleri, özne, yüklem, nesne, tümleç"]],"12":[["Cümle Bilgisi","Cümle Türleri","","cümle türleri, yüklemin yerine göre, yapısına göre cümle, anlamına göre cümle"],["Anlatım","Anlatım Bozuklukları","","anlatım bozukluğu, anlatım bozuklukları"]]},"Türk Dili ve Edebiyatı":{"9":[["Edebiyata Giriş","Edebiyat ve Sanat","",""],["Edebiyata Giriş","Edebî Metinlerin Özellikleri","",""],["Edebiyata Giriş","Metin Türleri","",""],["Şiir","Şiir Bilgisi (Nazım Birimi, Ölçü, Uyak, Redif)","","şiir bilgisi, nazım birimi, ölçü, uyak, kafiye, redif, şiir"],["Şiir","Söz Sanatları","","söz sanat, edebi sanat, teşbih, istiare, mecaz"],["Anlatmaya Bağlı Metinler","Hikâye","","hikâye, öykü"],["Anlatmaya Bağlı Metinler","Roman","","roman"],["Anlatmaya Bağlı Metinler","Masal ve Fabl","",""],["Öğretici Metinler","Deneme","",""],["Öğretici Metinler","Anı","",""],["Öğretici Metinler","Mektup ve Günlük","",""]],"10":[["Türk Edebiyatının Dönemleri","İslamiyet Öncesi Türk Edebiyatı","","islamiyet öncesi, sözlü edebiyat, koşuk, sagu"],["Türk Edebiyatının Dönemleri","Geçiş Dönemi Türk Edebiyatı","","geçiş dönemi, kutadgu bilig"],["Türk Edebiyatının Dönemleri","Destan ve Efsane","",""],["Halk Edebiyatı","Halk Şiiri (Anonim, Âşık, Tekke-Tasavvuf)","","halk edebiyatı, halk şiiri, âşık, tekke, anonim halk"],["Halk Edebiyatı","Halk Hikâyesi","",""],["Halk Edebiyatı","Dede Korkut Hikâyeleri","",""],["Divan Edebiyatı","Divan Şiiri (Gazel, Kaside)","","divan edebiyatı, divan şiiri, gazel, kaside, mesnevi"],["Divan Edebiyatı","Divan Nesri","",""],["Tiyatro","Geleneksel Türk Tiyatrosu (Karagöz, Meddah, Orta Oyunu)","",""]],"11":[["Tanzimat ve Sonrası","Tanzimat Dönemi Edebiyatı","","tanzimat"],["Tanzimat ve Sonrası","Servetifünun Edebiyatı","","servetifünun, servet i fünun"],["Tanzimat ve Sonrası","Fecriati Edebiyatı","","fecriati, fecr i ati"],["Tanzimat ve Sonrası","Millî Edebiyat Dönemi","","millî edebiyat, milli edebiyat"],["Edebî Türler","Makale, Sohbet, Fıkra","",""],["Edebî Türler","Eleştiri","",""],["Edebî Türler","Biyografi ve Otobiyografi","",""]],"12":[["Cumhuriyet Dönemi Türk Edebiyatı","Cumhuriyet Dönemi Şiiri (1923-1960)","","cumhuriyet dönemi şiir, saf şiir, öz şiir, hececiler"],["Cumhuriyet Dönemi Türk Edebiyatı","Garip Akımı","","garip"],["Cumhuriyet Dönemi Türk Edebiyatı","İkinci Yeni","","ikinci yeni"],["Cumhuriyet Dönemi Türk Edebiyatı","Cumhuriyet Dönemi Hikâye ve Roman","",""],["Cumhuriyet Dönemi Türk Edebiyatı","1960 Sonrası Türk Edebiyatı","",""],["Edebî Türler","Tiyatro","","tiyatro, dram, trajedi, komedi"],["Edebî Türler","Söylev (Nutuk)","",""],["Edebî Akımlar","Batı Edebiyatında Edebî Akımlar","","edebi akım, klasisizm, romantizm, realizm, natüralizm, sembolizm, parnasizm"]]},"Matematik":{"9":[["Sayılar","Gerçek Sayıların Üslü ve Köklü Gösterimleri ile Yapılan İşlemler","9.1.1","üslü ifade, üslü sayı, köklü ifade, köklü sayı, üslü denklem"],["Sayılar","Gerçek Sayı Aralıklarının Gösterimi ve Aralıklarla İlgili İşlemlerde Küme Sembollerinin Kullanımı","9.1.2",""],["Sayılar","Sayı Kümeleri ve İşlem Özellikleri","9.1.3","temel kavramlar, sayı kümeleri, ardışık sayı, tek çift, rasyonel sayı, ondalık sayı, basit eşitsizlik, sayı basamak, faktöriyel"],["Sayılar","Gerçek Sayıların İşlem Özelliklerini Cebirsel Olarak İfade Etme","9.1.4","çarpanlara ayırma, özdeşlik, cebirsel ifade, oran orantı, denklem çözme"],["Nicelikler ve Değişimler","Doğrusal Fonksiyonlar ve Nitel Özellikleri","9.2.1","doğrusal fonksiyon, doğru grafiği"],["Nicelikler ve Değişimler","Mutlak Değer Fonksiyonu ve Nitel Özellikleri","9.2.2","mutlak değer"],["Nicelikler ve Değişimler","Doğrusal Fonksiyonlarla İfade Edilen Denklem ve Eşitsizlikler İçeren Problemler","9.2.3","problemler, sayı problemi, kesir problemi, yaş problemi, işçi problemi, hareket problemi, yüzde problemi, kâr zarar, karışım problemi, grafik problemi, birinci dereceden denklem"],["Geometrik Şekiller","Üçgende Açı ve Kenarla İlgili Özellikler ve Bu Özellikler Arasındaki İlişkiler","9.3.1","üçgende açı, açılar, dik üçgen, ikizkenar üçgen, eşkenar üçgen, açı kenar bağıntı"],["Eşlik ve Benzerlik","Geometrik Dönüşümler","9.4.1","öteleme, yansıma, dönme"],["Eşlik ve Benzerlik","Eşlik ve Benzerlik Koşulları","9.4.2","eşlik, benzerlik, üçgende benzerlik"],["Eşlik ve Benzerlik","Benzer üçgenler Oluşturma","9.4.3",""],["Eşlik ve Benzerlik","Tales, Öklid ve Pisagor Teoremleri","9.4.4","tales, öklid, pisagor"],["Eşlik ve Benzerlik","Eşlik ve Benzerlik Problemleri","9.4.5",""],["Algoritma ve Bilişim","Algoritma Temelli Problemler","9.5.1","algoritma, akış şeması"],["Algoritma ve Bilişim","Mantık Bağlaçları ve Niceleyiciler","9.5.2","mantık, önerme, bileşik önerme, niceleyici, koşullu önerme"],["Algoritma ve Bilişim","Mantık Bağlaçları ve Niceleyicilerin Algoritmik Problemlerde Kullanımı","9.5.3","mantık, önerme, bileşik önerme, niceleyici, koşullu önerme"],["İstatistiksel Araştırma Süreci","Tek Nicel Değişkenli Veri Dağılımları","9.6.1","veri, istatistik, merkezi eğilim, ortalama, medyan, mod, standart sapma, grafik"],["İstatistiksel Araştırma Süreci","Başkaları Tarafından Oluşturulan Tek Nicel Değişkenli Veri Dağılımlarını İnceleme","9.6.2","veri, istatistik, merkezi eğilim, ortalama, medyan, mod, standart sapma, grafik"],["Veriden Olasılığa","Deneysel Olasılık","9.7.1","olasılık"],["Veriden Olasılığa","Teorik Olasılık","9.7.2","olasılık, koşullu olasılık"]],"10":[["Geometrik Şekiller","Dik Üçgende Trigonometrik Oranlar ve Trigonometrik Özdeşlikler","10.1.1","trigonometri, dik üçgende trigonometri, trigonometrik oran"],["Geometrik Şekiller","Üçgende Yardımcı Elemanlar","10.1.2","açıortay, kenarortay, kenar orta dikme, yükseklik, üçgende yardımcı eleman"],["Geometrik Şekiller","Üçgenin Alanı","10.1.3","üçgende alan, üçgenin alanı"],["Geometrik Şekiller","Sinüs ve Kosinüs Teoremleri","10.1.4","sinüs teoremi, kosinüs teoremi"],["İstatistiksel Araştırma Süreci","İki Kategorik Değişkenli Veriler","10.2.1","iki kategorik değişken, çapraz tablo"],["İstatistiksel Araştırma Süreci","Başkaları Tarafından Oluşturulan İki Kategorik Değişkenli Verileri İnceleme","10.2.2","iki kategorik değişken, çapraz tablo"],["Sayılar","Bir Doğal Sayının Asal Çarpanları, Bölenleri","10.3.1","asal sayı, asal çarpan, bölen sayısı, pozitif bölen, doğal sayı"],["Sayılar","En Büyük Ortak Bölen, En Küçük Ortak Kat","10.3.2","ebob, ekok, en büyük ortak bölen, en küçük ortak kat"],["Sayılar","Bölünebilme","10.3.3","bölme, bölünebilme, kalan"],["Nicelikler ve Değişimler","Gerçek Sayılarda Fonksiyon Olma Şartları","10.4.1","fonksiyon, fonksiyon kavramı, tanım kümesi, görüntü kümesi"],["Nicelikler ve Değişimler","Karesel Fonksiyon ve Nitel Özellikleri","10.4.2","parabol, ikinci dereceden fonksiyon, karesel fonksiyon"],["Nicelikler ve Değişimler","Karekök Fonksiyonu ve Nitel Özellikleri","10.4.3","karekök fonksiyon"],["Nicelikler ve Değişimler","Rasyonel Fonksiyon ve Nitel Özellikleri","10.4.4","rasyonel fonksiyon"],["Nicelikler ve Değişimler","Doğrusal, Karesel, Karekök ve Rasyonel Fonksiyonların Ters Fonksiyonları","10.4.5","rasyonel fonksiyon, ters fonksiyon"],["Nicelikler ve Değişimler","Gerçek Sayılarda Tanımlı Fonksiyonlarla İfade Edilebilen Denklem ve Eşitsizlikler İçeren Problemler","10.4.6",""],["Sayma, Algoritma ve Bilişim","Sayma Stratejileri","10.5.1","sayma, permütasyon, kombinasyon, toplama çarpma yolu, binom, pascal üçgeni, faktöriyel"],["Sayma, Algoritma ve Bilişim","Cebirsel ve Fonksiyonel İşlemlerin Algoritmik Yapısı","10.5.2",""],["Analitik İnceleme","Dik Koordinat Sisteminde Noktanın Analitik İncelenmesi","10.6.1",""],["Analitik İnceleme","Dik Koordinat Sisteminde Doğrunun Analitik İncelenmesi","10.6.2",""],["Veriden Olasılığa","Koşullu Olasılık","10.7.1",""],["Veriden Olasılığa","Bayes Teoremi","10.7.2",""]],"11":[["İstatistiksel Araştırma Süreci","İki Nicel Değişkenli Veriler","MAT.11.1.1","serpme diyagramı, korelasyon, iki nicel değişken"],["İstatistiksel Araştırma Süreci","Başkaları Tarafından Oluşturulan İki Nicel Değişkenli Verileri İnceleme","MAT.11.1.2","serpme diyagramı, korelasyon, iki nicel değişken"],["Geometrik Şekiller","Dörtgenlerin Özellikleri","MAT.11.2.1","dörtgen, deltoid, kare, dikdörtgen, paralelkenar, eşkenar dörtgen, yamuk"],["Geometrik Şekiller","Özel Dörtgenler Arasındaki İlişkiler","MAT.11.2.2",""],["Geometrik Şekiller","Çokgenlerin Sınıflandırılması","MAT.11.2.3","çokgen, düzgün çokgen"],["Geometrik Şekiller","Dışbükey Çokgenlerin Özellikleri","MAT.11.2.4","çokgenin iç açıları, çokgen alan"],["Geometrik Şekiller","Çokgenlerle İlgili Problemler","MAT.11.2.5",""],["Nicelikler ve Değişimler","Trigonometrik Fonksiyonlar ve Nitel Özellikleri","MAT.11.3.1","trigonometrik fonksiyon, birim çember, periyot, radyan, toplam fark formülleri, yarım açı, trigonometrik denklem"],["Nicelikler ve Değişimler","Trigonometrik Fonksiyonlarla İfade Edilebilen Denklemler İçeren Problemler","MAT.11.3.2","trigonometrik denklem, toplam fark formülleri, yarım açı, trigonometrik denklem"],["Nicelikler ve Değişimler","Üstel Fonksiyonlar ve Nitel Özellikleri","MAT.11.3.3","üstel fonksiyon"],["Nicelikler ve Değişimler","Üstel Fonksiyonların Ters Fonksiyonları","MAT.11.3.4","ters fonksiyon"],["Nicelikler ve Değişimler","Logaritmik Fonksiyonlar ve Nitel Özellikleri","MAT.11.3.5","logaritma, logaritmik fonksiyon"],["Nicelikler ve Değişimler","Üstel ve Logaritmik Fonksiyonlarla İfade Edilebilen Denklem ve Eşitsizlikler İçeren Problemler","MAT.11.3.6",""],["Nicelikler ve Değişimler","Fonksiyonların Bileşkesi","MAT.11.3.7","bileşke fonksiyon, bileşke"],["Nicelikler ve Değişimler","Fonksiyonlarda Dört İşlem","MAT.11.3.8","fonksiyonlarda işlem"]],"12":[["Sayılar ve Cebir","Üstel ve Logaritmik Fonksiyonlar","12.1.1.1 12.1.2.1 12.1.2.2 12.1.2.3 12.1.3.1 12.1.3.2",""],["Sayılar ve Cebir","Diziler","12.2.1.1 12.2.1.2 12.2.1.3 12.2.1.4","dizi, aritmetik dizi, geometrik dizi, seri"],["Geometri","Trigonometri","12.3.1.1 12.3.1.2 12.3.2.1","toplam fark formülleri, yarım açı, trigonometrik denklem"],["Geometri","Dönüşümler","12.4.1.1 12.4.1.2","analitik düzlemde dönüşüm"],["Sayılar ve Cebir","Türev","12.5.1.1 12.5.1.2 12.5.1.3 12.5.2.1 12.5.2.2 12.5.2.3 12.5.2.4 12.5.3.1 12.5.3.2 12.5.3.3 12.5.3.4","limit, süreklilik, türev, maksimum minimum, teğet"],["Sayılar ve Cebir","İntegral","12.6.1.1 12.6.1.2 12.6.2.1 12.6.2.2 12.6.2.3 12.6.2.4","integral, belirli integral, belirsiz integral, alan hesabı"],["Geometri","Analitik Geometri","12.7.1.1 12.7.1.2","çemberin analitik incelemesi, çember ve daire, doğrunun analitik incelemesi, analitik, katı cisim, prizma, piramit, silindir, koni, küre, polinom"]]},"Fizik":{"9":[["Fizik Bilimi ve Kariyer Keşfi","Fizik Bilimi","FİZ.9.1.1","fizik bilimine giriş, fiziğin alt dalları"],["Fizik Bilimi ve Kariyer Keşfi","Fizik Biliminin Alt Dalları","FİZ.9.1.2","fizik bilimine giriş, fiziğin alt dalları"],["Fizik Bilimi ve Kariyer Keşfi","Fizik Bilimine Yön Verenler","FİZ.9.1.3","fizik bilimine giriş, fiziğin alt dalları"],["Fizik Bilimi ve Kariyer Keşfi","Fizik Bilimi İle İlgili Kariyer Keşfi","FİZ.9.1.4","fizik bilimine giriş, fiziğin alt dalları"],["Kuvvet ve Hareket","Temel ve Türetilmiş Nicelikler","FİZ.9.2.1","fiziksel niceliklerin sınıflandırılması, fiziksel nicelik, birim, temel büyüklük"],["Kuvvet ve Hareket","Skaler ve Vektörel Nicelikler","FİZ.9.2.2","skaler, vektörel"],["Kuvvet ve Hareket","Vektörler","FİZ.9.2.3 FİZ.9.2.4","vektör, bileşke kuvvet"],["Kuvvet ve Hareket","Doğadaki Temel Kuvvetler","FİZ.9.2.5","temel kuvvetler, kütle çekim"],["Kuvvet ve Hareket","Hareket ve Hareket Türleri","FİZ.9.2.6","hareket, konum, yer değiştirme, sürat, hız"],["Akışkanlar","Basınç","FİZ.9.3.1","katı basıncı, basınç"],["Akışkanlar","Sıvılarda Basınç","FİZ.9.3.2","sıvı basıncı"],["Akışkanlar","Açık Hava Basıncı","FİZ.9.3.4","gaz basıncı, açık hava basıncı"],["Akışkanlar","Kaldırma Kuvveti","FİZ.9.3.5","kaldırma kuvveti, yüzme, batma"],["Akışkanlar","Bernoulli İlkesi","FİZ.9.3.7","bernoulli, akışkan hızı"],["Enerji","İç Enerji, Isı ve Sıcaklık Arasındaki İlişki","FİZ.9.4.1","ısı ve sıcaklık, iç enerji"],["Enerji","Isı, Öz Isı, Isı Sığası ve Sıcaklık Farkı Arasındaki İlişki","FİZ.9.4.2","öz ısı, ısı sığası"],["Enerji","Hâl Değişimi","FİZ.9.4.3","hal değişimi, erime, donma, buharlaşma"],["Enerji","Isıl Denge","FİZ.9.4.4","ısıl denge"],["Enerji","Isı Aktarım Yolları","FİZ.9.4.5","ısı aktarımı, iletim, konveksiyon, ışıma"],["Enerji","Isı İletim Hızı","FİZ.9.4.6",""]],"10":[["Kuvvet ve Hareket","Sabit Hızlı Hareket","FİZ.10.1.1","düzgün doğrusal hareket, sabit hızlı hareket"],["Kuvvet ve Hareket","Bir Boyutta Sabit İvmeli Hareket","FİZ.10.1.2","ivmeli hareket, ivme"],["Enerji","İş, Enerji ve Güç","FİZ.10.2.1 FİZ.10.2.2","iş, güç, enerji"],["Enerji","Enerji Biçimleri","FİZ.10.2.3",""],["Enerji","Mekanik Enerji","FİZ.10.2.4","mekanik enerji, kinetik enerji, potansiyel enerji, enerjinin korunumu"],["Enerji","Enerji Kaynakları","FİZ.10.2.5",""],["Elektrik","Basit Elektrik Devreleri","FİZ.10.3.1","elektrik devresi, elektrik devreleri"],["Elektrik","Elektrik Akımı","FİZ.10.3.2",""],["Elektrik","Ohm Yasası","FİZ.10.3.3","ohm, direnç"],["Elektrik","Dirençlerin Bağlanması","FİZ.10.3.4","seri bağlama, paralel bağlama, eşdeğer direnç"],["Elektrik","Üreteçlerin Bağlanması","FİZ.10.3.5",""],["Elektrik","Elektrik Akımının Oluşturabileceği Tehlikelere Karşı Alınması Gereken Önlemler","FİZ.10.3.6",""],["Elektrik","Topraklamanın Önemi","FİZ.10.3.7",""],["Dalgalar","Periyodik Hareketler","FİZ.10.4.1","periyot, frekans"],["Dalgalar","Dalgaların Temel Kavramları","FİZ.10.4.2","dalga, dalgalar, yay dalgası, ses dalgası"],["Dalgalar","Dalgaların Sınıflandırılması","FİZ.10.4.3",""],["Dalgalar","Dalgaların Yayılma Süratini Etkileyen Etmenler","FİZ.10.4.4",""],["Dalgalar","Su Dalgalarında Yansıma ve Kırılma","FİZ.10.4.5","su dalgası"],["Dalgalar","Rezonans ve Deprem","FİZ.10.4.6",""]],"11":[["Kuvvet ve Hareket","Serbest Düşme","FİZ.11.1.1","serbest düşme, düşey atış"],["Kuvvet ve Hareket","İki Boyutta Sabit İvmeli Hareket","FİZ.11.1.3","atış hareketi, yatay atış, eğik atış"],["Kuvvet ve Hareket","Newton'ın Hareket Yasaları","FİZ.11.1.4","newton, dinamik, hareket yasaları"],["Kuvvet ve Hareket","Sürtünme Kuvveti","FİZ.11.1.7","sürtünme"],["Kuvvet ve Hareket","Limit Hız","FİZ.11.1.8",""],["Kuvvet ve Hareket","Düzgün Çembersel Hareket","FİZ.11.1.9","çembersel hareket, merkezcil kuvvet"],["Elektrik ve Manyetizma","Elektriksel Kuvvet ve Elektriksel Alan","FİZ.11.2.1","elektrostatik, elektrik yükü, coulomb, elektrik alan, elektriklenme"],["Elektrik ve Manyetizma","Manyetik Alan ve Manyetik Kuvvet","FİZ.11.2.4 FİZ.11.2.5 FİZ.11.2.9","manyetizma, mıknatıs, manyetik"],["Elektrik ve Manyetizma","İndüksiyon Akımı","FİZ.11.2.11","indüksiyon, alternatif akım"],["Elektrik ve Manyetizma","Transformatörler","FİZ.11.2.13",""],["Optik","Işık Şiddeti, Işık Akısı ve Aydınlanma","FİZ.11.3.1","aydınlanma, ışık şiddeti, ışık akısı, aydınlanma şiddeti"],["Optik","Düzlem Aynalar","FİZ.11.3.2","düzlem ayna, yansıma, gölge"],["Optik","Küresel Aynalar","FİZ.11.3.3","küresel ayna, çukur ayna, tümsek ayna"],["Optik","Kırılma","FİZ.11.3.5","ışığın kırılması, kırılma"],["Optik","Görünür Derinlik","FİZ.11.3.6",""],["Optik","Fiber Optik","FİZ.11.3.7",""],["Optik","Prizmalar","FİZ.11.3.8","prizma, renk"],["Optik","Mercekler","FİZ.11.3.9","mercek"]],"12":[["Çembersel Hareket","Düzgün Çembersel Hareket","12.1.1.1","çembersel hareket, merkezcil kuvvet"],["Çembersel Hareket","Dönerek Öteleme Hareketi","12.1.2.1","tork, denge, ağırlık merkezi, kütle merkezi, basit makine"],["Çembersel Hareket","Açısal Momentum","12.1.3.1","momentum, itme"],["Çembersel Hareket","Kütle Çekim Kuvveti","12.1.4.1",""],["Basit Harmonik Hareket","Basit Harmonik Hareket","12.2.1.1","basit harmonik hareket, sarkaç"],["Dalga Mekaniği","Dalgalarda Kırınım, Girişim ve Doppler Olayı","12.3.1.2 12.3.1.6",""],["Dalga Mekaniği","Elektromanyetik Dalgalar","12.3.2.1",""],["Atom Fiziğine Giriş ve Radyoaktivite","Atom Kavramının Tarihsel Gelişimi","12.4.1.1","atom modelleri"],["Atom Fiziğine Giriş ve Radyoaktivite","Büyük Patlama ve Evrenin Oluşumu","12.4.2.2",""],["Atom Fiziğine Giriş ve Radyoaktivite","Radyoaktivite","12.4.3.1",""],["Modern Fizik","Özel Görelilik","12.5.1.2",""],["Modern Fizik","Kuantum Fiziğine Giriş","12.5.2.1",""],["Modern Fizik","Fotoelektrik Olayı","12.5.3.1","fotoelektrik"],["Modern Fizik","Compton Saçılması ve de Broglie Dalga Boyu","12.5.4.1",""],["Modern Fiziğin Teknolojideki Uygulamaları","Görüntüleme Teknolojileri","12.6.1.1",""],["Modern Fiziğin Teknolojideki Uygulamaları","Yarı İletken Teknolojisi","12.6.2.1",""]]},"Kimya":{"9":[["Etkileşim","Günlük Hayatta Kimya, Kimyanın Alt Disiplinleri, Kimya Alanında Kariyer Olanakları","9.1.1","kimya bilimi, kimyanın alt dalları, simya"],["Etkileşim","Kimyasal Maddelerin Kullanımı ve Güvenlik","9.1.2","kimya laboratuvarı, güvenlik, iş sağlığı"],["Etkileşim","Atom Teorileri (Bohr Atom Teorisi, Modern Atom Teorisi) ve Atomun Yapısı","9.1.3","atom, atom modelleri, atomun yapısı"],["Etkileşim","Atom Orbitalleri ve Elektron Dizilimi","9.1.4 9.1.5",""],["Etkileşim","Periyodik Tabloda Yer Bulma","9.1.6","periyodik sistem, periyodik tablo"],["Etkileşim","Periyodik Özellikler (Atom Yarıçapı, İyonlaşma Enerjisi ve Elektronegatiflik)","9.1.7 9.1.8","periyodik özellikler, iyonlaşma enerjisi, elektronegatiflik"],["Çeşitlilik","Metalik Bağ","9.2.1","güçlü etkileşimler, kimyasal bağ, metalik bağ"],["Çeşitlilik","İyonik Bağ","9.2.2","iyonik bağ"],["Çeşitlilik","Kovalent Bağ","9.2.3","kovalent bağ"],["Çeşitlilik","Lewis Nokta Yapısı","9.2.4",""],["Çeşitlilik","Molekül Polarlığı ve Apolarlığı","9.2.5",""],["Çeşitlilik","Bileşiklerin Adlandırılması","9.2.6",""],["Çeşitlilik","Moleküller Arası Etkileşimler","9.2.7","zayıf etkileşimler, moleküller arası, hidrojen bağı, van der waals"],["Çeşitlilik","Katılar ve Özellikleri (Amorf ve Kristal Katılar)","","katılar, kristal katı"],["Çeşitlilik","Sıvılar ve Özellikleri (Kaynama Sıcaklığı ve Buhar Basıncı, Viskozite, Adezyon ve Kohezyon Kuvvetleri, Yüzey Gerilimi)","9.2.9 9.2.10 9.2.11 9.2.12 9.2.13","sıvılar, viskozite, buhar basıncı, adezyon, kohezyon, yüzey gerilimi"],["Sürdürülebilirlik","Metal Nanoparçacıklar","9.3.1",""],["Sürdürülebilirlik","Yeşil Kimyanın Atık Önleme İlkesi, Metal, Alaşım ve Metal Nanoparçacıkların Çevresel Etkileri","9.3.2",""]],"10":[["Etkileşim","Kimyasal Değişimin Göstergeleri","",""],["Etkileşim","Kimyasal Tepkimelerin Oluşumu","10.1.2",""],["Etkileşim","Kimyasal Tepkime Türleri","10.1.3","tepkime türleri, kimyasal tepkimeler"],["Etkileşim","Mol Kavramı","10.1.4 10.1.5","mol, avogadro, mol kavramı, kimyanın temel kanunları"],["Etkileşim","Kimyasal Tepkime Denklemlerinin Denkleştirilmesi","10.1.6",""],["Etkileşim","Kimyasal (Stokiyometrik) Hesaplamalar","10.1.7",""],["Etkileşim","Gazların Özellikleri ve Kinetik Moleküler Teori","10.1.8","gazlar, kinetik teori"],["Etkileşim","Gaz Yasaları","10.1.9","gaz yasaları, boyle, charles"],["Etkileşim","İdeal Gaz Yasası","10.1.10","ideal gaz, gerçek gaz, kısmi basınç"],["Etkileşim","Graham Difüzyon ve Efüzyon Yasası","10.1.11","difüzyon, efüzyon"],["Çeşitlilik","Çözünme Süreci","10.2.1","çözücü, çözünen, karışımlar, homojen, heterojen, ayırma"],["Çeşitlilik","Maddelerin Birbiri İçindeki Çözünebilirliği","10.2.2",""],["Çeşitlilik","Çözünme Olayının Sınıflandırılması","10.2.3",""],["Çeşitlilik","Çözünürlük","10.2.4","çözünürlük"],["Çeşitlilik","Çözünürlüğe Etki Eden Faktörler (Sıcaklık, Basınç ve Madde Cinsi)","10.2.5",""],["Çeşitlilik","Çözeltilerin Sınıflandırılması","10.2.6",""],["Çeşitlilik","Derişim Birimleri( Molarite ve ppm)","10.2.7","derişim, molarite, ppm, yüzde derişim"],["Çeşitlilik","Koligatif Özellikler (Kaynama Noktası Yükselmesi ve Donma Noktası Düşmesi)","10.2.8","koligatif, donma noktası, kaynama noktası"],["Sürdürülebilirlik","Makro ve Mikro Ölçekli Deneyler","10.3.1",""],["Sürdürülebilirlik","Atmosferdeki Tepkimeler ve Küresel Sorunlar","10.3.2",""]],"11":[["Etkileşim","Tepkimelerde Meydana Gelen Enerji Değişimi","KİM.11.1.1","tepkime ısısı, entalpi, ekzotermik, endotermik"],["Etkileşim","Maddelerin Enerji Kaynağı Olma Potansiyeli","KİM.11.1.2",""],["Etkileşim","Bağ Enerjileriyle Tepkime Entalpisinin Hesaplanması","KİM.11.1.3","bağ enerjisi"],["Etkileşim","Standart Oluşum Entalpileriyle Tepkime Entalpisinin Hesaplanması","KİM.11.1.4","oluşum entalpisi, hess"],["Etkileşim","Kimyasal Tepkimelerin Gerçekleşmesi İçin Gerekli Şartlar","KİM.11.1.5",""],["Etkileşim","Tepken ve Ürün Derişimleriyle Ortalama Tepkime Hızlarının Hesaplanması","KİM.11.1.6",""],["Etkileşim","Tepkime Hızına Etki Eden Faktörler (Tepken Cinsi, Maddelerin Fiziksel Hâlleri, Derişim, Sıcaklık, Katı Tepkenin Temas Yüzeyi ve Katalizör)","KİM.11.1.7","tepkime hızı, katalizör, aktivasyon enerjisi"],["Etkileşim","Tek Basamaklı Kimyasal Tepkimelerin Hız Denkleminin Deneysel Veriler Yardımıyla Belirlenmesi","KİM.11.1.8",""],["Çeşitlilik","Tersinir Tepkimelerin Özellikleri","KİM.11.2.1","kimyasal denge, denge"],["Çeşitlilik","Fiziksel ve Kimyasal Değişimlerde Denge","KİM.11.2.2",""],["Çeşitlilik","Denge Sabiti İfadesinin Yazılması","KİM.11.2.3",""],["Çeşitlilik","Tepkime Oranı","KİM.11.2.4",""],["Çeşitlilik","Dengeyi Etkileyen Faktörler (Derişim, Hacim, Basınç, Sıcaklık ve Katalizör)","KİM.11.2.5","le chatelier, denge kayması"],["Çeşitlilik","Suyun Otoiyonizasyonu","KİM.11.2.6",""],["Çeşitlilik","Asit Baz Teorilerinin Karşılaştırılması","KİM.11.2.7","asit, baz, asitler ve bazlar, tuz"],["Çeşitlilik","Asitlerin ve Bazların Kuvveti","KİM.11.2.8",""],["Çeşitlilik","Kuvvetli Asit-Zayıf Asit ve Kuvvetli Baz-Zayıf Baz Sulu Çözeltilerindeki pH Hesaplamaları","KİM.11.2.9","ph, poh"],["Çeşitlilik","Kuvvetli Asit ve Kuvvetli Bazların Nötralleşme Tepkimeleri","KİM.11.2.10",""],["Çeşitlilik","Kuvvetli Asit-Kuvvetli Baz Titrasyonları","KİM.11.2.11","titrasyon, nötralleşme"],["Çeşitlilik","Asidik ve Bazik Ürünlerin Seçiminde Dikkat Edilmesi Gerekenler","KİM.11.2.12",""],["Çeşitlilik","Suda Az Çözünen Tuzların Molar Çözünürlükleri","KİM.11.2.13",""],["Çeşitlilik","Çözünürlük Çarpımı (Kçç), Tuzların Çözünürlüğüne Etki Eden Faktörler (Sıcaklık ve Ortak İyon)","KİM.11.2.14","çözünürlük, çözünürlük çarpımı, kçç"],["Sürdürülebilirlik","Fermantasyon Yöntemi ile Yeşil Hidrojen Enerjisi ve Hidrojen Gazı Miktarına Etki Eden Faktörler","KİM.11.3.1",""],["Sürdürülebilirlik","Nanoteknolojik Ürünlerin Potansiyel Faydaları ve Olası Zararları","KİM.11.3.2",""],["Sürdürülebilirlik","Mikroplastik ve Nanoplastiklerin Etkileri","11.3.3",""]],"12":[["Kimya ve Elektrik","İndirgenme-Yükseltgenme Tepkimelerinde Elektrik Akımı","12.1.1.1 12.1.1.2","redoks, yükseltgenme, indirgenme"],["Kimya ve Elektrik","Elektrotlar ve Elektrokimyasal Hücreler","12.1.2.1","elektrokimya, pil, elektrot"],["Kimya ve Elektrik","Elektrot Potansiyelleri","12.1.3.1",""],["Kimya ve Elektrik","Kimyasallardan Elektrik Üretimi","12.1.4.1 12.1.4.2",""],["Kimya ve Elektrik","Elektroliz","12.1.5.1 12.1.5.2","elektroliz"],["Kimya ve Elektrik","Korozyon","12.1.6.1","korozyon"],["Karbon Kimyasına Giriş","Anorganik ve Organik Bileşikler","12.2.1.1","organik bileşikler, karbon kimyası"],["Karbon Kimyasına Giriş","Basit Formül ve Molekül Formülü","12.2.2.1",""],["Karbon Kimyasına Giriş","Doğada Karbon","12.2.3.1",""],["Karbon Kimyasına Giriş","Lewis Formülleri","12.2.4.1",""],["Karbon Kimyasına Giriş","Hibritleşme-Molekül Geometrileri","12.2.5.1 12.2.5.2","hibritleşme, molekül geometrisi"],["Organik Bileşikler","Hidrokarbonlar","12.3.1.1 12.3.1.3 12.3.1.4 12.3.1.5","hidrokarbon, alkan, alken, alkin, aromatik"],["Organik Bileşikler","Fonksiyonel Gruplar","12.3.2.1","fonksiyonel grup"],["Organik Bileşikler","Alkoller","12.3.3.1",""],["Organik Bileşikler","Eterler","12.3.4.1",""],["Organik Bileşikler","Karbonil Bileşikleri","12.3.5.1",""],["Organik Bileşikler","Karboksilik Asitler","12.3.6.1",""],["Organik Bileşikler","Esterler","12.3.7.1",""],["Enerji Kaynakları ve Bilimsel Gelişmeler","Fosil Yakıtlar","12.4.1.1","fosil yakıt, enerji kaynakları"],["Enerji Kaynakları ve Bilimsel Gelişmeler","Alternatif Enerji Kaynakları","12.4.2.1 12.4.2.2",""],["Enerji Kaynakları ve Bilimsel Gelişmeler","Sürdürülebilirlik","12.4.3.1",""],["Enerji Kaynakları ve Bilimsel Gelişmeler","Nanoteknoloji","12.4.4.1",""]]},"Biyoloji":{"9":[["Yaşam","Biyolojinin Önemi, Biyoloji Biliminin Gelişimindeki Dönüm Noktaları, Bilimin Doğası","BİY.9.1.1 BİY.9.1.2","canlıların ortak özellikleri, biyoloji bilimi, yaşam bilimi"],["Yaşam","Bilimsel Araştırma Süreçleri, Bilim Etiği","BİY.9.1.3",""],["Yaşam","İnorganik Moleküller (Su, Mineraller)","BİY.9.1.5","su, mineral, inorganik"],["Organizasyon","Prokaryot ve Ökaryot Hücre, Hücre Zarı, Sitoplazma, Sitoplazmik Yapılar, Organeller ve Çekirdek","BİY.9.2.1","hücre, hücrenin yapısı, organel, hücre zarı"],["Organizasyon","Hücre Zarından Madde Geçişleri (Pasif Taşıma, Basit Difüzyon, Kolaylaştırılmış Difüzyon, Ozmoz, Aktif Taşıma, Endositoz, Ekzositoz)","BİY.9.2.2 BİY.9.2.3","madde geçişi, difüzyon, osmoz, aktif taşıma"],["Organizasyon","Sınıflandırmada Temel Yaklaşımlar ve Modern Sınıflandırma (Linne ve İkili Adlandırma, Sınıflandırma Kategorileri)","BİY.9.2.4","sınıflandırma, canlıların sınıflandırılması"],["Organizasyon","Üç Üst Âlem (Domain) Sisteminde Yer Alan Canlılar ve Genel Özellikleri [Bakteriler, Arkeler, Ökaryotlar (Protistler, Bitkiler, Mantarlar, Hayvanlar)]","BİY.9.2.5","bakteri, arke, protista, mantar, bitki, hayvanlar, virüs, alemler"],["Organizasyon","Biyoçeşitlilik","BİY.9.2.6","biyoçeşitlilik"]],"10":[["Enerji","Canlılık İçin Enerjinin Önemi (ATP’nin Yapısı ve Enerji Aktarımında ATP’nin Rolü)","BİY.10.1.1","atp, enerji, organik bileşikler, karbonhidrat, protein, yağ, vitamin, enzim, nükleik asit"],["Enerji","Kemosentez","BİY.10.1.4","kemosentez"],["Enerji","Sindirim (Hücre İçi Sindirim ve Hücre Dışı Sindirim), Canlılarda Sindirim Yapıları","BİY.10.1.4 BİY.10.1.5",""],["Enerji","Canlılarda Sindirim Yapıları, İnsanda Sindirim","BİY.10.1.5","sindirim sistemi, insanda sindirim"],["Enerji","Emilim ve Taşınma","BİY.10.1.6",""],["Enerji","Hücresel Solunum (Glikoliz, Sitrik Asit Döngüsü, Elektron Taşıma Sistemi)","BİY.10.1.6 BİY.10.1.7","hücresel solunum, oksijenli solunum"],["Enerji","Besinlerin Solunuma Katılma Yolları","BİY.10.1.7 BİY.10.1.8",""],["Enerji","Fermantasyon (Laktik Asit Fermantasyonu, Etil Alkol Fermantasyonu)","BİY.10.1.8 BİY.10.1.9","fermantasyon, oksijensiz solunum"],["Enerji","Enerji-Metabolizma İlişkisi","BİY.10.1.10",""],["Ekoloji","Ekosistemin Bileşenleri (Cansız ve Canlı Bileşenler, Popülasyon, Komünite, Ekosistem)","BİY.10.2.1","ekosistem, ekosistemin canlı ve cansız bileşenleri, popülasyon, komünite"],["Ekoloji","Tür İçi ve Türler Arası Etkileşimler, Süksesyon, Popülasyon Dinamikleri","BİY.10.2.1 BİY.10.2.2",""],["Ekoloji","Ekosistemde Madde ve Enerji Akışı (Besin Zinciri, Besin Ağı, Ekolojik Piramitler, Biyolojik Birikim ve Etkileri)","BİY.10.2.3","besin zinciri, besin ağı, enerji akışı"],["Ekoloji","Madde Döngüleri (Su, Karbon, Azot Döngüsü)","BİY.10.2.3 BİY.10.2.4","madde döngüleri, azot döngüsü, karbon döngüsü"],["Ekoloji","Ekolojik Sürdürülebilirliğin Önemi","BİY.10.2.4",""],["Ekoloji","Ekolojik Sürdürülebilirliği Kısıtlayan/Engelleyen Durumlar (Habitat Kaybı/Parçalanması, Kirlilik ve Çevre Sorunları, Biyoçeşitlilik Kaybı)","BİY.10.2.6","çevre sorunları"],["Ekoloji","Ekolojik Sürdürülebilirliğin Sağlanması (Ekolojik Ayak İzinin Küçültülmesi, Doğal Kaynakların ve Biyoçeşitliliğin Korunması, Atık Yönetimi)","BİY.10.2.7 BİY.10.2.8 BİY.10.2.9",""]],"11":[["Tepki","Farklı Canlıların Uyaranlara Karşı Oluşturduğu Tepkiler","BİY.11.1.1",""],["Tepki","Bitkisel Hormonlar, Bitkilerde Tepki Mekanizmaları (Tropizma, Nasti)","BİY.11.1.2 BİY.11.1.3 BİY.11.1.4",""],["Tepki","Uyartıların Alınması (Reseptörler, Uyaran Çeşitleri), Nöronların Yapısı, Nöronlarda Sinyal İletimi ve Sinaps, Duyu Organları","BİY.11.1.5",""],["Tepki","Uyarıların Yorumlanması, Hayvanlarda Sinir Sistemi Farklılıkları","BİY.11.1.6",""],["Tepki","İnsan Sinir Sisteminin Yapısı","BİY.11.1.7","merkezi sinir sistemi"],["Tepki","Refleksler","BİY.11.1.8",""],["Tepki","Kemik, Eklem ve Kasların Hareketteki Rolü, Kemik ve Kasların Birlikte Çalışma İlişkisi","BİY.11.1.9","destek ve hareket sistemi, iskelet, kas"],["Tepki","Kaslarda Kasılmanın Kontrolü, Kasların Kasılma Mekanizması","BİY.11.1.10",""],["Tepki","Doğal Bağışıklık, Kazanılmış Bağışıklık (Aktif ve Pasif Bağışıklık)","BİY.11.1.11","bağışıklık, savunma"],["Tepki","Alerji","BİY.11.1.12",""],["Homeostazi","Farklı Canlı Türlerindeki Homeostatik Yapı ve Sistemler","BİY.11.2.1",""],["Homeostazi","Homeostatik Süreçler","BİY.11.2.2",""],["Homeostazi","Pozitif ve Negatif Geri Bildirim","BİY.11.2.3",""],["Homeostazi","Sinir Sistemi ve Homeostazi","BİY.11.2.4",""],["Homeostazi","Endokrin Sistem ve Homeostazi","BİY.11.2.5","endokrin, hormon"],["Homeostazi","Dolaşım Sistemi ve Homeostazi","BİY.11.2.6","dolaşım sistemi, kalp, kan"],["Homeostazi","Solunum Sistemi ve Homeostazi","BİY.11.2.7","solunum sistemi"],["Homeostazi","Boşaltım Sistemi ve Homeostazi","BİY.11.2.8","boşaltım sistemi, böbrek"],["Homeostazi","Sistemlerin Eş Güdümlü Çalışması","BİY.11.2.9",""]],"12":[["Genden Proteine","Nükleik Asitlerin Keşfi ve Önemi","12.1.1.1 12.1.1.2 12.1.1.3 12.1.1.4","dna, rna, nükleik asit, dna eşlenmesi"],["Genden Proteine","Genetik şifre ve Protein sentezi","12.1.2.1 12.1.2.2 12.1.2.3 12.1.2.4","protein sentezi, genetik şifre"],["Canlılarda Enerji Dönüşümleri","Canlılık ve Enerji","12.2.1.1",""],["Canlılarda Enerji Dönüşümleri","Fotosentez","12.2.2.1 12.2.2.2","fotosentez"],["Canlılarda Enerji Dönüşümleri","Kemosentez","12.2.3.1","kemosentez"],["Canlılarda Enerji Dönüşümleri","Hücresel Solunum","12.2.4.1 12.2.4.2 12.2.4.3","hücresel solunum, oksijenli solunum"],["Bitki Biyolojisi","Bitkilerin Yapısı","12.3.1.1 12.3.1.2","bitki dokuları, bitki biyolojisi"],["Bitki Biyolojisi","Bitkilerde Madde Taşınması","12.3.2.1 12.3.2.2 12.3.2.3 12.3.2.4",""],["Bitki Biyolojisi","Bitkilerde Eşeyli Üreme","12.3.3.1 12.3.3.2 12.3.3.3","bitkilerde üreme"],["Bitki Biyolojisi","Canlılar ve Çevre","12.4.1.1 12.4.1.2","canlılar ve çevre"]]},"Tarih":{"9":[["Geçmişin İnşa Sürecinde Tarih","Tarih Öğrenmenin Faydaları","TAR.9.1.1",""],["Geçmişin İnşa Sürecinde Tarih","Tarihin Doğası","TAR.9.1.2","tarih bilimi, tarih ve zaman, takvim"],["Geçmişin İnşa Sürecinde Tarih","Tarihsel Bilginin Üretim Süreci","TAR.9.1.3",""],["Geçmişin İnşa Sürecinde Tarih","Tarih Araştırma ve Yazımında Dijitalleşme","TAR.9.1.4",""],["Eski Çağ Medeniyetleri","Tarım Devrimi’nin Eski Çağ Medeniyetlerindeki Yerleşmeye ve Ekonomiye Etkisi","TAR.9.2.1","ilk çağ, ilk uygarlıklar, insanlığın ilk dönemleri"],["Eski Çağ Medeniyetleri","Eski Çağ Medeniyetlerinde Yönetim ve Ordu","TAR.9.2.2",""],["Eski Çağ Medeniyetleri","Eski Çağ Medeniyetlerinde Hukuk","TAR.9.2.3",""],["Eski Çağ Medeniyetleri","Eski Çağ’da İnançlar ile Bilim ve Sanat Anlayışları","TAR.9.2.4",""],["Eski Çağ Medeniyetleri","Türklerde Konargöçer Yaşam","TAR.9.2.5",""],["Orta Çağ Medeniyetleri","Orta Çağ’da Yaşanan Kitlesel Göçler","TAR.9.3.1","orta çağ, kavimler göçü"],["Orta Çağ Medeniyetleri","Orta Çağ’daki Başlıca Devletlerin Yönetim ve Ordu Yapıları","TAR.9.3.2",""],["Orta Çağ Medeniyetleri","Orta Çağ’daki Ticaret Yolları","TAR.9.3.3",""],["Orta Çağ Medeniyetleri","Orta Çağ’daki Başlıca Medeniyet Havzalarında Bilim, Kültür ve Sanat","TAR.9.3.4",""]],"10":[["Türkistan’dan Türkiye’ye (1040-1299)","Türkistan’dan Türkiye’ye Uzanan Süreçte Meydana Gelen Önemli Askerî Mücadeleler","TAR.10.1.1",""],["Türkistan’dan Türkiye’ye (1040-1299)","Türkistan’dan Türkiye’ye Uzanan Süreçte Türk Devlet ve Ordu Teşkilatında Meydana Gelen Değişim","TAR.10.1.2",""],["Türkistan’dan Türkiye’ye (1040-1299)","Türkistan’dan Türkiye’ye Uzanan Süreçte Türklerin Sosyal Yaşamları ve Ekonomik Faaliyetleri","TAR.10.1.3",""],["Türkistan’dan Türkiye’ye (1040-1299)","Türk-İslam Medeniyetinin Bilim, Kültür, Eğitim ve Sanat Alanlarında Ortaya Çıkardığı Etkiler","TAR.10.1.4",""],["Beylikten Devlete Osmanlı (1299-1453)","Osmanlı Devleti’nin Kuruluşuna Dair Farklı Görüşler","TAR.10.2.1","osmanlı kuruluş, beylikten devlete"],["Beylikten Devlete Osmanlı (1299-1453)","Osmanlı Devleti’nin Anadolu ve Rumeli’deki Siyasi ve Askerî Mücadeleleri","TAR.10.2.2","osmanlı yükselme"],["Beylikten Devlete Osmanlı (1299-1453)","Osmanlı Devleti’nin Devletleşme Süreci ile Ordu, Hukuk ve Toprak Sistemleri Arasındaki İlişkiler","TAR.10.2.3",""],["Beylikten Devlete Osmanlı (1299-1453)","Osmanlı Devleti’nin Fethettiği Topraklarda Kalıcı Olabilmek İçin İzlediği Politikalar","TAR.10.2.4",""],["Beylikten Devlete Osmanlı (1299-1453)","Osmanlı Devleti’nin İlim ve İrfan Geleneğinin Oluşmasında Mekânların ve Kişilerin Etkisi","TAR.10.2.5",""],["Cihan Devleti Osmanlı (1453-1683)","1453-1683 Yılları Arasındaki Siyasi ve Askerî Mücadeleler","TAR.10.3.1","dünya gücü osmanlı, istanbul’un fethi, klasik çağ"],["Cihan Devleti Osmanlı (1453-1683)","Osmanlı Devleti’nin Yönetim ve Ordu Yapısında Meydana Gelen Değişim","TAR.10.3.2",""],["Cihan Devleti Osmanlı (1453-1683)","Avrupa’nın Sömürgeci Politikalarının Etkileri","TAR.10.3.3",""],["Cihan Devleti Osmanlı (1453-1683)","Osmanlı Devleti’ndeki Önemli İsyanların Neden ve Sonuçları","TAR.10.3.4",""],["Cihan Devleti Osmanlı (1453-1683)","1453-1683 Yılları Arasında Osmanlı Devleti’nde Bilim, Kültür, Eğitim ve Sanat Alanında Yaşanan Gelişmeler","TAR.10.3.5","dünya gücü osmanlı, istanbul’un fethi, klasik çağ"]],"11":[["Değişen Dünyada Osmanlı (1683-1789)","Osmanlı Devleti’nin 1683-1789 Yılları Arasındaki Siyasi ve Askerî Mücadeleleri","TAR.11.1.1",""],["Değişen Dünyada Osmanlı (1683-1789)","Lale Devri’nin Devlet ve Toplum Hayatına Etkileri","TAR.11.1.2",""],["Değişen Dünyada Osmanlı (1683-1789)","1755 Lizbon ve 1766 İstanbul Depremlerinin Etkileri","TAR.11.1.3",""],["Değişen Dünyada Osmanlı (1683-1789)","Sanayi Devrimi’nin Meydana Getirdiği Siyasi, Sosyal ve Ekonomik Değişim","TAR.11.1.4",""],["Dönüşüm Sürecinde Osmanlı (1789-1908)","Fransız İhtilali’nin Devlet ve Toplum Hayatında Meydana Getirdiği Değişim","TAR.11.2.1",""],["Dönüşüm Sürecinde Osmanlı (1789-1908)","1789-1908 Yılları Arasında Osmanlı Devleti’nde Meydana Gelen Siyasi, Askerî ve İdari Gelişmeler","TAR.11.2.2","en uzun yüzyıl, tanzimat, meşrutiyet, ıslahat"],["Dönüşüm Sürecinde Osmanlı (1789-1908)","1789-1908 Yılları Arasında Osmanlı Devleti’nde Bilim, Sanat ve Teknoloji Alanlarında Meydana Gelen Gelişmeler","TAR.11.2.3","en uzun yüzyıl, tanzimat, meşrutiyet, ıslahat"],["Dönüşüm Sürecinde Osmanlı (1789-1908)","Osmanlı Devleti’nde Sanayileşme Çabaları","TAR.11.2.4",""],["Savaşlar Sarmalında Osmanlı (1908-1918)","1908-1918 Yılları Arasında Osmanlı Devleti’nde Meydana Gelen Siyasi ve Askerî Gelişmeler","TAR.11.3.1","balkan savaşları, trablusgarp, birinci dünya savaşı, 20. yüzyıl başları"],["Savaşlar Sarmalında Osmanlı (1908-1918)","1908-1918 Yılları Arasında Gerçekleşen Kitlesel Göç ve Salgınlar","TAR.11.3.2","balkan savaşları, trablusgarp, birinci dünya savaşı, 20. yüzyıl başları"],["Savaşlar Sarmalında Osmanlı (1908-1918)","Osmanlı Devleti’nin İnsanlık Tarihine Katkıları","TAR.11.3.3",""]],"12":[["İnkılap Tarihi ve Atatürkçülük","20. Yüzyıl Başlarında Osmanlı Devleti ve Dünya","",""],["İnkılap Tarihi ve Atatürkçülük","Millî Mücadele (Kurtuluş Savaşı)","","kurtuluş savaşı, kuvayımilliye, sevr, mondros, lozan, cephe"],["İnkılap Tarihi ve Atatürkçülük","Atatürkçülük ve Türk İnkılabı","","inkılap, atatürk ilkeleri, türk inkılabı"],["İnkılap Tarihi ve Atatürkçülük","İki Savaş Arasındaki Dönemde Türkiye ve Dünya","",""],["İnkılap Tarihi ve Atatürkçülük","II. Dünya Savaşı Sürecinde Türkiye ve Dünya","",""],["İnkılap Tarihi ve Atatürkçülük","II. Dünya Savaşı Sonrasında Türkiye ve Dünya","",""],["İnkılap Tarihi ve Atatürkçülük","Toplumsal Devrim Çağında Dünya ve Türkiye","",""],["İnkılap Tarihi ve Atatürkçülük","21. Yüzyılın Eşiğinde Türkiye ve Dünya","",""]]},"Coğrafya":{"9":[["Coğrafyanın Doğası","Coğrafya Biliminin Konusu ve Bölümleri","COĞ.9.1.1","doğa ve insan, coğrafya"],["Coğrafyanın Doğası","Niçin Coğrafya Öğrenmeliyiz?","COĞ.9.1.2",""],["Coğrafyanın Doğası","Coğrafya Biliminin Gelişimi","COĞ.9.1.3",""],["Mekânsal Bilgi Teknolojileri","Mekânın Aynası Haritalar","COĞ.9.2.1",""],["Mekânsal Bilgi Teknolojileri","Türkiye’nin Coğrafi Konumu","COĞ.9.2.2","coğrafi konum, mutlak konum, özel konum, paralel, meridyen, enlem, boylam"],["Mekânsal Bilgi Teknolojileri","Mekânsal Bilgi Teknolojilerinin Bileşenleri","COĞ.9.2.3",""],["Doğal Sistemler ve Süreçler","Hava Olayları ve Günlük Hayata Etkileri","COĞ.9.3.1","atmosfer, sıcaklık, basınç, rüzgâr, nem, yağış, hava durumu"],["Doğal Sistemler ve Süreçler","İklim Sisteminin Bileşen ve Değişkenleri","COĞ.9.3.2",""],["Doğal Sistemler ve Süreçler","İklim Türleri","COĞ.9.3.3","iklim tipleri, iklim, türkiye iklimi"],["Doğal Sistemler ve Süreçler","İklim Sisteminde Yaşanan Değişiklikler","COĞ.9.3.4",""],["Beşerî Sistemler ve Süreçler","Nüfusun Tarihsel Değişimi ve Geleceği","COĞ.9.4.1",""],["Beşerî Sistemler ve Süreçler","Nüfusun Dağılışı ve Hareketleri","COĞ.9.4.2","nüfus, göç, nüfusun dağılışı"],["Beşerî Sistemler ve Süreçler","Demografik Dönüşüm ve Nüfus Piramitleri","COĞ.9.4.3","nüfus piramidi, nüfus özellikleri"],["Beşerî Sistemler ve Süreçler","Nüfusla İlgili Fırsat, Sorun ve Politikalar","COĞ.9.4.4",""],["Ekonomik Faaliyetler ve Etkileri","Ekonomik Faaliyetleri Etkileyen Coğrafi Faktörler","COĞ.9.5.1",""],["Afetler ve Sürdürülebilir Çevre","Tehlike, Risk ve Afet","COĞ.9.6.1",""],["Afetler ve Sürdürülebilir Çevre","Afet Türleri","COĞ.9.6.2","afet, doğal afet"],["Afetler ve Sürdürülebilir Çevre","Bütüncül Afet Yönetimi","COĞ.9.6.3",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Bölge ve Bölge Sınırı","COĞ.9.7.1","bölge, bölgeler"]],"10":[["Coğrafyanın Doğası","Coğrafi Bakış","COĞ.10.1.1",""],["Mekânsal Bilgi Teknolojileri","CBS ve Uzaktan Algılamanın Uygulama Alanları","COĞ.10.2.1",""],["Mekânsal Bilgi Teknolojileri","Mekânsal Verilerin Haritalara Aktarılması","COĞ.10.2.2",""],["Doğal Sistemler ve Süreçler","Tektonik Süreçler","COĞ.10.3.1","iç kuvvetler, levha, deprem, volkanizma, yer şekilleri, dünya’nın tektonik"],["Doğal Sistemler ve Süreçler","İklim ve Kayaç Yapısının Aşınma ve Çözünme Süreçlerine Etkisi","COĞ.10.3.2",""],["Doğal Sistemler ve Süreçler","Aşınım ve Birikim Süreçlerinin Yeryüzü Şekillerinin Oluşumuna Etkisi","COĞ.10.3.3","dış kuvvetler, aşınım, birikim, akarsu, rüzgâr, buzul, karst"],["Doğal Sistemler ve Süreçler","Yeryüzü Şekilleri ile İlgili Gözlem ve Saha Çalışması","COĞ.10.3.4",""],["Doğal Sistemler ve Süreçler","Yeryüzü Şekilleri ile Beşerî Faaliyetler Arasındaki Etkileşim","COĞ.10.3.5",""],["Beşerî Sistemler ve Süreçler","Yerleşmelerin Kuruluşu ve Gelişimi","COĞ.10.4.1","yerleşme, yerleşmeler"],["Beşerî Sistemler ve Süreçler","Yerleşmelerin Fonksiyonları","COĞ.10.4.2",""],["Ekonomik Faaliyetler ve Etkileri","Ekonomik Faaliyetlerin Özellikleri","COĞ.10.5.1","ekonomik faaliyet"],["Ekonomik Faaliyetler ve Etkileri","Ekonomik Sektörler ve Gelişmişlik","COĞ.10.5.2",""],["Ekonomik Faaliyetler ve Etkileri","Türkiye Ekonomisinin Sektörel Dağılımı","COĞ.10.5.3",""],["Afetler ve Sürdürülebilir Çevre","Afetlerle Mücadelede İyi Uygulama Örnekleri","COĞ.10.6.1",""],["Afetler ve Sürdürülebilir Çevre","Afetlere Karşı Dirençli Yaşam Alanları","COĞ.10.6.2",""],["Afetler ve Sürdürülebilir Çevre","Afetlerden Korunma","COĞ.10.6.3",""],["Afetler ve Sürdürülebilir Çevre","Afet Bilinci","COĞ.10.6.4",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Türk Kültürünün Mekânsal Özellikleri","COĞ.10.7.1",""]],"11":[["Coğrafyanın Doğası","Mekânsal Sorunlar Karşısında Coğrafya Bilimi","COĞ.11.1.1",""],["Mekânsal Bilgi Teknolojileri","Web Tabanlı CBS Uygulamaları","COĞ.11.2.1",""],["Doğal Sistemler ve Süreçler","Su Kaynakları","COĞ.11.3.1","su kaynakları, akarsu, göl"],["Doğal Sistemler ve Süreçler","Türkiye’deki Su Kaynaklarının Etkileri","COĞ.11.3.2","su kaynakları, akarsu, göl"],["Beşerî Sistemler ve Süreçler","Yerleşmelerin Mekânsal Organizasyonları","COĞ.11.4.1",""],["Beşerî Sistemler ve Süreçler","Yerleşmelerin Etki Alanları","COĞ.11.4.2",""],["Ekonomik Faaliyetler ve Etkileri","Tarımsal Faaliyetler ve Gıda Güvencesi","COĞ.11.5.1","tarım"],["Ekonomik Faaliyetler ve Etkileri","Tarım Uygulamalarında Sürdürülebilirlik","COĞ.11.5.2",""],["Ekonomik Faaliyetler ve Etkileri","Stratejik ve Kritik Madenler","COĞ.11.5.3",""],["Ekonomik Faaliyetler ve Etkileri","Enerji Kaynakları","COĞ.11.5.4","enerji kaynakları, enerji"],["Ekonomik Faaliyetler ve Etkileri","Sanayileşmenin Mekânsal Etkileri","COĞ.11.5.5",""],["Afetler ve Sürdürülebilir Çevre","Gezegen Sınırı","COĞ.11.6.1",""],["Afetler ve Sürdürülebilir Çevre","Küresel İklim Değişikliği","COĞ.11.6.2","küresel ısınma, iklim değişikliği"],["Afetler ve Sürdürülebilir Çevre","Türkiye’de Suyun Sürdürülebilir Kullanımı","COĞ.11.6.3",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Türkiye’nin Kültürel Hinterlandı","COĞ.11.7.1",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Tarımsal Üretim: Örnek Ülke","COĞ.11.7.2",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Sanayileşme Süreci: Örnek Ülkeler","COĞ.11.7.3",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Madencilik Faaliyetleri: Örnek Ülke","COĞ.11.7.4",""],["Bölgeler, Ülkeler ve Küresel Bağlantılar","Enerji Kaynakları: Örnek Ülkeler","COĞ.11.7.5","enerji kaynakları, enerji"]],"12":[["Doğal Sistemler","Ekstrem Doğa Olayları ve Etkileri","12.1.1",""],["Doğal Sistemler","Doğa Olaylarının Geleceği","12.1.2",""],["Beşeri Sistemler","Ekonomik Faaliyetlerin Sosyal ve Kültürel Etkileri","",""],["Beşeri Sistemler","Şehirleşme, Sanayi ve Göç İlişkisinin Toplumsal Etkileri","12.2.1 12.2.2",""],["Beşeri Sistemler","Türkiye’nin İşlevsel Bölgeleri","12.2.2 12.2.4",""],["Beşeri Sistemler","Türkiye’nin Bölgesel Kalkınma Projeleri","12.2.3 12.2.5",""],["Beşeri Sistemler","Gelecekte Şehir ve Ekonomi","12.2.3",""],["Beşeri Sistemler","Türkiye Ekonomisinde Hizmet Sektörü","12.2.4 12.2.6",""],["Beşeri Sistemler","Ulaşımı Etkileyen Faktörler","12.2.5 12.2.7",""],["Beşeri Sistemler","Türkiye’de Ulaşım Sistemlerinin Gelişimi","12.2.6 12.2.9",""],["Beşeri Sistemler","Dünyada Ticaret","12.2.7 12.2.10",""],["Beşeri Sistemler","Türkiye’de Ticaret","12.2.8 12.2.11",""],["Beşeri Sistemler","Ulaşım Sistemlerinin Yerleşmelere ve Ekonomik Faaliyetlere Etkileri","12.2.8",""],["Beşeri Sistemler","Türkiye’de Turizm Politikaları","",""],["Beşeri Sistemler","Tarihî Ticaret Yolları ve Türkiye","12.2.9 12.2.12",""],["Beşeri Sistemler","Türkiye’de Dış Ticaret","12.2.10 12.2.13",""],["Beşeri Sistemler","Türkiye’deki Doğal ve Kültürel Semboller","12.2.11 12.2.14",""],["Beşeri Sistemler","Türkiye’nin Turizm Potansiyeli ve Varlıkları","12.2.12 12.2.15",""],["Beşeri Sistemler","Turizmin Türkiye Ekonomisindeki Yeri","12.2.17",""],["Küresel Ortam: Bölgeler ve Ülkeler","Kıta ve Okyanusların Konumsal Önemi","12.3.1",""],["Küresel Ortam: Bölgeler ve Ülkeler","Ülkelerin Konumunun Küresel ve Bölgesel Etkileri","12.3.2",""],["Küresel Ortam: Bölgeler ve Ülkeler","Türkiye’nin Jeopolitik Konumu","12.3.3",""],["Küresel Ortam: Bölgeler ve Ülkeler","Türk Kültür Havzası","12.3.4 12.3.5",""],["Küresel Ortam: Bölgeler ve Ülkeler","Türkiye’nin Jeopolitik Konumunun Bölgesel Etkileri","12.3.4",""],["Küresel Ortam: Bölgeler ve Ülkeler","Gelişmişlik Seviyesinin Belirlenmesinde Etkili olan Faktörler","12.3.5 12.3.7",""],["Küresel Ortam: Bölgeler ve Ülkeler","Gelişmiş ve Gelişmekte olan Ülkelerin Ekonomik Özellikleri","12.3.6 12.3.8",""],["Küresel Ortam: Bölgeler ve Ülkeler","Teknolojik Gelişmelerin Kültürel ve Ekonomik Etkileri","12.3.6",""],["Küresel Ortam: Bölgeler ve Ülkeler","Ülkelerin Bölgesel ve Küresel Ölçekte Doğal Kaynak Potansiyeli","12.3.7 12.3.9",""],["Küresel Ortam: Bölgeler ve Ülkeler","Enerji Güzergâhları ve Etkileri","12.3.8 12.3.10",""],["Küresel Ortam: Bölgeler ve Ülkeler","Çatışma Bölgeleri","",""],["Çevre ve Toplum","Çevre Sorunlarının Önlenmesine Yönelik Politika ve Uygulamalar","12.4.1 12.4.2",""],["Çevre ve Toplum","Doğal Çevrenin Sınırlılığı","12.4.1",""],["Çevre ve Toplum","Doğal Çevrenin Yönetilmesinde ve Korunmasında Örgütlenme ve Anlaşmaların Etkileri","12.4.2 12.4.3",""],["Çevre ve Toplum","Ortak Doğal ve Kültürel Mirasa Yönelik Tehditler","12.4.4",""]]},"Felsefe":{"10":[["Felsefe","Felsefeyi Tanıma","","felsefenin anlamı, felsefi düşünce, felsefenin alanları, felsefeye giriş"],["Felsefe","Felsefe, Mantık ve Argümantasyon","","argüman, argümantasyon, düşünme ve dil"],["Felsefe","Varlık Felsefesi","","varlık, ontoloji"],["Felsefe","Bilgi Felsefesi","","bilgi felsefesi, epistemoloji, bilgi kuramı"],["Felsefe","Ahlak Felsefesi","","ahlak, etik"],["Felsefe","Bilim Felsefesi","","bilim felsefesi"]],"11":[["Felsefe","Çevre Sorunları ve Felsefe","",""],["Felsefe","Akıl ve İnanç","",""],["Felsefe","Edebiyat ve Felsefe","",""],["Felsefe","Hayatın Anlamı","",""],["Felsefe","Hukuk ve Felsefe","",""]],"12":[["Felsefe Tarihi","MÖ 6. Yüzyıl-MS 2. Yüzyıl Felsefesi","",""],["Felsefe Tarihi","MS 2. Yüzyıl-MS 15. Yüzyıl Felsefesi","",""],["Felsefe Tarihi","15. Yüzyıl-17. Yüzyıl Felsefesi","",""],["Felsefe Tarihi","18. Yüzyıl-19. Yüzyıl Felsefesi","",""],["Felsefe Tarihi","20. Yüzyıl Felsefesi","",""]]},"Felsefe Grubu":{"11":[["Psikoloji","Psikoloji Bilimini Tanıyalım","",""],["Psikoloji","Psikolojinin Temel Süreçleri","",""],["Psikoloji","Öğrenme, Bellek, Düşünme","",""],["Psikoloji","Ruh Sağlığının Temelleri","",""],["Sosyoloji","Sosyolojiye Giriş","",""],["Sosyoloji","Birey ve Toplum","",""],["Sosyoloji","Toplumsal Yapı","",""],["Sosyoloji","Toplumsal Değişme ve Gelişme","",""],["Sosyoloji","Toplum ve Kültür","",""],["Sosyoloji","Toplumsal Kurumlar","",""]],"12":[["Mantık","Mantığa Giriş","",""],["Mantık","Klasik Mantık","",""],["Mantık","Mantık ve Dil","",""],["Mantık","Sembolik Mantık","",""]]},"Din Kültürü ve Ahlak Bilgisi":{"9":[["İnanç","Bilgi ve İnanç","","iman, inanç esasları"],["İnanç","Din ve İslam","",""],["İbadet","İslam ve İbadet","","ibadet, namaz, oruç, zekât, hac"],["Ahlak","Gençlik ve Değerler","",""],["Kültür","Gönül Coğrafyamız","",""]],"10":[["İnanç","Allah İnsan İlişkisi","","allah inancı, dua, tevekkül"],["Hz. Muhammed","Hz. Muhammed ve Gençlik","",""],["Din ve Hayat","Din ve Hayat","",""],["Din ve Hayat","Ahlaki Tutum ve Davranışlar","",""],["Din Kültürü","İslam Düşüncesinde İtikadi, Siyasi ve Fıkhi Yorumlar","",""]],"11":[["İnanç","Dünya ve Ahiret","","ahiret"],["Hz. Muhammed","Kur'an'a Göre Hz. Muhammed","",""],["Kur'an","Kur'an'da Bazı Kavramlar","",""],["Din Kültürü","İnançla İlgili Meseleler","",""],["Din Kültürü","Yahudilik ve Hristiyanlık","","yahudilik, hristiyanlık"]],"12":[["Din Kültürü","Anadolu'da İslam","",""],["Din Kültürü","İslam Düşüncesinde Tasavvufi Yorumlar","",""],["Din Kültürü","Güncel Dinî Meseleler","",""],["Din Kültürü","Hint ve Çin Dinleri","",""]]}};
+function mebKonuListesi() {
+  const l = [];
+  Object.entries(MEB_KONU_2026).forEach(([ders, g]) => Object.entries(g).forEach(([seviye, konular]) => konular.forEach(([unite, ad, kod, an], i) =>
+    l.push({ ders, seviye, unite, ad, sira: i, kodlar: kod ? kod.split(' ') : [], anahtar: an ? an.split(/\s*,\s*/).filter(Boolean) : [] }))));
+  return l;
+}
+/** MEB 2026–2027 listesini yükler. sadeceEksik: yalnızca listesi olmayan ders–sınıflar eklenir; değilse aynı ders–sınıfın listesi değişir. */
+function mebKonuYukle(sadeceEksik = false) {
+  const l = mebKonuListesi();
+  const g = t => `${norm(t.ders)}|${t.seviye}`;
+  const gruplar = new Set(l.map(g)), mevcut = new Set(S.konular.filter(t => !t.ornek).map(g));
+  if (!sadeceEksik) S.konular = S.konular.filter(t => t.ornek || !gruplar.has(g(t)));
+  let n = 0;
+  l.forEach(t => { if (sadeceEksik && mevcut.has(g(t))) return; S.konular.push({ id: uid(), ...t, kaynak: MEB_KONU_KAYNAK }); n++; });
+  return n;
+}
+
 // ---------------------------------------------------------------------------
 // ETÜT: MEB kitaplarındaki konu listeleri → kazanım–konu eşleştirmesi → konu bazında etüt listesi.
 // Etüt KONU bazında yazılır (kazanım değil); öğretmen adı hiç kullanılmaz.
@@ -4143,6 +4407,8 @@ const ALANLAR_KONU = {
   seviye: { ad: 'Sınıf', alias: ['sinif', 'seviye', 'sinifseviyesi', 'sinifi', 'duzey'] },
   unite: { ad: 'Ünite / Tema', alias: ['unite', 'uniteadi', 'tema', 'temaadi', 'ogrenmealani', 'bolum'] },
   konu: { ad: 'Konu', alias: ['konu', 'konuadi', 'konular', 'konubasligi', 'altkonu', 'baslik'] },
+  kod: { ad: 'Kazanım Kodları', alias: ['kazanimkodlari', 'kazanimkodu', 'kazanimkod', 'kodlar', 'kod', 'ogrenmeciktisikodlari', 'ogrenmeciktisikodu'] },
+  anahtar: { ad: 'Anahtar Kelimeler', alias: ['anahtarkelimeler', 'anahtarkelime', 'anahtar', 'digeradlari', 'benzeradlar'] },
 };
 const konuAnahtari = t => `${norm(t.ders)}|${t.seviye}|${norm(t.ad)}`;
 // Eşleştirmede anlamı zayıf kelimeler
@@ -4162,18 +4428,34 @@ function konuBenzerligi(a, b) {
   const ortak = A.filter(x => B.includes(x)).length;
   return 0.8 * ortak / Math.min(A.length, B.length);
 }
-/** Bir dersin konuları içinde en uygun konuyu bulur. metinler: [[metin, ağırlık], ...]. Önce aynı sınıf seviyesine bakılır. */
-function konuBul(ders, seviye, metinler, ornek) {
+const kodNorm = k => String(k || '').trim().replace(/\.+$/, '').replace(/^[^\d]*/, '');
+/** Anahtar kelime metinde bir kelimenin başında geçiyor mu? (uzun kelime daha güçlü) */
+function anahtarSkoru(metin, anahtar) {
+  const m = ' ' + trLower(metin).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ') + ' ';
+  let en = 0;
+  for (const a of anahtar || []) {
+    const k = trLower(a).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim();
+    if (k.length >= 3 && m.includes(' ' + k)) en = Math.max(en, 0.82 + 0.16 * Math.min(1, k.length / 12));
+  }
+  return en;
+}
+/** Bir dersin konuları içinde en uygun konuyu bulur. metinler: [[metin, ağırlık], ...]. Önce kazanım koduna, sonra aynı sınıf seviyesine bakılır. */
+function konuBul(ders, seviye, metinler, ornek, kod = '') {
   let havuz = S.konular.filter(t => norm(t.ders) === norm(ders));
   if (!havuz.length) return null;
   const ayniTur = havuz.filter(t => !!t.ornek === !!ornek);
   if (ayniTur.length) havuz = ayniTur;
+  const kn = kodNorm(kod);
+  if (/^\d+\.\d+\.\d+/.test(kn)) {
+    const t = havuz.find(t => (t.kodlar || []).some(x => kodNorm(x) === kn));
+    if (t) return t;
+  }
   const ayniSeviye = havuz.filter(t => String(t.seviye) === String(seviye));
   const ara = l => {
     let en = null, enSkor = 0;
     for (const t of l) {
       let skor = 0;
-      for (const [m, w] of metinler) if (m) skor = Math.max(skor, w * Math.max(konuBenzerligi(m, t.ad), t.unite ? 0.7 * konuBenzerligi(m, t.unite) : 0));
+      for (const [m, w] of metinler) if (m) skor = Math.max(skor, w * Math.max(konuBenzerligi(m, t.ad), t.unite ? 0.7 * konuBenzerligi(m, t.unite) : 0, anahtarSkoru(m, t.anahtar)));
       if (skor > enSkor) { en = t; enSkor = skor; }
     }
     return enSkor >= 0.5 ? en : null;
@@ -4189,7 +4471,7 @@ function kazanimKonusu(k) {
 }
 function kazanimOtomatikKonu(k) {
   const metin = String(k.metin || '').replace(/^\S*\d\S*\s+/, '');   // baştaki kodu at
-  return konuBul(k.ders, k.seviye, [[k.konu, 1], [metin, 0.75], [k.unite, 0.65]], k.ornek);
+  return konuBul(k.ders, k.seviye, [[k.konu, 1], [metin, 0.75], [k.unite, 0.65]], k.ornek, k.kod);
 }
 /** Sınav sorusunun etüt konusu (kazanımdan; kazanım yoksa sorunun konu adından). */
 function soruEtutKonusu(s, q, seviye) {
@@ -4225,7 +4507,9 @@ const etutKonuIceAktar = tekIslem(async fileList => {
       if (!ad) return;
       const ders = (r.ders || adDers || '').trim(), seviye = seviyeCoz(r.seviye) || adSeviye;
       if (!ders || !seviye || !S.seviyeler.includes(seviye)) { eksik++; return; }
-      yeni.push({ id: uid(), ders, seviye, unite: r.unite || unite, ad });
+      yeni.push({ id: uid(), ders, seviye, unite: r.unite || unite, ad,
+        kodlar: String(r.kod || '').split(/[\s,;]+/).map(x => x.trim()).filter(x => /\d/.test(x)),
+        anahtar: String(r.anahtar || '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean) });
     });
     if (!yeni.length) {
       kartlar.push({ ok: false, baslik: `${k.dosya} · ${k.sayfa} aktarılamadı`, detay: eksik ? 'Konuların dersi ya da sınıfı bulunamadı. “Ders” ve “Sınıf” sütunlarını doldurun (ya da sayfa adını “Matematik 9” gibi yazın).' : 'Dosyada konu bulunamadı.', ornek: 'konu' });
@@ -4263,10 +4547,12 @@ function etutSinavlari() {
   const s = sinavBul(filtre.etSinav);
   return s ? [s] : [];
 }
+/** Etüde girmek için aynı konuda gereken en az yanlış/boş sayısı (en fazla sınav sayısı kadar seçilebilir). */
+function etutEnAz(nSinav) { return Math.min(Math.max(1, parseInt(S.ayarlar.etutEnAz, 10) || 1), Math.max(1, nSinav)); }
 function etutHesapla() {
   const sinavlar = etutSinavlari();
   const konular = new Map(), eslesmeyen = new Map();
-  const enAz = Math.max(1, parseInt(filtre.etEnAz, 10) || 1);
+  const enAz = etutEnAz(sinavlar.length);
   for (const s of sinavlar) {
     for (const [oid, r] of Object.entries(S.sonuclar[s.id] || {})) {
       const o = ogrenciBul(oid);
@@ -4292,10 +4578,11 @@ function etutHesapla() {
         const key = konuAnahtari(t);
         if (!konular.has(key)) konular.set(key, { t, ogr: new Map() });
         const e = konular.get(key);
-        if (!e.ogr.has(oid)) e.ogr.set(oid, { o, y: 0, b: 0, sorular: [] });
+        if (!e.ogr.has(oid)) e.ogr.set(oid, { o, y: 0, b: 0, sorular: [], detay: [] });
         const x = e.ogr.get(oid);
         if (d === 'Y') x.y++; else x.b++;
         x.sorular.push(`${s.ad} #${q.no}`);
+        x.detay.push({ s, q, d });
       }
     }
   }
@@ -4310,12 +4597,12 @@ function etutHesapla() {
     const dz = (S.etutDuzen || {})[key] || {};
     const cikar = new Set(dz.cikar || []);
     const ogr = [...e.ogr.values()].filter(x => x.y + x.b >= enAz && !cikar.has(x.o.id));
-    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (!filtre.etSinif || o.sinifId === filtre.etSinif)) ogr.push({ o, y: 0, b: 0, sorular: [], elle: true }); });
+    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (!filtre.etSinif || o.sinifId === filtre.etSinif)) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
     return { key, t: e.t, cikarilan: [...cikar].filter(id => e.ogr.has(id)).length, duzenli: !!((dz.cikar || []).length || (dz.ekle || []).length),
       ogrenciler: ogr.sort((a, b) => sinifSirala(sinifBul(a.o.sinifId), sinifBul(b.o.sinifId)) || cmpTr(adSoyad(a.o), adSoyad(b.o))) };
   }).filter(e => e.ogrenciler.length || e.duzenli)
     .sort((a, b) => cmpTr(a.t.ders, b.t.ders) || cmpTr(a.t.seviye, b.t.seviye) || (a.t.sira ?? 0) - (b.t.sira ?? 0));
-  return { sinavlar, liste, eslesmeyen: [...eslesmeyen.values()].sort((a, b) => cmpTr(a.ders, b.ders) || b.n - a.n) };
+  return { sinavlar, enAz, liste, eslesmeyen: [...eslesmeyen.values()].sort((a, b) => cmpTr(a.ders, b.ders) || b.n - a.n) };
 }
 
 // --- Çizim ---
@@ -4324,12 +4611,13 @@ function cizEtut() {
   const gruplar = new Map();
   S.konular.forEach(t => { const g = `${t.ders}|${t.seviye}|${t.ornek ? 1 : 0}`; if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(t); });
   const gl = [...gruplar.values()].sort((a, b) => cmpTr(a[0].ders, b[0].ders) || cmpTr(a[0].seviye, b[0].seviye));
-  $('#konuListeleri').innerHTML = gl.length ? `<div class="tablewrap"><table>
+  const dersSay = new Set(gl.map(l => l[0].ders)).size;
+  $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>📚 ${gl.length} konu listesi yüklü · ${dersSay} ders (görmek için tıkla)</summary><div class="tablewrap"><table>
       <tr><th>Ders</th><th>Sınıf</th><th class="sag">Konu</th><th></th></tr>
-      ${gl.map(l => `<tr><td><b>${esc(l[0].ders)}</b>${l[0].ornek ? ' <span class="chip">örnek</span>' : ''}</td><td>${esc(seviyeAdi(l[0].seviye))}</td><td class="sag">${l.length}</td>
+      ${gl.map(l => `<tr><td><b>${esc(l[0].ders)}</b>${l[0].ornek ? ' <span class="chip">örnek</span>' : ''}${l[0].kaynak ? ` <span class="chip green">${esc(l[0].kaynak)}</span>` : ''}</td><td>${esc(seviyeAdi(l[0].seviye))}</td><td class="sag">${l.length}</td>
         <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">👀 Konular</button>
         ${l[0].ornek ? '' : `<button type="button" class="btn small danger" data-konu-sil="${esc(l[0].ders)}|${esc(l[0].seviye)}">🗑️ Sil</button>`}</td></tr>`).join('')}
-    </table></div>`
+    </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
 
   // Eşleştirme özeti ve tablo
@@ -4368,7 +4656,8 @@ function cizEtut() {
   $('#etSinif').innerHTML = opt('', 'Bütün sınıflar') + siniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.etSinif)).join('');
   const tumDersler = [...new Set(S.sinavlar.flatMap(s => s.sorular.map(soruDers)))].filter(d => d !== 'Ders yok').sort(cmpTr);
   $('#etDers').innerHTML = opt('', 'Bütün dersler') + tumDersler.map(d => opt(d, d, d === filtre.etDers)).join('');
-  $('#etEnAz').value = Math.max(1, parseInt(filtre.etEnAz, 10) || 1);
+  const nSinav = Math.max(1, etutSinavlari().length);
+  $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav))).join('');
 
   cizVerilenEtutler();
   const sonuc = etutHesapla();
@@ -4377,19 +4666,24 @@ function cizEtut() {
   const toplamOgr = new Set(sonuc.liste.flatMap(e => e.ogrenciler.map(x => x.o.id))).size;
   alan.innerHTML = `
     <p class="muted small">${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınava (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : sonuc.sinavlar.length ? `“${esc(sonuc.sinavlar[0].ad)}” sınavına` : 'Seçili sınava'} göre
-      <b>${sonuc.liste.length} konuda</b> etüt gerekiyor · ${toplamOgr} öğrenci. Her konuda, o konunun kazanımlarındaki soruyu yanlış yapan ya da boş bırakan öğrenciler yazılır.</p>
-    ${sonuc.liste.length ? `<div class="toolbar"><button class="btn" id="btnEtutExcel">📤 Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">🖨️ Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
+      <b>${sonuc.liste.length} konuda</b> etüt gerekiyor · ${toplamOgr} öğrenci. Bir öğrenci, aynı konudan en az <b>${sonuc.enAz}</b> soruyu yanlış yaptıysa ya da boş bıraktıysa (farklı sınavlarda, farklı kazanımlarda olabilir) o konunun listesine girer. Ayrıntı ve yazdırma için konunun adına tıkla.</p>
+    ${sonuc.liste.length ? `<div class="toolbar"><label class="toggle etut-kisa-tik" for="etKisa"><input type="checkbox" id="etKisa" role="switch" ${S.ayarlar.etutKisa !== false ? 'checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Listeleri kısalt</span></label>
+      <button class="btn" id="btnEtutExcel">📤 Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">🖨️ Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
     ${(() => {
       const dersler = [...new Set(sonuc.liste.map(e => e.t.ders))];
       return dersler.map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
-          <div class="etut-baslik"><b>${esc(e.t.ad)}</b><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
+          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b> <span aria-hidden="true">🔍</span></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
+          <div class="etut-liste${S.ayarlar.etutKisa !== false && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
           <ol class="etut-ogr">${e.ogrenciler.map(x => `<li title="${esc(x.elle ? 'Elle eklendi' : x.sorular.join(', '))}"><a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>
             <span class="etut-sinif">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</span>${x.elle ? ' <span class="chip">elle</span>' : ''}
             <button type="button" class="etut-cikar" data-etut-cikar="${esc(e.key)}|${x.o.id}" title="Listeden çıkar" aria-label="${esc(adSoyad(x.o))} listeden çıkar">✕</button></li>`).join('')}</ol>
+          ${S.ayarlar.etutKisa !== false && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
+          </div>
           ${e.cikarilan ? `<p class="muted small">${e.cikarilan} öğrenci listeden çıkarıldı.</p>` : ''}
           <div class="etut-arac">
             <select data-etut-ekle="${esc(e.key)}" aria-label="Öğrenci ekle">${opt('', '➕ Öğrenci ekle…')}${etutEklenebilir(e).map(o => opt(o.id, `${adSoyad(o)} · ${sinifAdi(sinifBul(o.sinifId), true)}`)).join('')}</select>
+            <button type="button" class="btn small" data-etut-ayrinti="${esc(e.key)}">🔍 Ayrıntı / Yazdır</button>
             <button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>📌 Etüt ver</button>
             ${e.duzenli ? `<button type="button" class="btn small" data-etut-sifirla="${esc(e.key)}" title="Elle yapılan değişiklikleri geri al">↺ Otomatik liste</button>` : ''}
           </div>
@@ -4398,6 +4692,44 @@ function cizEtut() {
     ${sonuc.eslesmeyen.length ? `<details class="etut-eslesmeyen"><summary><span class="chip orange">${sonuc.eslesmeyen.reduce((a, x) => a + x.n, 0)} yanlış/boş sorunun konusu belli değil</span></summary>
       <p class="muted small">Bu soruların kazanımı ve konusu yazılmamış. Sınavlar sekmesinden soruya kazanım ya da konu yazarsan etüt listesine girer.</p>
       <ul class="small">${sonuc.eslesmeyen.slice(0, 40).map(x => `<li><b>${esc(x.ders)}</b> – ${esc(x.ad)} <span class="muted">(${x.n})</span></li>`).join('')}</ul></details>` : ''}`;
+  etutGozcuKur();
+}
+// Kısaltılmış listeler: her kutuda ilk 5 öğrenci; ok ile uzar. Uzun liste açıkken ok ekranın altına yapışık kalır,
+// liste bitince listenin sonunda durur; ok ekranın üstünden kaybolursa liste kendiliğinden kısalır.
+const ETUT_KISA = 5;
+const etutAcik = new Set();
+const etutOkYazi = (key, n) => etutAcik.has(key) ? '▲ Listeyi kısalt' : `▼ ${n - ETUT_KISA} öğrenci daha`;
+let etutGozcu = null;
+function etutGozcuKur() {
+  if (etutGozcu) etutGozcu.disconnect();
+  if (!('IntersectionObserver' in window)) return;
+  etutGozcu = new IntersectionObserver(girdiler => girdiler.forEach(g => {
+    // Liste (ve oku) tamamen ekranın üstünden çıktı: kısalt
+    if (!g.isIntersecting && g.boundingClientRect.bottom <= 0 && etutAcik.has(g.target.dataset.etutListe)) etutListeKisalt(g.target, true);
+  }));
+  $$('#etutAlan [data-etut-liste]').forEach(el => { if (etutAcik.has(el.dataset.etutListe)) etutGozcu.observe(el); });
+}
+function etutListeAc(el) {
+  const key = el.dataset.etutListe;
+  etutAcik.add(key);
+  el.classList.remove('kisa');
+  const ok = el.querySelector('.etut-ok');
+  if (ok) { ok.textContent = etutOkYazi(key, el.querySelectorAll('.etut-ogr li').length); ok.setAttribute('aria-expanded', 'true'); }
+  if (etutGozcu) etutGozcu.observe(el);
+}
+/** Listeyi kısaltır. Liste ekranın üstündeyse sayfa kaymasın diye kaydırma yeri korunur. */
+function etutListeKisalt(el, otomatik = false) {
+  const key = el.dataset.etutListe;
+  const izgara = el.closest('.etut-izgara'), h0 = izgara.getBoundingClientRect().height, kutu = el.closest('.etut-konu');
+  const yukarida = el.getBoundingClientRect().bottom <= 0;
+  etutAcik.delete(key);
+  if (etutGozcu) etutGozcu.unobserve(el);
+  el.classList.add('kisa');
+  const ok = el.querySelector('.etut-ok');
+  if (ok) { ok.textContent = etutOkYazi(key, el.querySelectorAll('.etut-ogr li').length); ok.setAttribute('aria-expanded', 'false'); }
+  const fark = h0 - izgara.getBoundingClientRect().height;
+  if (yukarida && fark > 0) window.scrollBy(0, -fark);
+  else if (!otomatik && kutu.getBoundingClientRect().top < 0) kutu.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' });
 }
 /** Kutuya eklenebilecek öğrenciler: seçili sınıftakiler (sınıf seçilmediyse hepsi), listede olmayanlar. */
 function etutEklenebilir(e) {
@@ -4448,8 +4780,81 @@ function konuListesiGoster(ders, seviye, ornek) {
   dialogAc(`${ders} · ${seviyeAdi(seviye)} konuları`, `<ol class="konu-liste">${l.map(t => {
     const u = t.unite && t.unite !== unite ? `</ol><div class="group-title">${esc(t.unite)}</div><ol class="konu-liste" start="${(t.sira ?? 0) + 1}">` : '';
     unite = t.unite || unite;
-    return `${u}<li>${esc(t.ad)}</li>`;
+    return `${u}<li>${esc(t.ad)}${t.kodlar?.length ? ` <span class="muted small">(${esc(t.kodlar.join(', '))})</span>` : ''}</li>`;
   }).join('')}</ol>`, [{ ad: 'Kapat', primary: true }]);
+}
+/** Kazanımın kısa adı: MEB kodu varsa "kod – metin", yayınevi kodu (uzun) ise yalnızca metin. */
+function kzKisaAd(k) {
+  const kod = kazanimKodu(k), metin = String(k.metin || '').replace(/^\S*\d\S*\s+/, '').trim();
+  return kod && kod.length <= 14 ? `${kod} – ${metin}` : (metin || kod || '');
+}
+function soruKzAd(q) { const k = q.kazanimId ? kazanimBul(q.kazanimId) : null; return k ? kzKisaAd(k) : (q.konu || ''); }
+function etutAyrintiVeri(key) {
+  const sonuc = etutHesapla();
+  const e = sonuc.liste.find(x => x.key === key);
+  if (!e) return null;
+  const kz = new Map();
+  e.ogrenciler.forEach(x => x.detay.forEach(({ q }) => { const ad = soruKzAd(q); if (ad) kz.set(ad, (kz.get(ad) || 0) + 1); }));
+  const satirlar = e.ogrenciler.map(x => {
+    const g = new Map();
+    x.detay.forEach(({ s, q, d }) => { if (!g.has(s.id)) g.set(s.id, { s, l: [] }); g.get(s.id).l.push({ q, d }); });
+    const sinavlar = [...g.values()].sort((a, b) => cmpTr(a.s.tarih || '', b.s.tarih || '')).map(({ s, l }) => ({
+      ad: `${s.ad}${s.tarih ? ' (' + tarihTr(s.tarih) + ')' : ''}`,
+      sorular: l.sort((a, b) => cmpTr(a.q.no, b.q.no)).map(({ q, d }) => ({ no: q.no, d, kz: soruKzAd(q) })),
+    }));
+    return { x, sinavlar };
+  });
+  return { e, sinavlar: sonuc.sinavlar, enAz: sonuc.enAz, kazanimlar: [...kz.entries()].sort((a, b) => b[1] - a[1]), satirlar };
+}
+function etutAyrintiHtml(v, yazdirma = false) {
+  const { e } = v;
+  const bilgi = (ad, deger) => `<div><span class="muted small">${ad}</span><b>${esc(deger)}</b></div>`;
+  return `<div class="etut-ay-ust">${bilgi('Ders', e.t.ders)}${e.t.seviye ? bilgi('Sınıf seviyesi', seviyeAdi(e.t.seviye)) : ''}${e.t.unite && e.t.unite !== e.t.ad ? bilgi('Ünite / Tema', e.t.unite) : ''}${bilgi('Konu', e.t.ad)}${bilgi('Öğrenci', String(e.ogrenciler.length))}</div>
+    <p class="small"><b>Değerlendirilen sınav${v.sinavlar.length > 1 ? 'lar' : ''}:</b> ${v.sinavlar.map(s => esc(s.ad) + (s.tarih ? ` (${tarihTr(s.tarih)})` : '')).join(', ') || '—'} · Listeye giriş: aynı konuda en az ${v.enAz} yanlış/boş</p>
+    ${v.kazanimlar.length ? `<h3>Bu konuda yanlış yapılan kazanımlar</h3><ul class="etut-ay-kz">${v.kazanimlar.map(([ad, n]) => `<li>${esc(ad)} <span class="muted small">(${n} yanlış/boş)</span></li>`).join('')}</ul>` : ''}
+    <h3>Öğrenciler</h3>
+    <div class="tablewrap"><table class="etut-ay-tablo"><tr><th>#</th><th>Adı Soyadı</th><th>Sınıfı</th><th>No</th><th class="sag">Yanlış</th><th class="sag">Boş</th><th>Hangi sınavda kaçıncı soru</th>${yazdirma ? '<th>Katıldı</th>' : ''}</tr>
+    ${v.satirlar.map(({ x, sinavlar }, i) => `<tr><td>${i + 1}</td><td><b>${esc(adSoyad(x.o))}</b></td><td>${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td><td>${esc(x.o.no || '')}</td>
+      <td class="sag">${x.y}</td><td class="sag">${x.b}</td>
+      <td class="small">${x.elle ? '<i>Elle eklendi</i>' : sinavlar.map(g => `<div><b>${esc(g.ad)}:</b> ${g.sorular.map(z => `${esc(z.no)}. soru ${z.d === 'B' ? '(boş)' : '(yanlış)'}${z.kz ? ` <span class="muted">– ${esc(z.kz)}</span>` : ''}`).join('; ')}</div>`).join('')}</td>
+      ${yazdirma ? '<td><span class="kutu"></span></td>' : ''}</tr>`).join('')}
+    </table></div>`;
+}
+function etutAyrinti(key) {
+  const v = etutAyrintiVeri(key);
+  if (!v) { toast('Bu konuda etüt listesi yok.'); return; }
+  const dlg = $('#dlg');
+  dialogAc(`📌 ${v.e.t.ders} – ${v.e.t.ad}`, etutAyrintiHtml(v), [
+    ...(ARTIFACT ? [] : [{ ad: '🖨️ Yazdır', tikla: () => { etutAyrintiYazdir(key); return false; } }]),
+    { ad: '📤 Excel', tikla: () => { etutAyrintiExcel(key); return false; } },
+    { ad: 'Kapat', primary: true },
+  ]);
+  dlg.classList.add('genis');
+  dlg.addEventListener('close', () => dlg.classList.remove('genis'), { once: true });
+}
+function etutAyrintiYazdir(key) {
+  const v = etutAyrintiVeri(key);
+  if (!v) return;
+  yazdir(`<h2>Etüt listesi: ${esc(v.e.t.ders)} – ${esc(v.e.t.ad)}</h2>
+    <p class="small">Hazırlanma tarihi: ${esc(tarihTr(bugun()))} &nbsp; · &nbsp; Etüt tarihi: ................ &nbsp; Saati: ............</p>
+    ${etutAyrintiHtml(v, true)}`);
+}
+function etutAyrintiExcel(key) {
+  const v = etutAyrintiVeri(key);
+  if (!v) return;
+  const { e } = v;
+  renkliExcelIndir([{
+    ad: 'Etüt', renk: dersRengi(e.t.ders), baslik: `ETÜT LİSTESİ – ${trUpper(e.t.ders)}: ${e.t.ad}`,
+    aciklama: [
+      `Ders: ${e.t.ders}${e.t.seviye ? ' · Sınıf seviyesi: ' + seviyeAdi(e.t.seviye) : ''}${e.t.unite && e.t.unite !== e.t.ad ? ' · Ünite: ' + e.t.unite : ''} · Konu: ${e.t.ad}`,
+      `Değerlendirilen sınavlar: ${v.sinavlar.map(s => s.ad + (s.tarih ? ' (' + tarihTr(s.tarih) + ')' : '')).join(', ')} · Listeye giriş: aynı konuda en az ${v.enAz} yanlış/boş`,
+      ...(v.kazanimlar.length ? [`Yanlış yapılan kazanımlar: ${v.kazanimlar.map(([ad]) => ad).join(' · ')}`] : []),
+    ],
+    basliklar: ['#', 'Adı Soyadı', 'Sınıfı', 'No', 'Yanlış', 'Boş', 'Hangi sınavda kaçıncı soru'],
+    satirlar: v.satirlar.map(({ x, sinavlar }, i) => [String(i + 1), adSoyad(x.o), sinifAdi(sinifBul(x.o.sinifId), true), x.o.no || '', String(x.y), String(x.b),
+      x.elle ? 'Elle eklendi' : sinavlar.map(g => `${g.ad}: ${g.sorular.map(z => `${z.no}. soru ${z.d === 'B' ? '(boş)' : '(yanlış)'}${z.kz ? ' – ' + z.kz : ''}`).join('; ')}`).join(' | ')]),
+    genislik: [5, 26, 10, 9, 8, 7, 80],
+  }], `Etut_${dosyaAdi(e.t.ders)}_${dosyaAdi(e.t.ad)}.xlsx`);
 }
 function etutExcel() {
   const { liste, sinavlar } = etutHesapla();
@@ -4480,6 +4885,21 @@ function etutOlaylari() {
   $('#tab-etut').addEventListener('click', e => {
     const orn = e.target.closest('[data-ornek]');
     if (orn) { ornekExcelIndir(orn.dataset.ornek); return; }
+    if (e.target.closest('#btnMebKonu')) {
+      onayla('MEB 2026–2027 konu listesi yüklensin mi? Aynı ders ve sınıfın şu anki listesi bununla değişir; elle yaptığın kazanım–konu seçimleri korunur.', () => {
+        const n = mebKonuYukle(false); kaydet(); ciz(); toast(`${n} konu yüklendi (${MEB_KONU_KAYNAK}).`);
+      });
+      return;
+    }
+    if (e.target.closest('#btnKonuExcel')) { konuListesiExcel(); return; }
+    if (e.target.closest('#btnKonuHepsiSil')) {
+      onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
+        S.konular = S.konular.filter(t => t.ornek); kaydet(); ciz(); toast('Konu listeleri silindi.');
+      });
+      return;
+    }
+    const ay = e.target.closest('[data-etut-ayrinti]');
+    if (ay) { etutAyrinti(ay.dataset.etutAyrinti); return; }
     const gor = e.target.closest('[data-konu-gor]');
     if (gor) { const [d, sv, o] = gor.dataset.konuGor.split('|'); konuListesiGoster(d, sv, o === '1'); return; }
     const sil = e.target.closest('[data-konu-sil]');
@@ -4490,6 +4910,8 @@ function etutOlaylari() {
       });
       return;
     }
+    const okb = e.target.closest('[data-etut-ok]');
+    if (okb) { const el = okb.closest('[data-etut-liste]'); if (el.classList.contains('kisa')) etutListeAc(el); else etutListeKisalt(el); return; }
     const ckr = e.target.closest('[data-etut-cikar]');
     if (ckr) {
       const i = ckr.dataset.etutCikar.lastIndexOf('|'), key = ckr.dataset.etutCikar.slice(0, i), id = ckr.dataset.etutCikar.slice(i + 1);
@@ -4511,6 +4933,7 @@ function etutOlaylari() {
     else if (e.target.id === 'btnEtutYazdir') etutYazdir();
   });
   $('#tab-etut').addEventListener('change', e => {
+    if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
     if (!ek || !ek.value) return;
     const key = ek.dataset.etutEkle, id = ek.value;
@@ -4539,7 +4962,7 @@ function etutOlaylari() {
   };
   $('#etSinif').onchange = e => { filtre.etSinif = e.target.value; cizEtut(); };
   $('#etDers').onchange = e => { filtre.etDers = e.target.value; cizEtut(); };
-  $('#etEnAz').onchange = e => { filtre.etEnAz = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)); cizEtut(); };
+  $('#etEnAz').onchange = e => { S.ayarlar.etutEnAz = Math.max(1, parseInt(e.target.value, 10) || 1); kaydet(); cizEtut(); };
 }
 
 // ---------------------------------------------------------------------------
@@ -6554,6 +6977,9 @@ function sifreOlaylari() {
   S = v ? { ...bosDurum(), ...v } : bosDurum();
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   kurumlariYukle();
+  // MEB 2026–2027 konu listesi bir kez kendiliğinden yüklenir (silinirse geri gelmez; Etüt sekmesinden yeniden yüklenebilir)
+  if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; kaydet(); }
+  if (ogrenciCiftleriniBirlestir().length) kaydet();   // aynı öğrenci iki sınıfta görünmesin
   temaUygula();          // şifre ekranı da seçili renk modunda görünür
   kilitHazirla();
   await kilitAc();

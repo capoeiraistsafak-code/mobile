@@ -252,12 +252,15 @@
     <p class="muted">Öğrencilerin çözemediği soruların kazanımlarını MEB kitaplarındaki konulara bağlar ve <b>konu bazında</b> etüt listesi hazırlar.</p>
     <div class="card">
       <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
-      <p class="muted small">Her ders ve sınıf için kitaptaki konuları yükle. Aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
+      <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
       <div class="toolbar">
         <label class="btn primary" id="btnKonuYukle">📥 Excel'den konu listesi yükle
           <input type="file" id="konuDosya" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
         </label>
         <button class="btn" data-ornek="konu">📄 Örnek Excel</button>
+        <button class="btn" id="btnMebKonu">📚 MEB 2026–2027 listesini yükle</button>
+        <button class="btn" id="btnKonuExcel">📤 Konu listelerini Excel'e aktar</button>
+        <button class="btn danger" id="btnKonuHepsiSil">🗑️ Tüm listeleri sil</button>
       </div>
       <div id="konuListeleri"></div>
     </div>
@@ -274,7 +277,7 @@
         <select id="etSinav" aria-label="Sınav"></select>
         <select id="etSinif" aria-label="Sınıf"></select>
         <select id="etDers" aria-label="Ders"></select>
-        <label class="etut-enaz">En az <input type="number" id="etEnAz" min="1" max="50" aria-label="En az soru"> soruyu çözemeyen öğrenci</label>
+        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> yanlış ya da boş yapan öğrenci</label>
       </div>
       <div id="etutAlan"></div>
     </div>
