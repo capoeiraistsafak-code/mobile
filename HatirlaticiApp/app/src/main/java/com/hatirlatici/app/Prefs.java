@@ -38,6 +38,10 @@ public class Prefs {
     public boolean background() { return sp.getBoolean("background", true); }
     public void setBackground(boolean v) { sp.edit().putBoolean("background", v).apply(); }
 
+    // ---- Hatırlatınca Üzüm ekranı açılsın ----
+    public boolean fullScreen() { return sp.getBoolean("fullScreen", true); }
+    public void setFullScreen(boolean v) { sp.edit().putBoolean("fullScreen", v).apply(); }
+
     // ---- Notlar ----
     public synchronized List<Reminder> loadAll() {
         List<Reminder> list = new ArrayList<>();

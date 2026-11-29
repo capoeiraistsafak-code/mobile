@@ -21,7 +21,9 @@ public class Reminder {
     public int effMinute(Prefs p) { return useGlobal ? p.globalMinute() : minute; }
 
     /** Bildirim kanalı için int kimlik. */
-    public int notifId() { return (int) (id ^ (id >>> 32)); }
+    public int notifId() { return notifIdOf(id); }
+
+    public static int notifIdOf(long id) { return 1000 + (int) (id ^ (id >>> 32)); }
 
     public JSONObject toJson() throws JSONException {
         JSONObject o = new JSONObject();

@@ -18,7 +18,7 @@ public class Sounds {
     }
 
     public static final Sound[] ALL = {
-            new Sound("kedi", "🐱 Kedi miyavlaması", R.raw.ses_kedi),
+            new Sound("kedi", "🐱 Üzüm'ün miyavlaması", R.raw.ses_kedi),
             new Sound("zil", "🔔 Zil", R.raw.ses_zil),
             new Sound("dingdong", "🚪 Ding-dong", R.raw.ses_dingdong),
             new Sound("kus", "🐦 Kuş cıvıltısı", R.raw.ses_kus),

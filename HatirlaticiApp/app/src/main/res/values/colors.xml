@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ana">#6A1B9A</color>
-    <color name="ana_koyu">#4A148C</color>
-    <color name="vurgu">#FF8F00</color>
-    <color name="arka">#F3EEF7</color>
+    <!-- Kazanım Takip Programı ile aynı pastel renkler (Üzüm'ün evi) -->
+    <color name="arka">#FFF6F2</color>
     <color name="kart">#FFFFFF</color>
-    <color name="yazi">#212121</color>
-    <color name="yazi_soluk">#666666</color>
-    <color name="sekme_pasif">#9C7BB5</color>
+    <color name="yazi">#3B2C2A</color>
+    <color name="yazi_soluk">#86726D</color>
+    <color name="cizgi">#F5E1D9</color>
+    <color name="cizgi_koyu">#ECC3B5</color>
+    <color name="ana">#D9634F</color>
+    <color name="ana_acik">#FFECE6</color>
+    <color name="pembe">#FF7EB0</color>
+    <color name="pembe_acik">#FFE8F1</color>
+    <color name="nane">#3FB894</color>
+    <color name="bar1">#FFE6DC</color>
+    <color name="bar2">#FFE3EC</color>
+    <color name="bar_yazi">#6B4038</color>
+    <color name="tasma">#7C5CE6</color>
+    <color name="balon_cizgi">#2E2A40</color>
+    <color name="tehlike">#D9435A</color>
 </resources>

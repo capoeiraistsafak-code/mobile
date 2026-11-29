@@ -1,21 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="android:Theme.Material.Light.DarkActionBar">
-        <item name="android:colorPrimary">@color/ana</item>
-        <item name="android:colorPrimaryDark">@color/ana_koyu</item>
-        <item name="android:colorAccent">@color/vurgu</item>
+    <style name="AppTheme" parent="android:Theme.Material.Light">
+        <item name="android:colorPrimary">@color/bar1</item>
+        <item name="android:colorPrimaryDark">@color/bar1</item>
+        <item name="android:statusBarColor">@color/bar1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/ana</item>
+        <item name="android:colorControlActivated">@color/ana</item>
+        <item name="android:textColorPrimary">@color/yazi</item>
         <item name="android:windowBackground">@color/arka</item>
+        <item name="android:actionBarStyle">@style/UstCubuk</item>
+    </style>
+
+    <style name="UstCubuk" parent="android:Widget.Material.Light.ActionBar.Solid">
+        <item name="android:background">@drawable/ust_bar</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:titleTextStyle">@style/UstCubukYazi</item>
+    </style>
+
+    <style name="UstCubukYazi" parent="android:TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/bar_yazi</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Hatırlatma ekranı: kilit ekranında da açılır, üst çubuksuz -->
+    <style name="HatirlatmaTema" parent="AppTheme">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/ekran_arka</item>
     </style>
 
     <style name="Sekme">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_height">44dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center</item>
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:textColor">@color/bar_yazi</item>
+        <item name="android:layout_margin">6dp</item>
     </style>
 
     <style name="Kart">

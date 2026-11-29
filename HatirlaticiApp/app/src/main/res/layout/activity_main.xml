@@ -8,8 +8,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/ana"
-        android:orientation="horizontal">
+        android:background="@drawable/ust_bar"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingBottom="4dp">
 
         <TextView
             android:id="@+id/tabNotes"
@@ -34,6 +36,46 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
+            <!-- Üzüm: sıradaki hatırlatmayı söyler -->
+            <LinearLayout
+                android:id="@+id/uzumKart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/uzum_kart"
+                android:clipChildren="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
+
+                <com.hatirlatici.app.UzumYuzView
+                    android:id="@+id/uzumYuz"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:contentDescription="Üzüm" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginEnd="-3dp"
+                    android:src="@drawable/balon_kuyruk"
+                    android:elevation="1dp" />
+
+                <TextView
+                    android:id="@+id/uzumSoz"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/balon_kucuk"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="10dp"
+                    android:textColor="@color/balon_cizgi"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -54,7 +96,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:padding="32dp"
-                    android:text="Henüz hatırlatma notu yok.\n\nAşağıdaki “+ Yeni Not” düğmesine dokunarak ilk notunuzu yazın."
+                    android:text="Henüz hatırlatma notu yok.\n\nAşağıdaki “+ Yeni Not” düğmesine dokunarak ilk notunu yaz."
                     android:textColor="@color/yazi_soluk"
                     android:textSize="17sp" />
             </FrameLayout>
@@ -215,6 +257,24 @@
                         style="@style/Aciklama"
                         android:text="Açıksa uygulama arka planda çalışmaya devam eder ve bildirim çubuğunda küçük bir “arka planda çalışıyor” bildirimi görünür." />
 
+                    <Switch
+                        android:id="@+id/swFullScreen"
+                        style="@style/Anahtar"
+                        android:layout_marginTop="14dp"
+                        android:text="Hatırlatınca Üzüm ekranı açılsın" />
+
+                    <TextView
+                        style="@style/Aciklama"
+                        android:text="Açıksa hatırlatma zamanı gelince Üzüm ekrana yürüyerek gelir, miyavlar ve patisiyle notunu gösterir (telefon kilitliyken de). Kapalıysa yalnızca bildirim gelir; bildirime dokununca Üzüm gelir." />
+
+                    <Button
+                        android:id="@+id/btnFullScreenIzin"
+                        style="@style/IkincilButon"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="8dp"
+                        android:text="Üzüm ekranı için izin ver"
+                        android:visibility="gone" />
+
                     <Button
                         android:id="@+id/btnBattery"
                         style="@style/IkincilButon"
@@ -235,7 +295,7 @@
                         style="@style/AnaButon"
                         android:layout_width="match_parent"
                         android:layout_marginTop="8dp"
-                        android:text="Deneme hatırlatması göster" />
+                        android:text="🐾 Deneme: Üzüm hatırlatsın" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

@@ -133,8 +133,8 @@ public class EditActivity extends Activity {
         Scheduler.schedule(this, r);
         BackgroundService.refresh(this);
 
-        String msg = r.enabled ? "Kaydedildi. Sonraki hatırlatma: " + Scheduler.formatDate(r.nextAt)
-                : "Kaydedildi (hatırlatma kapalı).";
+        String msg = r.enabled ? "🐾 Üzüm not aldı! Sonraki hatırlatma: " + Scheduler.formatDate(r.nextAt)
+                : "🐾 Üzüm not aldı (hatırlatma kapalı).";
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         finish();
     }

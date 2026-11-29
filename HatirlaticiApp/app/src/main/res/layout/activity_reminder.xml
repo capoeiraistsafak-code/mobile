@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kok"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Başlık -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="18dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🐾 Üzüm hatırlatıyor"
+            android:textColor="@color/bar_yazi"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sira"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/sekme_aktif"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/detay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="2dp"
+        android:textColor="@color/yazi_soluk"
+        android:textSize="15sp" />
+
+    <!-- Düşünce bulutu -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="16dp">
+
+        <ScrollView
+            android:id="@+id/balonKutu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@drawable/balon"
+            android:fillViewport="false">
+
+            <TextView
+                android:id="@+id/balon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingHorizontal="26dp"
+                android:paddingTop="22dp"
+                android:paddingBottom="26dp"
+                android:textColor="@color/balon_cizgi"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </ScrollView>
+    </FrameLayout>
+
+    <!-- Buluttan Üzüm'ün başına inen noktalar -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp">
+
+        <View
+            android:id="@+id/nokta2"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="196dp"
+            android:layout_marginTop="2dp"
+            android:background="@drawable/balon_nokta" />
+
+        <View
+            android:id="@+id/nokta1"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_marginStart="182dp"
+            android:layout_marginTop="26dp"
+            android:background="@drawable/balon_nokta" />
+
+        <View
+            android:id="@+id/nokta0"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="171dp"
+            android:layout_marginTop="45dp"
+            android:background="@drawable/balon_nokta" />
+    </FrameLayout>
+
+    <com.hatirlatici.app.UzumView
+        android:id="@+id/uzum"
+        android:layout_width="240dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp" />
+
+    <!-- Düğmeler -->
+    <LinearLayout
+        android:id="@+id/dugmeler"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="18dp">
+
+        <Button
+            android:id="@+id/btnTamam"
+            style="@style/AnaButon"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Tamam, hallettim ✓"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btnErtele"
+            style="@style/IkincilButon"
+            android:layout_width="match_parent"
+            android:layout_marginTop="10dp"
+            android:text="10 dakika sonra tekrar hatırlat" />
+    </LinearLayout>
+</LinearLayout>

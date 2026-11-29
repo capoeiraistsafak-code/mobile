@@ -19,6 +19,7 @@ import java.util.Locale;
 public class Scheduler {
 
     public static final String EXTRA_ID = "reminder_id";
+    public static final String EXTRA_SNOOZE = "ertele";
 
     /** Seçilen saatin bugünkü (geçtiyse yarınki) ilk zamanı. */
     public static long firstTime(int hour, int minute, long now) {
@@ -72,7 +73,31 @@ public class Scheduler {
     }
 
     public static void cancel(Context ctx, Reminder r) {
-        ctx.getSystemService(AlarmManager.class).cancel(pi(ctx, r));
+        AlarmManager am = ctx.getSystemService(AlarmManager.class);
+        am.cancel(pi(ctx, r));
+        am.cancel(snoozePi(ctx, r.id));
+    }
+
+    private static PendingIntent snoozePi(Context ctx, long id) {
+        Intent i = new Intent(ctx, AlarmReceiver.class);
+        i.setAction("com.hatirlatici.app.ERTELE." + id);
+        i.putExtra(EXTRA_ID, id);
+        i.putExtra(EXTRA_SNOOZE, true);
+        return PendingIntent.getBroadcast(ctx, Reminder.notifIdOf(id) ^ 0x40000000, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** "Sonra hatırlat": notu birkaç dakika sonra bir kez daha hatırlatır (asıl takvimi değiştirmez). */
+    public static void ertele(Context ctx, long id, int minutes) {
+        if (id <= 0) return;
+        AlarmManager am = ctx.getSystemService(AlarmManager.class);
+        long at = System.currentTimeMillis() + minutes * 60_000L;
+        PendingIntent pi = snoozePi(ctx, id);
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
     }
 
     /**
@@ -109,24 +134,45 @@ public class Scheduler {
         p.saveAll(list);
     }
 
-    /** Bildirimi gösterir (ses ayara göre bir kez çalar). */
+    /** Hatırlatma ekranında ve bildirimde gösterilen kısa bilgi. */
+    public static String detail(Context ctx, Reminder r, boolean missed) {
+        if (r.id <= 0) return "Deneme hatırlatması";
+        Prefs p = new Prefs(ctx);
+        String d = "Saat " + formatTime(r.effHour(p), r.effMinute(p)) + " • " + everyText(r.effDays(p));
+        return missed ? "Kaçırılan hatırlatma • " + d : d;
+    }
+
+    /** Üzüm'ün hatırlatma ekranını açan istek. */
+    public static Intent reminderScreen(Context ctx, Reminder r, String detail) {
+        Intent i = new Intent(ctx, ReminderActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(EXTRA_ID, r.id);
+        i.putExtra(ReminderActivity.EXTRA_METIN, r.text);
+        i.putExtra(ReminderActivity.EXTRA_DETAY, detail);
+        return i;
+    }
+
+    /** Bildirimi gösterir (ses ayara göre bir kez çalar) ve Üzüm'ün ekranını açar. */
     public static void notify(Context ctx, Reminder r, boolean missed) {
         Sounds.ensureChannels(ctx);
-        Intent open = new Intent(ctx, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent content = PendingIntent.getActivity(ctx, r.notifId(), open,
+        String detail = detail(ctx, r, missed);
+        PendingIntent content = PendingIntent.getActivity(ctx, r.notifId(), reminderScreen(ctx, r, detail),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String title = missed ? "⏰ Kaçırılan hatırlatma" : "⏰ Hatırlatma";
-        Notification n = new Notification.Builder(ctx, Sounds.reminderChannel(ctx))
+        String title = missed ? "🐾 Üzüm: kaçırdığın bir hatırlatma var" : "🐾 Üzüm hatırlatıyor";
+        Notification.Builder nb = new Notification.Builder(ctx, Sounds.reminderChannel(ctx))
                 .setSmallIcon(R.drawable.ic_bildirim)
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(ctx.getResources(), R.drawable.uzum_yuz))
+                .setColor(ctx.getColor(R.color.ana))
                 .setContentTitle(title)
                 .setContentText(r.text)
+                .setSubText(detail)
                 .setStyle(new Notification.BigTextStyle().bigText(r.text))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setContentIntent(content)
                 .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .build();
+                .setOnlyAlertOnce(true);
+        if (new Prefs(ctx).fullScreen()) nb.setFullScreenIntent(content, true);
+        Notification n = nb.build();
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         try { nm.notify(r.notifId(), n); } catch (SecurityException ignored) { }
     }

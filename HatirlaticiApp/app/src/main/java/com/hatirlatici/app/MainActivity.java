@@ -38,7 +38,10 @@ public class MainActivity extends Activity {
     private List<Reminder> notes = new ArrayList<>();
     private NoteAdapter adapter;
 
-    private TextView tabNotes, tabSettings, empty;
+    private TextView tabNotes, tabSettings, empty, uzumSoz;
+    private UzumYuzView uzumYuz;
+    private int ipucu = -1;
+    private Button btnFullScreenIzin;
     private View pageNotes, pageSettings;
     private EditText globalDays;
     private Button globalTime, btnExact;
@@ -66,6 +69,10 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener((p, v, pos, id) -> openEditor(notes.get(pos).id));
 
         findViewById(R.id.btnAdd).setOnClickListener(v -> openEditor(-1));
+
+        uzumYuz = findViewById(R.id.uzumYuz);
+        uzumSoz = findViewById(R.id.uzumSoz);
+        findViewById(R.id.uzumKart).setOnClickListener(v -> ipucuSoyle());
         findViewById(R.id.btnBulk).setOnClickListener(v -> bulkStep1());
 
         setupSettings();
@@ -91,10 +98,19 @@ public class MainActivity extends Activity {
         Scheduler.applyBootSetting(this);
         Scheduler.applyBackgroundSetting(this);
         reload();
+        izinDugmeleri();
+    }
+
+    private void izinDugmeleri() {
         if (btnExact != null) {
             AlarmManager am = getSystemService(AlarmManager.class);
             boolean need = Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms();
             btnExact.setVisibility(need ? View.VISIBLE : View.GONE);
+        }
+        if (btnFullScreenIzin != null) {
+            boolean need = Build.VERSION.SDK_INT >= 34 && prefs.fullScreen()
+                    && !getSystemService(android.app.NotificationManager.class).canUseFullScreenIntent();
+            btnFullScreenIzin.setVisibility(need ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -108,16 +124,77 @@ public class MainActivity extends Activity {
         showingSettings = settings;
         pageNotes.setVisibility(settings ? View.GONE : View.VISIBLE);
         pageSettings.setVisibility(settings ? View.VISIBLE : View.GONE);
-        tabNotes.setTextColor(settings ? getColor(R.color.sekme_pasif) : Color.WHITE);
-        tabSettings.setTextColor(settings ? Color.WHITE : getColor(R.color.sekme_pasif));
-        tabNotes.setBackgroundColor(settings ? Color.TRANSPARENT : getColor(R.color.ana_koyu));
-        tabSettings.setBackgroundColor(settings ? getColor(R.color.ana_koyu) : Color.TRANSPARENT);
+        int pasif = getColor(R.color.bar_yazi);
+        tabNotes.setTextColor(settings ? pasif : Color.WHITE);
+        tabSettings.setTextColor(settings ? Color.WHITE : pasif);
+        tabNotes.setBackgroundResource(settings ? 0 : R.drawable.sekme_aktif);
+        tabSettings.setBackgroundResource(settings ? R.drawable.sekme_aktif : 0);
     }
 
     private void reload() {
         notes = prefs.loadAll();
         adapter.notifyDataSetChanged();
         empty.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+        ipucu = -1;
+        uzumSoz.setText(siradakiSozu());
+    }
+
+    // ------------------------------------------------------------------ Üzüm'ün sözleri
+
+    /** Üzüm sıradaki hatırlatmayı söyler. */
+    private String siradakiSozu() {
+        if (notes.isEmpty()) {
+            return "Merhaba! Ben Üzüm 🐾 Bana bir not yaz; zamanı gelince miyavlayıp sana hatırlatayım.";
+        }
+        Reminder next = null;
+        for (Reminder r : notes) {
+            if (r.enabled && r.nextAt > 0 && (next == null || r.nextAt < next.nextAt)) next = r;
+        }
+        if (next == null) return "Bütün hatırlatmalar kapalı. Bir notu açarsan zamanı gelince sana söylerim 🐾";
+        String t = next.text.length() > 60 ? next.text.substring(0, 60) + "…" : next.text;
+        return "Sıradaki hatırlatma: " + gunAdi(next.nextAt) + "\n“" + t + "”";
+    }
+
+    private static String gunAdi(long t) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        java.util.Calendar n = java.util.Calendar.getInstance();
+        c.setTimeInMillis(t);
+        String saat = Scheduler.formatTime(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE));
+        int gunFarki = (int) Math.round((gunBasi(c) - gunBasi(n)) / 86_400_000.0);
+        if (gunFarki == 0) return "bugün saat " + saat;
+        if (gunFarki == 1) return "yarın saat " + saat;
+        return Scheduler.formatDate(t);
+    }
+
+    private static long gunBasi(java.util.Calendar c) {
+        java.util.Calendar x = (java.util.Calendar) c.clone();
+        x.set(java.util.Calendar.HOUR_OF_DAY, 12);
+        x.set(java.util.Calendar.MINUTE, 0);
+        x.set(java.util.Calendar.SECOND, 0);
+        x.set(java.util.Calendar.MILLISECOND, 0);
+        return x.getTimeInMillis();
+    }
+
+    private static final String[] IPUCLARI = {
+            "Bir nota dokunursan yazısını, gününü ve saatini değiştirebilirsin.",
+            "Her not ya Ayarlar'daki genel gün ve saati kullanır ya da kendine özel gün ve saati.",
+            "“Toplu Ayarla” ile birçok nota aynı anda gün ve saat verebilirsin.",
+            "Gün yerine 1 yazarsan her gün, 15 yazarsan 15 günde bir hatırlatırım.",
+            "Ayarlar'dan sesimi değiştirebilir ya da sesi kapatabilirsin.",
+            "Hatırlatma gelince “10 dakika sonra” dersen biraz sonra yine gelirim.",
+            "Telefon kapanıp açılsa da hatırlatmaları unutmam (Ayarlar'dan açıp kapatabilirsin).",
+    };
+
+    /** Üzüm'e dokununca zıplar ve bir ipucu söyler; ipuçları bitince yine sıradaki hatırlatmayı söyler. */
+    private void ipucuSoyle() {
+        uzumYuz.zipla();
+        ipucu++;
+        String s = ipucu < IPUCLARI.length ? "💡 " + IPUCLARI[ipucu] : siradakiSozu();
+        if (ipucu >= IPUCLARI.length) ipucu = -1;
+        uzumSoz.animate().alpha(0f).setDuration(120).withEndAction(() -> {
+            uzumSoz.setText(s);
+            uzumSoz.animate().alpha(1f).setDuration(160).start();
+        }).start();
     }
 
     private void openEditor(long id) {
@@ -378,6 +455,21 @@ public class MainActivity extends Activity {
             }
         });
 
+        Switch swFull = findViewById(R.id.swFullScreen);
+        swFull.setChecked(prefs.fullScreen());
+        swFull.setOnCheckedChangeListener((b, on) -> { prefs.setFullScreen(on); izinDugmeleri(); });
+        btnFullScreenIzin = findViewById(R.id.btnFullScreenIzin);
+        btnFullScreenIzin.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    Toast.makeText(this, "Telefonun ayarlarından izin verebilirsin.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+
         btnExact = findViewById(R.id.btnExact);
         btnExact.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 31) {
@@ -389,8 +481,9 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnTest).setOnClickListener(v -> {
             Reminder r = new Reminder();
             r.id = 0;
-            r.text = "Bu bir deneme hatırlatmasıdır. Ses ve bildirim çalışıyor!";
+            r.text = "Merhaba! Ben Üzüm 🐾 Zamanı gelince böyle gelip notunu gösteririm.";
             Scheduler.notify(this, r, false);
+            startActivity(Scheduler.reminderScreen(this, r, Scheduler.detail(this, r, false)));
         });
     }
 }
