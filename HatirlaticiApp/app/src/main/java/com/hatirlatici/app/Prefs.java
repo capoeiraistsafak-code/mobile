@@ -1,0 +1,85 @@
+package com.hatirlatici.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Ayarlar ve notların telefonda saklanması. */
+public class Prefs {
+    private static final String FILE = "hatirlatici";
+    private final SharedPreferences sp;
+
+    public Prefs(Context c) {
+        sp = c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    // ---- Genel (sistem) gün ve saat ----
+    public int globalDays() { return sp.getInt("globalDays", 1); }
+    public int globalHour() { return sp.getInt("globalHour", 9); }
+    public int globalMinute() { return sp.getInt("globalMinute", 0); }
+    public void setGlobal(int days, int hour, int minute) {
+        sp.edit().putInt("globalDays", days).putInt("globalHour", hour).putInt("globalMinute", minute).apply();
+    }
+
+    // ---- Ses ----
+    public boolean soundOn() { return sp.getBoolean("soundOn", true); }
+    public void setSoundOn(boolean v) { sp.edit().putBoolean("soundOn", v).apply(); }
+    public String soundKey() { return sp.getString("soundKey", Sounds.ALL[0].key); }
+    public void setSoundKey(String k) { sp.edit().putString("soundKey", k).apply(); }
+
+    // ---- Telefon açılınca başlat / arka planda çalış ----
+    public boolean bootStart() { return sp.getBoolean("bootStart", true); }
+    public void setBootStart(boolean v) { sp.edit().putBoolean("bootStart", v).apply(); }
+    public boolean background() { return sp.getBoolean("background", true); }
+    public void setBackground(boolean v) { sp.edit().putBoolean("background", v).apply(); }
+
+    // ---- Notlar ----
+    public synchronized List<Reminder> loadAll() {
+        List<Reminder> list = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString("notes", "[]"));
+            for (int i = 0; i < a.length(); i++) list.add(Reminder.fromJson(a.getJSONObject(i)));
+        } catch (JSONException ignored) { }
+        return list;
+    }
+
+    public synchronized void saveAll(List<Reminder> list) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Reminder r : list) a.put(r.toJson());
+        } catch (JSONException ignored) { }
+        sp.edit().putString("notes", a.toString()).commit();
+    }
+
+    public synchronized Reminder find(long id) {
+        for (Reminder r : loadAll()) if (r.id == id) return r;
+        return null;
+    }
+
+    public synchronized void upsert(Reminder r) {
+        List<Reminder> list = loadAll();
+        boolean found = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id == r.id) { list.set(i, r); found = true; break; }
+        }
+        if (!found) list.add(r);
+        saveAll(list);
+    }
+
+    public synchronized void delete(long id) {
+        List<Reminder> list = loadAll();
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).id == id) list.remove(i);
+        saveAll(list);
+    }
+
+    public synchronized long newId() {
+        long id = sp.getLong("lastId", 0) + 1;
+        sp.edit().putLong("lastId", id).commit();
+        return id;
+    }
+}

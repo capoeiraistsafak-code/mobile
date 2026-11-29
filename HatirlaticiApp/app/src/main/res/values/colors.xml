@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ana">#6A1B9A</color>
+    <color name="ana_koyu">#4A148C</color>
+    <color name="vurgu">#FF8F00</color>
+    <color name="arka">#F3EEF7</color>
+    <color name="kart">#FFFFFF</color>
+    <color name="yazi">#212121</color>
+    <color name="yazi_soluk">#666666</color>
+    <color name="sekme_pasif">#9C7BB5</color>
+</resources>

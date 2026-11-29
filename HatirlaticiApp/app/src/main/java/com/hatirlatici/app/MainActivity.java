@@ -1,0 +1,396 @@
+package com.hatirlatici.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.app.TimePickerDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+
+    private Prefs prefs;
+    private List<Reminder> notes = new ArrayList<>();
+    private NoteAdapter adapter;
+
+    private TextView tabNotes, tabSettings, empty;
+    private View pageNotes, pageSettings;
+    private EditText globalDays;
+    private Button globalTime, btnExact;
+    private int gHour, gMinute;
+    private boolean showingSettings = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(R.layout.activity_main);
+        prefs = new Prefs(this);
+        Sounds.ensureChannels(this);
+
+        tabNotes = findViewById(R.id.tabNotes);
+        tabSettings = findViewById(R.id.tabSettings);
+        pageNotes = findViewById(R.id.pageNotes);
+        pageSettings = findViewById(R.id.pageSettings);
+        empty = findViewById(R.id.empty);
+        tabNotes.setOnClickListener(v -> showTab(false));
+        tabSettings.setOnClickListener(v -> showTab(true));
+
+        ListView list = findViewById(R.id.list);
+        adapter = new NoteAdapter();
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, pos, id) -> openEditor(notes.get(pos).id));
+
+        findViewById(R.id.btnAdd).setOnClickListener(v -> openEditor(-1));
+        findViewById(R.id.btnBulk).setOnClickListener(v -> bulkStep1());
+
+        setupSettings();
+        if (b != null) showingSettings = b.getBoolean("settings", false);
+        showTab(showingSettings);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("settings", showingSettings);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Scheduler.rescheduleAll(this, false);
+        Scheduler.applyBootSetting(this);
+        Scheduler.applyBackgroundSetting(this);
+        reload();
+        if (btnExact != null) {
+            AlarmManager am = getSystemService(AlarmManager.class);
+            boolean need = Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms();
+            btnExact.setVisibility(need ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Sounds.stop();
+    }
+
+    private void showTab(boolean settings) {
+        showingSettings = settings;
+        pageNotes.setVisibility(settings ? View.GONE : View.VISIBLE);
+        pageSettings.setVisibility(settings ? View.VISIBLE : View.GONE);
+        tabNotes.setTextColor(settings ? getColor(R.color.sekme_pasif) : Color.WHITE);
+        tabSettings.setTextColor(settings ? Color.WHITE : getColor(R.color.sekme_pasif));
+        tabNotes.setBackgroundColor(settings ? Color.TRANSPARENT : getColor(R.color.ana_koyu));
+        tabSettings.setBackgroundColor(settings ? getColor(R.color.ana_koyu) : Color.TRANSPARENT);
+    }
+
+    private void reload() {
+        notes = prefs.loadAll();
+        adapter.notifyDataSetChanged();
+        empty.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void openEditor(long id) {
+        Intent i = new Intent(this, EditActivity.class);
+        i.putExtra(Scheduler.EXTRA_ID, id);
+        startActivity(i);
+    }
+
+    // ------------------------------------------------------------------ Not listesi
+
+    private class NoteAdapter extends BaseAdapter {
+        @Override public int getCount() { return notes.size(); }
+        @Override public Object getItem(int i) { return notes.get(i); }
+        @Override public long getItemId(int i) { return notes.get(i).id; }
+
+        @Override
+        public View getView(int pos, View v, ViewGroup parent) {
+            if (v == null) v = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_note, parent, false);
+            Reminder r = notes.get(pos);
+            ((TextView) v.findViewById(R.id.title)).setText(r.text.isEmpty() ? "(boş not)" : r.text);
+            String kind = r.useGlobal ? "Genel ayar" : "Özel ayar";
+            ((TextView) v.findViewById(R.id.detail)).setText(kind + " • "
+                    + Scheduler.everyText(r.effDays(prefs)) + " • Saat "
+                    + Scheduler.formatTime(r.effHour(prefs), r.effMinute(prefs)));
+            ((TextView) v.findViewById(R.id.next)).setText(r.enabled
+                    ? (r.nextAt > 0 ? "Sonraki hatırlatma: " + Scheduler.formatDate(r.nextAt) : "")
+                    : "🔕 Hatırlatma kapalı");
+            v.setAlpha(r.enabled ? 1f : 0.55f);
+            return v;
+        }
+    }
+
+    // ------------------------------------------------------------------ Toplu ayarlama
+
+    private void bulkStep1() {
+        if (notes.isEmpty()) {
+            Toast.makeText(this, "Önce bir not ekleyin.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] items = new String[notes.size()];
+        boolean[] checked = new boolean[notes.size()];
+        for (int i = 0; i < notes.size(); i++) {
+            String t = notes.get(i).text;
+            items[i] = t.length() > 40 ? t.substring(0, 40) + "…" : (t.isEmpty() ? "(boş not)" : t);
+        }
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle("Hangi notlar ayarlansın?")
+                .setMultiChoiceItems(items, checked, (dlg, which, isChecked) -> checked[which] = isChecked)
+                .setNeutralButton("Tümünü seç", null)
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("İleri", null)
+                .create();
+        d.setOnShowListener(x -> {
+            d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                for (int i = 0; i < checked.length; i++) {
+                    checked[i] = true;
+                    d.getListView().setItemChecked(i, true);
+                }
+            });
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                List<Long> ids = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) ids.add(notes.get(i).id);
+                if (ids.isEmpty()) {
+                    Toast.makeText(this, "En az bir not seçin.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                d.dismiss();
+                bulkStep2(ids);
+            });
+        });
+        d.show();
+    }
+
+    private void bulkStep2(List<Long> ids) {
+        String[] opts = {
+                "Ayarlardaki genel gün ve saati ata (" + Scheduler.everyText(prefs.globalDays()) + ", "
+                        + Scheduler.formatTime(prefs.globalHour(), prefs.globalMinute()) + ")",
+                "Özel gün ve saat ata",
+                "Hatırlatmayı aç",
+                "Hatırlatmayı kapat"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(ids.size() + " not seçildi")
+                .setItems(opts, (d, which) -> {
+                    if (which == 1) { bulkCustom(ids); return; }
+                    applyBulk(ids, r -> {
+                        if (which == 0) { r.useGlobal = true; Scheduler.recompute(this, r); }
+                        else if (which == 2) { if (!r.enabled) { r.enabled = true; Scheduler.recompute(this, r); } }
+                        else r.enabled = false;
+                    });
+                })
+                .setNegativeButton("Vazgeç", null)
+                .show();
+    }
+
+    private void bulkCustom(List<Long> ids) {
+        final int[] hm = {prefs.globalHour(), prefs.globalMinute()};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        EditText days = new EditText(this);
+        days.setInputType(InputType.TYPE_CLASS_NUMBER);
+        days.setText(String.valueOf(prefs.globalDays()));
+        days.setMinWidth(pad * 4);
+        days.setGravity(Gravity.CENTER);
+        TextView lbl = new TextView(this);
+        lbl.setText("  günde bir");
+        lbl.setTextSize(17);
+        row.addView(days);
+        row.addView(lbl);
+        box.addView(row);
+
+        Button time = new Button(this);
+        time.setText("Saat: " + Scheduler.formatTime(hm[0], hm[1]));
+        time.setAllCaps(false);
+        time.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
+            hm[0] = h; hm[1] = m;
+            time.setText("Saat: " + Scheduler.formatTime(h, m));
+        }, hm[0], hm[1], true).show());
+        box.addView(time);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Özel gün ve saat (" + ids.size() + " not)")
+                .setView(box)
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Uygula", (d, w) -> {
+                    int n = parseDays(days.getText().toString());
+                    if (n < 1) return;
+                    applyBulk(ids, r -> {
+                        r.useGlobal = false;
+                        r.days = n; r.hour = hm[0]; r.minute = hm[1];
+                        Scheduler.recompute(this, r);
+                    });
+                })
+                .show();
+    }
+
+    private interface Change { void apply(Reminder r); }
+
+    private void applyBulk(List<Long> ids, Change change) {
+        List<Reminder> all = prefs.loadAll();
+        for (Reminder r : all) {
+            if (ids.contains(r.id)) {
+                change.apply(r);
+                Scheduler.schedule(this, r);
+            }
+        }
+        prefs.saveAll(all);
+        BackgroundService.refresh(this);
+        reload();
+        Toast.makeText(this, ids.size() + " not güncellendi.", Toast.LENGTH_SHORT).show();
+    }
+
+    /** 1–3650 arası gün; geçersizse uyarır ve -1 döner. */
+    int parseDays(String s) {
+        int n;
+        try { n = Integer.parseInt(s.trim()); } catch (Exception e) { n = -1; }
+        if (n < 1 || n > 3650) {
+            Toast.makeText(this, "Gün sayısı 1 ile 3650 arasında olmalı.", Toast.LENGTH_LONG).show();
+            return -1;
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ Ayarlar
+
+    private void setupSettings() {
+        globalDays = findViewById(R.id.globalDays);
+        globalTime = findViewById(R.id.globalTime);
+        globalDays.setText(String.valueOf(prefs.globalDays()));
+        gHour = prefs.globalHour();
+        gMinute = prefs.globalMinute();
+        globalTime.setText(Scheduler.formatTime(gHour, gMinute));
+        globalTime.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
+            gHour = h; gMinute = m;
+            globalTime.setText(Scheduler.formatTime(h, m));
+        }, gHour, gMinute, true).show());
+
+        findViewById(R.id.btnSaveGlobal).setOnClickListener(v -> {
+            int n = parseDays(globalDays.getText().toString());
+            if (n < 1) return;
+            prefs.setGlobal(n, gHour, gMinute);
+            Scheduler.globalChanged(this);
+            BackgroundService.refresh(this);
+            reload();
+            Toast.makeText(this, "Genel ayar kaydedildi: " + Scheduler.everyText(n) + ", saat "
+                    + Scheduler.formatTime(gHour, gMinute), Toast.LENGTH_LONG).show();
+        });
+
+        findViewById(R.id.btnAllGlobal).setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Bütün notlara genel ayar atansın mı?")
+                .setMessage("Özel gün ve saati olan notlar da genel gün ve saati kullanmaya başlar.")
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Evet, ata", (d, w) -> {
+                    List<Long> ids = new ArrayList<>();
+                    for (Reminder r : prefs.loadAll()) ids.add(r.id);
+                    applyBulk(ids, r -> { r.useGlobal = true; Scheduler.recompute(this, r); });
+                })
+                .show());
+
+        // Ses
+        Switch swSound = findViewById(R.id.swSound);
+        RadioGroup group = findViewById(R.id.soundGroup);
+        swSound.setChecked(prefs.soundOn());
+        swSound.setOnCheckedChangeListener((b, on) -> {
+            prefs.setSoundOn(on);
+            for (int i = 0; i < group.getChildCount(); i++) group.getChildAt(i).setEnabled(on);
+        });
+        String current = prefs.soundKey();
+        for (int i = 0; i < Sounds.ALL.length; i++) {
+            Sounds.Sound s = Sounds.ALL[i];
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(s.name);
+            rb.setTextSize(17);
+            int p = (int) (8 * getResources().getDisplayMetrics().density);
+            rb.setPadding(p, p, p, p);
+            rb.setEnabled(prefs.soundOn());
+            group.addView(rb);
+            if (s.key.equals(current)) rb.setChecked(true);
+            rb.setOnClickListener(v -> {
+                prefs.setSoundKey(s.key);
+                Sounds.play(this, s);
+            });
+        }
+
+        // Telefon açılınca başlat
+        Switch swBoot = findViewById(R.id.swBoot);
+        swBoot.setChecked(prefs.bootStart());
+        swBoot.setOnCheckedChangeListener((b, on) -> {
+            prefs.setBootStart(on);
+            Scheduler.applyBootSetting(this);
+        });
+
+        // Arka planda çalış
+        Switch swBg = findViewById(R.id.swBackground);
+        swBg.setChecked(prefs.background());
+        swBg.setOnCheckedChangeListener((b, on) -> {
+            prefs.setBackground(on);
+            Scheduler.applyBackgroundSetting(this);
+        });
+
+        findViewById(R.id.btnBattery).setOnClickListener(v -> {
+            PowerManager pm = getSystemService(PowerManager.class);
+            if (pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                Toast.makeText(this, "Pil kısıtlaması zaten kaldırılmış. ✓", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            }
+        });
+
+        btnExact = findViewById(R.id.btnExact);
+        btnExact.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= 31) {
+                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + getPackageName())));
+            }
+        });
+
+        findViewById(R.id.btnTest).setOnClickListener(v -> {
+            Reminder r = new Reminder();
+            r.id = 0;
+            r.text = "Bu bir deneme hatırlatmasıdır. Ses ve bildirim çalışıyor!";
+            Scheduler.notify(this, r, false);
+        });
+    }
+}
