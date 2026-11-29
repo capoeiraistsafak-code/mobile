@@ -2644,12 +2644,22 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     ekle(a, M(new THREE.BoxGeometry(1.5, 0.22, 1.2), 0x334155, { edge: true }), 0, 0.11, 0);
     ekle(a, M(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 24), 0xd1d5db), 0, 0.27, -0.05);                      // kefe
     // dijital gösterge (LCD): a.yaz('21,6 g') ile güncellenir; yalnız yazı değişince yeniden çizilir
-    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96; const cx = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv);
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96; const cx = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const ek = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.17), new THREE.MeshBasicMaterial({ map: tx })); ek.position.set(0.08, 0.115, 0.614); a.add(ek); tx.anisotropy = 4;
     ekle(a, M(new THREE.BoxGeometry(0.92, 0.2, 0.01), 0x111827), 0.08, 0.115, 0.6);
     ekle(a, M(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), 0x9ca3af), -0.58, 0.115, 0.61).rotation.x = Math.PI / 2;   // açma / dara tuşu
-    let son = null; a.yaz = t => { if (t === son) return; son = t; cx.fillStyle = '#0c2a14'; cx.fillRect(0, 0, 384, 96);
-      cx.fillStyle = '#7CFC8A'; cx.font = 'bold 70px "DejaVu Sans Mono", Menlo, Consolas, monospace'; cx.textAlign = 'right'; cx.textBaseline = 'middle'; cx.fillText(t, 370, 52); tx.needsUpdate = true; };
+    // mavi arkadan aydınlatmalı LCD, 7 parçalı (7-segment) rakamlar; sönük "8" izleri gerçek ekrandaki gibi görünür
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+    const rakam = (x, y, w, h, on, renk) => { const t = 9, P = { a: [x + t, y, w - 2 * t, t], b: [x + w - t, y + t, t, h / 2 - t], c: [x + w - t, y + h / 2, t, h / 2 - t], d: [x + t, y + h - t, w - 2 * t, t], e: [x, y + h / 2, t, h / 2 - t], f: [x, y + t, t, h / 2 - t], g: [x + t, y + h / 2 - t / 2, w - 2 * t, t] };
+      cx.fillStyle = renk; for (const k of on) { const [px, py, pw, ph] = P[k]; cx.fillRect(px, py, pw, ph); } };
+    let son = null; a.yaz = t => { if (t === son) return; son = t;
+      const gr = cx.createLinearGradient(0, 0, 0, 96); gr.addColorStop(0, '#3b8cff'); gr.addColorStop(1, '#1d5fd6'); cx.fillStyle = gr; cx.fillRect(0, 0, 384, 96);
+      const sayi = t.replace(/\s*g$/, ''), W = 46, H = 70, Y = 13, GAP = 12, N = 5; const sag = 300;
+      for (let k = 0; k < N; k++) rakam(sag - (k + 1) * (W + GAP), Y, W, H, SEG[8], 'rgba(255,255,255,0.10)');   // sönük izler
+      const ch = sayi.split(''); let k = 0, virgul = -1;
+      for (let i2 = ch.length - 1; i2 >= 0; i2--) { const c = ch[i2]; if (c === ',' || c === '.') { virgul = k; continue; } if (SEG[c] == null) continue; rakam(sag - (k + 1) * (W + GAP), Y, W, H, SEG[c], '#f8fbff'); k++; }
+      if (virgul > 0) { cx.fillStyle = '#f8fbff'; cx.fillRect(sag - virgul * (W + GAP) - GAP / 2 - 5, Y + H - 9, 9, 12); }
+      cx.fillStyle = '#f8fbff'; cx.font = 'bold 40px sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic'; cx.fillText('g', 318, 80); tx.needsUpdate = true; };
     a.yaz('0 g'); return a; };
   // ---- Laboratuvar camı ve ölçü kapları ----
   FZ.camMat = (renk = 0xe0f2fe, op = 0.22) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 110, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
