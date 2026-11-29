@@ -8,7 +8,7 @@
   // AYT 5 · ATIŞLAR — top atan namlu ve yörünge (1 birim = 20 m)
   // =====================================================================
   const K5 = 1 / 20, TOP5 = 0.75, R5 = 0.1;   // top arabası ölçeği, gülle yarıçapı
-  const s5 = sahne({ icon: '🏀', cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [26, 6, 2, 0],
+  const s5 = sahne({ icon: '🏀', takip: (S, o) => S.kos && S.tt > 0 ? o.t1.position.clone() : null, cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [26, 6, 2, 0],
     data: [['g', '10 m/s²'], ['Hava direnci', 'yok']],
     S0: () => ({ v0: 50, th: 37, tt: 0, kos: 0, mod: 'egik', h0: 0, iz: [] }),
     kur(g) {
@@ -27,11 +27,13 @@
       if (S.kos) { S.tt = Math.min(ucus, S.tt + dt * 1.2); if (S.tt >= ucus) S.kos = 0; }
       const x = vx * S.tt, y = S.h0 + vy0 * S.tt - 5 * S.tt * S.tt, vy = vy0 - 10 * S.tt;
       // top, gülle namlu ağzından çıkacak şekilde yerleşir: yatay atışta ağız h0 yüksekliğinde, eğik atışta iniş düzeyi ağız düzeyidir
-      const taban = yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
+      // top yalnız gerçek top atışında: serbest bırakmada (v0 = 0) cisim masa kenarından bırakılır, düşey atışta (θ ≥ 80°) top yerden yukarı atılır
+      const topYok = S.v0 < 1e-6 || (!yatay && S.th >= 80);
+      const taban = topYok ? (yatay ? S.h0 * K5 : 0) : yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
       o.masa.visible = yatay; o.masa.scale.y = taban; o.masa.position.y = taban / 2;
       o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x;
       // gülle atıştan önce namlunun İÇİNDE durur; atılınca namlu ekseni boyunca ilerleyip ağızdan çıkar (ilk hız namlu doğrultusunda)
-      const P0 = o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
+      o.namlu.visible = !topYok; const P0 = topYok ? V3(-8, taban + R5, 0) : o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
       // eğik atışta topun yüksekliği önemsenmez (atış yerden sayılır): başlangıç yüksekliği uçuş boyunca sıfıra iner, gülle menzil noktasında yere düşer
       const sk = ucus > 0 ? S.tt / ucus : 0, ek = yatay ? 0 : (P0.y - R5) * sk * sk;   // s² ile: başlangıçta eğimi sıfır, çıkış doğrultusu namlu ekseniyle aynı kalır
       const p = V3(P0.x + x * K5, P0.y + (y - S.h0) * K5 - ek, 0); o.t1.position.copy(p);
@@ -39,19 +41,19 @@
       o.t2.visible = yatay; if (yatay) o.t2.position.set(P0.x, p.y + ek, 0.8);
       // ateşleme: alev, duman, geri tepme (top arabası geri kayar, tekerlekler döner)
       if (S.tt < (S._ttOnce || 0) - 1e-9) S._ates = 0; S._ttOnce = S.tt;   // yeni atış (süre başa sarıldı): efektler yeniden başlar
-      if (S.tt > 0 && !S._ates) { S.iz = [P0.clone()]; S._ates = 1; S.fx = 0; S.agz = agz.clone(); S.U = U.clone(); FZ.SFX && FZ.SFX.snap && FZ.SFX.snap(); }
+      if (S.tt > 0 && !S._ates) { S.iz = [P0.clone()]; S._ates = topYok ? 2 : 1; S.fx = 0; S.agz = agz.clone(); S.U = U.clone(); if (!topYok && FZ.SFX && FZ.SFX.snap) FZ.SFX.snap(); }
       if (S.tt === 0) { S._ates = 0; S.fx = 0; }
       const fx = S._ates ? (S.fx = (S.fx || 0) + dt) : 0;
       // geri tepme animasyonu: gülle çıkınca top hızla geri teper (0,15 s), sonra yavaşça ileri gelip eski yerine döner (≈1,4 s)
-      const GT = 0.3 * TOP5, geri = !S._ates ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
+      const GT = 0.3 * TOP5, geri = S._ates !== 1 ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
       o.namlu.position.x -= geri; o.namlu.tekerler.forEach(t => { t.rotation.z = geri / (o.namlu.R * TOP5); });   // tekerlekler kaymadan yuvarlanır
-      o.alev.visible = !!S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
-      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = !!S._ates && a > 0 && a < 3; if (!d.visible) return;
+      o.alev.visible = S._ates === 1 && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
+      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = S._ates === 1 && a > 0 && a < 3; if (!d.visible) return;
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
       if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
-      if (S.tt > 0) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1);
+      if (S.tt > 0) { if (vx > 0.5) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1); }   // yatay hız yoksa (serbest düşme, düşey atış) vₓ oku ve etiketi yok
         if (Math.abs(vy) > 0.5) { FZ.setArrow(o.oy, p.clone().add(V3(0, 0, 0.4)), V3(0, Math.sign(vy), 0), Math.abs(vy) / 25); FZ.show('a5y', p.clone().add(V3(-0.4, vy / 25, 0.4)), 1); }
         FZ.setArrow(o.og, p.clone().add(V3(0.5, -0.2, 0.4)), V3(0, -1, 0), 0.6); FZ.show('a5g', p.clone().add(V3(0.75, -0.9, 0.4)), 1); }
       FZ.setTag('a5t', `t = ${fs(S.tt)} s · x = ${fs(x)} m · y = ${fs(y)} m`); FZ.show('a5t', V3(-2, 4.4, 0), S.tt > 0 ? 1 : 0);

@@ -1,0 +1,132 @@
+// =====================================================================================
+// AKIŞ MOTORU — bütün sahne akışı tek yerden yönetilir (nesne tabanlı).
+// Akışta bir şey değişecekse yalnız bu dosya değişir; konu dosyalarına dokunulmaz.
+//
+// Bir sorunun sahne akışı 4 aşamadır:
+//   1. ÖNCE  (hikâye): soru kartı gizli, sahne oynar; kamera hareket eden cismi izler.
+//                       Sorunun sorulduğu ana gelince sahne DURUR.          [Sahneyi geç ⏭]
+//   2. SORU  : sahne donmuş hâldeyken soru sorulur.
+//   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
+//   4. BİTİR : sahne bitince "Bitir ✓" çıkar; öğretmen basınca sonraki adıma geçilir.
+// Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne baştan oynatılır (TEKRAR).
+//
+// Soru isterse ayarlayabilir:  q.hikaye = { sure: s }  (öncesinde kaç saniye oynasın; 0: hikâye yok)
+//                              q.durT  = s              (aynı anlam, kısa yazım)
+//                              q.sure  = s              (sonrasında en fazla kaç saniye)
+//                              q.canlandir(S, M)        (sonrası için özel canlandırma, eski kural)
+// Sahne isterse:               takip: (S, nes) => Vector3 | null   (kameranın izleyeceği nokta)
+// =====================================================================================
+(function () {
+  const { V3 } = FZ;
+  const $ = id => document.getElementById(id);
+
+  class AkisMotoru {
+    constructor() {
+      this.ayar = { hikaye: true, takip: true, hikayeSure: 1.6, sonraEnUzun: 9, sessizBitis: 0.9, hizEsik: 0.9 };
+      this.faz = null;            // 'once' | 'soru' | 'sonra' | 'bitir' | null
+      this.snap = null;           // son hikâyenin başındaki sahne durumu (tekrar için)
+      this.sonAdimQ = false;      // bir önceki adım soru muydu?
+      this.kam = { izlenen: null, base: null, onceki: new Map(), sessiz: 0, son: performance.now() };
+      this._dugmeler();
+    }
+
+    // ---------- arayüz: sağ altta "Sahneyi geç" ve "Bitir" ----------
+    _dugmeler() {
+      const css = document.createElement('style');
+      css.textContent = `#akisGec,#akisBitir{position:absolute;right:36px;bottom:24px;z-index:7;font:800 34px Inter;border-radius:22px;padding:18px 36px;box-shadow:0 12px 30px rgba(0,0,0,.45);border:3px solid #fff}
+        #akisGec{background:rgba(17,24,39,.88);color:#fde047;border-color:#fde047}#akisBitir{background:#22c55e;color:#0b2b16;animation:nab 1.4s ease-in-out infinite}
+        #akisRozet{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:6;background:rgba(17,24,39,.8);color:#fde047;font:800 22px Inter;padding:6px 18px;border-radius:16px;pointer-events:none}`;
+      document.head.appendChild(css);
+      const kok = $('stage') || document.body;
+      const b1 = document.createElement('button'); b1.id = 'akisGec'; b1.className = 'hide'; b1.textContent = 'Sahneyi geç ⏭'; kok.appendChild(b1);
+      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Bitir ✓'; kok.appendChild(b2);
+      const r = document.createElement('div'); r.id = 'akisRozet'; r.className = 'hide'; kok.appendChild(r);
+      b1.onclick = () => { try { SFX.click(); } catch (e) {} this.gec(); };
+      b2.onclick = () => { try { SFX.click(); } catch (e) {} this._bitir(); };
+    }
+    _goster(gec, bitir, rozet) { $('akisGec').classList.toggle('hide', !gec); $('akisBitir').classList.toggle('hide', !bitir);
+      const r = $('akisRozet'); r.classList.toggle('hide', !rozet); if (rozet) r.textContent = rozet; }
+    _paneller(gizli) { ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
+    _acik() { return typeof CANL === 'undefined' || CANL.acik; }
+    _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }
+
+    // ---------- sahne durumunun kopyası (aynı olaya ikinci soru gelince sahne baştan oynasın) ----------
+    _kopya(S) { const c = {}; for (const [k, v] of Object.entries(S)) {
+        if (v == null || typeof v !== 'object') c[k] = v; else if (Array.isArray(v)) c[k] = v.length && typeof v[0] === 'object' ? [] : v.slice();
+        else if (typeof v.clone === 'function') c[k] = v.clone(); } return c; }
+    _geriYukle(S, c) { Object.assign(S, this._kopya(c)); }
+
+    // ---------- 1. ÖNCE: hikâye ----------
+    soruOncesi(st, sor) {
+      const M = GAME.M, q = st.q; this.iptal();
+      if (st.do) this.snap = this._kopya(M.S);                                   // olayın başı
+      else if (this.sonAdimQ && this.snap) this._geriYukle(M.S, this.snap);      // aynı olaya yeni soru: sahne baştan
+      this.sonAdimQ = true;
+      const sure = q.hikaye && q.hikaye.sure != null ? q.hikaye.sure : q.durT != null ? q.durT : this.ayar.hikayeSure;
+      if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this._dur(false); return sor(); }
+      this.faz = 'once'; this._sor = sor; this._dur(false); this._paneller(true); this.kamSifirla();
+      this._goster(true, false, '🎬 Olay');
+      let hareket = 0; const t0 = M.S.t || 0;                                     // süreler FİZİK zamanıyla (yavaş cihazda da aynı)
+      const adim = () => { if (this.faz !== 'once') return;
+        const gecen = (M.S.t || 0) - t0;
+        if (this.kam.izlenen) hareket = Math.max(hareket, gecen);
+        // hareket yoksa (durağan sahne) kısa bir bakıştan sonra soru; hareket varsa sorunun anına kadar
+        if ((gecen > 0.7 && !hareket) || gecen >= sure) return this._soruAni();
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim);
+    }
+    _soruAni() { if (this.faz !== 'once') return; cancelAnimationFrame(this._t); this.faz = 'soru';
+      this._dur(true); this._paneller(false); this._goster(false, false, null); const s = this._sor; this._sor = null; s && s(); }
+
+    // ---------- 3. SONRA: cevaptan sonra sahne devam eder ----------
+    soruSonrasi(q, devam) {
+      const M = GAME.M, st = M.steps[GAME.i]; this.iptal(true); this._devam = devam;
+      if (!this._acik() || GAME.gez) { this._dur(false); return devam(); }
+      this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
+      try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
+      this._dur(false);
+      const enUzun = q.sure || q._sure || this.ayar.sonraEnUzun, t0 = M.S.t || 0; let hareketVar = false;
+      const adim = () => { if (this.faz !== 'sonra') return;
+        const gecen = (M.S.t || 0) - t0;
+        if (this.kam.izlenen) hareketVar = true;
+        const bitti = gecen >= enUzun || (gecen > 1.2 && this.kam.sessiz > this.ayar.sessizBitis);
+        if (bitti) return hareketVar || q.canlandir ? this._bitirGoster() : this._bitir();   // hiçbir şey kıpırdamadıysa ekstra tık istemez
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim);
+    }
+    _bitirGoster() { this.faz = 'bitir'; this._goster(false, true, null); }
+    _bitir() { cancelAnimationFrame(this._t); const d = this._devam; this._devam = null; this.faz = null; this._paneller(false); this._goster(false, false, null); this.kamSifirla(true); d && d(); }
+
+    // "Sahneyi geç": öncedeysek doğrudan soruya, sonradaysak bitir
+    gec() { if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitir(); }
+    // gezinme (önceki/sonraki), görev değişimi: her şeyi temizle
+    iptal(sessiz) { cancelAnimationFrame(this._t); if (!sessiz) { this._sor = null; this._devam = null; } this.faz = null; this._paneller(false); this._goster(false, false, null); }
+    adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }
+
+    // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------
+    kamSifirla(geriDon) { const k = this.kam; if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; }
+    _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
+        const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
+        if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
+        if (o.isMesh || (o.isGroup && d > 0)) L.push(o);
+        if (o.isGroup && d < 2) o.children.forEach(c => ekle(c, d + 1)); };
+      g.children.forEach(c => ekle(c, 1)); return L; }
+    kamera(sc) {
+      const k = this.kam, tS = (sc.S && sc.S.t) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
+      if (!this.ayar.takip || GAME.mode !== 'game' || !sc.group || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;
+      let hedef = null;
+      if (sc.takipFn) hedef = sc.takipFn(sc.S, sc.nes) || null;                  // sahne kendi izleme noktasını verebilir
+      if (hedef) k.izlenen = k.izlenen || 'sahne';
+      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik; const P = V3();
+        for (const o of this._adaylar(sc.group)) { o.getWorldPosition(P); const e = k.onceki.get(o); k.onceki.set(o, P.clone());
+          if (!e) continue; const h = P.distanceTo(e) / dt; if (h > enHiz && h < 60) { enHiz = h; en = o; } }
+        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; } }
+      if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
+        const ofs = k.base[0].clone().sub(k.base[1]).multiplyScalar(0.8), bak = hedef.clone().add(V3(0, 0.4, 0));
+        camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false); }
+      else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
+    }
+  }
+
+  FZ.AKIS = window.AKIS = new AkisMotoru();
+})();

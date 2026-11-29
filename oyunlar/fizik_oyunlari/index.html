@@ -1469,6 +1469,7 @@ const GRUPLAR = new Set(MISSIONS.map(m => m.group));
 function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 
 function startMission(M) {
+  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(); }
   PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
   showOnly(M); M.reset(); tagSifirla();
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
@@ -1487,12 +1488,13 @@ function next() {
   const M = GAME.M; GAME.i++; const st = M.steps[GAME.i]; setTimeout(gezYaz); setTimeout(formulYaz);
   $('go').classList.add('hide');
   if (!st) return finish();
+  if (window.AKIS) AKIS.adimDegisti(st);
   if (st.sub !== undefined) sub(st.sub);
   if (st.do) st.do(M.S, M);
   if (st.go) { goBtn(st.go); GAME.goFn = next; }
   else if (st.until) GAME.wait = st.until;
   else if (st.wait) GAME.timer = st.wait;
-  else if (st.q) ask(st.q);
+  else if (st.q) (window.AKIS ? AKIS.soruOncesi(st, () => ask(st.q)) : ask(st.q));   // AKIŞ MOTORU: önce hikâye, soru anında dur
   else if (st.k) anlat(st.k);
   else if (st.p) tahmin(st.p);
   else if (st.x) kesif(st.x);
@@ -1503,6 +1505,7 @@ function next() {
 // Hedef adıma kadar bütün adımlar sessizce ve hızlıca yeniden oynatılır; böylece 3D sahne o adımdaki doğru durumda olur.
 const etkilesimli = st => !!(st && (st.q || st.k || st.p || st.x));
 function adimaGit(hedef) {
+  if (window.AKIS) AKIS.iptal();
   if (CANL.aktif) { const b = CANL.bitir; CANL.bitti0 = true; const eskiNext = next; clearTimeout(CANL.aktif); CANL.aktif = null; $('canlEt').classList.add('hide'); ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'sub', 'cards'].forEach(id => { if ($(id)) $(id).style.visibility = ''; }); }
   const M = GAME.M; if (!M || GAME.mode !== 'game') return; hedef = Math.max(0, Math.min(M.steps.length, hedef));
   const first = GAME.first, sus = {}; Object.keys(SFX).forEach(k => { if (typeof SFX[k] === 'function') { sus[k] = SFX[k]; SFX[k] = () => {}; } });
@@ -1640,7 +1643,8 @@ function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
   GAME.q = null; $('qc').classList.add('hide'); $('sub').classList.remove('q'); subSigdir(); CAM.gvo = -200;
   const devam = () => { if (Q.q.after) Q.q.after(GAME.M.S, GAME.M); next(); };
-  if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
+  if (Q.q.t && !Q.ders && !Q.tahmin && window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU: sahne kaldığı yerden devam → Bitir
+  else if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
 }
 // ---- Soru çözüldükten sonra CANLANDIRMA: paneller kapanır, sorudaki olay 3D oynar (bütün sorular için motor kuralı) ----
 // Soru isterse q.canlandir(S, M) ile kendi canlandırmasını, q.sure ile süresini verir; yoksa sorunun adımındaki do + goster yeniden oynatılır.
@@ -2251,4 +2255,5 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/tanimlar.js"></script>
 <script src="konular/bilgi.js"></script>
 <script src="konular/son.js"></script>
+<script src="konular/akis.js"></script>
 </body></html>

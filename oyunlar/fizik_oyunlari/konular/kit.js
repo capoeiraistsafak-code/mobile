@@ -16,7 +16,8 @@
       },
       tick(dt) { const S = this.S; S.t += dt; S.ses = null; if (o.tick) o.tick(S, dt, nes); const z = S.ses || [0, 0]; this.snd.set(z[0], z[1]); this.camFor(); },
       qp(at) { return o.qp ? o.qp(at, this.S, nes) : V3(0, 3, 0); },
-      camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } },
+      takipFn: o.takip || null,
+      camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } if (FZ.AKIS) FZ.AKIS.kamera(this); },   // AKIŞ MOTORU: kamera takibi
     };
   };
   const yap = (taban, a, ders) => Object.assign(Object.create(taban), a, { ders, kisa: a.kisa || a.task, data: a.data || taban.data, notlar: a.notlar || taban.notlar });

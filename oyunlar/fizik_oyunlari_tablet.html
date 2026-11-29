@@ -1627,6 +1627,7 @@ const GRUPLAR = new Set(MISSIONS.map(m => m.group));
 function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 
 function startMission(M) {
+  if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(); }
   PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
   showOnly(M); M.reset(); tagSifirla();
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
@@ -1645,12 +1646,13 @@ function next() {
   const M = GAME.M; GAME.i++; const st = M.steps[GAME.i]; setTimeout(gezYaz); setTimeout(formulYaz);
   $('go').classList.add('hide');
   if (!st) return finish();
+  if (window.AKIS) AKIS.adimDegisti(st);
   if (st.sub !== undefined) sub(st.sub);
   if (st.do) st.do(M.S, M);
   if (st.go) { goBtn(st.go); GAME.goFn = next; }
   else if (st.until) GAME.wait = st.until;
   else if (st.wait) GAME.timer = st.wait;
-  else if (st.q) ask(st.q);
+  else if (st.q) (window.AKIS ? AKIS.soruOncesi(st, () => ask(st.q)) : ask(st.q));   // AKIŞ MOTORU: önce hikâye, soru anında dur
   else if (st.k) anlat(st.k);
   else if (st.p) tahmin(st.p);
   else if (st.x) kesif(st.x);
@@ -1661,6 +1663,7 @@ function next() {
 // Hedef adıma kadar bütün adımlar sessizce ve hızlıca yeniden oynatılır; böylece 3D sahne o adımdaki doğru durumda olur.
 const etkilesimli = st => !!(st && (st.q || st.k || st.p || st.x));
 function adimaGit(hedef) {
+  if (window.AKIS) AKIS.iptal();
   if (CANL.aktif) { const b = CANL.bitir; CANL.bitti0 = true; const eskiNext = next; clearTimeout(CANL.aktif); CANL.aktif = null; $('canlEt').classList.add('hide'); ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'sub', 'cards'].forEach(id => { if ($(id)) $(id).style.visibility = ''; }); }
   const M = GAME.M; if (!M || GAME.mode !== 'game') return; hedef = Math.max(0, Math.min(M.steps.length, hedef));
   const first = GAME.first, sus = {}; Object.keys(SFX).forEach(k => { if (typeof SFX[k] === 'function') { sus[k] = SFX[k]; SFX[k] = () => {}; } });
@@ -1798,7 +1801,8 @@ function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
   GAME.q = null; $('qc').classList.add('hide'); $('sub').classList.remove('q'); subSigdir(); CAM.gvo = -200;
   const devam = () => { if (Q.q.after) Q.q.after(GAME.M.S, GAME.M); next(); };
-  if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
+  if (Q.q.t && !Q.ders && !Q.tahmin && window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU: sahne kaldığı yerden devam → Bitir
+  else if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
 }
 // ---- Soru çözüldükten sonra CANLANDIRMA: paneller kapanır, sorudaki olay 3D oynar (bütün sorular için motor kuralı) ----
 // Soru isterse q.canlandir(S, M) ile kendi canlandırmasını, q.sure ile süresini verir; yoksa sorunun adımındaki do + goster yeniden oynatılır.
@@ -1995,6 +1999,26 @@ function soruBilgi(M, Q) {   // konunun anlatım kartlarından soruyla en çok k
   const sec = []; const gor = new Set(); for (const [p, i] of puan) { const k = kartlar[i]; if (gor.has(k.b)) continue; gor.add(k.b); sec.push(k); if (sec.length === 2) break; }
   return sec;
 }
+// ---- Yazım: bilgisayar tipi kesirleri (a/b) el yazısı kesire çevir (Kural 9). Birimler (m/s, J/kg, N/C…) ve kelime ayrımları (teori/kanun) dokunulmaz.
+const KS_TOK = String.raw`(?:\([^()<>]{1,30}\)|\d+(?:,\d+)?(?:<su[bp]>[^<]{1,5}<\/su[bp]>)?|(?:[A-Za-zçğıöşüÇĞİÖŞÜα-ωΑ-ΩΣΔ√₀-₉²³′]{1,6}(?:<su[bp]>[^<]{1,5}<\/su[bp]>)?){1,3})`;
+const KS_RE = new RegExp(String.raw`(^|[\s=(→≈:,;∝·+−\-]|>)(${KS_TOK})\s?\/\s?(${KS_TOK})(?=$|[\s=)→≈:,;.·+−\-<!?'’]|²)`, 'g');
+const KS_BIRIM_PAY = /^(\d+(,\d+)?)?\s*(m|km|cm|mm|g|kg|J|kJ|N|W|kW|V|C|cal|kcal|rad|devir|tur|L|mL|Pa|A|T|Wb|eV|mol|s|Hz|lt|ton|metre)$/;
+const KS_BIRIM_PAYDA = /^(s|s²|sa|h|dk|cm³|m³|m²|cm²|kg|g|mol|K|°C|C|m|km|L|mL|A|V|T|kg·°C|g·°C|cal|J|N)$/, KS_HEP_BIRIM = /^(s²|sa|h|dk|cm³|m³|m²|cm²|kg|mol|°C|kg·°C|g·°C|km)$/;
+const ksDuz = h => h.replace(/<[^>]+>/g, '').replace(/^\((.*)\)$/, '$1');
+function kesirYaz(html) { if (!html || html.indexOf('/') < 0) return html;
+  return html.split(/(<(?!\/?su[bp]>)[^>]+>)/).map(par => par.startsWith('<') && !/^<\/?su[bp]>/.test(par) ? par : par.replace(KS_RE, (tum, on, a, b, ofs, butun) => {
+    const A = ksDuz(a), B = ksDuz(b), sayiOnce = /\d\s*$/.test(butun.slice(0, ofs + on.length)) || /^\d/.test(A);
+    if (KS_BIRIM_PAY.test(A) && KS_BIRIM_PAYDA.test(B) && (sayiOnce || KS_HEP_BIRIM.test(B))) return tum;   // birim: 20 m/s, J/kg, g/cm³ (d = m/V ise kesir)
+    if (/^[a-zçğıöşü]{5,}$/i.test(A) || /^[a-zçğıöşü]{5,}$/i.test(B)) return tum;   // kelime ayrımı: teori/kanun, erime/donma
+    const ic = x => x.replace(/^\(([^()]*)\)$/, '$1');
+    return `${on}<span class="fr"><span>${ic(a)}</span><span>${ic(b)}</span></span>`; })).join(''); }
+const KS_SEC = '#qt, #opts .op, #sol .sl, #ntIc .nt-m > div, #board, #sub';
+function kesirTara(kok) { (kok.matches && kok.matches(KS_SEC) ? [kok] : []).concat([...(kok.querySelectorAll ? kok.querySelectorAll(KS_SEC) : [])]).forEach(el => {
+  if (el.querySelector('input,button:not(.op),canvas')) return; const y = kesirYaz(el.innerHTML); if (y !== el.innerHTML) el.innerHTML = y; }); }
+let ksBekle = false;
+new MutationObserver(() => { if (ksBekle) return; ksBekle = true; requestAnimationFrame(() => { ksBekle = false; ['qc', 'notlar', 'board', 'sub'].forEach(id => { const e = $(id); if (e) kesirTara(e); }); }); })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+window.__kesirYaz = kesirYaz;
 function notIcerik() {
   const M = GAME.M; if (!M) return '';
   const Q = GAME.q ? GAME.q.q : SON_Q; let h = '';
@@ -2018,7 +2042,7 @@ function notIcerik() {
   const nt = m => m.startsWith('<div class="nt-svg"') ? m : `<div class="nt-m"><div>${m}</div></div>`;
   const cevapli = !GAME.q || GAME.q.answered, no = Q && Q.t ? M.steps.filter(s => s.q).findIndex(s => s.q === Q) + 1 : 0;
   if (Q && Q.t && !cevapli) {                                   // SORU ÇÖZÜLMEDEN ÖNCE: yalnız bu soruyu çözmek için gereken bilgi
-    const FM_ = soruFormul(Q), BL = (Q.b || []).concat((Q.n || []).filter(m => !m.startsWith('<div class="nt-svg"') && !/TUZAK|yanlış|sanmak|✓|<em>|hata/i.test(m)));
+    const FM_ = soruFormul(Q), BL = (Q.b || []).concat((Q.n || []).filter(m => !m.startsWith('<div class="nt-svg"') && !/TUZAK|yanlış|sanmak|✓|✗|<em>|hata/i.test(m) && !/\d/.test(m.replace(/<su[bp]>[^<]*<\/su[bp]>/g, '').replace(/<[^>]+>/g, ''))));   // cevaptan önce: sayı/sonuç içeren 'neden' satırları gizli (cevabı ele vermesin)
     const K_ = (!FM_.length && !BL.length) ? soruBilgi(M, Q).slice(0, 1) : [];
     h += `<div class="nt-k">SORU ${no} · BU SORUYU ÇÖZMEK İÇİN</div>`;
     if (FM_.length) h += `<div class="nt-k" style="color:#fde047;margin-top:6px">GEREKLİ FORMÜLLER</div>` + FM_.map(nt).join('');
@@ -2027,7 +2051,9 @@ function notIcerik() {
     if (!FM_.length && !BL.length && !K_.length) h += nt('Soruyu dikkatle oku; verilenleri sol kutudan kontrol et.');
     h += `<div class="nt-m" style="color:#94a3b8"><div>Cevapladıktan sonra burada "neden böyle?" açıklaması açılır.</div></div>`;
     return h; }
-  if (Q && Q.n) h += `<div class="nt-k">SORU ${no} · NEDEN BÖYLE?</div>` + Q.n.map(nt).join('');
+  if (Q && Q.t) { const N_ = (Q.n || []).filter(Boolean), B_ = (Q.b || []).filter(Boolean), FM2 = soruFormul(Q).filter(f => !B_.includes(f));   // cevaptan sonra: neden + kullanılan bilgi/formül (boş kalmaz)
+    h += `<div class="nt-k">SORU ${no} · NEDEN BÖYLE?</div>` + (N_.length ? N_ : B_.length ? B_ : (Q.s || []).filter(x => !/^§/.test(x))).map(nt).join('');
+    if (N_.length && (B_.length || FM2.length)) h += `<div class="nt-k" style="color:#fde047;margin-top:12px">BU SORUDA KULLANILAN BİLGİ / FORMÜL</div>` + B_.concat(FM2).map(nt).join(''); }
   const gen = M.notlar || (M.yk ? [] : NOT_GOREV[M.no]) || []; if (gen.length) h += `<div class="nt-k" style="margin-top:14px">BU GÖREVDE GENEL</div>` + gen.map(nt).join('');
   return h;
 }
@@ -2364,7 +2390,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       },
       tick(dt) { const S = this.S; S.t += dt; S.ses = null; if (o.tick) o.tick(S, dt, nes); const z = S.ses || [0, 0]; this.snd.set(z[0], z[1]); this.camFor(); },
       qp(at) { return o.qp ? o.qp(at, this.S, nes) : V3(0, 3, 0); },
-      camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } },
+      takipFn: o.takip || null,
+      camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } if (FZ.AKIS) FZ.AKIS.kamera(this); },   // AKIŞ MOTORU: kamera takibi
     };
   };
   const yap = (taban, a, ders) => Object.assign(Object.create(taban), a, { ders, kisa: a.kisa || a.task, data: a.data || taban.data, notlar: a.notlar || taban.notlar });
@@ -3653,7 +3680,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // AYT 5 · ATIŞLAR — top atan namlu ve yörünge (1 birim = 20 m)
   // =====================================================================
   const K5 = 1 / 20, TOP5 = 0.75, R5 = 0.1;   // top arabası ölçeği, gülle yarıçapı
-  const s5 = sahne({ icon: '🏀', cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [26, 6, 2, 0],
+  const s5 = sahne({ icon: '🏀', takip: (S, o) => S.kos && S.tt > 0 ? o.t1.position.clone() : null, cam: [[0, 5.5, 24], [0, 2.2, 0]], plate: [26, 6, 2, 0],
     data: [['g', '10 m/s²'], ['Hava direnci', 'yok']],
     S0: () => ({ v0: 50, th: 37, tt: 0, kos: 0, mod: 'egik', h0: 0, iz: [] }),
     kur(g) {
@@ -3672,11 +3699,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       if (S.kos) { S.tt = Math.min(ucus, S.tt + dt * 1.2); if (S.tt >= ucus) S.kos = 0; }
       const x = vx * S.tt, y = S.h0 + vy0 * S.tt - 5 * S.tt * S.tt, vy = vy0 - 10 * S.tt;
       // top, gülle namlu ağzından çıkacak şekilde yerleşir: yatay atışta ağız h0 yüksekliğinde, eğik atışta iniş düzeyi ağız düzeyidir
-      const taban = yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
+      // top yalnız gerçek top atışında: serbest bırakmada (v0 = 0) cisim masa kenarından bırakılır, düşey atışta (θ ≥ 80°) top yerden yukarı atılır
+      const topYok = S.v0 < 1e-6 || (!yatay && S.th >= 80);
+      const taban = topYok ? (yatay ? S.h0 * K5 : 0) : yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
       o.masa.visible = yatay; o.masa.scale.y = taban; o.masa.position.y = taban / 2;
       o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x;
       // gülle atıştan önce namlunun İÇİNDE durur; atılınca namlu ekseni boyunca ilerleyip ağızdan çıkar (ilk hız namlu doğrultusunda)
-      const P0 = o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
+      o.namlu.visible = !topYok; const P0 = topYok ? V3(-8, taban + R5, 0) : o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
       // eğik atışta topun yüksekliği önemsenmez (atış yerden sayılır): başlangıç yüksekliği uçuş boyunca sıfıra iner, gülle menzil noktasında yere düşer
       const sk = ucus > 0 ? S.tt / ucus : 0, ek = yatay ? 0 : (P0.y - R5) * sk * sk;   // s² ile: başlangıçta eğimi sıfır, çıkış doğrultusu namlu ekseniyle aynı kalır
       const p = V3(P0.x + x * K5, P0.y + (y - S.h0) * K5 - ek, 0); o.t1.position.copy(p);
@@ -3684,19 +3713,19 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       o.t2.visible = yatay; if (yatay) o.t2.position.set(P0.x, p.y + ek, 0.8);
       // ateşleme: alev, duman, geri tepme (top arabası geri kayar, tekerlekler döner)
       if (S.tt < (S._ttOnce || 0) - 1e-9) S._ates = 0; S._ttOnce = S.tt;   // yeni atış (süre başa sarıldı): efektler yeniden başlar
-      if (S.tt > 0 && !S._ates) { S.iz = [P0.clone()]; S._ates = 1; S.fx = 0; S.agz = agz.clone(); S.U = U.clone(); FZ.SFX && FZ.SFX.snap && FZ.SFX.snap(); }
+      if (S.tt > 0 && !S._ates) { S.iz = [P0.clone()]; S._ates = topYok ? 2 : 1; S.fx = 0; S.agz = agz.clone(); S.U = U.clone(); if (!topYok && FZ.SFX && FZ.SFX.snap) FZ.SFX.snap(); }
       if (S.tt === 0) { S._ates = 0; S.fx = 0; }
       const fx = S._ates ? (S.fx = (S.fx || 0) + dt) : 0;
       // geri tepme animasyonu: gülle çıkınca top hızla geri teper (0,15 s), sonra yavaşça ileri gelip eski yerine döner (≈1,4 s)
-      const GT = 0.3 * TOP5, geri = !S._ates ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
+      const GT = 0.3 * TOP5, geri = S._ates !== 1 ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
       o.namlu.position.x -= geri; o.namlu.tekerler.forEach(t => { t.rotation.z = geri / (o.namlu.R * TOP5); });   // tekerlekler kaymadan yuvarlanır
-      o.alev.visible = !!S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
-      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = !!S._ates && a > 0 && a < 3; if (!d.visible) return;
+      o.alev.visible = S._ates === 1 && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
+      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = S._ates === 1 && a > 0 && a < 3; if (!d.visible) return;
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
       if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
-      if (S.tt > 0) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1);
+      if (S.tt > 0) { if (vx > 0.5) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1); }   // yatay hız yoksa (serbest düşme, düşey atış) vₓ oku ve etiketi yok
         if (Math.abs(vy) > 0.5) { FZ.setArrow(o.oy, p.clone().add(V3(0, 0, 0.4)), V3(0, Math.sign(vy), 0), Math.abs(vy) / 25); FZ.show('a5y', p.clone().add(V3(-0.4, vy / 25, 0.4)), 1); }
         FZ.setArrow(o.og, p.clone().add(V3(0.5, -0.2, 0.4)), V3(0, -1, 0), 0.6); FZ.show('a5g', p.clone().add(V3(0.75, -0.9, 0.4)), 1); }
       FZ.setTag('a5t', `t = ${fs(S.tt)} s · x = ${fs(x)} m · y = ${fs(y)} m`); FZ.show('a5t', V3(-2, 4.4, 0), S.tt > 0 ? 1 : 0);
@@ -10009,7 +10038,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const o = [cev, ...yakin.slice(0, 4)];
     const t = `${kok}<br>${P.map((y, i) => `<span style="display:block;margin-left:14px">${RN[i]}. ${y[0]}</span>`).join('')}${son || 'yargılarından hangileri doğrudur?'}`;
     const s = P.map((y, i) => `${RN[i]}. ${y[1] ? '✓' : '✗'} ${y[2]}`).concat([`Doğru olanlar: <em>${cev}</em> ✓`]);
-    return { q: { t, o, s, b, kartGizle: true, n: ['ÖSYM tipi: her yargıyı ayrı ayrı değerlendir; tek bir yanlış yargı o seçeneği eler.'] } }; };
+    return { q: { t, o, s, b, kartGizle: true, n: P.map((y, i) => `<b>${RN[i]}. ${y[1] ? '✓ Doğru' : '✗ Yanlış'}:</b> ${y[0]} → ${y[2]}`).concat(['ÖSYM tipi: her yargıyı ayrı ayrı değerlendir; tek bir yanlış yargı o seçeneği eler.']) } }; };   // her yargının NEDEN doğru/yanlış olduğu
   // taban: konunun 3D sahne grubu olan ilk görev/dersinin sahnesi (index.html'deki eski elle yazılmış görevlerin sahne grubu yoktur)
   const tabanBul = (sinav, ad) => { const h = FZ.HAZIR[sinav + '|' + ad]; if (!h) return null;
     for (const m of [...(h.gorevler || []), ...(h.dersler || [])]) { const p = Object.getPrototypeOf(m); if (p && p.group) return p; } return null; };
@@ -10726,6 +10755,139 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         q.t += NOT; }); })); } catch (e) {}
   // ana menüdeki konu yıldız/soru sayıları, sonradan eklenen bütün görevlerle yeniden hesaplansın
   try { if (FZ.anaKur) FZ.anaKur(); } catch (e) {}
+})();
+</script>
+<script>// =====================================================================================
+// AKIŞ MOTORU — bütün sahne akışı tek yerden yönetilir (nesne tabanlı).
+// Akışta bir şey değişecekse yalnız bu dosya değişir; konu dosyalarına dokunulmaz.
+//
+// Bir sorunun sahne akışı 4 aşamadır:
+//   1. ÖNCE  (hikâye): soru kartı gizli, sahne oynar; kamera hareket eden cismi izler.
+//                       Sorunun sorulduğu ana gelince sahne DURUR.          [Sahneyi geç ⏭]
+//   2. SORU  : sahne donmuş hâldeyken soru sorulur.
+//   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
+//   4. BİTİR : sahne bitince "Bitir ✓" çıkar; öğretmen basınca sonraki adıma geçilir.
+// Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne baştan oynatılır (TEKRAR).
+//
+// Soru isterse ayarlayabilir:  q.hikaye = { sure: s }  (öncesinde kaç saniye oynasın; 0: hikâye yok)
+//                              q.durT  = s              (aynı anlam, kısa yazım)
+//                              q.sure  = s              (sonrasında en fazla kaç saniye)
+//                              q.canlandir(S, M)        (sonrası için özel canlandırma, eski kural)
+// Sahne isterse:               takip: (S, nes) => Vector3 | null   (kameranın izleyeceği nokta)
+// =====================================================================================
+(function () {
+  const { V3 } = FZ;
+  const $ = id => document.getElementById(id);
+
+  class AkisMotoru {
+    constructor() {
+      this.ayar = { hikaye: true, takip: true, hikayeSure: 1.6, sonraEnUzun: 9, sessizBitis: 0.9, hizEsik: 0.9 };
+      this.faz = null;            // 'once' | 'soru' | 'sonra' | 'bitir' | null
+      this.snap = null;           // son hikâyenin başındaki sahne durumu (tekrar için)
+      this.sonAdimQ = false;      // bir önceki adım soru muydu?
+      this.kam = { izlenen: null, base: null, onceki: new Map(), sessiz: 0, son: performance.now() };
+      this._dugmeler();
+    }
+
+    // ---------- arayüz: sağ altta "Sahneyi geç" ve "Bitir" ----------
+    _dugmeler() {
+      const css = document.createElement('style');
+      css.textContent = `#akisGec,#akisBitir{position:absolute;right:36px;bottom:24px;z-index:7;font:800 34px Inter;border-radius:22px;padding:18px 36px;box-shadow:0 12px 30px rgba(0,0,0,.45);border:3px solid #fff}
+        #akisGec{background:rgba(17,24,39,.88);color:#fde047;border-color:#fde047}#akisBitir{background:#22c55e;color:#0b2b16;animation:nab 1.4s ease-in-out infinite}
+        #akisRozet{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:6;background:rgba(17,24,39,.8);color:#fde047;font:800 22px Inter;padding:6px 18px;border-radius:16px;pointer-events:none}`;
+      document.head.appendChild(css);
+      const kok = $('stage') || document.body;
+      const b1 = document.createElement('button'); b1.id = 'akisGec'; b1.className = 'hide'; b1.textContent = 'Sahneyi geç ⏭'; kok.appendChild(b1);
+      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Bitir ✓'; kok.appendChild(b2);
+      const r = document.createElement('div'); r.id = 'akisRozet'; r.className = 'hide'; kok.appendChild(r);
+      b1.onclick = () => { try { SFX.click(); } catch (e) {} this.gec(); };
+      b2.onclick = () => { try { SFX.click(); } catch (e) {} this._bitir(); };
+    }
+    _goster(gec, bitir, rozet) { $('akisGec').classList.toggle('hide', !gec); $('akisBitir').classList.toggle('hide', !bitir);
+      const r = $('akisRozet'); r.classList.toggle('hide', !rozet); if (rozet) r.textContent = rozet; }
+    _paneller(gizli) { ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
+    _acik() { return typeof CANL === 'undefined' || CANL.acik; }
+    _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }
+
+    // ---------- sahne durumunun kopyası (aynı olaya ikinci soru gelince sahne baştan oynasın) ----------
+    _kopya(S) { const c = {}; for (const [k, v] of Object.entries(S)) {
+        if (v == null || typeof v !== 'object') c[k] = v; else if (Array.isArray(v)) c[k] = v.length && typeof v[0] === 'object' ? [] : v.slice();
+        else if (typeof v.clone === 'function') c[k] = v.clone(); } return c; }
+    _geriYukle(S, c) { Object.assign(S, this._kopya(c)); }
+
+    // ---------- 1. ÖNCE: hikâye ----------
+    soruOncesi(st, sor) {
+      const M = GAME.M, q = st.q; this.iptal();
+      if (st.do) this.snap = this._kopya(M.S);                                   // olayın başı
+      else if (this.sonAdimQ && this.snap) this._geriYukle(M.S, this.snap);      // aynı olaya yeni soru: sahne baştan
+      this.sonAdimQ = true;
+      const sure = q.hikaye && q.hikaye.sure != null ? q.hikaye.sure : q.durT != null ? q.durT : this.ayar.hikayeSure;
+      if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this._dur(false); return sor(); }
+      this.faz = 'once'; this._sor = sor; this._dur(false); this._paneller(true); this.kamSifirla();
+      this._goster(true, false, '🎬 Olay');
+      let hareket = 0; const t0 = M.S.t || 0;                                     // süreler FİZİK zamanıyla (yavaş cihazda da aynı)
+      const adim = () => { if (this.faz !== 'once') return;
+        const gecen = (M.S.t || 0) - t0;
+        if (this.kam.izlenen) hareket = Math.max(hareket, gecen);
+        // hareket yoksa (durağan sahne) kısa bir bakıştan sonra soru; hareket varsa sorunun anına kadar
+        if ((gecen > 0.7 && !hareket) || gecen >= sure) return this._soruAni();
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim);
+    }
+    _soruAni() { if (this.faz !== 'once') return; cancelAnimationFrame(this._t); this.faz = 'soru';
+      this._dur(true); this._paneller(false); this._goster(false, false, null); const s = this._sor; this._sor = null; s && s(); }
+
+    // ---------- 3. SONRA: cevaptan sonra sahne devam eder ----------
+    soruSonrasi(q, devam) {
+      const M = GAME.M, st = M.steps[GAME.i]; this.iptal(true); this._devam = devam;
+      if (!this._acik() || GAME.gez) { this._dur(false); return devam(); }
+      this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
+      try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
+      this._dur(false);
+      const enUzun = q.sure || q._sure || this.ayar.sonraEnUzun, t0 = M.S.t || 0; let hareketVar = false;
+      const adim = () => { if (this.faz !== 'sonra') return;
+        const gecen = (M.S.t || 0) - t0;
+        if (this.kam.izlenen) hareketVar = true;
+        const bitti = gecen >= enUzun || (gecen > 1.2 && this.kam.sessiz > this.ayar.sessizBitis);
+        if (bitti) return hareketVar || q.canlandir ? this._bitirGoster() : this._bitir();   // hiçbir şey kıpırdamadıysa ekstra tık istemez
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim);
+    }
+    _bitirGoster() { this.faz = 'bitir'; this._goster(false, true, null); }
+    _bitir() { cancelAnimationFrame(this._t); const d = this._devam; this._devam = null; this.faz = null; this._paneller(false); this._goster(false, false, null); this.kamSifirla(true); d && d(); }
+
+    // "Sahneyi geç": öncedeysek doğrudan soruya, sonradaysak bitir
+    gec() { if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitir(); }
+    // gezinme (önceki/sonraki), görev değişimi: her şeyi temizle
+    iptal(sessiz) { cancelAnimationFrame(this._t); if (!sessiz) { this._sor = null; this._devam = null; } this.faz = null; this._paneller(false); this._goster(false, false, null); }
+    adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }
+
+    // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------
+    kamSifirla(geriDon) { const k = this.kam; if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; }
+    _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
+        const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
+        if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
+        if (o.isMesh || (o.isGroup && d > 0)) L.push(o);
+        if (o.isGroup && d < 2) o.children.forEach(c => ekle(c, d + 1)); };
+      g.children.forEach(c => ekle(c, 1)); return L; }
+    kamera(sc) {
+      const k = this.kam, tS = (sc.S && sc.S.t) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
+      if (!this.ayar.takip || GAME.mode !== 'game' || !sc.group || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;
+      let hedef = null;
+      if (sc.takipFn) hedef = sc.takipFn(sc.S, sc.nes) || null;                  // sahne kendi izleme noktasını verebilir
+      if (hedef) k.izlenen = k.izlenen || 'sahne';
+      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik; const P = V3();
+        for (const o of this._adaylar(sc.group)) { o.getWorldPosition(P); const e = k.onceki.get(o); k.onceki.set(o, P.clone());
+          if (!e) continue; const h = P.distanceTo(e) / dt; if (h > enHiz && h < 60) { enHiz = h; en = o; } }
+        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; } }
+      if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
+        const ofs = k.base[0].clone().sub(k.base[1]).multiplyScalar(0.8), bak = hedef.clone().add(V3(0, 0.4, 0));
+        camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false); }
+      else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
+    }
+  }
+
+  FZ.AKIS = window.AKIS = new AkisMotoru();
 })();
 </script>
 </body></html>
