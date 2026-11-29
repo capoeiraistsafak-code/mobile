@@ -5295,6 +5295,40 @@ async function kovalaAdim(k, hedefFn, { hiz = HIZ_KOS + 80, avlan = .45, uzak = 
   await mSicra(k, sx, sy);
   return 'sicradi';
 }
+/** Pusu saldırısı: hedefe belli bir mesafeye kadar sinsice yürür; orada durup poposunu sallar,
+ *  sonra hızla koşup hedefin üstüne atlar. hedefNokta: kedinin sıçrayacağı yeri verir. */
+async function pusuSaldiri(k, hedefFn, { pusu = 300, hedefNokta = null, sicrayis = null } = {}) {
+  const nokta = () => { const [hx, hy] = hedefFn(); const sol = hx < k.x + KW / 2; return { sol, p: hedefNokta ? hedefNokta(hx, hy, sol) : patiKonumu(hx, hy, sol) }; };
+  let { sol, p } = nokta();
+  const d = Math.hypot(p[0] - k.x, p[1] - k.y);
+  if (d > pusu + 40) {
+    // Sinsice yaklaşır (yürüyerek), pusu mesafesinde durur
+    const adim = Math.min(d - pusu, 200), ux = (p[0] - k.x) / d, uy = (p[1] - k.y) / d;
+    await mKos(k, k.x + ux * adim, k.y + uy * adim, HIZ_YURU, 'linear');
+    return 'yaklasti';
+  }
+  if (d < 170) {
+    // Hedefin dibinde: önce geri çekilip pusu mesafesine gider (pusuyu hep uzaktan kurar)
+    const { w, h } = ekran();
+    const ux = d > 1 ? (k.x - p[0]) / d : (sol ? 1 : -1), uy = d > 1 ? (k.y - p[1]) / d : 0;
+    let gx = p[0] + ux * pusu, gy = p[1] + uy * pusu * .4;
+    if (gx < 0 || gx > w - KW) gx = p[0] - ux * pusu;          // ekran kenarındaysa öbür tarafa geçer
+    await mKos(k, sinirla(gx, 0, w - KW), sinirla(gy, UST_SINIR - 10, h - KH - 4), HIZ_YURU + 40, 'ease-out');
+    return 'geri';
+  }
+  k.yon(sol);
+  await mAvlan(k, rnd(900, 1500));                         // popo sallar
+  ({ sol, p } = nokta());
+  const d2 = Math.hypot(p[0] - k.x, p[1] - k.y);
+  if (d2 > pusu + 160) return 'kacti';                       // hedef çok uzaklaştı: yeniden yaklaş
+  if (d2 > 120) {                                            // hızla koşar, üstüne atlayacak kadar yaklaşır
+    const ux = (p[0] - k.x) / d2, uy = (p[1] - k.y) / d2, kos = d2 - 110;
+    await mKos(k, k.x + ux * kos, k.y + uy * kos, HIZ_KOS + 180, 'ease-in');
+    ({ sol, p } = nokta());
+  }
+  if (sicrayis) await sicrayis(p); else await mSicra(k, p[0], p[1]);
+  return 'sicradi';
+}
 /** Patilerin hedefe uzaklığı. */
 const patiUzak = (k, x, y) => Math.hypot(k.x + onPatiX(k.sol) - x, k.y + ON_PATI_Y - y);
 /** Oyun bitince kedi en yakın yan kenardan koşarak çıkar. */
@@ -5366,7 +5400,7 @@ async function oyunKelebek() {
     oKoy(kb, b.x - 17 + Math.sin(b.t * 5) * 6, b.y - 14 + Math.sin(b.t * 7) * 8, Math.sin(b.t * 3) * 10);
   });
   while (oyunSuruyor()) {
-    const sonuc = await kovalaAdim(k, () => [b.x, b.y], { yuru: true, avlan: .8, uzak: 170 });
+    const sonuc = await pusuSaldiri(k, () => [b.x, b.y], { pusu: rnd(240, 320) });
     if (sonuc === 'sicradi') {
       b.ox = (b.x > k.x + KW / 2 ? 1 : -1) * rnd(90, 160); b.oy = -rnd(90, 150);   // kelebek havalanır
       if (Math.random() < .35) await kBalon(k, sec(['Hıh! 😼', 'Kaçtı!', 'Miyav?']), 800); else await beklet(300);
@@ -5423,21 +5457,28 @@ async function oyunOlta() {
     oKoy(bal, x - 22, y, 0);
     ip.style.transform = `translate(${x - 1}px, 0px)`; ip.style.height = Math.max(0, y + 4) + 'px';
   });
+  // Balığın altındaki zıplama noktası (patiler balığın hizasında)
+  const altNokta = (fx, fy, sol) => patiKonumu(fx, Math.min(ekran().h - KH - 6, fy + 70) + ON_PATI_Y, sol);
   while (oyunSuruyor()) {
-    const [fx, fy] = imlec();
-    const altY = Math.min(ekran().h - KH - 6, fy + 70);
-    const hedef = patiKonumu(fx, altY + ON_PATI_Y, fx < k.x + KW / 2);
-    if (Math.hypot(hedef[0] - k.x, hedef[1] - k.y) > 40) { await mKos(k, hedef[0], hedef[1], HIZ_KOS + 60, 'linear'); continue; }
-    k.yon(fx < k.x + KW / 2);
-    await mHazirlan(k, 350);
-    const [fx2, fy2] = imlec();
-    const yakin = Math.abs(fx2 - (k.x + onPatiX(k.sol))) < 60 && fy2 > k.y - 40;
-    await mZipla(k, k.x, k.y, sinirla(k.y - fy2 + 30, 40, 170), 640);
+    let yakin = false;
+    const sonuc = await pusuSaldiri(k, imlec, {
+      pusu: rnd(240, 320), hedefNokta: altNokta,
+      sicrayis: async p => {
+        // Balığın altına son koşu, sonra yukarı zıplar
+        if (Math.hypot(p[0] - k.x, p[1] - k.y) > 8) await mKos(k, p[0], p[1], HIZ_KOS + 180, 'linear');
+        const [fx, fy] = imlec();
+        k.yon(fx < k.x + KW / 2);
+        yakin = Math.abs(fx - (k.x + onPatiX(k.sol))) < 60 && fy > k.y - 40;
+        await mZipla(k, k.x, k.y, sinirla(k.y - fy + 30, 40, 170), 640);
+      },
+    });
+    if (sonuc !== 'sicradi') continue;
     if (yakin && Math.random() < .6) {
       bal.style.visibility = 'hidden';
       await kBalon(k, 'Ham! 🐟', 1100);
       await beklet(500); bal.style.visibility = '';
     } else if (Math.random() < .4) await kBalon(k, 'Hıh!', 700);
+    else await beklet(250);
   }
   await oyunCikis(k);
 }
