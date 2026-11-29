@@ -54,11 +54,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 #ciz.acik{pointer-events:auto;cursor:crosshair}
 #ciz.lazer{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23ff2d2d' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 12 12,crosshair}
 #bCiz.on{background:#ec4899;border-color:#ec4899;color:#fff}
-#palet{position:absolute;left:516px;top:130px;z-index:7;display:flex;flex-direction:column;width:max-content;gap:6px;background:rgba(36,41,52,.97);border:3px solid #ec4899;border-radius:20px;padding:8px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
-#palet button{height:66px;min-width:58px;border-radius:14px;background:#3a4150;color:#fff;font:800 15px/1.1 Inter;border:2px solid #556070;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 6px}
-#palet button i{font-style:normal;font-size:26px;line-height:1}
+#palet{position:absolute;left:540px;top:132px;z-index:7;display:flex;flex-direction:column;width:max-content;max-width:620px;gap:5px;background:rgba(36,41,52,.97);border:3px solid #ec4899;border-radius:20px;padding:8px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#palet button{height:54px;min-width:50px;border-radius:12px;background:#3a4150;color:#fff;font:800 12.5px/1.05 Inter;border:2px solid #556070;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 5px}
+#palet button i{font-style:normal;font-size:21px;line-height:1}
 #palet button.on{background:#ec4899;border-color:#fff;color:#fff}
-#palet .renk{min-width:38px;width:38px;height:38px;border-radius:50%;padding:0;border:4px solid #1f232c}
+#palet .renk{min-width:32px;width:32px;height:32px;border-radius:50%;padding:0;border:4px solid #1f232c}
 #palet .cark{position:relative;overflow:hidden;cursor:pointer;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)!important}
 #palet .cark::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--sec,#ec4899);border:2px solid #fff}
 #cark{position:absolute;left:516px;top:300px;z-index:9;background:rgba(36,41,52,.98);border:3px solid #ec4899;border-radius:24px;padding:18px;display:flex;align-items:center;gap:20px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
@@ -72,10 +72,10 @@ button{font-family:inherit;cursor:pointer;border:none}
 #palet .ayr{width:2px;height:50px;background:#556070}
 #palet #pDok.on{background:#22c55e;border-color:#fff;color:#0b2b16}
 #durRozet.pal{top:300px}
-#palet .pSat{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}#palet .bos{flex:1;min-width:10px}
+#palet .pSat{display:flex;flex-wrap:wrap;align-items:center;gap:5px}#palet .bos{flex:1;min-width:10px}
 #palet .mod{display:flex;border:2px solid #556070;border-radius:16px;overflow:hidden;opacity:.45}
 #palet .mod.akt{opacity:1;border-color:#f472b6}
-#palet .mod button{border:none;border-radius:0;height:62px;min-width:86px;background:#2a303c}
+#palet .mod button{border:none;border-radius:0;height:50px;min-width:62px;background:#2a303c}
 #palet .mod button.on{background:#f472b6;color:#1f232c}
 #palet .etk{font:800 15px Inter;color:#cbd5e1;padding:0 2px}
 #ciz.silgi{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='24' cy='24' r='21' fill='rgba(255,255,255,.25)' stroke='white' stroke-width='3'/%3E%3C/svg%3E") 24 24,cell}
@@ -322,9 +322,6 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button id="pTem" title="Bütün çizimleri sil"><i>⌫</i>Temizle</button>
     <button id="pGeri" title="Geri al: bir önceki çizime dön (Ctrl+Z) · 10 adıma kadar"><i>↶</i>Geri</button>
     <button id="pIleri" title="İleri al: geri alınanı yinele (Ctrl+Y)"><i>↷</i>İleri</button>
-    <span class="bos"></span>
-    <button id="pKucuk" data-p="palet" title="Paleti küçült (yukarı kaydır); çizim açık kalır"><i>▲</i>Küçült</button>
-    <button id="pKap" title="Çizimi kapat (Esc)"><i>✕</i>Kapat</button>
     </div>
     <div class="pSat">
     <button class="renk on" data-r="#ff0000" style="background:#ff0000" title="Kırmızı"></button>
@@ -335,8 +332,10 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="renk" data-r="#ffffff" style="background:#ffffff" title="Beyaz"></button>
     <button class="renk cark" id="pCark" title="Renk çemberi: istediğin rengi seç"></button>
     <span class="bos"></span>
-    <button id="pDok" title="Açıkken parmak/el dokunuşu çizmez; yalnız kalem ve fare çizer" style="min-width:96px"></button>
-    <button id="pSekil" title="Çizip kalemi bir an bekletince düzgün şekle dönüşür (daire, elips, kare, dikdörtgen, üçgen, çokgen, yıldız, çizgi)" style="min-width:96px"></button>
+    <button id="pDok" title="Açıkken parmak/el dokunuşu çizmez; yalnız kalem ve fare çizer" style="min-width:78px"></button>
+    <button id="pSekil" title="Çizip kalemi bir an bekletince düzgün şekle dönüşür (daire, elips, kare, dikdörtgen, üçgen, çokgen, yıldız, çizgi)" style="min-width:78px"></button>
+    <button id="pKucuk" data-p="palet" title="Paleti küçült (yukarı kaydır); çizim açık kalır"><i>▲</i>Küçült</button>
+    <button id="pKap" title="Çizimi kapat (Esc)"><i>✕</i>Kapat</button>
     </div>
   </div>
   <button id="paletMini" class="sekmeK hide" title="Çizim paletini aç">✏️ <i id="pmRenk"></i> Palet ▾</button>
@@ -1846,7 +1845,7 @@ const KS_TOK = String.raw`(?:\([^()<>]{1,30}\)|\d+(?:,\d+)?(?:<su[bp]>[^<]{1,5}<
 const KS_RE = new RegExp(String.raw`(^|[\s=(→≈:,;∝·+−\-]|>)(${KS_TOK})\s?\/\s?(${KS_TOK})(?=$|[\s=)→≈:,;.·+−\-<!?'’]|²)`, 'g');
 const KS_BIRIM_PAY = /^(\d+(,\d+)?)?\s*(m|km|cm|mm|g|kg|J|kJ|N|W|kW|V|C|cal|kcal|rad|devir|tur|L|mL|Pa|A|T|Wb|eV|mol|s|Hz|lt|ton|metre)$/;
 const KS_BIRIM_PAYDA = /^(s|s²|sa|h|dk|cm³|m³|m²|cm²|kg|g|mol|K|°C|C|m|km|L|mL|A|V|T|kg·°C|g·°C|cal|J|N)$/, KS_HEP_BIRIM = /^(s²|sa|h|dk|cm³|m³|m²|cm²|kg|mol|°C|kg·°C|g·°C|km)$/;
-const ksDuz = h => h.replace(/<[^>]+>/g, '').replace(/^\((.*)\)$/, '$1');
+const ksDuz = h => h.replace(/<sup>2<\/sup>/g, '²').replace(/<sup>3<\/sup>/g, '³').replace(/<[^>]+>/g, '').replace(/^\((.*)\)$/, '$1');   // cm<sup>3</sup> → cm³ (birim tanınsın)
 function kesirYaz(html) { if (!html || html.indexOf('/') < 0) return html;
   return html.split(/(<(?!\/?su[bp]>)[^>]+>)/).map(par => par.startsWith('<') && !/^<\/?su[bp]>/.test(par) ? par : par.replace(KS_RE, (tum, on, a, b, ofs, butun) => {
     const A = ksDuz(a), B = ksDuz(b), sayiOnce = /\d\s*$/.test(butun.slice(0, ofs + on.length)) || /^\d/.test(A);

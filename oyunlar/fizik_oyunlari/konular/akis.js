@@ -46,7 +46,7 @@
     }
     _goster(gec, bitir, rozet) { $('akisGec').classList.toggle('hide', !gec); $('akisBitir').classList.toggle('hide', !bitir);
       const r = $('akisRozet'); r.classList.toggle('hide', !rozet); if (rozet) r.textContent = rozet; }
-    _paneller(gizli) { ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
+    _paneller(gizli) { ['board', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
     _acik() { return typeof CANL === 'undefined' || CANL.acik; }
     _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }
 
