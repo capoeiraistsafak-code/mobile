@@ -577,3 +577,11 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .uzum-kedi.yuvarlaniyor .ar1, .uzum-kedi.yuvarlaniyor .on2 { animation: adimA .2s ease-in-out infinite alternate; }
 .uzum-kedi.yuvarlaniyor .ar2, .uzum-kedi.yuvarlaniyor .on1 { animation: adimB .2s ease-in-out infinite alternate; }
 .uzum-kedi.yuvarlaniyor .kuyruk { animation-duration: .3s; }
+
+/* Etüt kutusunda öğrenci çıkar / ekle */
+.etut-ogr li { display: list-item; }   /* numaralar (1., 2., 3.) görünsün */
+.etut-cikar { float: right; border: 0; background: transparent; color: var(--danger); cursor: pointer; font-weight: 800; padding: 0 6px; border-radius: 8px; line-height: 1.4; }
+.etut-cikar:hover, .etut-cikar:focus-visible { background: var(--bad-bg); }
+.etut-arac { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+.etut-arac select { flex: 1 1 140px; min-width: 0; }
+.etut-konu.verilen { background: var(--th); }
