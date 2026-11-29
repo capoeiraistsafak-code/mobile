@@ -15,6 +15,9 @@ public class Reminder {
     public boolean enabled = true;
     /** Bir sonraki hatırlatma zamanı (milisaniye). 0 = hesaplanmadı. */
     public long nextAt = 0;
+    /** Saati geldi, henüz "Tamam" denmedi: Üzüm dakikada bir gelir. */
+    public boolean pending = false;
+    public int repeatCount = 0;
 
     public int effDays(Prefs p) { return useGlobal ? p.globalDays() : days; }
     public int effHour(Prefs p) { return useGlobal ? p.globalHour() : hour; }
@@ -35,6 +38,8 @@ public class Reminder {
         o.put("minute", minute);
         o.put("enabled", enabled);
         o.put("nextAt", nextAt);
+        o.put("pending", pending);
+        o.put("repeatCount", repeatCount);
         return o;
     }
 
@@ -48,6 +53,8 @@ public class Reminder {
         r.minute = o.optInt("minute", 0);
         r.enabled = o.optBoolean("enabled", true);
         r.nextAt = o.optLong("nextAt", 0);
+        r.pending = o.optBoolean("pending", false);
+        r.repeatCount = o.optInt("repeatCount", 0);
         return r;
     }
 }

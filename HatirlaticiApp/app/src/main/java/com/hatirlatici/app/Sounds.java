@@ -18,16 +18,24 @@ public class Sounds {
     }
 
     public static final Sound[] ALL = {
-            new Sound("kedi", "🐱 Üzüm'ün miyavlaması", R.raw.ses_kedi),
+            new Sound("kedi1", "🐱 Kedi sesi 1", R.raw.ses_kedi1),
+            new Sound("kedi2", "🐱 Kedi sesi 2", R.raw.ses_kedi2),
+            new Sound("kedi3", "🐱 Kedi sesi 3", R.raw.ses_kedi3),
+            new Sound("kedi4", "🐱 Kedi sesi 4", R.raw.ses_kedi4),
+            new Sound("westminster", "🕰️ Westminster saat çanı (Big Ben)", R.raw.ses_westminster),
+            new Sound("elise", "🎹 Für Elise (müzik kutusu)", R.raw.ses_fur_elise),
+            new Sound("nese", "🎶 Neşeye Övgü (vibrafon)", R.raw.ses_nese),
             new Sound("zil", "🔔 Zil", R.raw.ses_zil),
-            new Sound("dingdong", "🚪 Ding-dong", R.raw.ses_dingdong),
             new Sound("kus", "🐦 Kuş cıvıltısı", R.raw.ses_kus),
-            new Sound("bip", "📟 Bip bip", R.raw.ses_bip),
             new Sound("marimba", "🎵 Marimba", R.raw.ses_marimba),
             new Sound("ruzgar", "🎐 Rüzgâr çanı", R.raw.ses_ruzgar_cani),
     };
 
+    /** "Telefondan şarkı" seçeneğinin anahtarı (AlarmSoundService çalar). */
+    public static final String SARKI = "sarki";
+
     public static final String CH_SILENT = "hatirlatma_sessiz";
+    public static final String CH_ALARM = "sarkili_alarm";
     public static final String CH_SERVICE = "arka_plan";
 
     public static Sound byKey(String key) {
@@ -40,6 +48,10 @@ public class Sounds {
     /** Bildirim kanallarını oluşturur. Her sesin kendi kanalı vardır; ses bir kez çalar. */
     public static void ensureChannels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        // Kaldırılan seslerin eski kanalları
+        for (String eski : new String[]{"hatirlatma_kedi", "hatirlatma_dingdong", "hatirlatma_bip"}) {
+            nm.deleteNotificationChannel(eski);
+        }
         AudioAttributes aa = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -57,6 +69,11 @@ public class Sounds {
         silent.enableVibration(true);
         nm.createNotificationChannel(silent);
 
+        NotificationChannel alarm = new NotificationChannel(CH_ALARM,
+                "Şarkılı alarm (Alarmı kapat düğmesi)", NotificationManager.IMPORTANCE_DEFAULT);
+        alarm.setSound(null, null);
+        nm.createNotificationChannel(alarm);
+
         NotificationChannel svc = new NotificationChannel(CH_SERVICE,
                 "Arka planda çalışma", NotificationManager.IMPORTANCE_MIN);
         svc.setSound(null, null);
@@ -67,7 +84,9 @@ public class Sounds {
     /** Ayarlara göre hatırlatmanın kullanacağı kanal. */
     public static String reminderChannel(Context c) {
         Prefs p = new Prefs(c);
-        return p.soundOn() ? channelId(byKey(p.soundKey())) : CH_SILENT;
+        // Şarkı seçiliyse bildirim sessizdir; şarkıyı AlarmSoundService çalar
+        if (!p.soundOn() || SARKI.equals(p.soundKey())) return CH_SILENT;
+        return channelId(byKey(p.soundKey()));
     }
 
     public static Uri uri(Context c, Sound s) {

@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private TextView tabNotes, tabSettings, empty, uzumSoz;
     private UzumYuzView uzumYuz;
     private int ipucu = -1;
-    private Button btnFullScreenIzin;
+    private Button btnFullScreenIzin, btnUstte;
     private View pageNotes, pageSettings;
     private EditText globalDays;
     private Button globalTime, btnExact;
@@ -106,6 +106,9 @@ public class MainActivity extends Activity {
             AlarmManager am = getSystemService(AlarmManager.class);
             boolean need = Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms();
             btnExact.setVisibility(need ? View.VISIBLE : View.GONE);
+        }
+        if (btnUstte != null) {
+            btnUstte.setVisibility(prefs.fullScreen() && !Settings.canDrawOverlays(this) ? View.VISIBLE : View.GONE);
         }
         if (btnFullScreenIzin != null) {
             boolean need = Build.VERSION.SDK_INT >= 34 && prefs.fullScreen()
@@ -406,8 +409,11 @@ public class MainActivity extends Activity {
         swSound.setOnCheckedChangeListener((b, on) -> {
             prefs.setSoundOn(on);
             for (int i = 0; i < group.getChildCount(); i++) group.getChildAt(i).setEnabled(on);
+            if (!on) AlarmSoundService.stop(this);
+            sarkiGuncelle();
         });
         String current = prefs.soundKey();
+        sarkiKutu = findViewById(R.id.sarkiKutu);
         for (int i = 0; i < Sounds.ALL.length; i++) {
             Sounds.Sound s = Sounds.ALL[i];
             RadioButton rb = new RadioButton(this);
@@ -421,9 +427,42 @@ public class MainActivity extends Activity {
             if (s.key.equals(current)) rb.setChecked(true);
             rb.setOnClickListener(v -> {
                 prefs.setSoundKey(s.key);
+                AlarmSoundService.stop(this);
                 Sounds.play(this, s);
+                sarkiGuncelle();
             });
         }
+
+        // Telefondan şarkı seçeneği
+        rbSarki = new RadioButton(this);
+        rbSarki.setId(View.generateViewId());
+        rbSarki.setText("🎵 Telefondan şarkı");
+        rbSarki.setTextSize(17);
+        int pd = (int) (8 * getResources().getDisplayMetrics().density);
+        rbSarki.setPadding(pd, pd, pd, pd);
+        rbSarki.setEnabled(prefs.soundOn());
+        group.addView(rbSarki);
+        if (Sounds.SARKI.equals(current)) rbSarki.setChecked(true);
+        rbSarki.setOnClickListener(v -> {
+            Sounds.stop();
+            if (prefs.songUri().isEmpty()) { sarkiSec(); return; }
+            prefs.setSoundKey(Sounds.SARKI);
+            sarkiGuncelle();
+        });
+        findViewById(R.id.btnSarkiSec).setOnClickListener(v -> sarkiSec());
+        EditText saniye = findViewById(R.id.sarkiSaniye);
+        saniye.setText(String.valueOf(prefs.songSeconds()));
+        saniye.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                int n;
+                try { n = Integer.parseInt(e.toString().trim()); } catch (Exception x) { return; }
+                if (n >= 1 && n <= 3600) prefs.setSongSeconds(n);
+                else saniye.setError("1 ile 3600 arasında olmalı");
+            }
+        });
+        sarkiGuncelle();
 
         // Telefon açılınca başlat
         Switch swBoot = findViewById(R.id.swBoot);
@@ -455,9 +494,25 @@ public class MainActivity extends Activity {
             }
         });
 
+        Switch swTekrar = findViewById(R.id.swTekrar);
+        swTekrar.setChecked(prefs.repeatOn());
+        swTekrar.setOnCheckedChangeListener((b, on) -> {
+            prefs.setRepeatOn(on);
+            if (!on) for (Reminder r : prefs.loadAll()) if (r.pending) Scheduler.onayla(this, r.id);
+        });
+
         Switch swFull = findViewById(R.id.swFullScreen);
         swFull.setChecked(prefs.fullScreen());
         swFull.setOnCheckedChangeListener((b, on) -> { prefs.setFullScreen(on); izinDugmeleri(); });
+        btnUstte = findViewById(R.id.btnUstte);
+        btnUstte.setOnClickListener(v -> {
+            Toast.makeText(this, "Açılan listede “Üzüm Hatırlatıcı”yı bul ve izni aç.", Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+            }
+        });
         btnFullScreenIzin = findViewById(R.id.btnFullScreenIzin);
         btnFullScreenIzin.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 34) {
@@ -483,7 +538,71 @@ public class MainActivity extends Activity {
             r.id = 0;
             r.text = "Merhaba! Ben Üzüm 🐾 Zamanı gelince böyle gelip notunu gösteririm.";
             Scheduler.notify(this, r, false);
+            AlarmSoundService.startIfSong(this);
             startActivity(Scheduler.reminderScreen(this, r, Scheduler.detail(this, r, false)));
         });
+    }
+
+    // ------------------------------------------------------------------ Telefondan şarkı
+
+    private static final int SARKI_SEC = 42;
+    private View sarkiKutu;
+    private RadioButton rbSarki;
+
+    private void sarkiSec() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("audio/*");
+        try {
+            startActivityForResult(i, SARKI_SEC);
+        } catch (Exception e) {
+            Toast.makeText(this, "Şarkı seçmek için dosya uygulaması bulunamadı.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != SARKI_SEC) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) {
+            if (prefs.songUri().isEmpty()) {
+                // Şarkı seçilmediyse önceki sese dön
+                prefs.setSoundKey(Sounds.ALL[0].key);
+                yenidenSec();
+            }
+            return;
+        }
+        Uri uri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) { }
+        String ad = "Şarkı";
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) ad = c.getString(0);
+        } catch (Exception ignored) { }
+        prefs.setSong(uri.toString(), ad);
+        prefs.setSoundKey(Sounds.SARKI);
+        yenidenSec();
+        Toast.makeText(this, "🎵 Şarkı seçildi: " + ad, Toast.LENGTH_LONG).show();
+    }
+
+    private void yenidenSec() {
+        RadioGroup g = findViewById(R.id.soundGroup);
+        String k = prefs.soundKey();
+        for (int i = 0; i < Sounds.ALL.length; i++) {
+            if (Sounds.ALL[i].key.equals(k)) ((RadioButton) g.getChildAt(i)).setChecked(true);
+        }
+        if (Sounds.SARKI.equals(k)) rbSarki.setChecked(true);
+        sarkiGuncelle();
+    }
+
+    /** Şarkı kutusu yalnızca "Telefondan şarkı" seçiliyken görünür. */
+    private void sarkiGuncelle() {
+        boolean secili = Sounds.SARKI.equals(prefs.soundKey());
+        sarkiKutu.setVisibility(secili ? View.VISIBLE : View.GONE);
+        sarkiKutu.setAlpha(prefs.soundOn() ? 1f : 0.45f);
+        ((TextView) findViewById(R.id.sarkiAd)).setText(prefs.songName().isEmpty()
+                ? "Henüz şarkı seçilmedi." : "Seçilen şarkı: " + prefs.songName());
     }
 }

@@ -28,7 +28,7 @@ Android 8.0 ve üstü telefonlarda çalışır.
 - **Gün sayısı:** 1 yazarsanız her gün, 15 yazarsanız 15 günde bir hatırlatır (1–3650).
 - **Saat:** saat ve dakika seçilir (ör. 15:15, yani 3'ü çeyrek geçe).
 - **Toplu ayarlama:** “Toplu Ayarla” ile istediğiniz notları seçip hepsine birden genel ayarı ya da aynı özel gün ve saati atayabilir, hatırlatmayı açıp kapatabilirsiniz. Ayarlar'daki “Bütün notlara genel ayarı ata” düğmesi de var.
-- **Hatırlatma sesleri (7 ses):** Üzüm'ün miyavlaması (varsayılan), Zil, Ding-dong, Kuş cıvıltısı, Bip bip, Marimba, Rüzgâr çanı. Ses **bir kez** çalar. Ayarlar'da sese dokununca dinlenir.
+- **Hatırlatma sesleri (10 ses):** Kedi sesi 1 (varsayılan), Kedi sesi 2, Kedi sesi 3, Kedi sesi 4, Zil, Ding-dong, Kuş cıvıltısı, Bip bip, Marimba, Rüzgâr çanı. Ses **bir kez** çalar. Ayarlar'da sese dokununca dinlenir.
 - **Ses açık/kapalı** anahtarı.
 - **Telefon açılınca başlat** anahtarı: açıksa telefon yeniden başlayınca hatırlatmalar kendiliğinden kurulur. Telefon kapalıyken kaçırılan hatırlatma varsa açılışta bir kez gösterilir.
 - **Arka planda çalış** anahtarı: açıksa uygulama arka planda çalışır ve bildirim çubuğunda bir sonraki hatırlatmayı gösterir.
@@ -40,7 +40,8 @@ Seçilen saat bugün henüz geçmediyse ilk hatırlatma **bugün**, geçtiyse **
 ## Geliştirici notları
 - Saf Java, ek kütüphane yok. Derleme: `./gradlew assembleRelease` (Android SDK 35 gerekir, `local.properties` içinde `sdk.dir`).
 - Üzüm çizimleri `tools/uzum/uzum_parcalar.js` içindeki SVG'lerden PNG'ye çevrilir (`node tools/uzum/uzum_parcalar.js`, Playwright gerekir). Yandan görünüşün parçaları (gövde, 4 bacak, kuyruk, göz kapağı) ayrı resimlerdir ve `UzumView` bunları eklem noktalarından döndürerek canlandırır.
-- Sesler `tools/sesleri_uret.py` ile kodla sentezlenmiştir (telif sorunu yoktur). Yeniden üretmek için: `python3 tools/sesleri_uret.py`.
+- Kedi sesleri gerçek kayıtlardır (Pixabay: lazychillzone, yodguard, freesound_community, sound_garage). Gürültüleri `tools/kedi_sesleri/temizle.sh` ile ffmpeg kullanılarak temizlenir; özgün dosyalar `tools/kedi_sesleri/kaynak/` içindedir.
+- Diğer sesler `tools/sesleri_uret.py` ile kodla sentezlenmiştir (telif sorunu yoktur). Yeniden üretmek için: `python3 tools/sesleri_uret.py`.
 - APK debug anahtarıyla imzalıdır (Play Store için değil, doğrudan kurulum içindir).
 
 ## Tarayıcı (HTML) sürümü

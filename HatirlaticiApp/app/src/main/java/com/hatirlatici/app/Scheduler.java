@@ -20,6 +20,10 @@ public class Scheduler {
 
     public static final String EXTRA_ID = "reminder_id";
     public static final String EXTRA_SNOOZE = "ertele";
+    public static final String EXTRA_REPEAT = "tekrar";
+    public static final String EXTRA_ONAY = "onay";
+    /** Üzüm ekranı 5 saniye sonra kendiliğinden çıksın. */
+    public static final String EXTRA_AUTO = "otomatik";
 
     /** Seçilen saatin bugünkü (geçtiyse yarınki) ilk zamanı. */
     public static long firstTime(int hour, int minute, long now) {
@@ -76,6 +80,44 @@ public class Scheduler {
         AlarmManager am = ctx.getSystemService(AlarmManager.class);
         am.cancel(pi(ctx, r));
         am.cancel(snoozePi(ctx, r.id));
+        am.cancel(repeatPi(ctx, r.id));
+    }
+
+    private static PendingIntent repeatPi(Context ctx, long id) {
+        Intent i = new Intent(ctx, AlarmReceiver.class);
+        i.setAction("com.hatirlatici.app.TEKRAR." + id);
+        i.putExtra(EXTRA_ID, id);
+        i.putExtra(EXTRA_REPEAT, true);
+        return PendingIntent.getBroadcast(ctx, Reminder.notifIdOf(id) ^ 0x20000000, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Üzüm bir dakika sonra yine gelsin. */
+    public static void scheduleRepeat(Context ctx, long id) {
+        if (id <= 0) return;
+        AlarmManager am = ctx.getSystemService(AlarmManager.class);
+        long at = System.currentTimeMillis() + 60_000L;
+        PendingIntent pi = repeatPi(ctx, id);
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+    }
+
+    /** "Tamam, hallettim": dakikalık tekrar durur, bildirim kalkar. */
+    public static void onayla(Context ctx, long id) {
+        if (id <= 0) return;
+        Prefs p = new Prefs(ctx);
+        Reminder r = p.find(id);
+        if (r != null && (r.pending || r.repeatCount != 0)) {
+            r.pending = false;
+            r.repeatCount = 0;
+            p.upsert(r);
+        }
+        ctx.getSystemService(AlarmManager.class).cancel(repeatPi(ctx, id));
+        ctx.getSystemService(NotificationManager.class).cancel(Reminder.notifIdOf(id));
+        AlarmSoundService.stop(ctx);
     }
 
     private static PendingIntent snoozePi(Context ctx, long id) {
@@ -117,6 +159,8 @@ public class Scheduler {
                 r.nextAt = advance(r.nextAt, r.effDays(p), r.effHour(p), r.effMinute(p), now);
             }
             schedule(ctx, r);
+            // Saati gelmiş, "Tamam" denmemiş not: dakikalık tekrar sürer
+            if (r.pending && p.repeatOn()) scheduleRepeat(ctx, r.id);
         }
         p.saveAll(list);
     }
@@ -149,6 +193,7 @@ public class Scheduler {
         i.putExtra(EXTRA_ID, r.id);
         i.putExtra(ReminderActivity.EXTRA_METIN, r.text);
         i.putExtra(ReminderActivity.EXTRA_DETAY, detail);
+        i.putExtra(EXTRA_AUTO, true);
         return i;
     }
 
@@ -169,12 +214,25 @@ public class Scheduler {
                 .setStyle(new Notification.BigTextStyle().bigText(r.text))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setContentIntent(content)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true);
+                .setAutoCancel(true);
+        if (r.id > 0) {
+            Intent onay = new Intent(ctx, AlarmReceiver.class);
+            onay.setAction("com.hatirlatici.app.ONAY." + r.id);
+            onay.putExtra(EXTRA_ID, r.id);
+            onay.putExtra(EXTRA_ONAY, true);
+            PendingIntent onayPi = PendingIntent.getBroadcast(ctx, r.notifId() ^ 0x10000000, onay,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            nb.addAction(new Notification.Action.Builder(null, "✓ Tamam, hallettim", onayPi).build());
+        }
         if (new Prefs(ctx).fullScreen()) nb.setFullScreenIntent(content, true);
         Notification n = nb.build();
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         try { nm.notify(r.notifId(), n); } catch (SecurityException ignored) { }
+        // "Diğer uygulamaların üzerinde göster" izni varsa Üzüm, telefon kullanılırken de ekrana gelir
+        // (izin yoksa ekran kapalı/kilitliyken tam ekran bildirimle, açıkken üst bildirimle gelir)
+        if (r.id > 0 && new Prefs(ctx).fullScreen() && android.provider.Settings.canDrawOverlays(ctx)) {
+            try { ctx.startActivity(reminderScreen(ctx, r, detail)); } catch (Exception ignored) { }
+        }
     }
 
     /** "Telefon açılınca başlat" ayarına göre açılış alıcısını açar/kapatır. */

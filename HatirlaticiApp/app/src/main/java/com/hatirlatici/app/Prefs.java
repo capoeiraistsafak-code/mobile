@@ -32,6 +32,18 @@ public class Prefs {
     public String soundKey() { return sp.getString("soundKey", Sounds.ALL[0].key); }
     public void setSoundKey(String k) { sp.edit().putString("soundKey", k).apply(); }
 
+    // ---- Tamam denene kadar dakikada bir tekrar ----
+    public boolean repeatOn() { return sp.getBoolean("repeatOn", true); }
+    public void setRepeatOn(boolean v) { sp.edit().putBoolean("repeatOn", v).apply(); }
+
+    // ---- Telefondan seçilen şarkı ----
+    public String songUri() { return sp.getString("songUri", ""); }
+    public String songName() { return sp.getString("songName", ""); }
+    public void setSong(String uri, String name) { sp.edit().putString("songUri", uri).putString("songName", name).apply(); }
+    /** Şarkı kaç saniye çalsın (1–3600, varsayılan 30). */
+    public int songSeconds() { return sp.getInt("songSeconds", 30); }
+    public void setSongSeconds(int s) { sp.edit().putInt("songSeconds", s).apply(); }
+
     // ---- Telefon açılınca başlat / arka planda çalış ----
     public boolean bootStart() { return sp.getBoolean("bootStart", true); }
     public void setBootStart(boolean v) { sp.edit().putBoolean("bootStart", v).apply(); }

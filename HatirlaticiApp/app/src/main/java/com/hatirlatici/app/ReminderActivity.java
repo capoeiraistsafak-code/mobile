@@ -31,7 +31,23 @@ public class ReminderActivity extends Activity {
     private UzumView uzum;
     private View balonKutu, dugmeler, n0, n1, n2;
     private TextView balon, detay, sira;
-    private Button btnTamam, btnErtele;
+    private Button btnTamam, btnErtele, btnAlarmKapat;
+    private final Runnable dinleyici = this::alarmDurumu;
+
+    /** Şarkı çalarken "Alarmı kapat" düğmesi görünür; kapanınca Üzüm sevinir. */
+    private void alarmDurumu() {
+        if (btnAlarmKapat == null) return;
+        boolean caliyor = AlarmSoundService.isPlaying();
+        boolean gorunuyordu = btnAlarmKapat.getVisibility() == View.VISIBLE;
+        btnAlarmKapat.setVisibility(caliyor ? View.VISIBLE : View.GONE);
+        if (gorunuyordu && !caliyor && uzum != null) uzum.sevin(800);
+    }
+
+    @Override
+    protected void onDestroy() {
+        AlarmSoundService.clearListener(dinleyici);
+        super.onDestroy();
+    }
     private boolean mesgul = true;
     private int toplam = 0;
 
@@ -55,6 +71,7 @@ public class ReminderActivity extends Activity {
         btnTamam = findViewById(R.id.btnTamam);
         btnErtele = findViewById(R.id.btnErtele);
 
+        otomatik = getIntent().getBooleanExtra(Scheduler.EXTRA_AUTO, false);
         ekle(getIntent());
         simdiki = kuyruk.poll();
         if (simdiki == null) { finish(); return; }
@@ -64,6 +81,10 @@ public class ReminderActivity extends Activity {
         for (View v : new View[]{n0, n1, n2}) v.setAlpha(0f);
         dugmeler.setAlpha(0f);
         btnTamam.setOnClickListener(v -> tamam(false));
+        btnAlarmKapat = findViewById(R.id.btnAlarmKapat);
+        btnAlarmKapat.setOnClickListener(v -> AlarmSoundService.stop(this));
+        AlarmSoundService.setListener(dinleyici);
+        alarmDurumu();
         btnErtele.setOnClickListener(v -> tamam(true));
 
         // Üzüm ekranın solundan yürüyerek gelir
@@ -71,6 +92,13 @@ public class ReminderActivity extends Activity {
             uzum.setTranslationX(-uzum.getWidth() - 40);
             uzum.yuru(0f, 1500, this::gelinceGoster);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AlarmSoundService.setListener(dinleyici);
+        alarmDurumu();
     }
 
     @Override
@@ -133,20 +161,40 @@ public class ReminderActivity extends Activity {
         balonKutu.setPivotY(balonKutu.getHeight());
         balonKutu.animate().scaleX(1f).scaleY(1f).setStartDelay(g).setDuration(380)
                 .setInterpolator(new OvershootInterpolator(1.5f))
-                .withEndAction(() -> mesgul = false).start();
+                .withEndAction(() -> {
+                    mesgul = false;
+                    // Üzüm notu 5 saniye gösterir, sonra kendiliğinden çıkar (dakika sonra yine gelir)
+                    if (otomatik) uzum.postDelayed(otoCik, 5000);
+                }).start();
     }
+
+    private boolean otomatik = false;
+    private final Runnable otoCik = () -> ayril(CIK);
 
     private void bulutKapat(Runnable sonra) {
         for (View v : new View[]{n2, n1, n0}) v.animate().alpha(0f).setStartDelay(0).setDuration(160).start();
         balonKutu.animate().scaleX(0f).scaleY(0f).setStartDelay(0).setDuration(260).withEndAction(sonra).start();
     }
 
-    private void tamam(boolean ertele) {
+    private static final int CIK = 0, TAMAM = 1, ERTELE = 2;
+
+    private void tamam(boolean ertele) { ayril(ertele ? ERTELE : TAMAM); }
+
+    /**
+     * CIK: 5 saniye doldu, Üzüm çıkar (cevap verilmedi; dakika sonra yine gelir).
+     * TAMAM: hatırlatma biter, dakikalık tekrar durur. ERTELE: 10 dakika sonra yeniden başlar.
+     */
+    private void ayril(int nasil) {
         if (mesgul) return;
         mesgul = true;
+        uzum.removeCallbacks(otoCik);
         Kalem k = simdiki;
-        getSystemService(NotificationManager.class).cancel(Reminder.notifIdOf(k.id));
-        if (ertele) {
+        if (nasil != CIK) {
+            AlarmSoundService.stop(this);
+            Scheduler.onayla(this, k.id);
+            getSystemService(NotificationManager.class).cancel(Reminder.notifIdOf(k.id));
+        }
+        if (nasil == ERTELE) {
             Scheduler.ertele(this, k.id, 10);
             Toast.makeText(this, "🐾 Üzüm 10 dakika sonra tekrar hatırlatacak.", Toast.LENGTH_LONG).show();
         }
@@ -180,7 +228,7 @@ public class ReminderActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (simdiki != null && !mesgul) tamam(false);
+        if (simdiki != null && !mesgul) ayril(CIK);
         else super.onBackPressed();
     }
 }

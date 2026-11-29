@@ -283,6 +283,13 @@ dialog::backdrop { background: rgba(70, 40, 30, .4); }
       <label class="anahtar"><span>Ses açık</span><input type="checkbox" id="sesAcik"><span class="cubuk"></span></label>
       <p class="aciklama">Hatırlatma geldiğinde seçtiğin ses bir kez çalar. Bir sese dokununca dinleyebilirsin.</p>
       <div class="sesler" id="sesler"></div>
+      <div class="ozel-kutu" id="sarkiKutu" hidden>
+        <p class="aciklama" id="sarkiAd" style="color:var(--text)"></p>
+        <label class="btn tam" for="sarkiDosya" style="margin-top:8px">📂 Şarkı seç</label>
+        <input type="file" id="sarkiDosya" accept="audio/*" hidden>
+        <div class="satir"><input type="number" id="sarkiSaniye" min="1" max="3600" inputmode="numeric" aria-label="Kaç saniye çalsın"> <span>saniye çalsın</span></div>
+        <p class="aciklama">Şarkı bu kadar saniye çalar. Çalarken Üzüm'ün ekranında “Alarmı kapat” düğmesi çıkar.</p>
+      </div>
     </div>
 
     <div class="kart">
@@ -409,6 +416,7 @@ dialog::backdrop { background: rgba(70, 40, 30, .4); }
       </div>
     </div>
     <div class="h-dugmeler" id="hDugmeler">
+      <button class="btn sil" id="hAlarmKapat" hidden>🔇 Alarmı kapat (şarkı çalıyor)</button>
       <button class="btn ana" id="hTamam">Tamam, hallettim ✓</button>
       <button class="btn" id="hErtele">10 dakika sonra tekrar hatırlat</button>
     </div>
@@ -422,18 +430,20 @@ dialog::backdrop { background: rgba(70, 40, 30, .4); }
 // ------------------------------------------------------------------ Sesler (kodla üretildi, sayfaya gömülü)
 const SESLER = __SESLER__;
 const SES_ADLARI = [
-  ['kedi', "🐱 Üzüm'ün miyavlaması"], ['zil', '🔔 Zil'], ['dingdong', '🚪 Ding-dong'], ['kus', '🐦 Kuş cıvıltısı'],
-  ['bip', '📟 Bip bip'], ['marimba', '🎵 Marimba'], ['ruzgar', '🎐 Rüzgâr çanı'],
+  ['kedi1', '🐱 Kedi sesi 1'], ['kedi2', '🐱 Kedi sesi 2'], ['kedi3', '🐱 Kedi sesi 3'], ['kedi4', '🐱 Kedi sesi 4'],
+  ['westminster', '🕰️ Westminster saat çanı (Big Ben)'], ['elise', '🎹 Für Elise (müzik kutusu)'], ['nese', '🎶 Neşeye Övgü (vibrafon)'],
+  ['zil', '🔔 Zil'], ['kus', '🐦 Kuş cıvıltısı'], ['marimba', '🎵 Marimba'], ['ruzgar', '🎐 Rüzgâr çanı'],
 ];
 
 // ------------------------------------------------------------------ Kayıt (bu tarayıcıda)
 const ANAHTAR = 'uzum-hatirlatici-v1';
 function bosVeri() {
-  return { notlar: [], sonId: 0, ayar: { gun: 1, saat: 9, dakika: 0, sesAcik: true, ses: 'kedi', sistemBildirim: false } };
+  return { notlar: [], sonId: 0, ayar: { gun: 1, saat: 9, dakika: 0, sesAcik: true, ses: 'kedi1', sistemBildirim: false, sarkiAd: '', sarkiSaniye: 30 } };
 }
 let V = bosVeri();
 try { const s = localStorage.getItem(ANAHTAR); if (s) V = Object.assign(bosVeri(), JSON.parse(s)); } catch (e) {}
 V.ayar = Object.assign(bosVeri().ayar, V.ayar || {});
+if (V.ayar.ses === 'kedi' || V.ayar.ses === 'dingdong' || V.ayar.ses === 'bip') V.ayar.ses = 'kedi1';  // kaldırılan sesler
 function kaydet() { try { localStorage.setItem(ANAHTAR, JSON.stringify(V)); } catch (e) {} }
 
 const $ = id => document.getElementById(id);
@@ -648,8 +658,10 @@ function ayarlariDoldur() {
   $('genelSaat').value = saatYazi(V.ayar.saat, V.ayar.dakika);
   $('sesAcik').checked = V.ayar.sesAcik;
   $('sistemBildirim').checked = V.ayar.sistemBildirim && 'Notification' in window && Notification.permission === 'granted';
-  $('sesler').innerHTML = SES_ADLARI.map(([k, ad]) => `<label><input type="radio" name="ses" value="${k}"${k === V.ayar.ses ? ' checked' : ''}><span>${ad}</span></label>`).join('');
+  $('sesler').innerHTML = SES_ADLARI.concat([['sarki', '🎵 Telefondan / bilgisayardan şarkı']]).map(([k, ad]) => `<label><input type="radio" name="ses" value="${k}"${k === V.ayar.ses ? ' checked' : ''}><span>${ad}</span></label>`).join('');
   $('sesler').classList.toggle('pasif', !V.ayar.sesAcik);
+  $('sarkiSaniye').value = V.ayar.sarkiSaniye;
+  sarkiGuncelle();
 }
 $('genelKaydet').addEventListener('click', () => {
   const g = gunOku($('genelGun'));
@@ -666,8 +678,33 @@ $('hepsineGenel').addEventListener('click', () => {
   V.notlar.forEach(n => { n.genel = true; yenidenHesapla(n); });
   kaydet(); listeyiCiz(); yazi(V.notlar.length + ' not güncellendi.');
 });
-$('sesAcik').addEventListener('change', e => { V.ayar.sesAcik = e.target.checked; $('sesler').classList.toggle('pasif', !e.target.checked); kaydet(); });
-$('sesler').addEventListener('change', e => { V.ayar.ses = e.target.value; kaydet(); sesCal(e.target.value); });
+$('sesAcik').addEventListener('change', e => { V.ayar.sesAcik = e.target.checked; $('sesler').classList.toggle('pasif', !e.target.checked); $('sarkiKutu').style.opacity = e.target.checked ? 1 : .45; if (!e.target.checked) sarkiDurdur(); kaydet(); });
+$('sesler').addEventListener('change', e => {
+  sarkiDurdur();
+  if (e.target.value === 'sarki') {
+    if (!V.ayar.sarkiAd) { $('sarkiDosya').click(); sarkiGuncelle(true); return; }
+    V.ayar.ses = 'sarki'; kaydet(); sarkiGuncelle(); return;
+  }
+  V.ayar.ses = e.target.value; kaydet(); sarkiGuncelle(); sesCal(e.target.value);
+});
+$('sarkiDosya').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) { sarkiGuncelle(); return; }
+  try {
+    await sarkiKaydet(f);
+    V.ayar.sarkiAd = f.name; V.ayar.ses = 'sarki'; kaydet();
+    ayarlariDoldur(); yazi('🎵 Şarkı seçildi: ' + f.name);
+  } catch (x) { yazi('Şarkı kaydedilemedi (dosya çok büyük olabilir).'); ayarlariDoldur(); }
+});
+$('sarkiSaniye').addEventListener('input', e => {
+  const n = parseInt(e.target.value, 10);
+  if (n >= 1 && n <= 3600) { V.ayar.sarkiSaniye = n; kaydet(); }
+});
+/** Şarkı kutusu yalnızca "şarkı" seçiliyken görünür. */
+function sarkiGuncelle(zorla) {
+  $('sarkiKutu').hidden = !(zorla || V.ayar.ses === 'sarki');
+  $('sarkiAd').textContent = V.ayar.sarkiAd ? 'Seçilen şarkı: ' + V.ayar.sarkiAd : 'Henüz şarkı seçilmedi.';
+}
 $('sistemBildirim').addEventListener('change', async e => {
   if (e.target.checked) {
     if (!('Notification' in window)) { yazi('Bu tarayıcı bildirim göstermiyor.'); e.target.checked = false; return; }
@@ -700,12 +737,49 @@ $('yedekDosya').addEventListener('change', async e => {
   } catch (x) { yazi('Bu dosya bir Üzüm Hatırlatıcı yedeği değil.'); }
 });
 
+// ------------------------------------------------------------------ Telefondan seçilen şarkı (bu tarayıcıda saklanır)
+function db() {
+  return new Promise((ok, hata) => {
+    const r = indexedDB.open('uzum-hatirlatici', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('dosya');
+    r.onsuccess = () => ok(r.result); r.onerror = () => hata(r.error);
+  });
+}
+async function sarkiKaydet(dosya) {
+  const d = await db();
+  await new Promise((ok, hata) => { const t = d.transaction('dosya', 'readwrite'); t.objectStore('dosya').put(dosya, 'sarki'); t.oncomplete = ok; t.onerror = () => hata(t.error); });
+}
+async function sarkiOku() {
+  const d = await db();
+  return new Promise(ok => { const r = d.transaction('dosya').objectStore('dosya').get('sarki'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+}
+let sarkiCalar = null, sarkiZaman = null;
+async function sarkiCal() {
+  sarkiDurdur();
+  const f = await sarkiOku().catch(() => null);
+  if (!f) { sesCal('kedi1'); return; }   // şarkı bulunamazsa kedi sesi
+  const url = URL.createObjectURL(f);
+  const a = new Audio(url);
+  a.loop = true; a.volume = 0.2;
+  sarkiCalar = a;
+  try { await a.play(); } catch (e) { sarkiCalar = null; URL.revokeObjectURL(url); sesCal('kedi1'); return; }
+  const yukselt = setInterval(() => { if (sarkiCalar !== a) return clearInterval(yukselt); a.volume = Math.min(1, a.volume + 0.1); if (a.volume >= 1) clearInterval(yukselt); }, 200);
+  sarkiZaman = setTimeout(sarkiDurdur, (V.ayar.sarkiSaniye || 30) * 1000);
+  $('hAlarmKapat').hidden = false;
+}
+function sarkiDurdur() {
+  clearTimeout(sarkiZaman);
+  if (sarkiCalar) { sarkiCalar.pause(); URL.revokeObjectURL(sarkiCalar.src); sarkiCalar = null; }
+  const b = $('hAlarmKapat');
+  if (!b.hidden) { b.hidden = true; kedi.classList.add('sevincli'); setTimeout(() => kedi.classList.remove('sevincli'), 800); }
+}
+
 // ------------------------------------------------------------------ Ses
 let sesCalar = null;
 function sesCal(k) {
   try {
     if (sesCalar) sesCalar.pause();
-    sesCalar = new Audio('data:audio/mpeg;base64,' + (SESLER[k] || SESLER.kedi));
+    sesCalar = new Audio('data:audio/mpeg;base64,' + (SESLER[k] || SESLER.kedi1));
     const p = sesCalar.play(); if (p) p.catch(() => {});
   } catch (e) {}
 }
@@ -721,7 +795,7 @@ function hatirlat(n, kacti) {
   if ((simdiki && simdiki.id === n.id) || kuyruk.some(k => k.id === n.id)) return;
   kuyruk.push({ id: n.id, metin: n.metin, detay });
   toplam++;
-  if (V.ayar.sesAcik) sesCal(V.ayar.ses);
+  if (V.ayar.sesAcik) { if (V.ayar.ses === 'sarki') sarkiCal(); else sesCal(V.ayar.ses); }
   if (V.ayar.sistemBildirim && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
     try { new Notification('🐾 Üzüm hatırlatıyor', { body: n.metin, tag: 'uzum-' + n.id }); } catch (e) {}
   }
@@ -782,6 +856,7 @@ async function ekraniAc() {
 async function tamam(ertele) {
   if (mesgul || !simdiki) return;
   mesgul = true;
+  sarkiDurdur();
   if (ertele && simdiki.id) {
     const n = V.notlar.find(x => x.id === simdiki.id);
     if (n) { n.ertele = Date.now() + 10 * 60 * 1000; kaydet(); }
@@ -812,6 +887,7 @@ async function tamam(ertele) {
   }
 }
 $('hTamam').addEventListener('click', () => tamam(false));
+$('hAlarmKapat').addEventListener('click', sarkiDurdur);
 $('hErtele').addEventListener('click', () => tamam(true));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hatirlat').hidden) tamam(false); });
 

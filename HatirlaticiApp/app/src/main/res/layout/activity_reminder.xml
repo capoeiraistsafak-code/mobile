@@ -125,6 +125,15 @@
         android:paddingBottom="18dp">
 
         <Button
+            android:id="@+id/btnAlarmKapat"
+            style="@style/IkincilButon"
+            android:layout_width="match_parent"
+            android:layout_marginBottom="10dp"
+            android:text="🔇 Alarmı kapat (şarkı çalıyor)"
+            android:textColor="@color/tehlike"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/btnTamam"
             style="@style/AnaButon"
             android:layout_width="match_parent"
