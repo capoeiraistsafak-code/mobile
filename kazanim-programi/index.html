@@ -75,7 +75,7 @@
     <div class="hero">
       <div class="kedi-kose">
         <svg class="kedi-buyuk" aria-hidden="true"><use href="#kedi"/></svg>
-        <button type="button" class="btn small" id="btnUzumOyna" title="Üzüm hemen bir oyun oynasın">🧶 Üzüm'le oyna</button>
+        <button type="button" class="btn small" id="btnUzumOyna" title="Üzüm'le oynayacağın oyunu seç">🎮 Üzüm'le oyna</button>
       </div>
       <div>
         <h1>Merhaba! Ben Üzüm <svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg></h1>
@@ -298,33 +298,35 @@
       </div>
     </div>
     <div class="card">
-      <h2>🐱 Üzüm'ün mini animasyonları</h2>
+      <h2>🐱 Üzüm'ün animasyonları</h2>
       <div class="mini-ayar">
         <label class="toggle" for="aAnimasyon">
           <input type="checkbox" id="aAnimasyon" role="switch" checked>
           <span class="toggle-bar" aria-hidden="true"></span>
-          <span>Üzüm ekranda oynasın</span>
+          <span>Üzüm ekranda kendiliğinden oynasın</span>
         </label>
         <label class="aralik" for="aAnimAralik">Ne sıklıkla?
           <select id="aAnimAralik"></select>
         </label>
       </div>
-      <p class="muted">Açıkken Üzüm seçtiğin sıklıkta 10–15 saniyelik küçük bir oyun oynar. Tıklamalarına engel olmaz. Hepsini aşağıdan tek tek izleyebilirsin.</p>
-      <div class="ozel-oyun">
-        <div class="mini-ayar">
-          <label class="toggle" for="aOzelOyun">
-            <input type="checkbox" id="aOzelOyun" role="switch" checked>
-            <span class="toggle-bar" aria-hidden="true"></span>
-            <span>🖱️ Üzüm özel oyun: Fare yakalama</span>
-          </label>
-          <label class="aralik" for="aOzelSure">Süre:
-            <input type="number" id="aOzelSure" min="3" max="60" step="1" inputmode="numeric"> saniye
-          </label>
-        </div>
-        <p class="muted small">Üzüm yazdığın süre boyunca farenin imlecini kovalar, poposunu sallayıp üstüne sıçrar. Bu düğme yalnızca özel oyunu açıp kapatır; diğer 10 oyun kendi düğmesiyle çalışır. Sıklık ve sıra kuralları bütün oyunlar için aynıdır.</p>
-      </div>
+      <p class="muted">Açıkken Üzüm seçtiğin sıklıkta 10–15 saniyelik küçük bir animasyonla ekrana gelir. Tıklamalarına engel olmaz. Hepsini aşağıdan tek tek izleyebilirsin.</p>
       <p class="small muted" id="miniTur"></p>
       <div class="mini-liste" id="miniListe"></div>
+    </div>
+    <div class="card">
+      <h2>🎮 Üzüm'ün oyunları</h2>
+      <div class="mini-ayar">
+        <label class="toggle" for="aOyunlar">
+          <input type="checkbox" id="aOyunlar" role="switch" checked>
+          <span class="toggle-bar" aria-hidden="true"></span>
+          <span>Üzüm oyunları açık</span>
+        </label>
+        <label class="aralik" for="aOyunSure">Bir oyun en fazla
+          <input type="number" id="aOyunSure" min="10" max="600" step="5" inputmode="numeric"> saniye
+        </label>
+      </div>
+      <p class="muted">Ana sayfadaki “🎮 Üzüm'le oyna” düğmesine basınca oyun listesi açılır. Oyunları fareyle (dokunmatik ekranda parmağınla) oynarsın; istediğin an “✕ Bitir”e ya da Esc'ye basarak bitirebilirsin. Kapalıyken düğme görünmez; animasyonlar bundan etkilenmez.</p>
+      <div class="mini-liste" id="oyunListe"></div>
     </div>
     <div class="card">
       <h2>🎯 Konu analizi ve soru önerisi</h2>

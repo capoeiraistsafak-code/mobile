@@ -21,7 +21,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], animasyon: true, animasyonAralik: 5, ozelOyun: true, ozelSure: 10 };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], animasyon: true, animasyonAralik: 5, oyunlar: true, oyunSure: 60 };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -3525,6 +3525,7 @@ const ogretici = { aktif: false, adim: 0, kedi: null, balon: null, vurgu: null, 
 const azHareket = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function ogreticiBaslat() {
+  if (oyun.aktif) oyunBitir(true);
   miniDurdur();
   if (ogretici.aktif) ogreticiBitir(true);
   // Ekrandan çıkmakta olan önceki öğretici kedisi ya da yarım kalmış parçalar varsa hemen kaldır
@@ -4205,14 +4206,7 @@ async function animUzum() {
   await mKos(k, g[0], g[1]);
 }
 
-// 11) ÖZEL OYUN — Fare yakalama: Üzüm belirlenen süre boyunca ekrandaki fare imlecini kovalar.
-// Koşa koşa yaklaşır, bazen avlanmadan önce poposunu sallar, sonra ön ayakları öne, arka ayakları
-// geriye uzanmış hâlde imlecin üstüne sıçrar. Süre bitince ekrandan çıkar.
-const fareImlec = { x: null, y: null };
-window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { fareImlec.x = e.clientX; fareImlec.y = e.clientY; } }, { passive: true });
-const OZEL_SURE_EN_AZ = 3, OZEL_SURE_EN_COK = 60;
-const ozelSure = () => { const n = parseInt(S.ayarlar.ozelSure, 10); return Number.isFinite(n) ? Math.min(OZEL_SURE_EN_COK, Math.max(OZEL_SURE_EN_AZ, n)) : 10; };
-const IMLEC_SVG = `<svg width="22" height="30" viewBox="0 0 22 30"><path d="M2 2 L2 24 L8 18.5 L12 28 L16 26.2 L12 17 L20 17 Z" fill="#fff" stroke="#2e2a40" stroke-width="2" stroke-linejoin="round"/></svg>`;
+// Sıçrayış yardımcıları (oyunlar da kullanır)
 // Ön patilerin kedinin sol üst köşesine göre yeri (piksel)
 const onPatiX = sol => (sol ? .35 : .65) * KW, ON_PATI_Y = KH * .93;
 async function mAvlan(k, ms) { k.classList.add('avlan'); await beklet(ms); k.classList.remove('avlan'); }
@@ -4220,57 +4214,6 @@ async function mAvlan(k, ms) { k.classList.add('avlan'); await beklet(ms); k.cla
 async function mSicra(k, x, y) {
   const d = Math.hypot(x - k.x, y - k.y);
   await mZipla(k, x, y, Math.min(80, 30 + d * .25), Math.min(720, Math.max(440, 360 + d * 1.1)));
-}
-async function animFareYakala() {
-  const { w, h } = ekran();
-  const g = kenar(sec(['solUst', 'sagUst', 'solAlt', 'sagAlt', 'solOrta', 'sagOrta']));
-  const k = miniKedi(g[0] > 0);
-  kKoy(k, g[0], g[1]);
-  // Fare hiç kullanılmadıysa (dokunmatik ekran) ekranda dolaşan bir imleç simgesi gösterilir
-  let sahte = null, bitti = false;
-  if (fareImlec.x === null) {
-    sahte = nesne(IMLEC_SVG, 'sahte-imlec');
-    oKoy(sahte, rnd(w * .3, w * .7), rnd(UST_SINIR + 60, h - 80), 0);
-    (async () => {
-      while (!bitti && sahte.isConnected) {
-        await beklet(rnd(250, 700));
-        if (bitti || !sahte.isConnected) break;
-        await oGit(sahte, rnd(40, w - 60), rnd(UST_SINIR + 40, h - 60), rnd(220, 420), { don: false, easing: 'ease-in-out' }).catch(() => {});
-      }
-    })().catch(() => {});
-  }
-  const hedef = () => sahte ? [sahte.x + 2, sahte.y + 2] : [fareImlec.x, fareImlec.y];
-  const konum = ([hx, hy], sol) => [
-    Math.min(Math.max(hx - onPatiX(sol), -KW * .3), w - KW * .7),
-    Math.min(Math.max(hy - ON_PATI_Y, UST_SINIR - 10), h - KH - 4)];
-  const sure = ozelSure() * 1000, t0 = performance.now();
-  const kalan = () => sure - (performance.now() - t0);
-  let yakalama = 0;
-  while (kalan() > 0) {
-    const hd = hedef(), sol = hd[0] < k.x + KW / 2;
-    const [lx, ly] = konum(hd, sol);
-    const d = Math.hypot(lx - k.x, ly - k.y);
-    if (d > 190) {
-      // Koşa koşa yaklaşır; imleç kaçarsa her kısa koşudan sonra yönünü yeniden ayarlar
-      const adim = Math.min(d - 140, 230), ux = (lx - k.x) / d, uy = (ly - k.y) / d;
-      await mKos(k, k.x + ux * adim, k.y + uy * adim, HIZ_KOS + 80, 'linear');
-      continue;
-    }
-    k.yon(sol);
-    if (Math.random() < .5) await mAvlan(k, rnd(900, 1500));   // avlanmadan önce popo sallama
-    else await mHazirlan(k, 260);
-    const hd2 = hedef(), sol2 = hd2[0] < k.x + KW / 2, [sx, sy] = konum(hd2, sol2);
-    if (Math.hypot(sx - k.x, sy - k.y) > 300) continue;           // imleç uzaklaştı: yeniden koş
-    await mSicra(k, sx, sy);
-    yakalama++;
-    if (yakalama === 1 || Math.random() < .3) await kBalon(k, sec(['Yakaladım! 🐾', 'Hap! 😼', 'Miyav!']), 900);
-    else await beklet(rnd(200, 450));
-  }
-  bitti = true;
-  if (sahte) oKaybol(sahte);
-  // Süre bitti: en yakın yan kenardan koşarak çıkar
-  const cik = kenar((k.x + KW / 2) < w / 2 ? 'solOrta' : 'sagOrta');
-  await mKos(k, cik[0], Math.min(Math.max(k.y, UST_SINIR), h - KH - 10), HIZ_KOS + 60);
 }
 const MINI_ANIMLER = [
   { ad: 'İp yumağının peşinde', ikon: '🧶', fn: animIpYumagi },
@@ -4283,18 +4226,429 @@ const MINI_ANIMLER = [
   { ad: 'Uykulu Üzüm', ikon: '💤', fn: animUyku },
   { ad: 'Kalpler', ikon: '❤️', fn: animKalpler },
   { ad: 'Üzüm salkımı', ikon: '🍇', fn: animUzum },
-  { ad: 'Fare yakalama (özel oyun)', ikon: '🖱️', fn: animFareYakala, ozel: true },
 ];
-const OZEL_OYUN = MINI_ANIMLER.findIndex(a => a.ozel);
-/** Ayarlarda açık olan oyunlar: 10 oyun bir düğmeyle, özel oyun ayrı düğmeyle açılıp kapanır. */
-function acikAnimler() {
-  const l = MINI_ANIMLER.map((a, i) => i).filter(i => animAcik(i));
-  return l;
+// ---------------------------------------------------------------------------
+// ÜZÜM'ÜN OYUNLARI: animasyonlardan ayrı, fareyle (dokunmatikte parmakla) oynanır.
+// Oyun sırasında ekranın üstüne şeffaf bir oyun katmanı gelir; üstte oyunun adı, kalan süre ve "Bitir" durur.
+// ---------------------------------------------------------------------------
+const oyun = { aktif: false, i: -1, px: null, py: null, basili: false, gecmis: [], bitis: 0, raf: 0, sayac: 0, asagi: null, yukari: null, hareket: null };
+const OYUN_SURE_EN_AZ = 10, OYUN_SURE_EN_COK = 600;
+const oyunSure = () => { const n = parseInt(S.ayarlar.oyunSure, 10); return Number.isFinite(n) ? Math.min(OYUN_SURE_EN_COK, Math.max(OYUN_SURE_EN_AZ, n)) : 60; };
+const oyunSuruyor = () => oyun.aktif && performance.now() < oyun.bitis;
+/** Kedinin ön patileri (x, y) noktasına gelecek şekilde duracağı yer. */
+function patiKonumu(x, y, sol) {
+  const { w, h } = ekran();
+  return [Math.min(Math.max(x - onPatiX(sol), -KW * .3), w - KW * .7), Math.min(Math.max(y - ON_PATI_Y, UST_SINIR - 10), h - KH - 4)];
 }
-function animAcik(i) { return MINI_ANIMLER[i].ozel ? !!S.ayarlar.ozelOyun : !!S.ayarlar.animasyon; }
-const herhangiAcik = () => !!(S.ayarlar.animasyon || S.ayarlar.ozelOyun);
-/** Kuralların uygulandığı havuz: açık oyunlar (hiçbiri açık değilse, 'Üzüm'le oyna' için hepsi). */
-function animHavuz() { const l = acikAnimler(); return l.length ? l : MINI_ANIMLER.map((a, i) => i); }
+/** Bir kovalama adımı: hedef uzaksa kısa bir koşu, yakınsa (bazen popo sallayıp) üstüne sıçrar. */
+async function kovalaAdim(k, hedefFn, { hiz = HIZ_KOS + 80, avlan = .45, uzak = 190, yuru = false } = {}) {
+  const [hx, hy] = hedefFn();
+  const sol = hx < k.x + KW / 2, [lx, ly] = patiKonumu(hx, hy, sol);
+  const d = Math.hypot(lx - k.x, ly - k.y);
+  if (d > uzak) {
+    const adim = Math.min(d - uzak * .7, 230), ux = (lx - k.x) / d, uy = (ly - k.y) / d;
+    await mKos(k, k.x + ux * adim, k.y + uy * adim, yuru ? HIZ_YURU + 30 : hiz, 'linear');
+    return 'kostu';
+  }
+  k.yon(sol);
+  if (Math.random() < avlan) await mAvlan(k, rnd(700, 1200)); else await mHazirlan(k, 240);
+  const [hx2, hy2] = hedefFn();
+  const sol2 = hx2 < k.x + KW / 2, [sx, sy] = patiKonumu(hx2, hy2, sol2);
+  if (Math.hypot(sx - k.x, sy - k.y) > 300) return 'kacti';
+  await mSicra(k, sx, sy);
+  return 'sicradi';
+}
+/** Patilerin hedefe uzaklığı. */
+const patiUzak = (k, x, y) => Math.hypot(k.x + onPatiX(k.sol) - x, k.y + ON_PATI_Y - y);
+/** Oyun bitince kedi en yakın yan kenardan koşarak çıkar. */
+async function oyunCikis(k) {
+  const { w, h } = ekran();
+  k.classList.remove('uyu', 'icinde');
+  const cik = kenar((k.x + KW / 2) < w / 2 ? 'solOrta' : 'sagOrta');
+  await mKos(k, cik[0], Math.min(Math.max(k.y, UST_SINIR), h - KH - 10), HIZ_KOS + 60);
+}
+const girisKedisi = () => { const g = kenar(sec(['solOrta', 'sagOrta', 'solAlt', 'sagAlt'])); const k = miniKedi(g[0] > 0); kKoy(k, g[0], g[1]); return k; };
+const ortaNokta = () => { const { w, h } = ekran(); return [w / 2, Math.max(UST_SINIR + 120, h * .55)]; };
+const imlec = () => oyun.px === null ? ortaNokta() : [oyun.px, oyun.py];
+/** Her karede çalışan döngü (oyuncakların fiziği); oyun bitince durur. */
+function kareDongusu(fn) {
+  let once = performance.now();
+  const adim = t => {
+    if (!oyun.aktif) return;
+    const dt = Math.min(.05, (t - once) / 1000); once = t;
+    try { fn(dt); } catch (e) { /* sahne temizlendi */ }
+    oyun.raf = requestAnimationFrame(adim);
+  };
+  oyun.raf = requestAnimationFrame(adim);
+}
+const sinirla = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// 1) İp yumağı: yumak imleçtedir; basılı tutup sürükleyip bırakınca fırlar. Üzüm kovalar, patiyle iter.
+async function oyunIpYumagi() {
+  const { w, h } = ekran();
+  const top = nesne(MINI_SVG.yumak), k = girisKedisi();
+  const y = { x: w / 2, y: h * .6, vx: 0, vy: 0, r: 0, elde: false };
+  oyun.asagi = () => { y.elde = true; y.vx = y.vy = 0; };
+  oyun.yukari = () => {
+    if (!y.elde) return;
+    y.elde = false;
+    const g = oyun.gecmis.filter(p => performance.now() - p.t < 120);
+    if (g.length > 1) { const a = g[0], b = g[g.length - 1], dt = Math.max(.016, (b.t - a.t) / 1000); y.vx = sinirla((b.x - a.x) / dt, -1400, 1400); y.vy = sinirla((b.y - a.y) / dt, -1400, 1400); }
+  };
+  kareDongusu(dt => {
+    const { w, h } = ekran();
+    if (y.elde) { y.x = oyun.px; y.y = oyun.py; }
+    else {
+      y.x += y.vx * dt; y.y += y.vy * dt;
+      const sur = Math.pow(.35, dt); y.vx *= sur; y.vy *= sur;
+      if (y.x < 20 || y.x > w - 20) { y.vx = -y.vx * .7; y.x = sinirla(y.x, 20, w - 20); }
+      if (y.y < UST_SINIR + 20 || y.y > h - 20) { y.vy = -y.vy * .7; y.y = sinirla(y.y, UST_SINIR + 20, h - 20); }
+      y.r += y.vx * dt * 3;
+    }
+    oKoy(top, y.x - 18, y.y - 18, y.r);
+  });
+  while (oyunSuruyor()) {
+    const sonuc = await kovalaAdim(k, () => [y.x, y.y], { avlan: .35 });
+    if (sonuc === 'sicradi' && !y.elde && patiUzak(k, y.x, y.y) < 70) {
+      await mPati(k);
+      y.vx = (k.sol ? -1 : 1) * rnd(260, 520); y.vy = rnd(-160, 160);       // patiyle ileri iter
+      if (Math.random() < .3) await kBalon(k, sec(['Hap! 🧶', 'Miyav!', 'Yakaladım!']), 800);
+    } else if (sonuc === 'sicradi') await beklet(250);
+  }
+  await oyunCikis(k);
+}
+// 2) Kelebek: kelebek imlecin peşinden uçar; Üzüm sinsice yaklaşıp sıçrar, kelebek havalanıp kaçar.
+async function oyunKelebek() {
+  const { w, h } = ekran();
+  const kb = nesne(MINI_SVG.kelebek, 'kelebek'), k = girisKedisi();
+  const b = { x: w / 2, y: h * .45, ox: 0, oy: 0, t: 0 };
+  kareDongusu(dt => {
+    const [px, py] = imlec();
+    b.t += dt; b.ox *= Math.pow(.3, dt); b.oy *= Math.pow(.3, dt);
+    b.x += (px + b.ox - b.x) * Math.min(1, dt * 3); b.y += (py + b.oy - b.y) * Math.min(1, dt * 3);
+    oKoy(kb, b.x - 17 + Math.sin(b.t * 5) * 6, b.y - 14 + Math.sin(b.t * 7) * 8, Math.sin(b.t * 3) * 10);
+  });
+  while (oyunSuruyor()) {
+    const sonuc = await kovalaAdim(k, () => [b.x, b.y], { yuru: true, avlan: .8, uzak: 170 });
+    if (sonuc === 'sicradi') {
+      b.ox = (b.x > k.x + KW / 2 ? 1 : -1) * rnd(90, 160); b.oy = -rnd(90, 150);   // kelebek havalanır
+      if (Math.random() < .35) await kBalon(k, sec(['Hıh! 😼', 'Kaçtı!', 'Miyav?']), 800); else await beklet(300);
+    }
+  }
+  await oyunCikis(k);
+}
+// 3) Kurmalı fare: tıkladığın yere bırakılır, kurulduğu sürece rastgele koşar; Üzüm kovalar.
+async function oyunKurmaliFare() {
+  const { w, h } = ekran();
+  const f = nesne(MINI_SVG.fare), k = girisKedisi();
+  const m = { x: w / 2, y: h * .6, hx: w / 2, hy: h * .6, kurulu: 0, hiz: 0 };
+  const yeniHedef = (uzak = null) => {
+    const { w, h } = ekran();
+    if (uzak) { m.hx = sinirla(m.x + (m.x - uzak[0]) * 2 + rnd(-120, 120), 40, w - 40); m.hy = sinirla(m.y + (m.y - uzak[1]) * 2 + rnd(-120, 120), UST_SINIR + 30, h - 30); }
+    else { m.hx = rnd(40, w - 40); m.hy = rnd(UST_SINIR + 30, h - 30); }
+  };
+  oyun.asagi = () => { m.x = oyun.px; m.y = oyun.py; m.kurulu = 9; yeniHedef(); miniBalon('Tık tık tık… 🔑', m.x - 40, m.y - 46, 900).catch(() => {}); };
+  oyun.asagi();
+  kareDongusu(dt => {
+    if (m.kurulu > 0) {
+      m.kurulu -= dt;
+      m.hiz = m.kurulu > 2 ? 280 : 140 * m.kurulu;               // kurgusu biterken yavaşlar
+      const dx = m.hx - m.x, dy = m.hy - m.y, d = Math.hypot(dx, dy);
+      if (d < 12) yeniHedef();
+      else { m.x += dx / d * m.hiz * dt; m.y += dy / d * m.hiz * dt; if (Math.abs(dx) > 2) f.sx = dx < 0 ? -1 : 1; }
+    }
+    oKoy(f, m.x - 21, m.y - 12, 0);
+  });
+  while (oyunSuruyor()) {
+    const sonuc = await kovalaAdim(k, () => [m.x, m.y], { avlan: .4 });
+    if (sonuc === 'sicradi' && patiUzak(k, m.x, m.y) < 80) {
+      if (m.kurulu > 0.5) { yeniHedef([k.x + KW / 2, k.y + KH / 2]); m.kurulu = Math.max(m.kurulu, 3); }   // fare kaçar
+      else { await mPati(k); m.x = sinirla(m.x + (k.sol ? -1 : 1) * 60, 30, ekran().w - 30); await kBalon(k, sec(['Yakaladım! 🐭', 'Hap!']), 900); await beklet(600); }
+    }
+  }
+  await oyunCikis(k);
+}
+// 4) Lazer: kırmızı nokta imleçtedir; Üzüm peşinden koşup üstüne atlar.
+async function oyunLazer() {
+  const nokta = nesne('<div class="lazer"></div>'), k = girisKedisi();
+  kareDongusu(() => { const [x, y] = imlec(); oKoy(nokta, x - 6, y - 6, 0); });
+  while (oyunSuruyor()) {
+    const sonuc = await kovalaAdim(k, imlec, { avlan: .3, uzak: 160 });
+    if (sonuc === 'sicradi') { if (Math.random() < .5) await mPati(k); else await beklet(200); }
+  }
+  await oyunCikis(k);
+}
+// 5) Olta: balık iple imleçten sarkar; Üzüm altına koşup zıplar. Balığı aşağıda tutarsan yakalar.
+async function oyunOlta() {
+  const bal = nesne(MINI_SVG.balik), ip = nesne('<div class="olta-ip"></div>'), k = girisKedisi();
+  kareDongusu(() => {
+    const [x, y] = imlec();
+    oKoy(bal, x - 22, y, 0);
+    ip.style.transform = `translate(${x - 1}px, 0px)`; ip.style.height = Math.max(0, y + 4) + 'px';
+  });
+  while (oyunSuruyor()) {
+    const [fx, fy] = imlec();
+    const altY = Math.min(ekran().h - KH - 6, fy + 70);
+    const hedef = patiKonumu(fx, altY + ON_PATI_Y, fx < k.x + KW / 2);
+    if (Math.hypot(hedef[0] - k.x, hedef[1] - k.y) > 40) { await mKos(k, hedef[0], hedef[1], HIZ_KOS + 60, 'linear'); continue; }
+    k.yon(fx < k.x + KW / 2);
+    await mHazirlan(k, 350);
+    const [fx2, fy2] = imlec();
+    const yakin = Math.abs(fx2 - (k.x + onPatiX(k.sol))) < 60 && fy2 > k.y - 40;
+    await mZipla(k, k.x, k.y, sinirla(k.y - fy2 + 30, 40, 170), 640);
+    if (yakin && Math.random() < .6) {
+      bal.style.visibility = 'hidden';
+      await kBalon(k, 'Ham! 🐟', 1100);
+      await beklet(500); bal.style.visibility = '';
+    } else if (Math.random() < .4) await kBalon(k, 'Hıh!', 700);
+  }
+  await oyunCikis(k);
+}
+// 6) Karton kutu: kutuyu basılı tutup taşıyıp bırakırsın; Üzüm koşup içine girer, kafasını çıkarır, çıkıp yine girer.
+async function oyunKutu() {
+  const { w, h } = ekran();
+  const kutu = nesne(MINI_SVG.kutu, 'oyun-kutu'), k = girisKedisi();
+  const kt = { x: w / 2 - 48, y: Math.min(h - 80, h * .65), elde: false, surum: 0 };
+  const koy = () => oKoy(kutu, kt.x, kt.y, 0);
+  oyun.asagi = () => { kt.elde = true; kt.surum++; };
+  oyun.yukari = () => { kt.elde = false; kt.surum++; };
+  kareDongusu(() => {
+    if (kt.elde) { const { w, h } = ekran(); kt.x = sinirla(oyun.px - 48, 0, w - 96); kt.y = sinirla(oyun.py - 35, UST_SINIR + 30, h - 72); }
+    koy();
+  });
+  while (oyunSuruyor()) {
+    if (kt.elde) { await kovalaAdim(k, () => [kt.x + 48, kt.y + 40], { avlan: 0, uzak: 220 }); continue; }
+    const surum = kt.surum;
+    // Kutunun yanına koşar
+    const solda = k.x + KW / 2 < kt.x + 48;
+    const yan = [solda ? kt.x - KW * .75 : kt.x + 96 - KW * .25, kt.y + 70 - KH];
+    if (Math.hypot(yan[0] - k.x, yan[1] - k.y) > 20) { await mKos(k, yan[0], yan[1], HIZ_KOS + 40); continue; }
+    if (surum !== kt.surum) continue;
+    k.yon(!solda);
+    await mHazirlan(k, 500);
+    if (surum !== kt.surum || kt.elde) continue;
+    // İçine atlar: kutu kedinin önüne geçer, yalnızca kafası görünür
+    await mZipla(k, kt.x + 48 - KW / 2, kt.y - 30, 70, 620);   // kafası kutunun ağzından görünür
+    if (surum !== kt.surum || kt.elde) { kutu.classList.remove('onde'); continue; }
+    kutu.classList.add('onde'); k.classList.add('icinde');
+    await kBalon(k, sec(['Miyav! 📦', 'Burası benim!', 'Mırr…']), 1200);
+    for (let t = 0; t < 12 && surum === kt.surum && oyunSuruyor(); t++) await beklet(200);
+    k.classList.remove('icinde');
+    // Dışarı fırlar (kutu taşındıysa onun peşinden)
+    const yon = Math.random() < .5 ? -1 : 1;
+    await mZipla(k, sinirla(k.x + yon * 130, 0, ekran().w - KW), Math.min(ekran().h - KH - 8, kt.y + 70 - KH), 80, 640);
+    kutu.classList.remove('onde');
+    if (surum === kt.surum && Math.random() < .5) { await mYuvarlan(k, yon * 60); }
+  }
+  kutu.classList.remove('onde');
+  await oyunCikis(k);
+}
+// 7) Cee: ekranın bir yerine tıkla, Üzüm en yakın kenardan kafasını çıkarır; kafasına tıklarsan buldun!
+async function oyunCee() {
+  const { w, h } = ekran();
+  let istek = null, buldu = false, kafa = null;
+  oyun.asagi = () => {
+    if (kafa && kafa.isConnected) { const r = kafa.getBoundingClientRect(); if (oyun.px >= r.left - 10 && oyun.px <= r.right + 10 && oyun.py >= r.top - 10 && oyun.py <= r.bottom + 10) { buldu = true; return; } }
+    istek = [oyun.px, oyun.py];
+  };
+  let son = performance.now();
+  while (oyunSuruyor()) {
+    if (!istek && performance.now() - son < 3500) { await beklet(120); continue; }
+    const [x, y] = istek || [rnd(60, w - 60), rnd(UST_SINIR + 60, h - 60)];
+    istek = null; buldu = false;
+    // En yakın kenar: sol, sağ ya da alt
+    const uz = { sol: x, sag: w - x, alt: h - y };
+    const kenarAd = Object.entries(uz).sort((a, b) => a[1] - b[1])[0][0];
+    let gizli, acik, bx, by;
+    const yy = sinirla(y - 36, UST_SINIR + 20, h - 140), xx = sinirla(x - 36, 10, w - 82);
+    if (kenarAd === 'sol') { gizli = T(-76, yy, ' rotate(90deg)'); acik = T(-14, yy, ' rotate(90deg)'); bx = 64; by = yy - 10; }
+    else if (kenarAd === 'sag') { gizli = T(w + 4, yy, ' rotate(-90deg)'); acik = T(w - 58, yy, ' rotate(-90deg)'); bx = w - 150; by = yy - 10; }
+    else { gizli = T(xx, h + 4); acik = T(xx, h - 62); bx = xx + 62; by = h - 104; }
+    kafa = nesne(MINI_SVG.kafa);
+    await oynat(kafa, [gizli, acik], 500, 'ease-out');
+    miniBalon('Cee! 👀', bx, by, 1100).catch(() => {});
+    for (let t = 0; t < 12 && !buldu && oyunSuruyor(); t++) await beklet(120);
+    if (buldu) {
+      await miniBalon('Buldun! 😺', bx, by, 1000);
+      const r = kafa.getBoundingClientRect();
+      await Promise.all(Array.from({ length: 5 }, (_, i) => { const kp = nesne(MINI_SVG.kalp), sx = r.left + 25 + rnd(-20, 20); return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${r.top}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-40, 40)}px, ${r.top - 90}px) scale(1.2)` }], 1200, 'ease-out', i * 120); }));
+    }
+    await oynat(kafa, [acik, gizli], 400, 'ease-in');
+    kafa.remove(); kafa = null;
+    son = performance.now();
+  }
+}
+// 8) Uykulu Üzüm: Üzüm uyur; üstünde gezdirirsen mırlar (kalpler), tıklarsan uyanır, gerinir, sonra yine uyur.
+async function oyunUyku() {
+  const { w, h } = ekran();
+  const k = miniKedi();
+  kKoy(k, w / 2 - KW / 2, Math.min(h - KH - 20, h * .6));
+  k.classList.add('uyu');
+  let uyan = false, sevme = 0;
+  const ustunde = () => oyun.px !== null && Math.abs(oyun.px - (k.x + KW / 2)) < KW * .5 && Math.abs(oyun.py - (k.y + KH / 2)) < KH * .5;
+  oyun.asagi = () => { if (ustunde()) uyan = true; };
+  oyun.hareket = () => { if (ustunde()) sevme++; };
+  let zSay = 0;
+  while (oyunSuruyor()) {
+    if (uyan) {
+      uyan = false; k.classList.remove('uyu');
+      await kBalon(k, 'Miyav? 😺', 900);
+      await k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(k.x, k.y) + ' scale(1.12, .92)', offset: .5 }, { transform: kTr(k.x, k.y) }], { duration: 800, fill: 'both' }).finished;
+      const [nx, ny] = icNokta(.25, .75);
+      await mKos(k, nx, ny, HIZ_YURU);
+      await mYuvarlan(k, k.sol ? -50 : 50);
+      k.classList.add('uyu'); sevme = 0;
+      continue;
+    }
+    if (sevme > 3) {
+      sevme = 0;
+      miniBalon('Mırr… 💤', k.x + KW * .5, k.y - 26, 900).catch(() => {});
+      const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .45 + rnd(-20, 20);
+      oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-30, 30)}px, ${k.y - 80}px) scale(1.1)` }], 1200, 'ease-out').catch(() => {});
+    }
+    if (++zSay % 6 === 0) {
+      const z = nesne(`<span class="zzz" style="font-size:${15 + rnd(0, 10)}px">Z</span>`), x0 = k.x + (k.sol ? KW * .1 : KW * .7), y0 = k.y + 10;
+      oynat(z, [{ opacity: 0, transform: `translate(${x0}px, ${y0}px)` }, { opacity: 1, offset: .25 }, { opacity: 0, transform: `translate(${x0 + 40}px, ${y0 - 100}px)` }], 1800, 'ease-out').then(() => z.remove()).catch(() => {});
+    }
+    await beklet(300);
+  }
+  k.classList.remove('uyu');
+  await oyunCikis(k);
+}
+// 9) Sevgi (kalpler): Üzüm imlecin peşinden yürür, yanına oturur; üstüne tıklarsan kalpler saçıp yuvarlanır.
+async function oyunSevgi() {
+  const k = girisKedisi();
+  let sev = false;
+  oyun.asagi = () => { if (oyun.px !== null && Math.abs(oyun.px - (k.x + KW / 2)) < KW * .6 && Math.abs(oyun.py - (k.y + KH / 2)) < KH * .6) sev = true; };
+  const kalpSac = (n = 6) => Promise.all(Array.from({ length: n }, (_, i) => {
+    const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .35 + rnd(-20, 30);
+    return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-40, 40)}px, ${k.y - 110}px) scale(1.2)` }], 1400, 'ease-out', i * 160).then(() => kp.remove());
+  }));
+  while (oyunSuruyor()) {
+    if (sev) { sev = false; await Promise.all([kalpSac(), kBalon(k, sec(['Mırr ❤️', 'Seni seviyorum!', 'Miyav ❤️']), 1200)]); await mYuvarlan(k, k.sol ? -60 : 60); continue; }
+    const [px, py] = imlec();
+    const sol = px < k.x + KW / 2;
+    const hedef = [sinirla(px + (sol ? 30 : -KW - 30), 0, ekran().w - KW), sinirla(py - KH * .6, UST_SINIR - 10, ekran().h - KH - 4)];
+    const d = Math.hypot(hedef[0] - k.x, hedef[1] - k.y);
+    if (d > 60) await mKos(k, k.x + (hedef[0] - k.x) * Math.min(1, 200 / d), k.y + (hedef[1] - k.y) * Math.min(1, 200 / d), HIZ_YURU + 20, 'linear');
+    else { k.yon(sol); if (Math.random() < .25) { k.classList.add('sallan'); await beklet(900); k.classList.remove('sallan'); } else await beklet(300); }
+  }
+  await oyunCikis(k);
+}
+// 10) Üzüm salkımı: tıkladığın yere üzüm düşer; Üzüm koşup patiler ve yer. Birden çok üzüm atabilirsin.
+async function oyunUzum() {
+  const k = girisKedisi();
+  const salkimlar = [];
+  oyun.asagi = () => {
+    const u = nesne(MINI_SVG.uzum);
+    const x = oyun.px - 16, y = oyun.py - 20;
+    oKoy(u, x, y - 80, 0);
+    oGit(u, x, y, 400, { don: false, ark: 0, easing: 'ease-in' }).catch(() => {});
+    salkimlar.push(u);
+  };
+  while (oyunSuruyor()) {
+    const u = salkimlar.filter(x => x.isConnected).sort((a, b) => Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y))[0];
+    if (!u) { const [px] = imlec(); k.yon(px < k.x + KW / 2); await beklet(250); continue; }
+    const sonuc = await kovalaAdim(k, () => [u.x + 16, u.y + 22], { avlan: .25, uzak: 150 });
+    if (sonuc === 'sicradi' && patiUzak(k, u.x + 16, u.y + 22) < 80) {
+      await mPati(k);
+      await oKaybol(u); u.remove();
+      await kBalon(k, sec(['Ham! 🍇', 'Nefis! 🍇', 'Bir tane daha! 🍇']), 1000);
+    }
+  }
+  await oyunCikis(k);
+}
+// 11) Fare yakalama: Üzüm fare imlecini (dokunmatikte parmağını) kovalar, popo sallayıp üstüne sıçrar.
+async function oyunFareYakala() {
+  const k = girisKedisi();
+  let yakalama = 0;
+  while (oyunSuruyor()) {
+    const sonuc = await kovalaAdim(k, imlec, { avlan: .5 });
+    if (sonuc === 'sicradi') {
+      yakalama++;
+      if (yakalama === 1 || Math.random() < .3) await kBalon(k, sec(['Yakaladım! 🐾', 'Hap! 😼', 'Miyav!']), 900);
+      else await beklet(rnd(200, 450));
+    }
+  }
+  await oyunCikis(k);
+}
+const UZUM_OYUNLARI = [
+  { ad: 'İp yumağı', ikon: '🧶', nasil: 'Yumağı basılı tutup sürükle ve bırakarak fırlat.', imlec: 'grab', fn: oyunIpYumagi },
+  { ad: 'Kelebek', ikon: '🦋', nasil: 'Kelebek imlecinin peşinden uçar; Üzüm onu yakalamaya çalışır.', imlec: 'none', fn: oyunKelebek },
+  { ad: 'Kurmalı fare', ikon: '🐭', nasil: 'Bir yere tıkla: fareyi kurup oraya bırakırsın.', imlec: 'crosshair', fn: oyunKurmaliFare },
+  { ad: 'Lazer', ikon: '🔴', nasil: 'Lazeri gezdir; Üzüm peşinden koşar.', imlec: 'none', fn: oyunLazer },
+  { ad: 'Olta', ikon: '🐟', nasil: 'Balığı gezdir; aşağıda tutarsan Üzüm yakalar.', imlec: 'none', fn: oyunOlta },
+  { ad: 'Karton kutu', ikon: '📦', nasil: 'Kutuyu basılı tutup taşı ve bırak; Üzüm içine girer.', imlec: 'grab', fn: oyunKutu },
+  { ad: 'Cee!', ikon: '👀', nasil: 'Ekranın bir yerine tıkla; Üzüm çıkınca kafasına tıkla.', imlec: 'pointer', fn: oyunCee },
+  { ad: 'Uykulu Üzüm', ikon: '💤', nasil: 'Üstünde gezdirerek sev; tıklarsan uyanır.', imlec: 'pointer', fn: oyunUyku },
+  { ad: 'Sevgi', ikon: '❤️', nasil: 'Üzüm peşinden gelir; üstüne tıklayınca kalpler saçar.', imlec: 'pointer', fn: oyunSevgi },
+  { ad: 'Üzüm salkımı', ikon: '🍇', nasil: 'Bir yere tıkla: oraya üzüm düşer, Üzüm koşup yer.', imlec: 'crosshair', fn: oyunUzum },
+  { ad: 'Fare yakalama', ikon: '🖱️', nasil: 'İmleci gezdir; Üzüm üstüne sıçrar.', imlec: 'default', fn: oyunFareYakala },
+];
+/** Oyun katmanı ve üst çubuk. */
+function oyunKatmaniKur(o) {
+  const kat = document.createElement('div');
+  kat.id = 'oyunKatman';
+  kat.style.cursor = o.imlec;
+  const bar = document.createElement('div');
+  bar.id = 'oyunBar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = `<b><span aria-hidden="true">${o.ikon}</span> ${esc(o.ad)}</b><span class="oyun-nasil">${esc(o.nasil)}</span><span id="oyunKalan" class="chip"></span><button type="button" class="btn small" id="btnOyunBitir">✕ Bitir</button>`;
+  document.body.append(kat, bar);
+  const konum = e => { oyun.px = e.clientX; oyun.py = e.clientY; oyun.gecmis.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (oyun.gecmis.length > 12) oyun.gecmis.shift(); };
+  kat.addEventListener('pointerdown', e => { e.preventDefault(); konum(e); oyun.basili = true; try { kat.setPointerCapture(e.pointerId); } catch (x) { /* yok */ } oyun.asagi && oyun.asagi(); });
+  kat.addEventListener('pointermove', e => { konum(e); oyun.hareket && oyun.hareket(); });
+  kat.addEventListener('pointerup', e => { konum(e); oyun.basili = false; oyun.yukari && oyun.yukari(); });
+  kat.addEventListener('pointercancel', () => { oyun.basili = false; oyun.yukari && oyun.yukari(); });
+  bar.querySelector('#btnOyunBitir').addEventListener('click', () => oyunBitir());
+  const kalan = () => { const el = $('#oyunKalan'); if (!el || !oyun.aktif) return; const s = Math.max(0, Math.ceil((oyun.bitis - performance.now()) / 1000)); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s <= 0) oyunBitir(); };
+  kalan();
+  oyun.sayac = setInterval(kalan, 250);
+}
+function oyunKatmaniKaldir() {
+  clearInterval(oyun.sayac); cancelAnimationFrame(oyun.raf);
+  $('#oyunKatman')?.remove(); $('#oyunBar')?.remove();
+  Object.assign(oyun, { asagi: null, yukari: null, hareket: null, basili: false, gecmis: [] });
+}
+/** Oyunu başlatır. Animasyon oynuyorsa durur; oyun bitince Üzüm'ün sayacı yeniden başlar. */
+async function oyunBaslat(i) {
+  if (ogretici.aktif || ogretici.cikiyor) { toast('Üzüm şu an sana programı anlatıyor 🐾 Öğretici bitince oynar.'); return; }
+  if (oyun.aktif) oyunBitir(true);
+  miniDurdur();
+  const o = UZUM_OYUNLARI[i];
+  oyun.aktif = true; oyun.i = i; oyun.px = null; oyun.py = null;
+  oyun.bitis = performance.now() + oyunSure() * 1000;
+  oyunKatmaniKur(o);
+  const benim = mini.sayac + 1;
+  await miniCalistir(o.fn);
+  if (oyun.aktif && oyun.i === i && mini.sayac === benim) { oyun.aktif = false; oyunKatmaniKaldir(); }
+  if (!mini.calisiyor) miniPlanla();
+}
+/** Oyunu bitirir: katman hemen kalkar, Üzüm ekrandan koşarak çıkar (hemen=true: beklemeden temizlenir). */
+function oyunBitir(hemen = false) {
+  if (!oyun.aktif) return;
+  oyun.aktif = false;
+  oyunKatmaniKaldir();
+  // Üzüm o anki hareketini yarıda bırakır ve olduğu yerden hemen koşarak ekrandan çıkar
+  const eski = document.querySelector('#miniSahne .mini-kedi');
+  const poz = eski && !hemen ? [eski.x, eski.y, !!eski.sol] : null;
+  miniDurdur();
+  if (poz) miniCalistir(async () => { const k = miniKedi(poz[2]); kKoy(k, poz[0], poz[1]); await oyunCikis(k); }).then(() => { if (!mini.calisiyor) miniPlanla(); });
+  else miniPlanla();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && oyun.aktif) oyunBitir(); });
+/** "Üzüm'le oyna": oyun listesi. */
+function oyunListesiAc() {
+  if (!S.ayarlar.oyunlar) { toast('Üzüm oyunları Ayarlar\'dan kapatılmış.'); return; }
+  dialogAc('🎮 Üzüm\'le oyna', `<p class="muted small">Bir oyun seç. Oyun ${oyunSure()} saniye sürer; istediğin an “✕ Bitir”e ya da Esc'ye basarak bitirebilirsin.</p>
+    <div class="oyun-secim">${UZUM_OYUNLARI.map((o, i) => `<button type="button" class="oyun-kart" data-oyun="${i}"><span class="oyun-ikon" aria-hidden="true">${o.ikon}</span><b>${esc(o.ad)}</b><span class="muted small">${esc(o.nasil)}</span></button>`).join('')}</div>`,
+  [{ ad: 'Kapat' }]);
+  $('#dlgIcerik').querySelectorAll('[data-oyun]').forEach(b => b.addEventListener('click', () => { $('#dlg').close(); oyunBaslat(+b.dataset.oyun); }));
+}
+
+// Kendiliğinden gelen animasyonlar yalnızca bu 10 animasyondur; oyunlar ayrıdır (Üzüm'le oyna).
+const herhangiAcik = () => !!S.ayarlar.animasyon;
+function animHavuz() { return MINI_ANIMLER.map((a, i) => i); }
 // Animasyon turu: her animasyon bir turda en fazla 3 kez gelir, hiçbiri arka arkaya iki kez gelmez;
 // 10 animasyonun hepsi en az 1 kez gösterilince tur başa sarar. Tur durumu kaydedilir.
 const TUR_EN_FAZLA = 3;
@@ -4404,10 +4758,15 @@ function miniAyarCiz() {
   miniTurGoster();
   const t = $('#aAnimasyon');
   if (t) t.checked = !!S.ayarlar.animasyon;
-  const o = $('#aOzelOyun');
-  if (o) o.checked = !!S.ayarlar.ozelOyun;
-  const os = $('#aOzelSure');
-  if (os) os.value = String(ozelSure());
+  const oy = $('#aOyunlar');
+  if (oy) oy.checked = !!S.ayarlar.oyunlar;
+  const os = $('#aOyunSure');
+  if (os) os.value = String(oyunSure());
+  const ol = $('#oyunListe');
+  if (ol && !ol.childElementCount) ol.innerHTML = UZUM_OYUNLARI.map((o, i) => `<button type="button" class="btn small" data-oyun-ayar="${i}"><span aria-hidden="true">${o.ikon}</span> ${esc(o.ad)} ▶</button>`).join('');
+  if (ol) ol.hidden = !S.ayarlar.oyunlar;
+  const ob = $('#btnUzumOyna');
+  if (ob) ob.hidden = !S.ayarlar.oyunlar;
   const a = $('#aAnimAralik');
   if (a) { if (!a.options.length) a.innerHTML = MINI_ARALIKLAR.map(([d, ad]) => opt(d, ad)).join(''); a.value = String(miniAralikDk()); }
   const l = $('#miniListe');
@@ -4420,32 +4779,27 @@ function miniOlaylari() {
     miniTurGoster();
     if (e.target.checked) { toast('Üzüm ara sıra oynayacak 🐾'); miniOynat(miniRastgele()).then(() => miniPlanla()); }
     else {
-      if (mini.calisiyor && mini.son !== OZEL_OYUN) miniDurdur();
+      if (mini.calisiyor && !oyun.aktif) miniDurdur();
       miniPlanla();
-      toast(S.ayarlar.ozelOyun ? '10 mini animasyon kapatıldı. Özel oyun açık kalıyor.' : 'Mini animasyonlar kapatıldı.');
+      toast('Animasyonlar kapatıldı. Oyunlar etkilenmez.');
     }
   });
-  // Özel oyun (Fare yakalama): yalnızca kendi düğmesiyle açılır/kapanır, diğer 10 oyunu etkilemez
-  $('#aOzelOyun').addEventListener('change', e => {
-    S.ayarlar.ozelOyun = e.target.checked;
+  // Üzüm oyunları: açılıp kapanır; kapalıyken "Üzüm'le oyna" düğmesi görünmez. Animasyonları etkilemez.
+  $('#aOyunlar').addEventListener('change', e => {
+    S.ayarlar.oyunlar = e.target.checked;
     kaydetHemen();
-    miniTurGoster();
-    if (e.target.checked) {
-      toast('Özel oyun açıldı: Üzüm fareni kovalayacak 🖱️');
-      if (animTuru().son !== OZEL_OYUN) miniOynat(OZEL_OYUN).then(() => miniPlanla()); else miniPlanla();
-    } else {
-      if (mini.calisiyor && mini.son === OZEL_OYUN) miniDurdur();
-      miniPlanla();
-      toast('Özel oyun kapatıldı. Diğer oyunlar aynen devam ediyor.');
-    }
+    if (!e.target.checked && oyun.aktif) oyunBitir(true);
+    miniAyarCiz();
+    toast(e.target.checked ? 'Üzüm oyunları açıldı 🎮 Ana sayfadaki “Üzüm\'le oyna”ya bas.' : 'Üzüm oyunları kapatıldı. Animasyonlar etkilenmez.');
   });
-  $('#aOzelSure').addEventListener('change', e => {
+  $('#aOyunSure').addEventListener('change', e => {
     const n = parseInt(e.target.value, 10);
-    S.ayarlar.ozelSure = Number.isFinite(n) ? Math.min(OZEL_SURE_EN_COK, Math.max(OZEL_SURE_EN_AZ, n)) : 10;
-    e.target.value = String(S.ayarlar.ozelSure);
+    S.ayarlar.oyunSure = Number.isFinite(n) ? Math.min(OYUN_SURE_EN_COK, Math.max(OYUN_SURE_EN_AZ, n)) : 60;
+    e.target.value = String(S.ayarlar.oyunSure);
     kaydetHemen();
-    toast(`Fare yakalama oyunu ${S.ayarlar.ozelSure} saniye sürecek.`);
+    toast(`Bir oyun en fazla ${S.ayarlar.oyunSure} saniye sürecek.`);
   });
+  $('#oyunListe').addEventListener('click', e => { const b = e.target.closest('[data-oyun-ayar]'); if (b) oyunBaslat(+b.dataset.oyunAyar); });
   $('#aAnimAralik').addEventListener('change', e => {
     S.ayarlar.animasyonAralik = parseInt(e.target.value, 10);
     kaydetHemen();
@@ -4453,12 +4807,10 @@ function miniOlaylari() {
     if (herhangiAcik()) { miniPlanla(); toast(`Üzüm artık ${ad} oynayacak 🐾`); }
     else toast(`Sıklık kaydedildi: ${ad}. Animasyonları açınca bu sıklıkta oynar.`);
   });
-  // Ana sayfadaki "Üzüm'le oyna": beklemeden rastgele bir animasyon; otomatik sayaç baştan başlar
-  $('#btnUzumOyna').addEventListener('click', async () => {
-    if (mini.calisiyor) { toast('Üzüm şu an zaten oynuyor 🐾'); return; }
+  // Ana sayfadaki "Üzüm'le oyna": oyun listesi açılır
+  $('#btnUzumOyna').addEventListener('click', () => {
     if (ogretici.aktif || ogretici.cikiyor) { toast('Üzüm şu an sana programı anlatıyor 🐾 Öğretici bitince oynar.'); return; }
-    await miniOynat(miniRastgele());
-    miniPlanla();
+    oyunListesiAc();
   });
   $('#miniListe').addEventListener('click', e => { const b = e.target.closest('[data-mini]'); if (b) miniOynat(+b.dataset.mini); });
 }
@@ -4505,6 +4857,7 @@ function kilitAc() {
 /** Programdan çıkış: Üzüm'ün animasyonları durur, şifre ekranına dönülür. Bilgiler kayıtlı kalır. */
 async function cikisYap() {
   document.body.classList.add('kilitli');   // en başta: bundan sonra Üzüm'ün sayacı kurulmaz
+  if (oyun.aktif) oyunBitir(true);
   if (ogretici.aktif) await ogreticiBitir(true);
   clearTimeout(ogretici.cikisZaman);
   document.querySelectorAll('.uzum-kedi:not(.mini-kedi), .uzum-balon, .uzum-vurgu, .uzum-nokta').forEach(x => x.remove());

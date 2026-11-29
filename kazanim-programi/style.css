@@ -544,3 +544,16 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .etut-eslesmeyen { margin-top: 12px; }
 .es-tablo select { width: 100%; }
 .konu-liste { margin: 4px 0 10px; padding-left: 24px; }
+
+/* Üzüm oyunları */
+#oyunKatman { position: fixed; inset: 0; z-index: 370; touch-action: none; background: transparent; }
+#oyunBar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 400; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+  max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 999px; background: var(--card); border: 2px solid var(--line-strong); box-shadow: 0 6px 20px var(--shadow-strong); }
+#oyunBar .oyun-nasil { color: var(--muted); font-size: 13px; }
+.olta-ip { position: absolute; left: 0; top: 0; width: 2px; background: #6b5d57; transform-origin: top; }
+.oyun-kutu.onde { z-index: 430; }   /* kedinin (z-index 420) önüne geçer: içindeyken yalnız kafası görünür */
+.oyun-secim { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.oyun-kart { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 12px; border-radius: 16px; border: 1.5px solid var(--line-strong);
+  background: var(--th); color: var(--text); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.oyun-kart:hover, .oyun-kart:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow); }
+.oyun-ikon { font-size: 28px; line-height: 1; }
