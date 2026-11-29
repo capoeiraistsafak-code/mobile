@@ -622,6 +622,21 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   #printArea .etut-ay-ust { gap: 6px; }
 }
 
+/* Sınav türü tikleri, etüt sınıf seçimi ve "Etütleri sırala" */
+.sinav-tur { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 8px; }
+.tur-tik { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.tur-tik input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+.etut-filtre { align-items: center; }
+#btnEtutSirala { margin-left: auto; }
+#btnEtutSirala.bekliyor { animation: siralaNabiz 1.4s ease-in-out infinite; }
+@keyframes siralaNabiz { 50% { box-shadow: 0 0 0 6px var(--primary-soft); } }
+@media (prefers-reduced-motion: reduce) { #btnEtutSirala.bekliyor { animation: none; outline: 3px solid var(--primary-soft); } }
+.etut-bekliyor { margin: 0 0 8px; color: var(--primary); }
+.etut-siniflar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.etut-siniflar select { width: auto; min-width: 150px; }
+.sinif-chip { display: inline-flex; align-items: center; gap: 4px; }
+.sinif-chip button { border: 0; background: none; color: var(--danger, #d64545); font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1; }
+
 </style>
 </head>
 <body class="kilitli">
@@ -677,6 +692,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
     <button data-tab="sonuc"><span aria-hidden="true">✏️</span> Sonuç Girişi</button>
     <button data-tab="analiz"><span aria-hidden="true">🔍</span> Öğrenci Analizi</button>
     <button data-tab="sinifanaliz"><span aria-hidden="true">📊</span> Sınıf Analizi</button>
+    <button data-tab="eslestirme"><span aria-hidden="true">🔗</span> Eşleştirme</button>
     <button data-tab="etut"><span aria-hidden="true">📌</span> Etüt</button>
     <button data-tab="ayar"><span aria-hidden="true">⚙️</span> Ayarlar</button>
     <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><span aria-hidden="true">🚪</span> Çıkış</button>
@@ -814,6 +830,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
     <div class="grid2 wide-right">
       <div class="card">
         <h2>Sınav listesi</h2>
+        <div class="sinav-tur" data-tur-yer></div>
         <div id="sinavListe"></div>
       </div>
       <div class="card" id="sinavDetay">
@@ -826,6 +843,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   <section id="tab-sonuc" class="tab">
     <h1><span aria-hidden="true">✏️</span> Sonuç Girişi</h1>
     <div class="filters">
+      <span class="sinav-tur" data-tur-yer></span>
       <select id="snSinav" aria-label="Sınav"></select>
       <select id="snSinif" aria-label="Sınıf"></select>
       <label class="btn primary">📥 Excel'den sonuç yükle
@@ -846,6 +864,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
     <div class="filters">
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
+      <span class="sinav-tur" data-tur-yer></span>
     </div>
     <div id="analizAlan"><p class="muted">Bir öğrenci seç.</p></div>
   </section>
@@ -854,16 +873,17 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   <section id="tab-sinifanaliz" class="tab">
     <h1><span aria-hidden="true">📊</span> Sınıf Analizi</h1>
     <div class="filters">
+      <span class="sinav-tur" data-tur-yer></span>
       <select id="saSinav" aria-label="Sınav"></select>
       <select id="saSinif" aria-label="Sınıf"></select>
     </div>
     <div id="sinifAnalizAlan"></div>
   </section>
 
-  <!-- ETÜT -->
-  <section id="tab-etut" class="tab">
-    <h1><span aria-hidden="true">📌</span> Etüt</h1>
-    <p class="muted">Öğrencilerin çözemediği soruların kazanımlarını MEB kitaplarındaki konulara bağlar ve <b>konu bazında</b> etüt listesi hazırlar.</p>
+  <!-- KAZANIM – KONU EŞLEŞTİRME -->
+  <section id="tab-eslestirme" class="tab">
+    <h1><span aria-hidden="true">🔗</span> Kazanım – Konu Eşleştirme</h1>
+    <p class="muted">Kazanımları MEB kitaplarındaki konulara bağlar. Eşleştirme bir kez yapılır ve kaydedilir; kazanım ya da konu listesi değişince kendiliğinden yenilenir. Etüt sekmesi bu eşleştirmeyi kullanır.</p>
     <div class="card">
       <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
       <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
@@ -885,14 +905,25 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
       <div class="filters"><select id="esDers" aria-label="Ders"></select></div>
       <div id="esTablo"></div>
     </div>
+  </section>
+
+  <!-- ETÜT -->
+  <section id="tab-etut" class="tab">
+    <h1><span aria-hidden="true">📌</span> Etüt</h1>
+    <p class="muted">Öğrencilerin çözemediği soruları <b>konu bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
     <div class="card">
       <h2>📝 Etüt listesi</h2>
       <div class="filters etut-filtre">
         <select id="etSinav" aria-label="Sınav"></select>
-        <select id="etSinif" aria-label="Sınıf"></select>
         <select id="etDers" aria-label="Ders"></select>
-        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> yanlış ya da boş yapan öğrenci</label>
+        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
+        <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
+        <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
+        <button type="button" class="btn primary" id="btnEtutSirala">🔃 Etütleri sırala</button>
       </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="etut-siniflar" id="etSiniflar"></div>
+      <p class="etut-bekliyor small" id="etBekliyor" hidden>Seçimleri değiştirdin. Listeyi yenilemek için <b>🔃 Etütleri sırala</b>’ya bas.</p>
       <div id="etutAlan"></div>
     </div>
     <div class="card">
@@ -1258,17 +1289,48 @@ const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'k
 function varsayilanKurum() { const tip = varsayilanTip(); return (KURUMLAR.find(k => k.tip === tip) || KURUMLAR[0]).key; }
 /** Belirli seviyeyi kapsayan (tercihen o türdeki) kurum. */
 function seviyeliKurum(seviye, tip) { return (KURUMLAR.find(k => k.tip === tip && k.seviyeler.includes(seviye)) || KURUMLAR.find(k => k.seviyeler.includes(seviye)) || KURUMLAR[0]).key; }
+// Veritabanı: tarayıcının kendi veritabanı (IndexedDB). Her bilgi türü ayrı bir TABLODA durur
+// (öğrenciler, sınıflar, sınavlar, sonuçlar, kazanımlar, konular…). Kaydederken yalnızca DEĞİŞEN tablolar yazılır.
+const TABLO = 'tablolar';
 function idbAc() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    const r = indexedDB.open(DB_NAME, 2);
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE);
+      if (!r.result.objectStoreNames.contains(TABLO)) r.result.createObjectStore(TABLO);
+    };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
 }
+/** Metnin kısa özeti (FNV-1a): bir tablonun değişip değişmediğini anlamak için. */
+function metinOzeti(parcalar) {
+  let h = 2166136261;
+  for (const p of parcalar) {
+    const t = String(p ?? '');
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 31; h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + '.' + parcalar.reduce((a, p) => a + String(p ?? '').length, 0);
+}
+const tabloOzet = {};   // tablo adı → son kaydedilen hâlin özeti
 async function yukle() {
   try {
     const db = await idbAc();
+    // Önce tablolar
+    const tablolar = await new Promise((res, rej) => {
+      const out = {}, tx = db.transaction(TABLO), st = tx.objectStore(TABLO);
+      const r = st.openCursor();
+      r.onsuccess = () => { const c = r.result; if (c) { out[c.key] = c.value; c.continue(); } };
+      tx.oncomplete = () => res(out);
+      tx.onerror = () => rej(tx.error);
+    });
+    if (Object.keys(tablolar).length) {
+      const v = {};
+      for (const [ad, json] of Object.entries(tablolar)) { try { v[ad] = JSON.parse(json); tabloOzet[ad] = metinOzeti([json]); } catch (e) { console.warn('Tablo okunamadı', ad); } }
+      return v;
+    }
+    // Eski kayıt (tek parça): bir kez okunur, ilk kayıtta tablolara bölünür
     const v = await new Promise((res, rej) => {
       const r = db.transaction(STORE).objectStore(STORE).get(KEY);
       r.onsuccess = () => res(r.result);
@@ -1283,19 +1345,33 @@ async function yukle() {
   return null;
 }
 let kaydetZaman = null;
+let veriSurum = 0;      // her değişiklikte artar: hesaplanmış sonuçların (önbelleğin) geçerli olup olmadığını anlamak için
 function kaydet() {
+  veriSurum++;
   clearTimeout(kaydetZaman);
   kaydetZaman = setTimeout(kaydetHemen, 250);
 }
 async function kaydetHemen() {
   try {
     const db = await idbAc();
+    const yazilacak = [];
+    for (const ad of Object.keys(S)) {
+      const json = JSON.stringify(S[ad] ?? null), oz = metinOzeti([json]);
+      if (tabloOzet[ad] !== oz) yazilacak.push([ad, json, oz]);
+    }
+    const silinecek = Object.keys(tabloOzet).filter(ad => !(ad in S));
+    if (!yazilacak.length && !silinecek.length) return;
     await new Promise((res, rej) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(S, KEY);
+      const tx = db.transaction([TABLO, STORE], 'readwrite');
+      const st = tx.objectStore(TABLO);
+      yazilacak.forEach(([ad, json]) => st.put(json, ad));
+      silinecek.forEach(ad => st.delete(ad));
+      tx.objectStore(STORE).delete(KEY);      // eski tek parça kayıt artık gerekmez
       tx.oncomplete = res;
       tx.onerror = () => rej(tx.error);
     });
+    yazilacak.forEach(([ad, , oz]) => { tabloOzet[ad] = oz; });
+    silinecek.forEach(ad => { delete tabloOzet[ad]; });
   } catch (e) {
     try { localStorage.setItem(DB_NAME, JSON.stringify(S)); }
     catch (e2) { toast('Veriler kaydedilemedi! Lütfen yedek alın.', 5000); }
@@ -1498,6 +1574,27 @@ function sinifBulAc({ seviye, sube, tip }) {
   return { c, yeni: true };
 }
 const sinavAdBul = ad => S.sinavlar.find(s => !s.ornek && norm(s.ad) === norm(ad));
+// Sınav türü: adında TYT ya da AYT geçiyorsa o tür, ikisi de yoksa "Diğer". Sınavlar sekmesinden elle de değiştirilebilir.
+const SINAV_TURLERI = ['TYT', 'AYT', 'Diğer'];
+function sinavTuruTahmin(ad, n = 0) {
+  const t = ' ' + trUpper(ad).replace(/[^A-ZÇĞİÖŞÜ0-9]+/g, ' ') + ' ';
+  const tyt = / TYT /.test(t) || /\bTYT\d/.test(t), ayt = / AYT /.test(t) || /\bAYT\d/.test(t);
+  if (tyt && !ayt) return 'TYT';
+  if (ayt && !tyt) return 'AYT';
+  if (tyt && ayt) return n > 125 ? 'AYT' : 'TYT';
+  return 'Diğer';
+}
+function sinavTuru(s) {
+  if (!SINAV_TURLERI.includes(s.tur)) s.tur = sinavTuruTahmin(s.ad, s.sorular?.length || 0);
+  return s.tur;
+}
+const seciliTurler = () => Array.isArray(S.ayarlar.sinavTurleri) ? S.ayarlar.sinavTurleri.filter(t => SINAV_TURLERI.includes(t)) : SINAV_TURLERI.slice();
+const turUygun = s => seciliTurler().includes(sinavTuru(s));
+function sinavTurTikleri() {
+  const sec = seciliTurler();
+  return `<span class="muted small">Sınav türü:</span>${SINAV_TURLERI.map(t => `<label class="tur-tik"><input type="checkbox" data-sinav-tur="${t}" ${sec.includes(t) ? 'checked' : ''}> ${t}
+    <span class="muted small">(${S.sinavlar.filter(s => sinavTuru(s) === t).length})</span></label>`).join('')}`;
+}
 /** YKS düzeni (soru sayısına ve sınav adına göre). */
 function yksDuzeni(ad, n) {
   const t = trUpper(ad);
@@ -1753,16 +1850,18 @@ const k12SinavDosyasiYukle = tekIslem(async fileList => {
 let aktifSekme = 'panel';
 function sekmeAc(ad) {
   aktifSekme = ad;
+  if (ad === 'etut') etutUygula();     // sekmeye girince etüt listesi bir kez hesaplanır
   $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ad));
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + ad));
   ciz();
 }
 function ciz() {
   temaUygula();
+  $$('[data-tur-yer]').forEach(el => { el.innerHTML = sinavTurTikleri(); });
   if (S.kazanimlar.length) bekleyenKazanimlariBagla();
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
-    sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, etut: cizEtut, ayar: cizAyar,
+    sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, eslestirme: cizEslestirme, etut: cizEtut, ayar: cizAyar,
   })[aktifSekme]();
 }
 
@@ -3479,10 +3578,10 @@ function kazanimDialog(kz) {
 // SINAVLAR
 // ---------------------------------------------------------------------------
 function cizSinav() {
-  const liste = S.sinavlar.slice().sort((a, b) => cmpTr(b.tarih, a.tarih));
+  const liste = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
   $('#sinavListe').innerHTML = liste.map(s => `<div class="list-item ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
       <span><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru</span></span></div>`).join('')
-    || '<p class="muted">Henüz sınav yok.</p>';
+    || `<p class="muted">${S.sinavlar.length ? 'Seçili türde sınav yok. Yukarıdaki sınav türü tiklerini değiştir.' : 'Henüz sınav yok.'}</p>`;
   const s = sinavBul(filtre.seciliSinav);
   if (!s) { $('#sinavDetay').innerHTML = '<p class="muted">Soldan bir sınav seçin veya yeni sınav oluşturun.</p>'; return; }
   const kzSecenekleri = sinavKazanimlari(s);
@@ -3493,6 +3592,7 @@ function cizSinav() {
       <label>Sınav adı<input id="sAd" value="${esc(s.ad)}"></label>
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
       <label>Kurum türü<select id="sKurum">${KURUMLAR.map(k => opt(k.key, k.ad, k.key === kurumAl(s.kurum).key)).join('')}</select></label>
+      <label>Sınav türü<select id="sTur">${SINAV_TURLERI.map(t => opt(t, t, t === sinavTuru(s))).join('')}</select></label>
       <label>Sınıf seviyesi<select id="sSeviye">${opt('', 'Karışık')}${kurumAl(s.kurum).seviyeler.map(v => opt(v, seviyeAdi(v), v === s.seviye)).join('')}</select></label>
     </div>
     <div class="toolbar" style="margin-top:12px">
@@ -3635,8 +3735,8 @@ function sinavSiniflari(s) {
   return S.siniflar.filter(c => sonucluSiniflar.has(c.id) || (c.kurum === s.kurum && (!s.seviye || c.seviye === s.seviye))).sort(sinifSirala);
 }
 function cizSonuc() {
-  const sinavlar = S.sinavlar.slice().sort((a, b) => cmpTr(b.tarih, a.tarih));
-  if (!filtre.snSinav && sinavlar[0]) filtre.snSinav = sinavlar[0].id;
+  const sinavlar = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
+  if (!sinavlar.some(s => s.id === filtre.snSinav)) filtre.snSinav = sinavlar[0]?.id || '';
   $('#snSinav').innerHTML = opt('', 'Sınav seçin') + sinavlar.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === filtre.snSinav)).join('');
   const s = sinavBul(filtre.snSinav);
   if (!s) { $('#snSinif').innerHTML = ''; $('#sonucAlan').innerHTML = '<p class="muted">Önce “Sınavlar” sekmesinden bir sınav oluşturun.</p>'; return; }
@@ -3947,7 +4047,7 @@ function cizAnaliz() {
   const o = ogrenciBul(filtre.anOgrenci);
   if (!o) { $('#analizAlan').innerHTML = '<p class="muted">Bir öğrenci seçin.</p>'; return; }
 
-  const girilmis = S.sinavlar.filter(s => S.sonuclar[s.id]?.[o.id]).sort((a, b) => cmpTr(b.tarih, a.tarih));
+  const girilmis = S.sinavlar.filter(s => S.sonuclar[s.id]?.[o.id] && turUygun(s)).sort((a, b) => cmpTr(b.tarih, a.tarih));
   if (analizSecim.ogrId !== o.id) { analizSecim.ogrId = o.id; analizSecim.sinavlar = null; analizSecim.kazanimlar = null; analizSecim.konular = null; analizSecim.elle = false; }
   if (!analizSecim.sinavlar) { analizSecim.sinavlar = new Set(sonSinavlar(girilmis, analizSinavSayisi()).map(s => s.id)); analizSecim.elle = false; }
   const sn = analizSinavSayisi(), secSay = girilmis.filter(s => analizSecim.sinavlar.has(s.id)).length;
@@ -4284,7 +4384,7 @@ function kazanimListesiYazdir(o) {
 // ---------------------------------------------------------------------------
 /** Sınıf analizinin sınavları: "son:N" seçiliyse sonucu girilmiş son N sınav (N=0 → hepsi), değilse tek sınav. */
 function sinifAnalizSinavlari() {
-  const sonuclu = S.sinavlar.filter(s => Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
+  const sonuclu = S.sinavlar.filter(s => turUygun(s) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
   const m = /^son:(\d+)$/.exec(filtre.saSinav || '');
   if (m) {
     // Sınıf seçiliyse o sınıfın girdiği sınavlardan son N tanesi
@@ -4319,7 +4419,7 @@ function sinifAnaliziHesapla() {
   return { sinavlar, ids, ogr, liste };
 }
 function cizSinifAnaliz() {
-  const sinavlar = S.sinavlar.slice().sort((a, b) => cmpTr(b.tarih, a.tarih));
+  const sinavlar = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
   if (!/^son:\d+$/.test(filtre.saSinav || '') && !sinavBul(filtre.saSinav)) filtre.saSinav = 'son:' + analizSinavSayisi();
   $('#saSinav').innerHTML = sinavlar.length
     ? `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt('son:' + n, ad, filtre.saSinav === 'son:' + n)).join('')}</optgroup>`
@@ -4395,6 +4495,7 @@ function mebKonuYukle(sadeceEksik = false) {
   if (!sadeceEksik) S.konular = S.konular.filter(t => t.ornek || !gruplar.has(g(t)));
   let n = 0;
   l.forEach(t => { if (sadeceEksik && mevcut.has(g(t))) return; S.konular.push({ id: uid(), ...t, kaynak: MEB_KONU_KAYNAK }); n++; });
+  eslesmeDegisti();
   return n;
 }
 
@@ -4413,13 +4514,20 @@ const ALANLAR_KONU = {
 const konuAnahtari = t => `${norm(t.ders)}|${t.seviye}|${norm(t.ad)}`;
 // Eşleştirmede anlamı zayıf kelimeler
 const DOLGU_KELIMELER = new Set(['ve', 'ile', 'ilgili', 'temel', 'kavram', 'kavramlar', 'kavramlari', 'bir', 'icin', 'olan', 'giris', 'genel', 'konu', 'konusu', 'ornek', 'ozellikleri']);
+const kokOnbellek = new Map(), normOnbellek = new Map();
+const normH = m => { let r = normOnbellek.get(m); if (r === undefined) { if (normOnbellek.size > 50000) normOnbellek.clear(); r = norm(m); normOnbellek.set(m, r); } return r; };
 function kelimeKokleri(metin) {
+  let r = kokOnbellek.get(metin);
+  if (!r) { if (kokOnbellek.size > 50000) kokOnbellek.clear(); r = kelimeKokleriHesapla(metin); kokOnbellek.set(metin, r); }
+  return r;
+}
+function kelimeKokleriHesapla(metin) {
   return [...new Set(trLower(metin).replace(/\([^)]*\)/g, ' ').split(/[^a-zçğıöşüâîû0-9]+/)
     .map(w => norm(w)).filter(w => w.length > 2 && !DOLGU_KELIMELER.has(w)).map(w => w.slice(0, 5)))];
 }
 /** İki metnin konu olarak benzerliği (0–1). */
 function konuBenzerligi(a, b) {
-  const na = norm(a), nb = norm(b);
+  const na = normH(a), nb = normH(b);
   if (!na || !nb) return 0;
   if (na === nb) return 1;
   if (na.length >= 4 && nb.length >= 4 && (na.includes(nb) || nb.includes(na))) return 0.9;
@@ -4430,11 +4538,15 @@ function konuBenzerligi(a, b) {
 }
 const kodNorm = k => String(k || '').trim().replace(/\.+$/, '').replace(/^[^\d]*/, '');
 /** Anahtar kelime metinde bir kelimenin başında geçiyor mu? (uzun kelime daha güçlü) */
+const kelimeAyir = m => trLower(m).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim();
+const anahtarOnbellek = new WeakMap();
 function anahtarSkoru(metin, anahtar) {
-  const m = ' ' + trLower(metin).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ') + ' ';
+  if (!anahtar || !anahtar.length) return 0;
+  const m = ' ' + kelimeAyir(metin) + ' ';
+  let ak = anahtarOnbellek.get(anahtar);
+  if (!ak) { ak = anahtar.map(kelimeAyir); anahtarOnbellek.set(anahtar, ak); }
   let en = 0;
-  for (const a of anahtar || []) {
-    const k = trLower(a).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim();
+  for (const k of ak) {
     if (k.length >= 3 && m.includes(' ' + k)) en = Math.max(en, 0.82 + 0.16 * Math.min(1, k.length / 12));
   }
   return en;
@@ -4462,14 +4574,52 @@ function konuBul(ders, seviye, metinler, ornek, kod = '') {
   };
   return (ayniSeviye.length && ara(ayniSeviye)) || ara(havuz);
 }
+// --- Eşleştirme önbelleği: kazanım → konu bir kez hesaplanır ve veritabanına kaydedilir.
+// Kazanımlar ya da konu listeleri değişince (özetleri farklılaşınca) yeniden hesaplanır.
+const esle = { surum: -1, imza: '', harita: null, konuId: null, konuAnahtar: null, soruKonu: new Map() };
+function eslesmeImzasi() {
+  return metinOzeti(S.kazanimlar.map(k => `${k.id}|${k.kod}|${k.ders}|${k.seviye}|${k.konu}|${k.unite}|${k.metin}|${k.ornek ? 1 : 0}`)) + '-'
+    + metinOzeti(S.konular.map(t => `${t.id}|${t.ders}|${t.seviye}|${t.unite}|${t.ad}|${(t.kodlar || []).join(' ')}|${(t.anahtar || []).join(',')}|${t.ornek ? 1 : 0}`));
+}
+/** Önbelleği tazeler (veri değiştiyse imzaya bakar; aynıysa kayıtlı eşleştirme kullanılır). */
+function eslesmeTazele() {
+  const hizli = `${veriSurum}|${S.kazanimlar.length}|${S.konular.length}|${S.kazanimlar[S.kazanimlar.length - 1]?.id}|${S.konular[S.konular.length - 1]?.id}`;
+  if (esle.surum === hizli && esle.harita) return;
+  esle.surum = hizli;
+  const imza = eslesmeImzasi();
+  if (imza === esle.imza && esle.harita) return;
+  esle.imza = imza;
+  esle.konuId = new Map(S.konular.map(t => [t.id, t]));
+  esle.konuAnahtar = new Map();
+  S.konular.forEach(t => { const a = konuAnahtari(t); if (!esle.konuAnahtar.has(a)) esle.konuAnahtar.set(a, []); esle.konuAnahtar.get(a).push(t); });
+  esle.soruKonu = new Map();
+  if (S.eslesmeOnbellek?.imza === imza && S.eslesmeOnbellek.harita) { esle.harita = S.eslesmeOnbellek.harita; return; }
+  const h = {};
+  S.kazanimlar.forEach(k => { const t = kazanimOtomatikKonuHesapla(k); h[k.id] = t ? t.id : ''; });
+  esle.harita = h;
+  S.eslesmeOnbellek = { imza, harita: h };
+  clearTimeout(kaydetZaman); kaydetZaman = setTimeout(kaydetHemen, 250);   // kaydet; veri sürümü değişmez
+}
+/** Konu listeleri ya da elle eşleştirme değişti: önbellek bir sonraki kullanımda yeniden kurulur. */
+function eslesmeDegisti() { esle.surum = -1; esle.imza = ''; esle.harita = null; }
 /** Kazanımın bağlı olduğu konu: elle seçilmişse o, değilse otomatik eşleşme. '-' = "konuya bağlama". */
 function kazanimKonusu(k) {
   const elle = S.kazanimKonu?.[k.id];
   if (elle === '-') return null;
-  if (elle) { const t = S.konular.find(x => konuAnahtari(x) === elle); if (t) return t; }
+  if (elle) {
+    eslesmeTazele();
+    const l = esle.konuAnahtar.get(elle);
+    if (l) return l.find(t => !!t.ornek === !!k.ornek) || l[0];
+  }
   return kazanimOtomatikKonu(k);
 }
 function kazanimOtomatikKonu(k) {
+  eslesmeTazele();
+  const id = esle.harita[k.id];
+  if (id === undefined) { const t = kazanimOtomatikKonuHesapla(k); esle.harita[k.id] = t ? t.id : ''; return t; }
+  return id ? esle.konuId.get(id) || null : null;
+}
+function kazanimOtomatikKonuHesapla(k) {
   const metin = String(k.metin || '').replace(/^\S*\d\S*\s+/, '');   // baştaki kodu at
   return konuBul(k.ders, k.seviye, [[k.konu, 1], [metin, 0.75], [k.unite, 0.65]], k.ornek, k.kod);
 }
@@ -4478,7 +4628,11 @@ function soruEtutKonusu(s, q, seviye) {
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
   if (k) return kazanimKonusu(k);
   const ad = q.konu || '';
-  return ad ? konuBul(soruDers(q), s.seviye || seviye, [[ad, 1]], s.ornek) : null;
+  if (!ad) return null;
+  eslesmeTazele();
+  const a = `${soruDers(q)}|${s.seviye || seviye}|${ad}|${s.ornek ? 1 : 0}`;
+  if (!esle.soruKonu.has(a)) esle.soruKonu.set(a, konuBul(soruDers(q), s.seviye || seviye, [[ad, 1]], s.ornek));
+  return esle.soruKonu.get(a);
 }
 
 // --- Konu listesi yükleme ---
@@ -4534,38 +4688,66 @@ const etutKonuIceAktar = tekIslem(async fileList => {
     if (notlar.length) kart.not = notlar.join(' ');
     kartlar.push(kart);
   }
-  kaydet(); ciz();
+  eslesmeDegisti(); kaydet(); ciz();
   sonucGoster(kartlar);
 });
 
 // --- Etüt hesabı ---
-function etutSinavlari() {
-  const sonuclu = S.sinavlar.filter(s => Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  const sinifta = s => !filtre.etSinif || Object.keys(S.sonuclar[s.id]).some(id => ogrenciBul(id)?.sinifId === filtre.etSinif);
-  const m = /^son:(\d+)$/.exec(filtre.etSinav || '');
-  if (m) return sonSinavlar(sonuclu.filter(sinifta), +m[1]);
-  const s = sinavBul(filtre.etSinav);
+// Etüt seçimleri (sınav, sınıflar, ders, yanlış sayısı, yanlış/boş, sınav türü) önce TASLAK olarak değişir;
+// "Etütleri sırala"ya basınca ya da sekmeye girince uygulanır ve liste bir kez hesaplanır.
+let etutUyg = null, etutTaban = null, etutSonListe = new Map();
+function etutTaslak() {
+  return {
+    sinav: /^son:\d+$/.test(filtre.etSinav || '') || sinavBul(filtre.etSinav) ? filtre.etSinav : 'son:' + analizSinavSayisi(),
+    siniflar: (Array.isArray(S.ayarlar.etutSiniflar) ? S.ayarlar.etutSiniflar : []).filter(id => sinifBul(id)),
+    ders: filtre.etDers || '',
+    enAz: Math.max(1, parseInt(S.ayarlar.etutEnAz, 10) || 1),
+    yanlis: S.ayarlar.etutYanlis !== false,
+    bos: S.ayarlar.etutBos !== false,
+    turler: seciliTurler(),
+  };
+}
+function etutUygula() {
+  if (!/^son:\d+$/.test(filtre.etSinav || '') && !sinavBul(filtre.etSinav)) filtre.etSinav = 'son:' + analizSinavSayisi();
+  etutUyg = etutTaslak(); etutTaban = null;
+}
+const etutF = () => etutUyg || etutTaslak();
+const etutSonuclu = f => S.sinavlar.filter(s => f.turler.includes(sinavTuru(s)) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
+function etutSinavlari(f = etutF()) {
+  const set = new Set(f.siniflar);
+  const sinifta = s => !set.size || Object.keys(S.sonuclar[s.id]).some(id => set.has(ogrenciBul(id)?.sinifId));
+  const m = /^son:(\d+)$/.exec(f.sinav || '');
+  if (m) return sonSinavlar(etutSonuclu(f).filter(sinifta), +m[1]);
+  const s = sinavBul(f.sinav);
   return s ? [s] : [];
 }
 /** Etüde girmek için aynı konuda gereken en az yanlış/boş sayısı (en fazla sınav sayısı kadar seçilebilir). */
-function etutEnAz(nSinav) { return Math.min(Math.max(1, parseInt(S.ayarlar.etutEnAz, 10) || 1), Math.max(1, nSinav)); }
-function etutHesapla() {
-  const sinavlar = etutSinavlari();
+function etutEnAz(nSinav, f = etutF()) { return Math.min(Math.max(1, parseInt(f.enAz, 10) || 1), Math.max(1, nSinav)); }
+/** Öğrenci × konu sayımları (sınav, sınıf ve ders seçimine göre). Veri değişmedikçe yeniden hesaplanmaz. */
+function etutTabanHesapla(f) {
+  const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler]) + '|' + veriSurum;
+  if (etutTaban && etutTaban.anahtar === anahtar) return etutTaban;
+  const sinavlar = etutSinavlari(f);
+  const set = new Set(f.siniflar), dersN = f.ders ? norm(f.ders) : '';
   const konular = new Map(), eslesmeyen = new Map();
-  const enAz = etutEnAz(sinavlar.length);
   for (const s of sinavlar) {
+    const soruK = new Map();   // "seviye|soru no" → konu (sınav başına bir kez bulunur)
+    const sorular = dersN ? s.sorular.filter(q => norm(soruDers(q)) === dersN) : s.sorular;
+    if (!sorular.length) continue;
     for (const [oid, r] of Object.entries(S.sonuclar[s.id] || {})) {
       const o = ogrenciBul(oid);
-      if (!o || (filtre.etSinif && o.sinifId !== filtre.etSinif)) continue;
-      const seviye = sinifBul(o.sinifId)?.seviye;
-      for (const q of s.sorular) {
+      if (!o || (set.size && !set.has(o.sinifId))) continue;
+      const seviye = sinifBul(o.sinifId)?.seviye || '';
+      for (const q of sorular) {
         const d = r[q.no];
         if (d !== 'Y' && d !== 'B') continue;
-        if (filtre.etDers && norm(soruDers(q)) !== norm(filtre.etDers)) continue;
-        let t = soruEtutKonusu(s, q, seviye);
-        if (!t && soruKonu(q) !== KONU_YOK) {
+        const sk = seviye + '|' + q.no;
+        let t = soruK.get(sk);
+        if (t === undefined) {
+          t = soruEtutKonusu(s, q, seviye);
           // MEB konu listesinde karşılığı yok: öğrenci analizindeki gibi kazanımın (ya da sorunun) kendi konusu
-          t = { ders: soruDers(q), seviye: '', unite: '', ad: soruKonu(q), sira: 100000, sanal: true };
+          if (!t && soruKonu(q) !== KONU_YOK) t = { ders: soruDers(q), seviye: '', unite: '', ad: soruKonu(q), sira: 100000, sanal: true };
+          soruK.set(sk, t || null);
         }
         if (!t) {
           const k = kazanimBul(q.kazanimId);
@@ -4576,38 +4758,47 @@ function etutHesapla() {
           continue;
         }
         const key = konuAnahtari(t);
-        if (!konular.has(key)) konular.set(key, { t, ogr: new Map() });
-        const e = konular.get(key);
-        if (!e.ogr.has(oid)) e.ogr.set(oid, { o, y: 0, b: 0, sorular: [], detay: [] });
-        const x = e.ogr.get(oid);
+        let e = konular.get(key);
+        if (!e) { e = { t, ogr: new Map() }; konular.set(key, e); }
+        let x = e.ogr.get(oid);
+        if (!x) { x = { o, y: 0, b: 0, sorular: [], detay: [] }; e.ogr.set(oid, x); }
         if (d === 'Y') x.y++; else x.b++;
         x.sorular.push(`${s.ad} #${q.no}`);
         x.detay.push({ s, q, d });
       }
     }
   }
+  etutTaban = { anahtar, sinavlar, konular, eslesmeyen: [...eslesmeyen.values()].sort((a, b) => cmpTr(a.ders, b.ders) || b.n - a.n) };
+  return etutTaban;
+}
+function etutHesapla() {
+  const f = etutF();
+  const taban = etutTabanHesapla(f);
+  const enAz = etutEnAz(taban.sinavlar.length, f);
+  const say = x => (f.yanlis ? x.y : 0) + (f.bos ? x.b : 0);
+  const set = new Set(f.siniflar);
+  const konular = new Map(taban.konular);
   // Elle eklenen öğrencilerin konuları da listede olsun
   Object.entries(S.etutDuzen || {}).forEach(([key, dz]) => {
     if (konular.has(key) || !(dz.ekle || []).length) return;
     const [d] = key.split('|');
-    if (filtre.etDers && norm(filtre.etDers) !== d) return;
+    if (f.ders && norm(f.ders) !== d) return;
     if (dz.t) konular.set(key, { t: dz.t, ogr: new Map() });
   });
   const liste = [...konular.entries()].map(([key, e]) => {
     const dz = (S.etutDuzen || {})[key] || {};
     const cikar = new Set(dz.cikar || []);
-    const ogr = [...e.ogr.values()].filter(x => x.y + x.b >= enAz && !cikar.has(x.o.id));
-    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (!filtre.etSinif || o.sinifId === filtre.etSinif)) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
+    const ogr = [...e.ogr.values()].filter(x => say(x) > 0 && say(x) >= enAz && !cikar.has(x.o.id));
+    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (!set.size || set.has(o.sinifId))) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
     return { key, t: e.t, cikarilan: [...cikar].filter(id => e.ogr.has(id)).length, duzenli: !!((dz.cikar || []).length || (dz.ekle || []).length),
       ogrenciler: ogr.sort((a, b) => sinifSirala(sinifBul(a.o.sinifId), sinifBul(b.o.sinifId)) || cmpTr(adSoyad(a.o), adSoyad(b.o))) };
   }).filter(e => e.ogrenciler.length || e.duzenli)
     .sort((a, b) => cmpTr(a.t.ders, b.t.ders) || cmpTr(a.t.seviye, b.t.seviye) || (a.t.sira ?? 0) - (b.t.sira ?? 0));
-  return { sinavlar, enAz, liste, eslesmeyen: [...eslesmeyen.values()].sort((a, b) => cmpTr(a.ders, b.ders) || b.n - a.n) };
+  return { sinavlar: taban.sinavlar, enAz, yanlis: f.yanlis, bos: f.bos, liste, eslesmeyen: taban.eslesmeyen };
 }
 
-// --- Çizim ---
-function cizEtut() {
-  // Konu listeleri
+// --- Çizim: Kazanım–konu eşleştirme sekmesi ---
+function cizEslestirme() {
   const gruplar = new Map();
   S.konular.forEach(t => { const g = `${t.ders}|${t.seviye}|${t.ornek ? 1 : 0}`; if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(t); });
   const gl = [...gruplar.values()].sort((a, b) => cmpTr(a[0].ders, b[0].ders) || cmpTr(a[0].seviye, b[0].seviye));
@@ -4620,7 +4811,6 @@ function cizEtut() {
     </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
 
-  // Eşleştirme özeti ve tablo
   const dersler = [...new Set(S.kazanimlar.map(k => k.ders).filter(Boolean))].sort(cmpTr);
   if (filtre.etEsDers && !dersler.includes(filtre.etEsDers)) filtre.etEsDers = '';
   if (!filtre.etEsDers) filtre.etEsDers = dersler.find(d => S.konular.some(t => norm(t.ders) === norm(d))) || dersler[0] || '';
@@ -4631,64 +4821,95 @@ function cizEtut() {
     : '<span class="muted">Önce Kazanımlar sekmesinden kazanım listesini yükle.</span>';
   $('#esDers').innerHTML = dersler.map(d => opt(d, d, d === filtre.etEsDers)).join('') || opt('', 'Ders yok');
   const kzl = S.kazanimlar.filter(k => k.ders === filtre.etEsDers).sort((a, b) => cmpTr(a.seviye, b.seviye) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
-  const dersKonulari = S.konular.filter(t => norm(t.ders) === norm(filtre.etEsDers)).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
-  const seviyeler = [...new Set(dersKonulari.map(t => t.seviye))];
-  const secenekler = (k, secili) => seviyeler.map(sv => `<optgroup label="${esc(seviyeAdi(sv))}">${dersKonulari.filter(t => t.seviye === sv && !!t.ornek === !!k.ornek).map(t => opt(konuAnahtari(t), t.ad, konuAnahtari(t) === secili)).join('')}</optgroup>`).join('');
-  $('#esTablo').innerHTML = !kzl.length ? '' : !dersKonulari.length
+  const dersKonulari = S.konular.some(t => norm(t.ders) === norm(filtre.etEsDers));
+  // Her satırda yalnızca seçili konu yazılı durur; liste, kutuya dokunulunca doldurulur (sayfa hızlı açılsın)
+  $('#esTablo').innerHTML = !kzl.length ? '' : !dersKonulari
     ? `<p class="muted">“${esc(filtre.etEsDers)}” dersi için konu listesi yüklenmemiş. Önce yukarıdan bu dersin konu listesini yükle.</p>`
     : `<div class="tablewrap"><table class="es-tablo"><tr><th>Kazanım</th><th style="width:300px">Konu</th></tr>
       ${kzl.map(k => {
         const v = S.kazanimKonu?.[k.id] || '';
         const oto = kazanimOtomatikKonu(k);
+        const yazi = v === '-' ? 'Bu kazanımı konuya bağlama' : v ? (kazanimKonusu(k)?.ad || v) : (oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu seç');
         return `<tr><td class="small"><b>${esc(kazanimKodu(k))}</b> ${esc(String(k.metin || '').replace(/^\S*\d\S*\s+/, ''))}<div class="kz-meta">${esc(seviyeAdi(k.seviye))}${k.konu ? ' · ' + esc(k.konu) : ''}</div></td>
-          <td><select data-kz-konu="${k.id}" class="${!v && !oto ? 'kz-bekliyor' : ''}">
-            ${opt('', oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu seç', !v)}${secenekler(k, v)}${opt('-', 'Bu kazanımı konuya bağlama', v === '-')}
-          </select></td></tr>`;
+          <td><select data-kz-konu="${k.id}" data-dolu="0" class="${!v && !oto ? 'kz-bekliyor' : ''}" aria-label="Konu">${opt(v, yazi, true)}</select></td></tr>`;
       }).join('')}</table></div>`;
+}
+/** Eşleştirme kutusunun seçenekleri (kutuya dokununca doldurulur). */
+function esSecenekleri(k) {
+  const v = S.kazanimKonu?.[k.id] || '';
+  const oto = kazanimOtomatikKonu(k);
+  const dersKonulari = S.konular.filter(t => norm(t.ders) === norm(k.ders) && !!t.ornek === !!k.ornek).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+  const seviyeler = [...new Set(dersKonulari.map(t => t.seviye))];
+  return opt('', oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu seç', !v)
+    + seviyeler.map(sv => `<optgroup label="${esc(seviyeAdi(sv))}">${dersKonulari.filter(t => t.seviye === sv).map(t => opt(konuAnahtari(t), t.ad, konuAnahtari(t) === v)).join('')}</optgroup>`).join('')
+    + opt('-', 'Bu kazanımı konuya bağlama', v === '-');
+}
 
-  // Etüt listesi filtreleri
-  const sonuclu = S.sinavlar.filter(s => Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
+// --- Çizim: Etüt sekmesi ---
+function cizEtut() {
+  if (!etutUyg) etutUygula();
+  cizEtutFiltre();
+  cizVerilenEtutler();
+  cizEtutListe();
+}
+/** Etüt seçimleri (taslak). Değişiklikler "Etütleri sırala"ya basılınca uygulanır. */
+function cizEtutFiltre() {
+  const f = etutTaslak();
   if (!/^son:\d+$/.test(filtre.etSinav || '') && !sinavBul(filtre.etSinav)) filtre.etSinav = 'son:' + analizSinavSayisi();
+  const sonuclu = etutSonuclu(f);
   $('#etSinav').innerHTML = `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt('son:' + n, ad, filtre.etSinav === 'son:' + n)).join('')}</optgroup>`
     + (sonuclu.length ? `<optgroup label="Tek bir sınava göre">${sonuclu.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === filtre.etSinav)).join('')}</optgroup>` : '');
-  const siniflar = S.siniflar.slice().sort(sinifSirala);
-  if (filtre.etSinif && !sinifBul(filtre.etSinif)) filtre.etSinif = '';
-  $('#etSinif').innerHTML = opt('', 'Bütün sınıflar') + siniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.etSinif)).join('');
   const tumDersler = [...new Set(S.sinavlar.flatMap(s => s.sorular.map(soruDers)))].filter(d => d !== 'Ders yok').sort(cmpTr);
+  if (filtre.etDers && !tumDersler.includes(filtre.etDers)) filtre.etDers = '';
   $('#etDers').innerHTML = opt('', 'Bütün dersler') + tumDersler.map(d => opt(d, d, d === filtre.etDers)).join('');
-  const nSinav = Math.max(1, etutSinavlari().length);
-  $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav))).join('');
-
-  cizVerilenEtutler();
+  const nSinav = Math.max(1, etutSinavlari(f).length);
+  $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav, f))).join('');
+  $('#etYanlis').checked = f.yanlis; $('#etBos').checked = f.bos;
+  const secili = f.siniflar.map(sinifBul).filter(Boolean).sort(sinifSirala);
+  const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id)).sort(sinifSirala);
+  $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
+    ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : '<span class="chip green">Bütün sınıflar</span>'}
+    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', '➕ Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
+    ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
+  const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
+  const btn = $('#btnEtutSirala');
+  btn.classList.toggle('bekliyor', bekliyor);
+  btn.textContent = bekliyor ? '🔃 Etütleri sırala •' : '🔃 Etütleri sırala';
+  btn.title = bekliyor ? 'Seçimleri değiştirdin; listeyi yenilemek için bas.' : 'Etüt listesini yeniden hesapla';
+  const not = $('#etBekliyor');
+  if (not) not.hidden = !bekliyor;
+}
+function cizEtutListe() {
   const sonuc = etutHesapla();
+  etutSonListe = new Map(sonuc.liste.map(e => [e.key, e]));
   const alan = $('#etutAlan');
-  if (!sonuclu.length) { alan.innerHTML = '<p class="muted">Henüz sonuç girilmiş sınav yok. Önce sınav sonuçlarını gir.</p>'; return; }
+  if (!S.sinavlar.some(s => Object.keys(S.sonuclar[s.id] || {}).length)) { alan.innerHTML = '<p class="muted">Henüz sonuç girilmiş sınav yok. Önce sınav sonuçlarını gir.</p>'; return; }
+  if (!sonuc.yanlis && !sonuc.bos) { alan.innerHTML = '<p class="muted">“Yanlış yapanlar” ya da “Boş bırakanlar” tiklerinden en az birini seçip “Etütleri sırala”ya bas.</p>'; return; }
   const toplamOgr = new Set(sonuc.liste.flatMap(e => e.ogrenciler.map(x => x.o.id))).size;
+  const neler = sonuc.yanlis && sonuc.bos ? 'yanlış yaptıysa ya da boş bıraktıysa' : sonuc.yanlis ? 'yanlış yaptıysa' : 'boş bıraktıysa';
+  const kisa = S.ayarlar.etutKisa !== false;
   alan.innerHTML = `
     <p class="muted small">${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınava (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : sonuc.sinavlar.length ? `“${esc(sonuc.sinavlar[0].ad)}” sınavına` : 'Seçili sınava'} göre
-      <b>${sonuc.liste.length} konuda</b> etüt gerekiyor · ${toplamOgr} öğrenci. Bir öğrenci, aynı konudan en az <b>${sonuc.enAz}</b> soruyu yanlış yaptıysa ya da boş bıraktıysa (farklı sınavlarda, farklı kazanımlarda olabilir) o konunun listesine girer. Ayrıntı ve yazdırma için konunun adına tıkla.</p>
-    ${sonuc.liste.length ? `<div class="toolbar"><label class="toggle etut-kisa-tik" for="etKisa"><input type="checkbox" id="etKisa" role="switch" ${S.ayarlar.etutKisa !== false ? 'checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Listeleri kısalt</span></label>
+      <b>${sonuc.liste.length} konuda</b> etüt gerekiyor · ${toplamOgr} öğrenci. Bir öğrenci, aynı konudan en az <b>${sonuc.enAz}</b> soruyu ${neler} (farklı sınavlarda, farklı kazanımlarda olabilir) o konunun listesine girer. Ayrıntı ve yazdırma için konunun adına tıkla.</p>
+    ${sonuc.liste.length ? `<div class="toolbar"><label class="toggle etut-kisa-tik" for="etKisa"><input type="checkbox" id="etKisa" role="switch" ${kisa ? 'checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Listeleri kısalt</span></label>
       <button class="btn" id="btnEtutExcel">📤 Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">🖨️ Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
-    ${(() => {
-      const dersler = [...new Set(sonuc.liste.map(e => e.t.ders))];
-      return dersler.map(d => `<div class="group-title">${esc(d)}</div>
+    ${[...new Set(sonuc.liste.map(e => e.t.ders))].map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
           <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b> <span aria-hidden="true">🔍</span></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
-          <div class="etut-liste${S.ayarlar.etutKisa !== false && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
-          <ol class="etut-ogr">${e.ogrenciler.map(x => `<li title="${esc(x.elle ? 'Elle eklendi' : x.sorular.join(', '))}"><a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>
+          <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
+          <ol class="etut-ogr">${e.ogrenciler.map(x => `<li title="${esc(x.elle ? 'Elle eklendi' : `${x.y} yanlış, ${x.b} boş`)}"><a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>
             <span class="etut-sinif">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</span>${x.elle ? ' <span class="chip">elle</span>' : ''}
             <button type="button" class="etut-cikar" data-etut-cikar="${esc(e.key)}|${x.o.id}" title="Listeden çıkar" aria-label="${esc(adSoyad(x.o))} listeden çıkar">✕</button></li>`).join('')}</ol>
-          ${S.ayarlar.etutKisa !== false && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
+          ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
           </div>
           ${e.cikarilan ? `<p class="muted small">${e.cikarilan} öğrenci listeden çıkarıldı.</p>` : ''}
           <div class="etut-arac">
-            <select data-etut-ekle="${esc(e.key)}" aria-label="Öğrenci ekle">${opt('', '➕ Öğrenci ekle…')}${etutEklenebilir(e).map(o => opt(o.id, `${adSoyad(o)} · ${sinifAdi(sinifBul(o.sinifId), true)}`)).join('')}</select>
+            <select data-etut-ekle="${esc(e.key)}" data-dolu="0" aria-label="Öğrenci ekle">${opt('', '➕ Öğrenci ekle…')}</select>
             <button type="button" class="btn small" data-etut-ayrinti="${esc(e.key)}">🔍 Ayrıntı / Yazdır</button>
             <button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>📌 Etüt ver</button>
             ${e.duzenli ? `<button type="button" class="btn small" data-etut-sifirla="${esc(e.key)}" title="Elle yapılan değişiklikleri geri al">↺ Otomatik liste</button>` : ''}
           </div>
-        </div>`).join('')}</div>`).join('');
-    })()}
+        </div>`).join('')}</div>`).join('')}
     ${sonuc.eslesmeyen.length ? `<details class="etut-eslesmeyen"><summary><span class="chip orange">${sonuc.eslesmeyen.reduce((a, x) => a + x.n, 0)} yanlış/boş sorunun konusu belli değil</span></summary>
       <p class="muted small">Bu soruların kazanımı ve konusu yazılmamış. Sınavlar sekmesinden soruya kazanım ya da konu yazarsan etüt listesine girer.</p>
       <ul class="small">${sonuc.eslesmeyen.slice(0, 40).map(x => `<li><b>${esc(x.ders)}</b> – ${esc(x.ad)} <span class="muted">(${x.n})</span></li>`).join('')}</ul></details>` : ''}`;
@@ -4734,7 +4955,8 @@ function etutListeKisalt(el, otomatik = false) {
 /** Kutuya eklenebilecek öğrenciler: seçili sınıftakiler (sınıf seçilmediyse hepsi), listede olmayanlar. */
 function etutEklenebilir(e) {
   const var_ = new Set(e.ogrenciler.map(x => x.o.id));
-  return S.ogrenciler.filter(o => !var_.has(o.id) && (!filtre.etSinif || o.sinifId === filtre.etSinif))
+  const set = new Set(etutF().siniflar);
+  return S.ogrenciler.filter(o => !var_.has(o.id) && (!set.size || set.has(o.sinifId)))
     .sort((a, b) => sinifSirala(sinifBul(a.sinifId), sinifBul(b.sinifId)) || cmpTr(adSoyad(a), adSoyad(b)));
 }
 function etutDuzenAl(key) {
@@ -4793,11 +5015,12 @@ function etutAyrintiVeri(key) {
   const sonuc = etutHesapla();
   const e = sonuc.liste.find(x => x.key === key);
   if (!e) return null;
+  const sayilir = z => z.d === 'Y' ? sonuc.yanlis : sonuc.bos;
   const kz = new Map();
-  e.ogrenciler.forEach(x => x.detay.forEach(({ q }) => { const ad = soruKzAd(q); if (ad) kz.set(ad, (kz.get(ad) || 0) + 1); }));
+  e.ogrenciler.forEach(x => x.detay.filter(sayilir).forEach(({ q }) => { const ad = soruKzAd(q); if (ad) kz.set(ad, (kz.get(ad) || 0) + 1); }));
   const satirlar = e.ogrenciler.map(x => {
     const g = new Map();
-    x.detay.forEach(({ s, q, d }) => { if (!g.has(s.id)) g.set(s.id, { s, l: [] }); g.get(s.id).l.push({ q, d }); });
+    x.detay.filter(sayilir).forEach(({ s, q, d }) => { if (!g.has(s.id)) g.set(s.id, { s, l: [] }); g.get(s.id).l.push({ q, d }); });
     const sinavlar = [...g.values()].sort((a, b) => cmpTr(a.s.tarih || '', b.s.tarih || '')).map(({ s, l }) => ({
       ad: `${s.ad}${s.tarih ? ' (' + tarihTr(s.tarih) + ')' : ''}`,
       sorular: l.sort((a, b) => cmpTr(a.q.no, b.q.no)).map(({ q, d }) => ({ no: q.no, d, kz: kz.size > 1 ? soruKzAd(q) : '' })),   // tek kazanımsa her soruda tekrar yazılmaz
@@ -4867,34 +5090,34 @@ function etutExcel() {
     'Ders': e.t.ders, 'Konu': e.t.ad, 'Öğrenci No': x.o.no, 'Ad Soyad': adSoyad(x.o), 'Sınıf': sinifAdi(sinifBul(x.o.sinifId), true),
     'Yanlış': x.y, 'Boş': x.b, 'Sorular': x.sorular.join(', '),
   })))), 'Konu x Öğrenci');
-  const sinif = sinifBul(filtre.etSinif);
-  const ad = filtre.etSinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0]?.ad || 'sinav');
-  excelIndir(wb, `Etut_Listesi_${ad}${sinif ? '_' + dosyaAdi(sinifAdi(sinif, true)) : ''}.xlsx`);
+  const sinifAd = etutF().siniflar.map(sinifBul).filter(Boolean).map(c => sinifAdi(c, true)).join(', ');
+  const ad = etutF().sinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0]?.ad || 'sinav');
+  excelIndir(wb, `Etut_Listesi_${ad}${sinifAd ? '_' + dosyaAdi(sinifAd).slice(0, 40) : ''}.xlsx`);
 }
 function etutYazdir() {
   const { liste, sinavlar } = etutHesapla();
-  const sinif = sinifBul(filtre.etSinif);
+  const sinifAd = etutF().siniflar.map(sinifBul).filter(Boolean).map(c => sinifAdi(c, true)).join(', ');
   yazdir(`<h2>Etüt listesi</h2>
-    <p><b>Sınav:</b> ${esc(sinavlar.map(s => s.ad).join(', '))}${sinif ? ` · <b>Sınıf:</b> ${esc(sinifAdi(sinif))}` : ''}</p>
+    <p><b>Sınav:</b> ${esc(sinavlar.map(s => s.ad).join(', '))}${sinifAd ? ` · <b>Sınıf:</b> ${esc(sinifAd)}` : ''}</p>
     ${liste.map(e => `<h3>${esc(e.t.ders)} – ${esc(e.t.ad)} <small>(${esc(seviyeAdi(e.t.seviye))}${e.t.unite ? ' · ' + esc(e.t.unite) : ''})</small></h3>
       <table><tr><th>#</th><th>Adı Soyadı</th><th>Sınıfı</th></tr>
       ${e.ogrenciler.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(adSoyad(x.o))}</td><td>${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td></tr>`).join('')}</table>`).join('')}`);
 }
 function etutOlaylari() {
   $('#konuDosya').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) etutKonuIceAktar(f); });
-  $('#tab-etut').addEventListener('click', e => {
+  const etutTikla = e => {
     const orn = e.target.closest('[data-ornek]');
     if (orn) { ornekExcelIndir(orn.dataset.ornek); return; }
     if (e.target.closest('#btnMebKonu')) {
       onayla('MEB 2026–2027 konu listesi yüklensin mi? Aynı ders ve sınıfın şu anki listesi bununla değişir; elle yaptığın kazanım–konu seçimleri korunur.', () => {
-        const n = mebKonuYukle(false); kaydet(); ciz(); toast(`${n} konu yüklendi (${MEB_KONU_KAYNAK}).`);
+        const n = mebKonuYukle(false); eslesmeDegisti(); kaydet(); ciz(); toast(`${n} konu yüklendi (${MEB_KONU_KAYNAK}).`);
       });
       return;
     }
     if (e.target.closest('#btnKonuExcel')) { konuListesiExcel(); return; }
     if (e.target.closest('#btnKonuHepsiSil')) {
       onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
-        S.konular = S.konular.filter(t => t.ornek); kaydet(); ciz(); toast('Konu listeleri silindi.');
+        S.konular = S.konular.filter(t => t.ornek); eslesmeDegisti(); kaydet(); ciz(); toast('Konu listeleri silindi.');
       });
       return;
     }
@@ -4906,7 +5129,7 @@ function etutOlaylari() {
     if (sil) {
       const [d, sv] = sil.dataset.konuSil.split('|');
       onayla(`${d} · ${seviyeAdi(sv)} konu listesi silinsin mi? Kazanımlar ve sınav sonuçları silinmez.`, () => {
-        S.konular = S.konular.filter(t => t.ornek || !(t.ders === d && t.seviye === sv)); kaydet(); ciz(); toast('Konu listesi silindi.');
+        S.konular = S.konular.filter(t => t.ornek || !(t.ders === d && t.seviye === sv)); eslesmeDegisti(); kaydet(); ciz(); toast('Konu listesi silindi.');
       });
       return;
     }
@@ -4929,10 +5152,33 @@ function etutOlaylari() {
     const vs = e.target.closest('[data-verilen-sil]');
     if (vs) { onayla('Bu etüt kaydı silinsin mi?', () => { S.etutler = S.etutler.filter(v => v.id !== vs.dataset.verilenSil); kaydet(); cizVerilenEtutler(); }); return; }
     if (e.target.id === 'btnVerilenExcel') { verilenExcel(); return; }
+    const scik = e.target.closest('[data-et-sinif-cikar]');
+    if (scik) { S.ayarlar.etutSiniflar = (S.ayarlar.etutSiniflar || []).filter(x => x !== scik.dataset.etSinifCikar); kaydet(); cizEtutFiltre(); return; }
+    if (e.target.id === 'etSinifHepsi') { S.ayarlar.etutSiniflar = []; kaydet(); cizEtutFiltre(); return; }
+    if (e.target.closest('#btnEtutSirala')) { etutUygula(); cizEtut(); toast('Etütler sıralandı.'); return; }
     if (e.target.id === 'btnEtutExcel') etutExcel();
     else if (e.target.id === 'btnEtutYazdir') etutYazdir();
-  });
+  };
+  $('#tab-etut').addEventListener('click', etutTikla);
+  $('#tab-eslestirme').addEventListener('click', etutTikla);
+  // Uzun açılır listeler, dokunulunca doldurulur (sayfa hızlı açılsın)
+  const doldur = e => {
+    const el = e.target;
+    if (!el.matches || el.dataset.dolu !== '0') return;
+    if (el.matches('[data-etut-ekle]')) {
+      const kutu = etutSonListe.get(el.dataset.etutEkle);
+      if (kutu) el.innerHTML = opt('', '➕ Öğrenci ekle…') + etutEklenebilir(kutu).map(o => opt(o.id, `${adSoyad(o)} · ${sinifAdi(sinifBul(o.sinifId), true)}`)).join('');
+      el.dataset.dolu = '1';
+    } else if (el.matches('[data-kz-konu]')) {
+      const k = kazanimBul(el.dataset.kzKonu);
+      if (k) el.innerHTML = esSecenekleri(k);
+      el.dataset.dolu = '1';
+    }
+  };
+  ['focusin', 'pointerdown', 'mousedown'].forEach(t => { $('#tab-etut').addEventListener(t, doldur); $('#tab-eslestirme').addEventListener(t, doldur); });
   $('#tab-etut').addEventListener('change', e => {
+    if (e.target.id === 'etSinifEkle') { if (e.target.value) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), e.target.value])]; kaydet(); } cizEtutFiltre(); return; }
+    if (e.target.id === 'etYanlis' || e.target.id === 'etBos') { S.ayarlar[e.target.id === 'etYanlis' ? 'etutYanlis' : 'etutBos'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
     if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
     if (!ek || !ek.value) return;
@@ -4945,24 +5191,35 @@ function etutOlaylari() {
     if (kutu) dz.t = { ders: kutu.t.ders, seviye: kutu.t.seviye || '', unite: kutu.t.unite || '', ad: kutu.t.ad, sira: kutu.t.sira ?? 0 };
     kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y);
   });
-  $('#esDers').onchange = e => { filtre.etEsDers = e.target.value; cizEtut(); };
+  $('#esDers').onchange = e => { filtre.etEsDers = e.target.value; cizEslestirme(); };
   $('#esTablo').addEventListener('change', e => {
     const id = e.target.dataset.kzKonu;
     if (!id) return;
     S.kazanimKonu = S.kazanimKonu || {};
     if (e.target.value) S.kazanimKonu[id] = e.target.value; else delete S.kazanimKonu[id];
-    kaydet();
-    const y = window.scrollY; cizEtut(); window.scrollTo(0, y);
+    eslesmeDegisti(); kaydet();
+    const y = window.scrollY; cizEslestirme(); window.scrollTo(0, y);
   });
   $('#etSinav').onchange = e => {
     filtre.etSinav = e.target.value;
     const m = /^son:(\d+)$/.exec(filtre.etSinav);
     if (m) { S.ayarlar.analizSinavSayisi = +m[1]; kaydet(); }   // öğrenci ve sınıf analiziyle aynı seçim
-    cizEtut();
+    cizEtutFiltre();
   };
-  $('#etSinif').onchange = e => { filtre.etSinif = e.target.value; cizEtut(); };
-  $('#etDers').onchange = e => { filtre.etDers = e.target.value; cizEtut(); };
-  $('#etEnAz').onchange = e => { S.ayarlar.etutEnAz = Math.max(1, parseInt(e.target.value, 10) || 1); kaydet(); cizEtut(); };
+  $('#etDers').onchange = e => { filtre.etDers = e.target.value; cizEtutFiltre(); };
+  $('#etEnAz').onchange = e => { S.ayarlar.etutEnAz = Math.max(1, parseInt(e.target.value, 10) || 1); kaydet(); cizEtutFiltre(); };
+  // Sınav türü tikleri (her sekmede aynı seçim)
+  document.addEventListener('change', e => {
+    const t = e.target.closest?.('[data-sinav-tur]');
+    if (!t) return;
+    const sec = new Set(seciliTurler());
+    if (t.checked) sec.add(t.dataset.sinavTur); else sec.delete(t.dataset.sinavTur);
+    S.ayarlar.sinavTurleri = SINAV_TURLERI.filter(x => sec.has(x));
+    Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null });
+    kaydet();
+    if (aktifSekme === 'etut') { $$('[data-tur-yer]').forEach(el => { el.innerHTML = sinavTurTikleri(); }); cizEtutFiltre(); }
+    else ciz();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -5075,6 +5332,8 @@ async function fabrikayaDon() {
   kurumlariYukle();
   try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }
   try { await idbIslem('readwrite', st => st.clear()); } catch (e) { /* yok say */ }
+  try { const db = await idbAc(); await new Promise(res => { const tx = db.transaction(TABLO, 'readwrite'); tx.objectStore(TABLO).clear(); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* yok say */ }
+  Object.keys(tabloOzet).forEach(k => delete tabloOzet[k]);
   await kaydetHemen();
   try { sessionStorage.setItem('kt-fabrika', '1'); } catch (e) { /* yok say */ }
   toast('Fabrika ayarlarına dönüldü.');
@@ -5153,7 +5412,7 @@ function olaylar() {
     filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id;
     const sinavId = aktifSekme === 'sonuc' ? filtre.snSinav : aktifSekme === 'sinifanaliz' ? filtre.saSinav : '';
     const saIdler = aktifSekme === 'sinifanaliz' ? sinifAnalizSinavlari().map(s => s.id) : aktifSekme === 'etut' ? etutSinavlari().map(s => s.id) : null;
-    const secim = aktifSekme === 'etut' ? filtre.etSinav : filtre.saSinav;
+    const secim = aktifSekme === 'etut' ? etutF().sinav : filtre.saSinav;
     if (saIdler) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set(saIdler.filter(id => S.sonuclar[id]?.[o.id])), kazanimlar: null, konular: null, elle: !/^son:/.test(secim) });
     else if (sinavId) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set([sinavId]), kazanimlar: null, konular: null, elle: true });
     sekmeAc('analiz');
@@ -5244,7 +5503,8 @@ function olaylar() {
     const s = sinavBul(filtre.seciliSinav);
     if (!s) return;
     const t = e.target;
-    if (t.id === 'sAd') { s.ad = t.value.trim() || 'Sınav'; if (k12SinavlaraBagla()) toast('Sınavın adı K12 kazanım listesiyle aynı: sorular kazanımlara bağlandı.', 4000); }
+    if (t.id === 'sTur') s.tur = t.value;
+    else if (t.id === 'sAd') { s.ad = t.value.trim() || 'Sınav'; s.tur = sinavTuruTahmin(s.ad, s.sorular.length); if (k12SinavlaraBagla()) toast('Sınavın adı K12 kazanım listesiyle aynı: sorular kazanımlara bağlandı.', 4000); }
     else if (t.id === 'sTarih') s.tarih = t.value;
     else if (t.id === 'sKurum') { s.kurum = t.value; if (!kurumAl(s.kurum).seviyeler.includes(s.seviye)) s.seviye = ''; }
     else if (t.id === 'sSeviye') s.seviye = t.value;
@@ -5496,8 +5756,10 @@ const OGRETICI_ADIMLAR = [
   { sekme: 'analiz', hedef: '#anOgrenci', metin: 'Buradan öğrenciyi seç. Hangi konuda eksiği olduğunu ve hangi konudan kaç soru çözmesi gerektiğini aşağıda görürsün. İstersen ödev planı da hazırlarım.' },
   { hedef: '[data-tab=sinifanaliz]', tikla: true, metin: 'Sınıfın geneline bakmak için “Sınıf Analizi”ne tıkla.' },
   { sekme: 'sinifanaliz', hedef: '#saSinav', metin: 'Buradan tüm sınavları, son 3, 5, 10 sınavı ya da tek bir sınavı seç: sınıfın en zayıf konularını ve o konuda eksik olan öğrencileri gösteririm.' },
+  { hedef: '[data-tab=eslestirme]', tikla: true, metin: 'Kazanımları MEB konularına bağlamak için “Eşleştirme”ye tıkla.' },
+  { sekme: 'eslestirme', hedef: '#btnKonuYukle', metin: 'Program MEB 2026–2027 konu listesiyle gelir. İstersen kendi konu listeni buradan yükle; ben kazanımları konulara bağlarım. Yanlış eşleşeni aşağıdaki tablodan düzeltebilirsin. 🔗' },
   { hedef: '[data-tab=etut]', tikla: true, metin: 'Etüt listesi için “Etüt”e tıkla.' },
-  { sekme: 'etut', hedef: '#btnKonuYukle', metin: 'MEB ders kitaplarındaki konuları buradan yükle. Ben kazanımları konulara bağlarım ve konu bazında, o konudaki soruyu çözemeyen öğrencilerin etüt listesini hazırlarım. 📌' },
+  { sekme: 'etut', hedef: '#btnEtutSirala', metin: 'Sınavı, sınıfları ve yanlış sayısını seç, sonra “Etütleri sırala”ya bas. ' + 'Her konuda, o konuda yanlış yapan öğrencilerin listesini hazırlarım; konunun adına tıklayıp yazdırabilirsin. 📌' },
   { hedef: '[data-tab=ayar]', tikla: true, metin: 'Son olarak “Ayarlar”a tıkla.' },
   { sekme: 'ayar', hedef: '#btnYedekAl', metin: 'Arada bir buradan yedek almayı unutma! 💾 Bilgiler bu bilgisayarda saklanıyor.' },
   { sekme: 'panel', metin: 'Hepsi bu kadar! 🎉 Takılırsan yukarıdaki kediye ya da ana sayfadaki düğmeye bas, yine gelirim. Miyav! 🐾', son: true },
@@ -6980,6 +7242,7 @@ function sifreOlaylari() {
   // MEB 2026–2027 konu listesi bir kez kendiliğinden yüklenir (silinirse geri gelmez; Etüt sekmesinden yeniden yüklenebilir)
   if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; kaydet(); }
   if (ogrenciCiftleriniBirlestir().length) kaydet();   // aynı öğrenci iki sınıfta görünmesin
+  S.sinavlar.forEach(sinavTuru);                        // adında TYT / AYT geçen sınavların türü kaydedilir
   temaUygula();          // şifre ekranı da seçili renk modunda görünür
   kilitHazirla();
   await kilitAc();

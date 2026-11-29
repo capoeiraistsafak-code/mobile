@@ -28,6 +28,15 @@ En kolay yol: **Örnek Excel**'i indir, örnek satırları silip kendi bilgileri
 `index.html` dosyasına çift tıklayın (Chrome veya Edge önerilir). Kurulum ve internet gerekmez; Excel okuma kütüphanesi `vendor/` klasöründe.
 Veriler o bilgisayardaki tarayıcıda saklanır → **Yedek / Ayarlar** sekmesinden düzenli yedek alın.
 
+Veriler tarayıcının kendi veritabanında (IndexedDB) **tablo tablo** durur: öğrenciler, sınıflar, sınavlar,
+sonuçlar, kazanımlar, konular… Kaydederken yalnızca değişen tablo yazılır. Kazanım–konu eşleştirmesi bir kez
+hesaplanıp kaydedilir; kazanım ya da konu listesi değişince kendiliğinden yenilenir.
+
+**Eşleştirme** sekmesi: MEB 2026–2027 konu listesi (MEB yıllık planlarından, kazanım kodlarıyla) ve
+kazanım → konu bağları. **Etüt** sekmesi: sınav, sınıflar (ekle/çıkar), ders, "aynı konuda en az N soru",
+yanlış/boş tikleri seçilir ve **🔃 Etütleri sırala**'ya basılır. Sınav türü tikleri (TYT / AYT / Diğer)
+bütün sekmelerde ortaktır; tür, sınavın adından bulunur ve Sınavlar sekmesinden değiştirilebilir.
+
 ## Güvenlik ve ayarlar
 
 - Excel yükleme, liste güncelleme ve yedekten dönüş aynı anda iki kez çalışmaz: biri sürerken ikinci basış “önceki işlem bitmeden yenisi başlatılamaz” uyarısı verir, veri karışmaz.
