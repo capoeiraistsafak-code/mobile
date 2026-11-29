@@ -558,3 +558,17 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
   background: var(--th); color: var(--text); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; }
 .oyun-kart:hover, .oyun-kart:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow); }
 .oyun-ikon { font-size: 28px; line-height: 1; }
+
+/* Görev kutusu */
+.gorev-kutusu { border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 8px 12px 10px; margin: 0; background: var(--th); }
+.gorev-kutusu legend { font-weight: 800; color: var(--primary); padding: 0 6px; }
+.gorev-kutusu p { margin: 0 0 6px; }
+.gorev-tablo { width: 100%; }
+.gorev-tablo td, .gorev-tablo th { padding: 6px 8px; }
+.gorev-tablo .orta-hiza { text-align: center; width: 110px; }
+.gorev-tablo input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); }
+.plan-ayar .plan-gorev { grid-column: 1 / -1; }
+.ayar-gorev { margin-top: 14px; }
+.gorev-kutusu { min-width: 0; max-width: 100%; }   /* dar ekranda taşmasın; tablo kendi içinde kayar */
+@media (max-width: 560px) { .gorev-tablo .orta-hiza { width: auto; padding: 6px 4px; } .gorev-tablo .kz-meta { display: none; } }
+@media (max-width: 560px) { .gorev-tablo th { font-size: 12px; white-space: normal; overflow-wrap: anywhere; } }

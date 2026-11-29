@@ -570,6 +570,20 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
 .oyun-kart:hover, .oyun-kart:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow); }
 .oyun-ikon { font-size: 28px; line-height: 1; }
 
+/* Görev kutusu */
+.gorev-kutusu { border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 8px 12px 10px; margin: 0; background: var(--th); }
+.gorev-kutusu legend { font-weight: 800; color: var(--primary); padding: 0 6px; }
+.gorev-kutusu p { margin: 0 0 6px; }
+.gorev-tablo { width: 100%; }
+.gorev-tablo td, .gorev-tablo th { padding: 6px 8px; }
+.gorev-tablo .orta-hiza { text-align: center; width: 110px; }
+.gorev-tablo input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); }
+.plan-ayar .plan-gorev { grid-column: 1 / -1; }
+.ayar-gorev { margin-top: 14px; }
+.gorev-kutusu { min-width: 0; max-width: 100%; }   /* dar ekranda taşmasın; tablo kendi içinde kayar */
+@media (max-width: 560px) { .gorev-tablo .orta-hiza { width: auto; padding: 6px 4px; } .gorev-tablo .kz-meta { display: none; } }
+@media (max-width: 560px) { .gorev-tablo th { font-size: 12px; white-space: normal; overflow-wrap: anywhere; } }
+
 </style>
 </head>
 <body class="kilitli">
@@ -916,6 +930,8 @@ input.kz-bekliyor { border-color: var(--warn-line); background: var(--warn-bg); 
           <p>Plandaki her konu için <input id="aGenelKonuBasi" type="number" min="0" max="100" aria-label="Genel tekrarda konu başına soru"> soru, en az <input id="aGenelEnAz" type="number" min="0" max="500" aria-label="Genel tekrarda en az soru"> soru olacak şekilde karışık soru çöz; sınavdaki yanlışlarını yeniden gözden geçir.</p></div>
       </div>
       <button class="btn" id="btnAyarKaydet" style="margin-top:10px">Kaydet</button>
+      <div id="ayarGorevKutusu" class="ayar-gorev"></div>
+      <p class="muted small">Görev kutusundaki tikler değişince hemen kaydedilir. Öğrenci analizindeki “Ne yapmalı?” yazısı ve hazırlanan çalışma planları bu tiklere göre oluşur; plan hazırlarken de değiştirebilirsin.</p>
     </div>
     <div class="card">
       <h2>📖 Dersler</h2>
@@ -3538,11 +3554,68 @@ function soruKonu(q) {
 }
 const konuAnahtar = (ders, konu) => ders + '|' + konu;
 /** Başarı yüzdesine göre durum ve önerilen soru sayısı. */
+// GÖREV KUTUSU: her başarı düzeyi için hangi görevler verilir (öneri, ödev ve çalışma planı buna göre yazılır)
+const GOREV_TURLERI = [
+  ['konu', 'Konu tekrarı', 'Konu anlatımını okuyup kısa özet çıkarır.'],
+  ['soru', 'Soru çözme', 'Ayarlardaki sayı kadar soru çözer.'],
+  ['yanlis', 'Yanlışları tekrar çözme', 'Sınavda yanlış ve boş bıraktığı soruları yeniden çözer.'],
+  ['tekrar', 'Tekrar testi', 'Birkaç gün sonra kısa bir tekrar testi çözer.'],
+];
+const GOREV_DUZEYLERI = [['eksik', 'Eksik'], ['orta', 'Geliştirilmeli'], ['iyi', 'İyi'], ['kazanim', 'Kazanım planı']];
+const VARSAYILAN_GOREVLER = {
+  eksik: { konu: true, soru: true, yanlis: true, tekrar: true },
+  orta: { konu: false, soru: true, yanlis: true, tekrar: true },
+  iyi: { konu: false, soru: true, yanlis: true, tekrar: false },
+  kazanim: { konu: true, soru: true, yanlis: true, tekrar: true },
+  genel: true,
+};
+/** Görev kutusundaki seçimler (kaydedilmiş olanlar, eksikler varsayılandan). */
+function gorevAyar() {
+  const k = S.ayarlar.gorevler || {};
+  const g = { genel: k.genel !== undefined ? !!k.genel : VARSAYILAN_GOREVLER.genel };
+  GOREV_DUZEYLERI.forEach(([d]) => { g[d] = { ...VARSAYILAN_GOREVLER[d], ...(k[d] || {}) }; });
+  return g;
+}
+/** "Ne yapmalı?" yazısı: görev kutusunda seçili görevlerden oluşur. */
+function oneriMetni(kod, soru) {
+  const g = gorevAyar()[kod];
+  const p = [];
+  if (g.konu) p.push('Konu tekrarı yap');
+  if (g.soru && soru) p.push(`${p.length ? 'ardından ' : ''}${soru} soru çöz`);
+  if (g.yanlis) p.push('sınavdaki yanlış ve boşlarını tekrar çöz');
+  if (g.tekrar) p.push('3 gün sonra tekrar testi yap');
+  if (!p.length) return 'Görev kutusunda bu düzey için görev seçilmedi.';
+  const m = p.join(', ');
+  return m.charAt(0).toLocaleUpperCase('tr-TR') + m.slice(1) + '.';
+}
 function konuDurum(basari) {
-  const a = S.ayarlar;
-  if (basari < a.esikEksik) return { kod: 'eksik', ad: 'Eksik', renk: 'red', soru: a.soruEksik, oneri: `Konu tekrarı yap, ardından ${a.soruEksik} soru çöz.` };
-  if (basari < a.esikIyi) return { kod: 'orta', ad: 'Geliştirilmeli', renk: 'orange', soru: a.soruOrta, oneri: `${a.soruOrta} soru çöz, yanlışlarını kontrol et.` };
+  const a = S.ayarlar, g = gorevAyar();
+  if (basari < a.esikEksik) return { kod: 'eksik', ad: 'Eksik', renk: 'red', soru: g.eksik.soru ? a.soruEksik : 0, oneri: oneriMetni('eksik', a.soruEksik) };
+  if (basari < a.esikIyi) return { kod: 'orta', ad: 'Geliştirilmeli', renk: 'orange', soru: g.orta.soru ? a.soruOrta : 0, oneri: oneriMetni('orta', a.soruOrta) };
   return { kod: 'iyi', ad: 'İyi', renk: 'green', soru: 0, oneri: 'Bu konuda iyi; ara sıra tekrar yeterli.' };
+}
+/** Görev kutusu tablosu: satırlarda görevler, sütunlarda başarı düzeyleri. onek: kutuların kimlik ön eki. */
+function gorevKutusuHtml(duzeyler, g, onek) {
+  const ad = Object.fromEntries(GOREV_DUZEYLERI);
+  return `<fieldset class="gorev-kutusu"><legend>🗂️ Görev kutusu</legend>
+    <p class="muted small">Tik koyduğun görevler verilir, tikini kaldırdıkların verilmez.</p>
+    <div class="tablewrap"><table class="gorev-tablo">
+      <tr><th>Görev</th>${duzeyler.map(d => `<th class="orta-hiza">${esc(ad[d])}</th>`).join('')}</tr>
+      ${GOREV_TURLERI.map(([t, baslik, aciklama]) => `<tr><td><b>${esc(baslik)}</b><div class="kz-meta">${esc(aciklama)}</div></td>
+        ${duzeyler.map(d => `<td class="orta-hiza"><input type="checkbox" data-${onek}="${d}:${t}" ${g[d][t] ? 'checked' : ''} aria-label="${esc(ad[d])}: ${esc(baslik)}"></td>`).join('')}</tr>`).join('')}
+    </table></div>
+    <label class="cb"><input type="checkbox" data-${onek}="genel" ${g.genel ? 'checked' : ''}> Planın son günü genel tekrar</label>
+  </fieldset>`;
+}
+/** Kutudaki tikleri okur. */
+function gorevKutusuOku(alan, onek) {
+  const g = gorevAyar();
+  alan.querySelectorAll(`[data-${onek}]`).forEach(x => {
+    const v = x.getAttribute('data-' + onek);
+    if (v === 'genel') g.genel = x.checked;
+    else { const [d, t] = v.split(':'); g[d][t] = x.checked; }
+  });
+  return g;
 }
 /** Öğrencinin seçili sınavlardaki konu bazlı sonucu. */
 function konuAnalizi(ogrId, sinavIdler) {
@@ -3717,7 +3790,7 @@ function cizAnaliz() {
 
 function kazanimPlanDialog(o) {
   const { liste } = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
-  const secili = liste.filter(e => analizSecim.kazanimlar.has(e.k.id));
+  const secili = liste.filter(e => analizSecim.kazanimlar.has(e.k.id)).map(e => ({ ...e, duzey: 'kazanim' }));
   if (!secili.length) { toast('En az bir kazanım seçin.'); return; }
   planDialog(o, secili, false);
 }
@@ -3727,7 +3800,7 @@ function konuPlanDialog(o) {
     .sort((a, b) => a.basari - b.basari)
     .map(k => ({
       k: { id: '', kod: '', ders: k.ders, metin: k.konu, konu: k.konu, unite: '' },
-      yanlis: k.y, bos: k.b, soru: k.durum.soru || S.ayarlar.soruOrta,
+      yanlis: k.y, bos: k.b, soru: (k.durum.kod === 'eksik' ? S.ayarlar.soruEksik : S.ayarlar.soruOrta), duzey: k.durum.kod,
     }));
   if (!secili.length) { toast('Konu analizinden en az bir konu işaretleyin.'); return; }
   planDialog(o, secili, true);
@@ -3743,14 +3816,12 @@ function planDialog(o, secili, konuBazli) {
       <label>Süre (gün)<input id="pGun" type="number" min="1" max="90" value="${gunOneri}"></label>
       ${konuBazli ? '' : `<label>Kazanım başına soru sayısı<input id="pSoru" type="number" min="0" max="500" value="${S.ayarlar.soruKazanim}"></label>`}
       <label>Günde en fazla yeni ${birim}<input id="pGunluk" type="number" min="1" max="20" value="${konuBazli ? 2 : 3}"></label>
-      <label class="cb"><input type="checkbox" id="pKonu" checked> Konu tekrarı görevi ekle</label>
-      <label class="cb"><input type="checkbox" id="pTekrar" checked> 3 gün sonra tekrar testi ekle</label>
+      <div class="plan-gorev">${gorevKutusuHtml(konuBazli ? ['eksik', 'orta', 'iyi'].filter(d => secili.some(e => e.duzey === d)) : ['kazanim'], gorevAyar(), 'pg')}</div>
       <div class="dinlenme">
         <label class="cb"><input type="checkbox" id="pDinlenme" ${S.ayarlar.dinlenmeAcik !== false ? 'checked' : ''}> Dinlenme ekle</label>
         <label class="dinlenme-sayi">Haftada<select id="pDinlenmeSayi">${[1, 2, 3].map(n => opt(n, n + ' gün', n === dinlenmeGunleri().length)).join('')}</select>dinlenme</label>
         <div id="pDinlenmeGunler" class="dinlenme-gunler"></div>
       </div>
-      <label class="cb"><input type="checkbox" id="pGenel" checked> Son gün genel tekrar</label>
     </div>
     <label class="muted small">Öğretmen notu (planın altına yazılır)<textarea id="pNot" rows="2" placeholder="ör. Yanlış yaptığın soruları deftere yazıp tekrar çöz."></textarea></label>`, [
     { ad: 'Vazgeç' },
@@ -3762,11 +3833,13 @@ function planDialog(o, secili, konuBazli) {
           gun: Math.max(1, Math.min(90, parseInt($('#pGun').value, 10) || 7)),
           soru: konuBazli ? S.ayarlar.soruOrta : Math.max(0, parseInt($('#pSoru')?.value, 10) || 0),
           gunluk: Math.max(1, parseInt($('#pGunluk').value, 10) || 3),
-          konu: $('#pKonu').checked, tekrar: $('#pTekrar').checked, genel: $('#pGenel').checked,
+          gorevler: gorevKutusuOku($('#dlg'), 'pg'),
           dinlenme: $('#pDinlenme').checked ? $$('#pDinlenmeGunler select').map(x => +x.value) : [],
           not: $('#pNot').value.trim(),
         };
         if (new Set(ayar.dinlenme).size !== ayar.dinlenme.length) { toast('Aynı günü iki kez seçtin. Her dinlenme için farklı bir gün seç.', 3500); return false; }
+        ayar.genel = ayar.gorevler.genel;
+        S.ayarlar.gorevler = ayar.gorevler;                             // görev kutusu bir sonraki plan için hatırlanır
         S.ayarlar.dinlenmeAcik = $('#pDinlenme').checked;            // bir sonraki plan için hatırlanır
         if (ayar.dinlenme.length) S.ayarlar.dinlenmeGunleri = ayar.dinlenme;
         const plan = planOlustur(o, secili, ayar);
@@ -3815,21 +3888,25 @@ function planOlustur(o, secili, a) {
   const yeniGunSayisi = genelGun >= 0 ? genelGun : gunler.length;
   // Kazanımları günlere dağıt (dengeli, en zor olan önce)
   // Tekrar testlerine yer kalsın diye yeni kazanımlar ilk günlere yayılır (günlük sınırı aşmadan)
+  const G = a.gorevler || gorevAyar();
+  const gk = e => G[e.duzey || 'kazanim'] || G.kazanim;
+  const tekrarVar = secili.some(e => gk(e).tekrar);
   const enAzGun = Math.ceil(secili.length / a.gunluk);
-  let calismaGun = a.tekrar ? Math.max(enAzGun, yeniGunSayisi - 3) : yeniGunSayisi;
+  let calismaGun = tekrarVar ? Math.max(enAzGun, yeniGunSayisi - 3) : yeniGunSayisi;
   calismaGun = Math.max(1, Math.min(yeniGunSayisi, calismaGun, secili.length));
   const gorevler = [];
   secili.forEach((e, i) => {
     const gi = Math.min(yeniGunSayisi - 1, Math.floor(i * calismaGun / secili.length));
     const k = e.k;
     const temel = { ders: k.ders, kod: k.kod, kazanim: k.metin, kazanimId: k.id, tamam: false };
+    const g = gk(e);
     const parca = [];
-    if (a.konu) parca.push(`Konu tekrarı yap: ${k.konu || k.unite || 'konu anlatımını'} oku, kısa özet çıkar.`);
+    if (g.konu) parca.push(`Konu tekrarı yap: ${k.konu || k.unite || 'konu anlatımını'} oku, kısa özet çıkar.`);
     const soru = e.soru ?? a.soru;
-    if (soru) parca.push(`${soru} soru çöz.`);
-    if (e.yanlis + e.bos) parca.push(`Sınavda yanlış/boş bıraktığın ${e.yanlis + e.bos} soruyu tekrar çöz.`);
-    gorevler.push({ ...temel, tarih: gunler[gi], tur: 'Çalışma', gorev: parca.join(' ') });
-    if (a.tekrar) {
+    if (g.soru && soru) parca.push(`${soru} soru çöz.`);
+    if (g.yanlis && e.yanlis + e.bos) parca.push(`Sınavda yanlış/boş bıraktığın ${e.yanlis + e.bos} soruyu tekrar çöz.`);
+    if (parca.length) gorevler.push({ ...temel, tarih: gunler[gi], tur: 'Çalışma', gorev: parca.join(' ') });
+    if (g.tekrar) {
       let ti = gi + 3;
       const sinir = genelGun >= 0 ? genelGun - 1 : gunler.length - 1;
       if (ti > sinir) ti = sinir > gi ? sinir : -1;
@@ -4480,6 +4557,8 @@ function fabrikaSonrasi() {
 }
 function cizAyar() {
   temaUygula();
+  const gk = $('#ayarGorevKutusu');
+  if (gk) gk.innerHTML = gorevKutusuHtml(['eksik', 'orta', 'iyi', 'kazanim'], gorevAyar(), 'ag');
   miniAyarCiz();
   kurumAyarCiz();
   $('#dersListesi').value = S.dersler.join(', ');
@@ -6285,6 +6364,14 @@ function temaUygula() {
   document.documentElement.setAttribute('data-tema', S.ayarlar.koyuMod ? 'koyu' : 'acik');
   const t = $('#aKoyuMod'); if (t) t.checked = !!S.ayarlar.koyuMod;
 }
+function gorevKutusuOlaylari() {
+  $('#ayarGorevKutusu').addEventListener('change', e => {
+    if (!e.target.closest('[data-ag]')) return;
+    S.ayarlar.gorevler = gorevKutusuOku($('#ayarGorevKutusu'), 'ag');
+    kaydetHemen();
+    toast('Görev kutusu kaydedildi.');
+  });
+}
 function temaOlaylari() {
   $('#aKoyuMod').addEventListener('change', e => {
     S.ayarlar.koyuMod = e.target.checked;
@@ -6326,6 +6413,7 @@ function sifreOlaylari() {
   miniOlaylari();
   sifreOlaylari();
   temaOlaylari();
+  gorevKutusuOlaylari();
   ciz();
   miniAyarCiz();
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
