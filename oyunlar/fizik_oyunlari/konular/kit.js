@@ -48,19 +48,40 @@
     for (let i = 0; i < 5; i++) { const k = FZ.kutu(t, r * 1.1, 0.03, w + 0.03, 0x94a3b8, 0, 0, 0, { edge: false }); k.rotation.z = i * Math.PI / 5; }
     t.r = r; return t; };
   // Otomobil: +x yönüne bakar, tabanı y = 0'da; uzunluk ≈ 1,9, genişlik ≈ 0,95
+  // Binek otomobil (sedan): yan profilden çekilmiş yuvarlatılmış gövde, çamurluk kavisleri, koyu cam kabin, gövde renkli tavan ve dikmeler
   FZ.araba = (g, renk = 0xef4444) => { const a = new THREE.Group(); g.add(a); const K = FZ.kutu;
-    K(a, 1.9, 0.36, 0.92, renk, 0, 0.42, 0);                                    // alt gövde
-    K(a, 0.5, 0.06, 0.88, renk, 0.62, 0.62, 0);                                 // kaput
-    const kabin = K(a, 0.95, 0.34, 0.84, renk, -0.15, 0.77, 0);                  // kabin
-    K(a, 0.9, 0.05, 0.86, renk, -0.15, 0.96, 0);                                // tavan
-    const cam = (w, x, rz) => { const c = K(a, 0.04, 0.32, 0.76, 0x7dd3fc, x, 0.78, 0, { op: 0.75, edge: false }); c.rotation.z = rz; };
-    cam(0, 0.36, -0.55); cam(0, -0.65, 0.55);                                   // ön ve arka cam
-    [-1, 1].forEach(sz => { K(a, 0.38, 0.2, 0.02, 0x7dd3fc, 0.06, 0.8, sz * 0.425, { op: 0.8, edge: false }); K(a, 0.36, 0.2, 0.02, 0x7dd3fc, -0.38, 0.8, sz * 0.425, { op: 0.8, edge: false }); });
-    [-1, 1].forEach(sz => { parla(K(a, 0.03, 0.09, 0.2, 0xfef9c3, 0.95, 0.47, sz * 0.3, { edge: false }), 0xfde047, 0.8); parla(K(a, 0.03, 0.08, 0.18, 0xdc2626, -0.95, 0.5, sz * 0.32, { edge: false }), 0xdc2626, 0.6); });
-    K(a, 0.07, 0.13, 0.96, 0x334155, 0.97, 0.3, 0, { edge: false }); K(a, 0.07, 0.13, 0.96, 0x334155, -0.97, 0.3, 0, { edge: false }); // tamponlar
-    K(a, 0.02, 0.1, 0.3, 0xf8fafc, -1.0, 0.4, 0, { edge: false });               // plaka
-    [-1, 1].forEach(sz => K(a, 0.08, 0.05, 0.1, renk, 0.32, 0.66, sz * 0.5, { edge: false }));   // aynalar
-    a.tekerler = [[0.6, 0.46], [0.6, -0.46], [-0.6, 0.46], [-0.6, -0.46]].map(([x, z]) => teker(a, 0.22, 0.16, x, 0.22, z));
+    const cek = (shape, d, bev) => { const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 10 }); geo.translate(0, 0, -d / 2); return geo; };
+    const boya = new THREE.MeshPhongMaterial({ color: renk, specular: 0x666666, shininess: 70 });
+    const camM = new THREE.MeshPhongMaterial({ color: 0x1f2d40, specular: 0xaaccff, shininess: 120 });
+    const kat = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; a.add(x); return x; };
+    // gövde: alt kenarda iki tekerlek kavisi
+    const G = new THREE.Shape(); G.moveTo(-0.96, 0.2); G.lineTo(-0.86, 0.2); G.absarc(-0.6, 0.22, 0.26, Math.PI, 0, true); G.lineTo(0.34, 0.2);
+    G.absarc(0.6, 0.22, 0.26, Math.PI, 0, true); G.lineTo(0.95, 0.2); G.quadraticCurveTo(1.02, 0.22, 1.02, 0.36); G.quadraticCurveTo(1.01, 0.5, 0.9, 0.54);
+    G.quadraticCurveTo(0.6, 0.6, 0.36, 0.62); G.lineTo(-0.66, 0.63); G.quadraticCurveTo(-0.9, 0.62, -0.97, 0.55); G.quadraticCurveTo(-1.02, 0.45, -1.0, 0.3); G.quadraticCurveTo(-0.99, 0.2, -0.96, 0.2);
+    kat(cek(G, 0.84, 0.05), boya);
+    // kabin (cam): eğik ön cam, düz tavan, eğik arka cam
+    const C = new THREE.Shape(); C.moveTo(0.38, 0.6); C.quadraticCurveTo(0.2, 0.74, 0.05, 0.88); C.quadraticCurveTo(0.0, 0.92, -0.08, 0.92); C.lineTo(-0.4, 0.92);
+    C.quadraticCurveTo(-0.48, 0.92, -0.52, 0.86); C.lineTo(-0.68, 0.61); C.lineTo(0.38, 0.6);
+    kat(cek(C, 0.72, 0.03), camM);
+    // tavan ve dikmeler (gövde rengi)
+    const T = new THREE.Shape(); T.moveTo(0.04, 0.89); T.quadraticCurveTo(0.0, 0.94, -0.08, 0.94); T.lineTo(-0.41, 0.94); T.quadraticCurveTo(-0.49, 0.94, -0.53, 0.88); T.lineTo(0.04, 0.89);
+    kat(cek(T, 0.76, 0.03), boya);
+    [-1, 1].forEach(sz => {
+      const b = K(a, 0.07, 0.3, 0.04, renk, -0.2, 0.765, sz * 0.385, { edge: false }); b.material = boya;                       // orta dikme
+      const on = K(a, 0.05, 0.38, 0.04, renk, 0.22, 0.75, sz * 0.385, { edge: false }); on.material = boya; on.rotation.z = 0.86; // ön dikme
+      const ar = K(a, 0.05, 0.33, 0.04, renk, -0.6, 0.745, sz * 0.385, { edge: false }); ar.material = boya; ar.rotation.z = -0.57; // arka dikme
+      K(a, 0.06, 0.012, 0.012, 0x9ca3af, 0.02, 0.5, sz * 0.47, { edge: false }); K(a, 0.06, 0.012, 0.012, 0x9ca3af, -0.42, 0.5, sz * 0.47, { edge: false });   // kapı kolları
+      const ay = K(a, 0.06, 0.05, 0.08, renk, 0.36, 0.64, sz * 0.47, { edge: false }); ay.material = boya;                       // dikiz aynası
+      // farlar: krom çerçeve + parlayan cam (gövdenin önünden dışarı taşar, yandan da görünür)
+      const cer = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), FZ.metal(0xd1d5db)); cer.scale.set(0.05, 0.075, 0.13); cer.position.set(1.04, 0.45, sz * 0.29); a.add(cer);
+      const far = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshPhongMaterial({ color: 0xfffbe6, emissive: 0xfff3b0, emissiveIntensity: 0.9, shininess: 120 })); far.scale.set(0.045, 0.06, 0.11); far.position.set(1.06, 0.45, sz * 0.29); a.add(far);
+      const sin = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhongMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.5 })); sin.scale.set(0.035, 0.025, 0.05); sin.position.set(1.0, 0.45, sz * 0.43); a.add(sin);   // sinyal
+      // stop lambaları
+      const stp = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshPhongMaterial({ color: 0xdc2626, emissive: 0xb91c1c, emissiveIntensity: 0.7, shininess: 90 })); stp.scale.set(0.04, 0.055, 0.12); stp.position.set(-1.06, 0.48, sz * 0.3); a.add(stp); });
+    K(a, 0.06, 0.1, 0.9, 0x1f2937, 1.03, 0.27, 0, { edge: false }); K(a, 0.06, 0.1, 0.9, 0x1f2937, -1.01, 0.27, 0, { edge: false }); // tamponlar
+    K(a, 0.03, 0.06, 0.42, 0x111827, 1.03, 0.4, 0, { edge: false });                                                            // ızgara
+    K(a, 0.02, 0.09, 0.28, 0xf8fafc, -1.03, 0.38, 0, { edge: false });                                                          // plaka
+    a.tekerler = [[0.6, 0.44], [0.6, -0.44], [-0.6, 0.44], [-0.6, -0.44]].map(([x, z]) => teker(a, 0.22, 0.16, x, 0.22, z));
     return a; };
   // Laboratuvar arabası (dinamik arabası): düz gövde, 4 küçük tekerlek, ön yaylı tampon
   FZ.labArabasi = (g, renk, boy = 1.1) => { const a = new THREE.Group(); g.add(a); const K = FZ.kutu;
