@@ -2850,14 +2850,15 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ in: 0, bas: 0, kes: 0, mGr: 540, V: 200 }),
     kur(g) {
       const kap = FZ.tasirmaKabi(g, { r: 1.1, h: 2.6, boru: 1.17, aci: 0.35 }); kap.position.x = -1;   // taşırma kabı: su, döküm borusunun hizasına kadar dolu
-      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.7, edge: false });
+      const su = silindir(g, 1.06, 1.06, kap.suY - 0.1, 0x38bdf8, -1, 0.1 + (kap.suY - 0.1) / 2, 0, { op: 0.38, edge: false }); su.material.depthWrite = false;
       // beher (toplama kabı): cam, ağız halkası ve döküm ağzı
       const behir = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 1.6, 32, 1, true), FZ.camMat()); behir.position.set(1.15, 0.8, 0); g.add(behir);
       const bdip = new FZ.THREE.Mesh(new FZ.THREE.CylinderGeometry(0.75, 0.75, 0.06, 32), FZ.camMat(0xe0f2fe, 0.4)); bdip.position.set(1.15, 0.03, 0); g.add(bdip);
       const bhal = new FZ.THREE.Mesh(new FZ.THREE.TorusGeometry(0.76, 0.025, 8, 36), FZ.camMat(0xffffff, 0.6)); bhal.rotation.x = Math.PI / 2; bhal.position.set(1.15, 1.6, 0); g.add(bhal);
       const UC = V3(-1 + kap.ucX, kap.ucY, 0);
       const tsu = silindir(g, 0.7, 0.7, 1, 0x38bdf8, 1.15, 0.5, 0, { op: 0.8, edge: false });
-      const kup = kutu(g, 0.9, 0.9, 0.9, 0x9ca3af, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0x9ca3af, -1, 4.4, 0); yar.visible = false;
+      const kup = kutu(g, 0.9, 0.9, 0.9, 0xf97316, -1, 4.4, 0); const yar = kutu(g, 0.45, 0.9, 0.9, 0xf97316, -1, 4.4, 0); yar.visible = false;
+      [kup, yar].forEach(k => { k.material.emissive = new FZ.THREE.Color(0xf97316); k.material.emissiveIntensity = 0.45; });   // suyun (mavi) zıt rengi: turuncu, suda net görünür
       const dama = top(g, 0.1, 0x38bdf8, 1.1, 2.1, 0, { edge: false });
       kart('f2m', '', '#f59e0b'); kart('f2v', '', '#38bdf8');
       return { kup, yar, tsu, dama, UC };
@@ -6160,13 +6161,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       [-1, 1].forEach(sz => [-1, 1].forEach(sx => { const k = kutu(g, Math.hypot(1.45, BZ - 0.16), 0.05, 0.05, 0x94a3b8, KAB_X, BZ / 2, sz * 0.85, { edge: false }); k.rotation.z = sx * Math.atan2(BZ - 0.16, 1.45); }));
       const kab = FZ.tasirmaKabi(g, { r: 0.95, h: 2.1, boru: 1.19, aci: 0.3 }); kab.position.set(KAB_X, BZ, 0);
       const UC = V3(KAB_X + kab.ucX, BZ + kab.ucY, 0);
-      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.45, edge: false });
+      const su = silindir(g, 0.92, 0.92, SU_L - 0.1, 0x3b82f6, KAB_X, BZ + 0.1 + (SU_L - 0.1) / 2, 0, { op: 0.32, edge: false }); su.material.depthWrite = false;
       // dereceli silindir
       const ds = FZ.dereceliSilindir(g, { r: 0.36, h: 10 * ADIM + 0.12, adim: ADIM, n: 10, yaz: i => i % 2 ? null : `${i * 15}` }); ds.position.x = SIL_X;   // her çizgi 15 cm³
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
       const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false });
       const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false });
-      const kup = kutu(g, 1, 1, 1, 0xa9b3c1, TER_X, 0.56, 0);
+      const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
       // m–V grafiği (arka panoda)
       const pano = kutu(g, 3.4, 2.8, 0.06, 0x111827, -1.3, 4.4, -1.6, { edge: false }); pano.visible = false;
@@ -6180,7 +6181,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       if (S.kos) { S.p = Math.min(1, S.p + dt / 2.4); if (S.p >= 1) S.kos = 0; }
       if (S.iit) { S.push = Math.min(1, S.push + dt / 1.2); if (S.push >= 1) S.iit = 0; }
       const sub = yuz ? d + (1 - d) * S.push : 1, Vb = V * sub, akan = Math.max(0, Math.min(1, (S.p - 0.6) / 0.4));
-      o.kup.material.color.setHex(renk); o.kup.scale.setScalar(side);
+      o.kup.material.color.setHex(0xf97316);   // suya atılan cisim: suyun zıt rengi (turuncu), madde adı etikette o.kup.scale.setScalar(side);
       // küpün yolu: terazi → kabın üstü → suya
       const p = S.p, son = yuz ? SU_Y - side * sub + side / 2 : BZ + 0.1 + side / 2;
       let x, y;
@@ -7443,7 +7444,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         if (S.cis === 'tahta') s = Math.min(s, S.dt);
         const lev = L0 + 0.14 * s; o.ksu.scale.y = lev - 0.06; o.ksu.position.y = 0.06 + (lev - 0.06) / 2;
         o.cis.scale.setScalar(kn / 0.8); const Fk = 10 * V * s, T = S.cis === 'demir' ? G - Fk : Math.max(0, G - Fk);
-        o.cis.position.set(0, yb + 0.4, 0); o.cis.material.color.setHex({ demir: 0xef4444, tahta: 0xd97706, askida: 0x22d3ee }[S.cis]);
+        o.cis.position.set(0, yb + 0.4, 0); o.cis.material.color.setHex({ demir: 0xef4444, tahta: 0xd97706, askida: 0xf97316 }[S.cis]);
         o.din.visible = S.cis === 'demir'; o.din.position.set(0, 5.1, 0); o.dip.scale.y = 5.1 - 1.1 - (yb + 0.8); o.dip.position.y = -1.1 - o.dip.scale.y / 2;
         const c = V3(0, yb + 0.4, 0.45);
         A(o.oG, c, V3(0, -1, 0), G * KN, 'bsG', 0.35); FZ.setTag('bsG', `G = ${fs(G)} N`);

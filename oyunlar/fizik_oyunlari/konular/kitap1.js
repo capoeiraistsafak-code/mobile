@@ -170,7 +170,7 @@
         if (S.cis === 'tahta') s = Math.min(s, S.dt);
         const lev = L0 + 0.14 * s; o.ksu.scale.y = lev - 0.06; o.ksu.position.y = 0.06 + (lev - 0.06) / 2;
         o.cis.scale.setScalar(kn / 0.8); const Fk = 10 * V * s, T = S.cis === 'demir' ? G - Fk : Math.max(0, G - Fk);
-        o.cis.position.set(0, yb + 0.4, 0); o.cis.material.color.setHex({ demir: 0xef4444, tahta: 0xd97706, askida: 0x22d3ee }[S.cis]);
+        o.cis.position.set(0, yb + 0.4, 0); o.cis.material.color.setHex({ demir: 0xef4444, tahta: 0xd97706, askida: 0xf97316 }[S.cis]);
         o.din.visible = S.cis === 'demir'; o.din.position.set(0, 5.1, 0); o.dip.scale.y = 5.1 - 1.1 - (yb + 0.8); o.dip.position.y = -1.1 - o.dip.scale.y / 2;
         const c = V3(0, yb + 0.4, 0.45);
         A(o.oG, c, V3(0, -1, 0), G * KN, 'bsG', 0.35); FZ.setTag('bsG', `G = ${fs(G)} N`);
