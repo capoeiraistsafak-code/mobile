@@ -88,7 +88,7 @@
       const k = FZ.ease(S.in); o.kup.position.set(-1, 4.4 - k * 3.6, 0);
       const tasan = Math.max(0, (k - 0.55) / 0.45);                            // küp suya girdikçe taşma kabından su akar
       o.tsu.scale.y = 0.05 + 0.95 * tasan; o.tsu.position.y = o.tsu.scale.y * 0.5;
-      o.dama.visible = S.bas && tasan > 0 && tasan < 1; if (o.dama.visible) { const f = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - f * (o.UC.y - o.tsu.scale.y), 0); }   // damla borunun ucundan behere düşer
+      o.dama.visible = !!(S.bas && tasan > 0 && tasan < 1); if (o.dama.visible) { const f = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - f * (o.UC.y - o.tsu.scale.y), 0); }   // damla borunun ucundan behere düşer
       if (S.kes) { const a = Math.min(1, S.kes); o.kup.scale.x = 0.5; o.kup.position.x = -1.25 - a * 0.4; o.yar.visible = true; o.yar.position.set(-0.75 + a * 0.4, o.kup.position.y, 0); }
       FZ.show('f2m', o.kup.position.clone().add(V3(0, 0.9, 0)), S.in < 0.3 ? 1 : 0, 0, -10); FZ.setTag('f2m', `m = ${S.mGr} g`);
       FZ.show('f2v', V3(1.15, 1.9, 0), tasan > 0.99 ? 1 : 0, 0, -10); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`);

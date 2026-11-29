@@ -45,8 +45,8 @@
       // geri tepme animasyonu: gülle çıkınca top hızla geri teper (0,15 s), sonra yavaşça ileri gelip eski yerine döner (≈1,4 s)
       const GT = 0.3 * TOP5, geri = !S._ates ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
       o.namlu.position.x -= geri; o.namlu.tekerler.forEach(t => { t.rotation.z = geri / (o.namlu.R * TOP5); });   // tekerlekler kaymadan yuvarlanır
-      o.alev.visible = S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
-      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = S._ates && a > 0 && a < 3; if (!d.visible) return;
+      o.alev.visible = !!S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
+      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = !!S._ates && a > 0 && a < 3; if (!d.visible) return;
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });

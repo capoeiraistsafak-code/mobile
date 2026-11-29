@@ -113,7 +113,7 @@
         for (let i = 0; i < 3; i++) { const h = Math.max(0.01, S.hs[i]), m = o.su[i], r = rAt(i, h); const yagH = S.iki && i === 0 ? 0.5 : 0, hw = i === 0 && S.iki ? Math.max(0.01, h - yagH) : h;
           if (m.userData.h !== hw || m.userData.r !== rAt(i, hw)) { m.geometry.dispose(); m.geometry = new THREE.CylinderGeometry(rAt(i, hw) - 0.02, 0.48, hw, 32); m.userData.h = hw; m.userData.r = rAt(i, hw); }
           m.position.set(KX[i], 0.06 + hw / 2, 0);
-          o.mus[i].visible = !!S.dolum; o.mus[i].akis.visible = S.kos && S.dolum && S.hs[i] < KH - 1e-3; const al = KH + 0.45 - h; o.mus[i].akis.scale.y = al; o.mus[i].akis.position.y = -0.17 - al / 2;
+          o.mus[i].visible = !!S.dolum; o.mus[i].akis.visible = !!(S.kos && S.dolum && S.hs[i] < KH - 1e-3); const al = KH + 0.45 - h; o.mus[i].akis.scale.y = al; o.mus[i].akis.position.y = -0.17 - al / 2;
           const P = Math.round(h * 0.2 * 10000) + (S.iki && i === 0 ? -Math.round(yagH * 0.2 * 2000) : 0);
           FZ.setTag(['bsA', 'bsB', 'bsC'][i], `P = ${P} Pa`); FZ.show(['bsA', 'bsB', 'bsC'][i], V3(KX[i], -0.35, 0.8), 1); }
         o.yagK.visible = !!S.iki && !S.karis; if (S.iki) o.su[0].material.color.setHex(S.karis ? 0x84cc16 : 0x3b82f6); else o.su[0].material.color.setHex(0x3b82f6); if (S.iki) { o.yagK.scale.set(1, 0.5, 1); o.yagK.position.set(KX[0], 0.06 + S.hs[0] - 0.25, 0); }
@@ -131,7 +131,7 @@
         const sL = y => 3.3 - y, sR = y => 2.4 + Math.PI + (y - 0.9), T = o.uYol.getLength();
         const parca = (s0, s1) => { const n = 60, pts = []; for (let i = 0; i <= n; i++) pts.push(o.uYol.getPointAt(Math.min(1, (s0 + (s1 - s0) * i / n) / T))); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.23, 12, false); };
         o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); o.uYag.visible = hy > 0.01; if (hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
-        o.ubMus.akis.visible = S.kos && S.yag < 1; o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
+        o.ubMus.akis.visible = !!(S.kos && S.yag < 1); o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
         if (S.kos) { S.yag = Math.min(1, S.yag + dt * 0.3); if (S.yag >= 1) S.kos = 0; }
         FZ.setTag('bsA', `yağ ${Math.round(hy * 10)} cm`); FZ.show('bsA', V3(-1.85, (ara + ust) / 2, 0), hy > 0.05 ? 1 : 0);
         FZ.setTag('bsB', `su ${Math.round(2 * x * 10)} cm`); FZ.show('bsB', V3(1.85, (ara + sag) / 2, 0), hy > 0.05 ? 1 : 0);

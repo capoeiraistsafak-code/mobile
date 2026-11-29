@@ -977,7 +977,7 @@ const M2 = {
       const vk = S.vk || 1;                                   // hız çarpanı (keşfet): v ∝ vk, a ∝ vk²
       setArrow(L.vA, p.clone().add(V3(0, 0.72, 0)), hd, 1.0 * vk);
       if (S.a) setArrow(L.aA, p.clone().add(V3(0, 0.6, 0)).add(toC.clone().multiplyScalar(0.2)), toC, 1.4 * (LANES[0].r / L.r) * vk * vk);
-      const sw = Math.min(L.w_ * 2, L.w_ * S.t); L.wedge.visible = S.wedge && sw > 0.02;
+      const sw = Math.min(L.w_ * 2, L.w_ * S.t); L.wedge.visible = !!(S.wedge && sw > 0.02);
       if (L.wedge.visible) { L.wedge.geometry.dispose(); L.wedge.geometry = new THREE.RingGeometry(L.r - 0.34, L.r + 0.34, 48, 1, -a, sw); }
       if (S.cw || S.ca) { const sp = p.clone().project(cam), sc = V3().project(cam); let dx = sp.x - sc.x, dy = sp.y - sc.y; const n = Math.hypot(dx, dy) || 1;
         const vv = 10 * vk, fs = x => (+x.toFixed(2)).toString().replace('.', ',');
@@ -2883,7 +2883,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const k = FZ.ease(S.in); o.kup.position.set(-1, 4.4 - k * 3.6, 0);
       const tasan = Math.max(0, (k - 0.55) / 0.45);                            // küp suya girdikçe taşma kabından su akar
       o.tsu.scale.y = 0.05 + 0.95 * tasan; o.tsu.position.y = o.tsu.scale.y * 0.5;
-      o.dama.visible = S.bas && tasan > 0 && tasan < 1; if (o.dama.visible) { const f = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - f * (o.UC.y - o.tsu.scale.y), 0); }   // damla borunun ucundan behere düşer
+      o.dama.visible = !!(S.bas && tasan > 0 && tasan < 1); if (o.dama.visible) { const f = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - f * (o.UC.y - o.tsu.scale.y), 0); }   // damla borunun ucundan behere düşer
       if (S.kes) { const a = Math.min(1, S.kes); o.kup.scale.x = 0.5; o.kup.position.x = -1.25 - a * 0.4; o.yar.visible = true; o.yar.position.set(-0.75 + a * 0.4, o.kup.position.y, 0); }
       FZ.show('f2m', o.kup.position.clone().add(V3(0, 0.9, 0)), S.in < 0.3 ? 1 : 0, 0, -10); FZ.setTag('f2m', `m = ${S.mGr} g`);
       FZ.show('f2v', V3(1.15, 1.9, 0), tasan > 0.99 ? 1 : 0, 0, -10); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`);
@@ -3682,8 +3682,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       // geri tepme animasyonu: gülle çıkınca top hızla geri teper (0,15 s), sonra yavaşça ileri gelip eski yerine döner (≈1,4 s)
       const GT = 0.3 * TOP5, geri = !S._ates ? 0 : fx < 0.15 ? GT * Math.sin(fx / 0.15 * Math.PI / 2) : fx < 1.55 ? GT * (1 - FZ.ease((fx - 0.15) / 1.4)) : 0;
       o.namlu.position.x -= geri; o.namlu.tekerler.forEach(t => { t.rotation.z = geri / (o.namlu.R * TOP5); });   // tekerlekler kaymadan yuvarlanır
-      o.alev.visible = S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
-      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = S._ates && a > 0 && a < 3; if (!d.visible) return;
+      o.alev.visible = !!S._ates && fx < 0.18; if (o.alev.visible) { const k = 1 - fx / 0.18; o.alev.position.copy(S.agz).addScaledVector(S.U, 0.12); o.alev.scale.set(0.35 * (1.4 - k), 0.22 * (1.4 - k), 0.22 * (1.4 - k)); o.alev.rotation.z = th; o.alev.material.opacity = k; }
+      o.duman.forEach((d, i) => { const a = fx - i * 0.035; d.visible = !!S._ates && a > 0 && a < 3; if (!d.visible) return;
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
@@ -6205,7 +6205,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       o.kup.position.set(x, y, 0);
       o.igne.visible = yuz && p >= 1 && S.push > 0; o.igne.position.set(0.05, y + side / 2 + 0.8, 0);
       const h = Math.min(10 * ADIM + 0.08, Math.max(0.01, Vb * akan * OLC)); o.silSu.scale.y = h / 0.01; o.silSu.position.y = h / 2 + 0.02;
-      o.damla.visible = S.kos && akan > 0 && akan < 1; o.damla.position.set(o.UC.x, o.UC.y - ((S.t * 2) % 1) * (o.UC.y - 0.05 - h), 0);
+      o.damla.visible = !!(S.kos && akan > 0 && akan < 1); o.damla.position.set(o.UC.x, o.UC.y - ((S.t * 2) % 1) * (o.UC.y - 0.05 - h), 0);
       // tartının dijital göstergesi: cisim kefedeyken kütlesi, kalkınca 0 g (değer kısa sürede yerine oturur)
       const hedef = p < 0.05 ? m : 0; S.gos = S.gos == null ? hedef : S.gos + (hedef - S.gos) * Math.min(1, dt * 9); if (Math.abs(S.gos - hedef) < 0.05) S.gos = hedef;
       o.ekran.yaz(`${fs(Math.round(S.gos * 10) / 10)} g`); FZ.show('ozT', V3(TER_X, 1.25, 0.6), 0);
@@ -7404,7 +7404,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         for (let i = 0; i < 3; i++) { const h = Math.max(0.01, S.hs[i]), m = o.su[i], r = rAt(i, h); const yagH = S.iki && i === 0 ? 0.5 : 0, hw = i === 0 && S.iki ? Math.max(0.01, h - yagH) : h;
           if (m.userData.h !== hw || m.userData.r !== rAt(i, hw)) { m.geometry.dispose(); m.geometry = new THREE.CylinderGeometry(rAt(i, hw) - 0.02, 0.48, hw, 32); m.userData.h = hw; m.userData.r = rAt(i, hw); }
           m.position.set(KX[i], 0.06 + hw / 2, 0);
-          o.mus[i].visible = !!S.dolum; o.mus[i].akis.visible = S.kos && S.dolum && S.hs[i] < KH - 1e-3; const al = KH + 0.45 - h; o.mus[i].akis.scale.y = al; o.mus[i].akis.position.y = -0.17 - al / 2;
+          o.mus[i].visible = !!S.dolum; o.mus[i].akis.visible = !!(S.kos && S.dolum && S.hs[i] < KH - 1e-3); const al = KH + 0.45 - h; o.mus[i].akis.scale.y = al; o.mus[i].akis.position.y = -0.17 - al / 2;
           const P = Math.round(h * 0.2 * 10000) + (S.iki && i === 0 ? -Math.round(yagH * 0.2 * 2000) : 0);
           FZ.setTag(['bsA', 'bsB', 'bsC'][i], `P = ${P} Pa`); FZ.show(['bsA', 'bsB', 'bsC'][i], V3(KX[i], -0.35, 0.8), 1); }
         o.yagK.visible = !!S.iki && !S.karis; if (S.iki) o.su[0].material.color.setHex(S.karis ? 0x84cc16 : 0x3b82f6); else o.su[0].material.color.setHex(0x3b82f6); if (S.iki) { o.yagK.scale.set(1, 0.5, 1); o.yagK.position.set(KX[0], 0.06 + S.hs[0] - 0.25, 0); }
@@ -7422,7 +7422,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         const sL = y => 3.3 - y, sR = y => 2.4 + Math.PI + (y - 0.9), T = o.uYol.getLength();
         const parca = (s0, s1) => { const n = 60, pts = []; for (let i = 0; i <= n; i++) pts.push(o.uYol.getPointAt(Math.min(1, (s0 + (s1 - s0) * i / n) / T))); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.23, 12, false); };
         o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); o.uYag.visible = hy > 0.01; if (hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
-        o.ubMus.akis.visible = S.kos && S.yag < 1; o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
+        o.ubMus.akis.visible = !!(S.kos && S.yag < 1); o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
         if (S.kos) { S.yag = Math.min(1, S.yag + dt * 0.3); if (S.yag >= 1) S.kos = 0; }
         FZ.setTag('bsA', `yağ ${Math.round(hy * 10)} cm`); FZ.show('bsA', V3(-1.85, (ara + ust) / 2, 0), hy > 0.05 ? 1 : 0);
         FZ.setTag('bsB', `su ${Math.round(2 * x * 10)} cm`); FZ.show('bsB', V3(1.85, (ara + sag) / 2, 0), hy > 0.05 ? 1 : 0);

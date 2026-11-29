@@ -819,7 +819,7 @@ const M2 = {
       const vk = S.vk || 1;                                   // hız çarpanı (keşfet): v ∝ vk, a ∝ vk²
       setArrow(L.vA, p.clone().add(V3(0, 0.72, 0)), hd, 1.0 * vk);
       if (S.a) setArrow(L.aA, p.clone().add(V3(0, 0.6, 0)).add(toC.clone().multiplyScalar(0.2)), toC, 1.4 * (LANES[0].r / L.r) * vk * vk);
-      const sw = Math.min(L.w_ * 2, L.w_ * S.t); L.wedge.visible = S.wedge && sw > 0.02;
+      const sw = Math.min(L.w_ * 2, L.w_ * S.t); L.wedge.visible = !!(S.wedge && sw > 0.02);
       if (L.wedge.visible) { L.wedge.geometry.dispose(); L.wedge.geometry = new THREE.RingGeometry(L.r - 0.34, L.r + 0.34, 48, 1, -a, sw); }
       if (S.cw || S.ca) { const sp = p.clone().project(cam), sc = V3().project(cam); let dx = sp.x - sc.x, dy = sp.y - sc.y; const n = Math.hypot(dx, dy) || 1;
         const vv = 10 * vk, fs = x => (+x.toFixed(2)).toString().replace('.', ',');
