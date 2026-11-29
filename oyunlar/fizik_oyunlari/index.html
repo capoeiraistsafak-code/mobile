@@ -1837,6 +1837,26 @@ function soruBilgi(M, Q) {   // konunun anlatım kartlarından soruyla en çok k
   const sec = []; const gor = new Set(); for (const [p, i] of puan) { const k = kartlar[i]; if (gor.has(k.b)) continue; gor.add(k.b); sec.push(k); if (sec.length === 2) break; }
   return sec;
 }
+// ---- Yazım: bilgisayar tipi kesirleri (a/b) el yazısı kesire çevir (Kural 9). Birimler (m/s, J/kg, N/C…) ve kelime ayrımları (teori/kanun) dokunulmaz.
+const KS_TOK = String.raw`(?:\([^()<>]{1,30}\)|\d+(?:,\d+)?(?:<su[bp]>[^<]{1,5}<\/su[bp]>)?|(?:[A-Za-zçğıöşüÇĞİÖŞÜα-ωΑ-ΩΣΔ√₀-₉²³′]{1,6}(?:<su[bp]>[^<]{1,5}<\/su[bp]>)?){1,3})`;
+const KS_RE = new RegExp(String.raw`(^|[\s=(→≈:,;∝·+−\-]|>)(${KS_TOK})\s?\/\s?(${KS_TOK})(?=$|[\s=)→≈:,;.·+−\-<!?'’]|²)`, 'g');
+const KS_BIRIM_PAY = /^(\d+(,\d+)?)?\s*(m|km|cm|mm|g|kg|J|kJ|N|W|kW|V|C|cal|kcal|rad|devir|tur|L|mL|Pa|A|T|Wb|eV|mol|s|Hz|lt|ton|metre)$/;
+const KS_BIRIM_PAYDA = /^(s|s²|sa|h|dk|cm³|m³|m²|cm²|kg|g|mol|K|°C|C|m|km|L|mL|A|V|T|kg·°C|g·°C|cal|J|N)$/, KS_HEP_BIRIM = /^(s²|sa|h|dk|cm³|m³|m²|cm²|kg|mol|°C|kg·°C|g·°C|km)$/;
+const ksDuz = h => h.replace(/<[^>]+>/g, '').replace(/^\((.*)\)$/, '$1');
+function kesirYaz(html) { if (!html || html.indexOf('/') < 0) return html;
+  return html.split(/(<(?!\/?su[bp]>)[^>]+>)/).map(par => par.startsWith('<') && !/^<\/?su[bp]>/.test(par) ? par : par.replace(KS_RE, (tum, on, a, b, ofs, butun) => {
+    const A = ksDuz(a), B = ksDuz(b), sayiOnce = /\d\s*$/.test(butun.slice(0, ofs + on.length)) || /^\d/.test(A);
+    if (KS_BIRIM_PAY.test(A) && KS_BIRIM_PAYDA.test(B) && (sayiOnce || KS_HEP_BIRIM.test(B))) return tum;   // birim: 20 m/s, J/kg, g/cm³ (d = m/V ise kesir)
+    if (/^[a-zçğıöşü]{5,}$/i.test(A) || /^[a-zçğıöşü]{5,}$/i.test(B)) return tum;   // kelime ayrımı: teori/kanun, erime/donma
+    const ic = x => x.replace(/^\(([^()]*)\)$/, '$1');
+    return `${on}<span class="fr"><span>${ic(a)}</span><span>${ic(b)}</span></span>`; })).join(''); }
+const KS_SEC = '#qt, #opts .op, #sol .sl, #ntIc .nt-m > div, #board, #sub';
+function kesirTara(kok) { (kok.matches && kok.matches(KS_SEC) ? [kok] : []).concat([...(kok.querySelectorAll ? kok.querySelectorAll(KS_SEC) : [])]).forEach(el => {
+  if (el.querySelector('input,button:not(.op),canvas')) return; const y = kesirYaz(el.innerHTML); if (y !== el.innerHTML) el.innerHTML = y; }); }
+let ksBekle = false;
+new MutationObserver(() => { if (ksBekle) return; ksBekle = true; requestAnimationFrame(() => { ksBekle = false; ['qc', 'notlar', 'board', 'sub'].forEach(id => { const e = $(id); if (e) kesirTara(e); }); }); })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+window.__kesirYaz = kesirYaz;
 function notIcerik() {
   const M = GAME.M; if (!M) return '';
   const Q = GAME.q ? GAME.q.q : SON_Q; let h = '';
@@ -1860,7 +1880,7 @@ function notIcerik() {
   const nt = m => m.startsWith('<div class="nt-svg"') ? m : `<div class="nt-m"><div>${m}</div></div>`;
   const cevapli = !GAME.q || GAME.q.answered, no = Q && Q.t ? M.steps.filter(s => s.q).findIndex(s => s.q === Q) + 1 : 0;
   if (Q && Q.t && !cevapli) {                                   // SORU ÇÖZÜLMEDEN ÖNCE: yalnız bu soruyu çözmek için gereken bilgi
-    const FM_ = soruFormul(Q), BL = (Q.b || []).concat((Q.n || []).filter(m => !m.startsWith('<div class="nt-svg"') && !/TUZAK|yanlış|sanmak|✓|<em>|hata/i.test(m)));
+    const FM_ = soruFormul(Q), BL = (Q.b || []).concat((Q.n || []).filter(m => !m.startsWith('<div class="nt-svg"') && !/TUZAK|yanlış|sanmak|✓|✗|<em>|hata/i.test(m) && !/\d/.test(m.replace(/<su[bp]>[^<]*<\/su[bp]>/g, '').replace(/<[^>]+>/g, ''))));   // cevaptan önce: sayı/sonuç içeren 'neden' satırları gizli (cevabı ele vermesin)
     const K_ = (!FM_.length && !BL.length) ? soruBilgi(M, Q).slice(0, 1) : [];
     h += `<div class="nt-k">SORU ${no} · BU SORUYU ÇÖZMEK İÇİN</div>`;
     if (FM_.length) h += `<div class="nt-k" style="color:#fde047;margin-top:6px">GEREKLİ FORMÜLLER</div>` + FM_.map(nt).join('');
@@ -1869,7 +1889,9 @@ function notIcerik() {
     if (!FM_.length && !BL.length && !K_.length) h += nt('Soruyu dikkatle oku; verilenleri sol kutudan kontrol et.');
     h += `<div class="nt-m" style="color:#94a3b8"><div>Cevapladıktan sonra burada "neden böyle?" açıklaması açılır.</div></div>`;
     return h; }
-  if (Q && Q.n) h += `<div class="nt-k">SORU ${no} · NEDEN BÖYLE?</div>` + Q.n.map(nt).join('');
+  if (Q && Q.t) { const N_ = (Q.n || []).filter(Boolean), B_ = (Q.b || []).filter(Boolean), FM2 = soruFormul(Q).filter(f => !B_.includes(f));   // cevaptan sonra: neden + kullanılan bilgi/formül (boş kalmaz)
+    h += `<div class="nt-k">SORU ${no} · NEDEN BÖYLE?</div>` + (N_.length ? N_ : B_.length ? B_ : (Q.s || []).filter(x => !/^§/.test(x))).map(nt).join('');
+    if (N_.length && (B_.length || FM2.length)) h += `<div class="nt-k" style="color:#fde047;margin-top:12px">BU SORUDA KULLANILAN BİLGİ / FORMÜL</div>` + B_.concat(FM2).map(nt).join(''); }
   const gen = M.notlar || (M.yk ? [] : NOT_GOREV[M.no]) || []; if (gen.length) h += `<div class="nt-k" style="margin-top:14px">BU GÖREVDE GENEL</div>` + gen.map(nt).join('');
   return h;
 }

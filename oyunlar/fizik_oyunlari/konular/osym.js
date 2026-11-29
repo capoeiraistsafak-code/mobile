@@ -14,7 +14,7 @@
     const o = [cev, ...yakin.slice(0, 4)];
     const t = `${kok}<br>${P.map((y, i) => `<span style="display:block;margin-left:14px">${RN[i]}. ${y[0]}</span>`).join('')}${son || 'yargılarından hangileri doğrudur?'}`;
     const s = P.map((y, i) => `${RN[i]}. ${y[1] ? '✓' : '✗'} ${y[2]}`).concat([`Doğru olanlar: <em>${cev}</em> ✓`]);
-    return { q: { t, o, s, b, kartGizle: true, n: ['ÖSYM tipi: her yargıyı ayrı ayrı değerlendir; tek bir yanlış yargı o seçeneği eler.'] } }; };
+    return { q: { t, o, s, b, kartGizle: true, n: P.map((y, i) => `<b>${RN[i]}. ${y[1] ? '✓ Doğru' : '✗ Yanlış'}:</b> ${y[0]} → ${y[2]}`).concat(['ÖSYM tipi: her yargıyı ayrı ayrı değerlendir; tek bir yanlış yargı o seçeneği eler.']) } }; };   // her yargının NEDEN doğru/yanlış olduğu
   // taban: konunun 3D sahne grubu olan ilk görev/dersinin sahnesi (index.html'deki eski elle yazılmış görevlerin sahne grubu yoktur)
   const tabanBul = (sinav, ad) => { const h = FZ.HAZIR[sinav + '|' + ad]; if (!h) return null;
     for (const m of [...(h.gorevler || []), ...(h.dersler || [])]) { const p = Object.getPrototypeOf(m); if (p && p.group) return p; } return null; };
