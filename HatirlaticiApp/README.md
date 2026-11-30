@@ -11,7 +11,7 @@ Maskotu **Üzüm** (Kazanım Takip Programı'ndaki gri British Shorthair kedi, b
 Android 8.0 ve üstü telefonlarda çalışır.
 
 ## Üzüm ne yapar?
-- **Uygulama simgesi** Üzüm'ün yüzüdür; bildirim çubuğunda Üzüm'ün kafa silüeti görünür.
+- **Uygulama simgesi** Üzüm'ün yüzüdür (her ekran yoğunluğu için PNG + uyarlanabilir ikon; `node tools/uzum/ikonlar.js` ile üretilir); bildirim çubuğunda Üzüm'ün kafa silüeti görünür.
 - **Hatırlatma zamanı gelince** Üzüm ekrana soldan yürüyerek gelir, miyavlar, ön patisini kaldırır ve düşünce bulutunda notunuzu gösterir. Telefon kilitliyken de ekran açılır.
   - **Tamam, hallettim ✓** → Üzüm patisini indirir, selam verir ve sağa yürüyüp gider.
   - **10 dakika sonra tekrar hatırlat** → Üzüm 10 dakika sonra yine gelir (asıl takvim değişmez).

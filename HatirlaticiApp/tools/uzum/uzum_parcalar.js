@@ -103,7 +103,6 @@ async function main() {
   }
   await render('uzum_yuz', svg('0 0 64 64', YUZ_DEFS, YUZ), 384, 384);
   await render('uzum_yuz_kapak', svg('0 0 64 64', YUZ_DEFS, YUZ_KAPAK), 384, 384);
-  await render('uzum_ikon_on', IKON_ON, 432, 432);
   for (const [k, v] of Object.entries(YAN)) {
     await render('uzum_yan_' + k, svg('0 0 150 112', YAN_DEFS, v), 450, 336);
   }
