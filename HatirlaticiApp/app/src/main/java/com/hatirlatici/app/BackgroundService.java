@@ -44,7 +44,7 @@ public class BackgroundService extends Service {
     /** Servis bildirimindeki "sonraki hatırlatma" yazısını günceller. */
     public static void refresh(Context ctx) {
         if (!running) return;
-        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        NotificationManager nm = Uyum.servis(ctx, NotificationManager.class);
         try { nm.notify(NOTIF_ID, build(ctx)); } catch (SecurityException ignored) { }
     }
 
@@ -61,7 +61,7 @@ public class BackgroundService extends Service {
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(ctx, Sounds.CH_SERVICE)
+        return Sounds.builder(ctx, Sounds.CH_SERVICE)
                 .setSmallIcon(R.drawable.ic_bildirim)
                 .setContentTitle("Hatırlatıcı arka planda çalışıyor")
                 .setContentText(text)

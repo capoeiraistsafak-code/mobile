@@ -35,7 +35,7 @@ public class AlarmSoundService extends Service {
         Prefs p = new Prefs(ctx);
         if (!p.soundOn() || !Sounds.SARKI.equals(p.soundKey())) return;
         Intent i = new Intent(ctx, AlarmSoundService.class).setAction(ACTION_START);
-        try { ctx.startForegroundService(i); } catch (Exception ignored) { }
+        try { Uyum.onPlanServis(ctx, i); } catch (Exception ignored) { }
     }
 
     public static void stop(Context ctx) {
@@ -78,14 +78,14 @@ public class AlarmSoundService extends Service {
                 new Intent(this, AlarmSoundService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String ad = p.songName().isEmpty() ? "Şarkı" : p.songName();
-        return new Notification.Builder(this, Sounds.CH_ALARM)
+        return Sounds.builder(this, Sounds.CH_ALARM)
                 .setSmallIcon(R.drawable.ic_bildirim)
-                .setColor(getColor(R.color.ana))
+                .setColor(Uyum.renk(this, R.color.ana))
                 .setContentTitle("🎵 Alarm çalıyor")
                 .setContentText(ad + " • " + p.songSeconds() + " saniye")
                 .setOngoing(true)
                 .setContentIntent(kapat)
-                .addAction(new Notification.Action.Builder(null, "🔇 Alarmı kapat", kapat).build())
+                .addAction(Uyum.eylem("🔇 Alarmı kapat", kapat))
                 .build();
     }
 

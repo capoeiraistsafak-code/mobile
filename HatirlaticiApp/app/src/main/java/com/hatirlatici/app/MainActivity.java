@@ -103,12 +103,12 @@ public class MainActivity extends Activity {
 
     private void izinDugmeleri() {
         if (btnExact != null) {
-            AlarmManager am = getSystemService(AlarmManager.class);
+            AlarmManager am = Uyum.servis(this, AlarmManager.class);
             boolean need = Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms();
             btnExact.setVisibility(need ? View.VISIBLE : View.GONE);
         }
         if (btnUstte != null) {
-            btnUstte.setVisibility(prefs.fullScreen() && !Settings.canDrawOverlays(this) ? View.VISIBLE : View.GONE);
+            btnUstte.setVisibility(prefs.fullScreen() && !Uyum.ustteGosterebilir(this) ? View.VISIBLE : View.GONE);
         }
         if (btnFullScreenIzin != null) {
             boolean need = Build.VERSION.SDK_INT >= 34 && prefs.fullScreen()
@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
         showingSettings = settings;
         pageNotes.setVisibility(settings ? View.GONE : View.VISIBLE);
         pageSettings.setVisibility(settings ? View.VISIBLE : View.GONE);
-        int pasif = getColor(R.color.bar_yazi);
+        int pasif = Uyum.renk(this, R.color.bar_yazi);
         tabNotes.setTextColor(settings ? pasif : Color.WHITE);
         tabSettings.setTextColor(settings ? Color.WHITE : pasif);
         tabNotes.setBackgroundResource(settings ? 0 : R.drawable.sekme_aktif);
@@ -480,12 +480,15 @@ public class MainActivity extends Activity {
             Scheduler.applyBackgroundSetting(this);
         });
 
-        findViewById(R.id.btnBattery).setOnClickListener(v -> {
-            PowerManager pm = getSystemService(PowerManager.class);
-            if (pm.isIgnoringBatteryOptimizations(getPackageName())) {
+        View btnPil = findViewById(R.id.btnBattery);
+        // Pil kısıtlaması (Doze) Android 6'dan beri var; daha eskide düğme gizli
+        btnPil.setVisibility(Build.VERSION.SDK_INT >= 23 ? View.VISIBLE : View.GONE);
+        btnPil.setOnClickListener(v -> {
+            if (!Uyum.pilKisitli(this)) {
                 Toast.makeText(this, "Pil kısıtlaması zaten kaldırılmış. ✓", Toast.LENGTH_SHORT).show();
                 return;
             }
+            if (Build.VERSION.SDK_INT < 23) return;
             try {
                 startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:" + getPackageName())));
@@ -493,6 +496,8 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             }
         });
+
+        ureticiAyarlari();
 
         Switch swTekrar = findViewById(R.id.swTekrar);
         swTekrar.setChecked(prefs.repeatOn());
@@ -506,6 +511,7 @@ public class MainActivity extends Activity {
         swFull.setOnCheckedChangeListener((b, on) -> { prefs.setFullScreen(on); izinDugmeleri(); });
         btnUstte = findViewById(R.id.btnUstte);
         btnUstte.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT < 23) return;
             Toast.makeText(this, "Açılan listede “Üzüm Hatırlatıcı”yı bul ve izni aç.", Toast.LENGTH_LONG).show();
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
@@ -540,6 +546,34 @@ public class MainActivity extends Activity {
             Scheduler.notify(this, r, false);
             AlarmSoundService.startIfSong(this);
             startActivity(Scheduler.reminderScreen(this, r, Scheduler.detail(this, r, false)));
+        });
+    }
+
+    // ------------------------------------------------------------------ Markaya özel ayarlar
+
+    private void ureticiAyarlari() {
+        String ad = Uretici.ad();
+        if (ad == null) return;   // saf Android: özel ayar gerekmez
+        findViewById(R.id.ureticiKart).setVisibility(View.VISIBLE);
+        ((TextView) findViewById(R.id.ureticiBaslik)).setText("📲 " + ad + " telefonlar için");
+        boolean xiaomi = Uretici.xiaomi();
+        ((TextView) findViewById(R.id.ureticiAciklama)).setText(xiaomi
+                ? "Xiaomi, arka plandaki uygulamaları kapatabilir. Hatırlatmaların kaçmaması için: "
+                  + "1) “Otomatik başlatma”yı aç. 2) “Kilit ekranında göster” ve “Arka planda çalışırken "
+                  + "açılır pencereleri göster” izinlerini ver. 3) Pil tasarrufu ayarını “Kısıtlama yok” yap."
+                : "Bu marka arka plandaki uygulamaları kapatabilir. Hatırlatmaların kaçmaması için "
+                  + "“Otomatik başlatma” (ya da “Arka planda çalışma”) iznini aç ve pil kısıtlamasını kaldır.");
+        findViewById(R.id.btnOtomatik).setOnClickListener(v -> {
+            Toast.makeText(this, "Listede “" + getString(R.string.app_name) + "”ı bul ve aç.", Toast.LENGTH_LONG).show();
+            if (!Uretici.otomatikBaslatmayiAc(this)) {
+                Toast.makeText(this, "Ayar ekranı açılamadı; telefonun Ayarlar'ından bulabilirsin.", Toast.LENGTH_LONG).show();
+            }
+        });
+        View xb = findViewById(R.id.btnXiaomiIzin);
+        xb.setVisibility(xiaomi ? View.VISIBLE : View.GONE);
+        xb.setOnClickListener(v -> {
+            Toast.makeText(this, "“Kilit ekranında göster” ve “Arka planda açılır pencere” izinlerini aç.", Toast.LENGTH_LONG).show();
+            Uretici.xiaomiIzinleriniAc(this);
         });
     }
 

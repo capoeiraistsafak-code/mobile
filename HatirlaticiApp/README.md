@@ -8,7 +8,18 @@ Maskotu **Üzüm** (Kazanım Takip Programı'ndaki gri British Shorthair kedi, b
 3. Uygulama ilk açılışta **bildirim izni** ister: **İzin ver** deyin.
 4. (Önerilir) **Ayarlar → Pil kısıtlamasını kaldır** düğmesine dokunun. Bazı telefonlar (Xiaomi, Huawei, Oppo, Samsung) uygulamaları uyutur; bu ayar hatırlatmaların kaçmamasını sağlar.
 
-Android 8.0 ve üstü telefonlarda çalışır.
+**Android 5.0 ve üstü bütün telefonlarda** çalışır (telefonların %99'undan fazlası). APK v1+v2+v3 imzalıdır; eski ve yeni Android'ler kabul eder.
+
+### Xiaomi, Huawei, Oppo, Vivo, Samsung telefonlarda
+Bu markalar arka plandaki uygulamaları kapatabilir. Uygulamanın **Ayarlar** sekmesinde telefonun markasına özel bir kart çıkar:
+- **Otomatik başlatmayı aç** → markanın ilgili ayar ekranını açar.
+- Xiaomi'de ayrıca **Kilit ekranı ve açılır pencere izinleri** (“Kilit ekranında göster”, “Arka planda çalışırken açılır pencereleri göster”).
+
+### Kurulamıyorsa
+- *“Bu kaynaktan bilinmeyen uygulamalar yüklenemez”* → Ayarlar → Uygulamalar → Özel uygulama erişimi → **Bilinmeyen uygulamaları yükle** → APK'yı açtığın uygulamaya (Dosyalar, Chrome...) izin ver.
+- Xiaomi güvenlik uyarısı → “Riskleri anlıyorum”u işaretle, geri sayımı bekle, **Yükle**.
+- Play Protect *“Güvenli olmayan uygulama engellendi”* → **Diğer ayrıntılar → Yine de yükle**.
+- *“Paket ayrıştırılırken hata”* → dosya tam inmemiş; yeniden indir (GitHub'da **Download raw file**).
 
 ## Üzüm ne yapar?
 - **Uygulama simgesi** Üzüm'ün yüzüdür (her ekran yoğunluğu için PNG + uyarlanabilir ikon; `node tools/uzum/ikonlar.js` ile üretilir); bildirim çubuğunda Üzüm'ün kafa silüeti görünür.

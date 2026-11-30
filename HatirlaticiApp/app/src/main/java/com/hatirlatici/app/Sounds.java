@@ -1,5 +1,6 @@
 package com.hatirlatici.app;
 
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ContentResolver;
@@ -7,6 +8,7 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 
 /** Hatırlatma sesleri ve bildirim kanalları. */
 public class Sounds {
@@ -22,7 +24,7 @@ public class Sounds {
             new Sound("kedi2", "🐱 Kedi sesi 2", R.raw.ses_kedi2),
             new Sound("kedi3", "🐱 Kedi sesi 3", R.raw.ses_kedi3),
             new Sound("kedi4", "🐱 Kedi sesi 4", R.raw.ses_kedi4),
-            new Sound("westminster", "🕰️ Westminster saat çanı (Big Ben)", R.raw.ses_westminster),
+            new Sound("westminster", "🏰 Westminster saat çanı (Big Ben)", R.raw.ses_westminster),
             new Sound("elise", "🎹 Für Elise (müzik kutusu)", R.raw.ses_fur_elise),
             new Sound("nese", "🎶 Neşeye Övgü (vibrafon)", R.raw.ses_nese),
             new Sound("zil", "🔔 Zil", R.raw.ses_zil),
@@ -47,7 +49,8 @@ public class Sounds {
 
     /** Bildirim kanallarını oluşturur. Her sesin kendi kanalı vardır; ses bir kez çalar. */
     public static void ensureChannels(Context c) {
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT < 26) return;   // Android 8 öncesinde kanal yok; ses builder()'da verilir
+        NotificationManager nm = Uyum.servis(c, NotificationManager.class);
         // Kaldırılan seslerin eski kanalları
         for (String eski : new String[]{"hatirlatma_kedi", "hatirlatma_dingdong", "hatirlatma_bip"}) {
             nm.deleteNotificationChannel(eski);
@@ -79,6 +82,27 @@ public class Sounds {
         svc.setSound(null, null);
         svc.setShowBadge(false);
         nm.createNotificationChannel(svc);
+    }
+
+    /**
+     * Bildirim kurucusu. Android 8+ kanal kullanır; daha eskide kanalın sesi, önceliği ve titreşimi
+     * doğrudan bildirime verilir (ses yine bir kez çalar).
+     */
+    @SuppressWarnings("deprecation")
+    public static Notification.Builder builder(Context c, String kanal) {
+        if (Build.VERSION.SDK_INT >= 26) return new Notification.Builder(c, kanal);
+        Notification.Builder b = new Notification.Builder(c);
+        if (CH_SERVICE.equals(kanal)) return b.setPriority(Notification.PRIORITY_MIN);
+        if (CH_ALARM.equals(kanal)) return b.setPriority(Notification.PRIORITY_DEFAULT);
+        b.setPriority(Notification.PRIORITY_HIGH).setVibrate(new long[]{0, 300, 200, 300});
+        for (Sound s : ALL) {
+            if (kanal.equals(channelId(s))) {
+                b.setSound(uri(c, s), new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            }
+        }
+        return b;
     }
 
     /** Ayarlara göre hatırlatmanın kullanacağı kanal. */

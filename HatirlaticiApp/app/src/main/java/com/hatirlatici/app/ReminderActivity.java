@@ -3,6 +3,7 @@ package com.hatirlatici.app;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -54,8 +55,15 @@ public class ReminderActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setShowWhenLocked(true);
-        setTurnScreenOn(true);
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        } else {
+            // Android 8.0 ve öncesi: kilit ekranının üstünde aç, ekranı yak
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                    | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_reminder);
 
@@ -192,7 +200,7 @@ public class ReminderActivity extends Activity {
         if (nasil != CIK) {
             AlarmSoundService.stop(this);
             Scheduler.onayla(this, k.id);
-            getSystemService(NotificationManager.class).cancel(Reminder.notifIdOf(k.id));
+            Uyum.servis(this, NotificationManager.class).cancel(Reminder.notifIdOf(k.id));
         }
         if (nasil == ERTELE) {
             Scheduler.ertele(this, k.id, 10);

@@ -10,7 +10,8 @@
         android:layout_height="wrap_content"
         android:background="@drawable/ust_bar"
         android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
         android:paddingBottom="4dp">
 
         <TextView
@@ -21,7 +22,7 @@
         <TextView
             android:id="@+id/tabSettings"
             style="@style/Sekme"
-            android:text="⚙️  Ayarlar" />
+            android:text="🔧  Ayarlar" />
     </LinearLayout>
 
     <FrameLayout
@@ -41,7 +42,8 @@
                 android:id="@+id/uzumKart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
+                android:layout_marginLeft="12dp"
+        android:layout_marginRight="12dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/uzum_kart"
                 android:clipChildren="false"
@@ -69,8 +71,10 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:background="@drawable/balon_kucuk"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp"
+                    android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+                    android:paddingTop="10dp"
+        android:paddingBottom="10dp"
                     android:textColor="@color/balon_cizgi"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -283,6 +287,36 @@
                             style="@style/Aciklama"
                             android:text="Şarkı bu kadar saniye çalar. Çalarken bildirimde ve Üzüm'ün ekranında “Alarmı kapat” düğmesi çıkar." />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Telefonun markasına özel ayarlar (Xiaomi, Huawei, Oppo, Vivo, Samsung...) -->
+                <LinearLayout
+                    android:id="@+id/ureticiKart"
+                    style="@style/Kart"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/ureticiBaslik"
+                        style="@style/Baslik" />
+
+                    <TextView
+                        android:id="@+id/ureticiAciklama"
+                        style="@style/Aciklama" />
+
+                    <Button
+                        android:id="@+id/btnOtomatik"
+                        style="@style/AnaButon"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:text="Otomatik başlatmayı aç" />
+
+                    <Button
+                        android:id="@+id/btnXiaomiIzin"
+                        style="@style/IkincilButon"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="8dp"
+                        android:text="Kilit ekranı ve açılır pencere izinleri"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <!-- Çalışma -->

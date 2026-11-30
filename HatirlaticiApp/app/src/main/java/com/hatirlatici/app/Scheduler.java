@@ -64,20 +64,15 @@ public class Scheduler {
     }
 
     public static void schedule(Context ctx, Reminder r) {
-        AlarmManager am = ctx.getSystemService(AlarmManager.class);
+        AlarmManager am = Uyum.servis(ctx, AlarmManager.class);
         PendingIntent pi = pi(ctx, r);
         am.cancel(pi);
         if (!r.enabled || r.nextAt <= 0) return;
-        boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
-        if (exact) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.nextAt, pi);
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.nextAt, pi);
-        }
+        Uyum.tamZamanli(ctx, r.nextAt, pi);
     }
 
     public static void cancel(Context ctx, Reminder r) {
-        AlarmManager am = ctx.getSystemService(AlarmManager.class);
+        AlarmManager am = Uyum.servis(ctx, AlarmManager.class);
         am.cancel(pi(ctx, r));
         am.cancel(snoozePi(ctx, r.id));
         am.cancel(repeatPi(ctx, r.id));
@@ -95,14 +90,9 @@ public class Scheduler {
     /** Üzüm bir dakika sonra yine gelsin. */
     public static void scheduleRepeat(Context ctx, long id) {
         if (id <= 0) return;
-        AlarmManager am = ctx.getSystemService(AlarmManager.class);
         long at = System.currentTimeMillis() + 60_000L;
         PendingIntent pi = repeatPi(ctx, id);
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        }
+        Uyum.tamZamanli(ctx, at, pi);
     }
 
     /** "Tamam, hallettim": dakikalık tekrar durur, bildirim kalkar. */
@@ -115,8 +105,8 @@ public class Scheduler {
             r.repeatCount = 0;
             p.upsert(r);
         }
-        ctx.getSystemService(AlarmManager.class).cancel(repeatPi(ctx, id));
-        ctx.getSystemService(NotificationManager.class).cancel(Reminder.notifIdOf(id));
+        Uyum.servis(ctx, AlarmManager.class).cancel(repeatPi(ctx, id));
+        Uyum.servis(ctx, NotificationManager.class).cancel(Reminder.notifIdOf(id));
         AlarmSoundService.stop(ctx);
     }
 
@@ -132,14 +122,9 @@ public class Scheduler {
     /** "Sonra hatırlat": notu birkaç dakika sonra bir kez daha hatırlatır (asıl takvimi değiştirmez). */
     public static void ertele(Context ctx, long id, int minutes) {
         if (id <= 0) return;
-        AlarmManager am = ctx.getSystemService(AlarmManager.class);
         long at = System.currentTimeMillis() + minutes * 60_000L;
         PendingIntent pi = snoozePi(ctx, id);
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        }
+        Uyum.tamZamanli(ctx, at, pi);
     }
 
     /**
@@ -204,10 +189,10 @@ public class Scheduler {
         PendingIntent content = PendingIntent.getActivity(ctx, r.notifId(), reminderScreen(ctx, r, detail),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String title = missed ? "🐾 Üzüm: kaçırdığın bir hatırlatma var" : "🐾 Üzüm hatırlatıyor";
-        Notification.Builder nb = new Notification.Builder(ctx, Sounds.reminderChannel(ctx))
+        Notification.Builder nb = Sounds.builder(ctx, Sounds.reminderChannel(ctx))
                 .setSmallIcon(R.drawable.ic_bildirim)
                 .setLargeIcon(android.graphics.BitmapFactory.decodeResource(ctx.getResources(), R.drawable.uzum_yuz))
-                .setColor(ctx.getColor(R.color.ana))
+                .setColor(Uyum.renk(ctx, R.color.ana))
                 .setContentTitle(title)
                 .setContentText(r.text)
                 .setSubText(detail)
@@ -222,15 +207,15 @@ public class Scheduler {
             onay.putExtra(EXTRA_ONAY, true);
             PendingIntent onayPi = PendingIntent.getBroadcast(ctx, r.notifId() ^ 0x10000000, onay,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            nb.addAction(new Notification.Action.Builder(null, "✓ Tamam, hallettim", onayPi).build());
+            nb.addAction(Uyum.eylem("✓ Tamam, hallettim", onayPi));
         }
         if (new Prefs(ctx).fullScreen()) nb.setFullScreenIntent(content, true);
         Notification n = nb.build();
-        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        NotificationManager nm = Uyum.servis(ctx, NotificationManager.class);
         try { nm.notify(r.notifId(), n); } catch (SecurityException ignored) { }
         // "Diğer uygulamaların üzerinde göster" izni varsa Üzüm, telefon kullanılırken de ekrana gelir
         // (izin yoksa ekran kapalı/kilitliyken tam ekran bildirimle, açıkken üst bildirimle gelir)
-        if (r.id > 0 && new Prefs(ctx).fullScreen() && android.provider.Settings.canDrawOverlays(ctx)) {
+        if (r.id > 0 && new Prefs(ctx).fullScreen() && Uyum.ustteGosterebilir(ctx)) {
             try { ctx.startActivity(reminderScreen(ctx, r, detail)); } catch (Exception ignored) { }
         }
     }
@@ -249,7 +234,7 @@ public class Scheduler {
     public static void applyBackgroundSetting(Context ctx) {
         Intent i = new Intent(ctx, BackgroundService.class);
         if (new Prefs(ctx).background()) {
-            try { ctx.startForegroundService(i); } catch (Exception ignored) { }
+            try { Uyum.onPlanServis(ctx, i); } catch (Exception ignored) { }
         } else {
             ctx.stopService(i);
         }

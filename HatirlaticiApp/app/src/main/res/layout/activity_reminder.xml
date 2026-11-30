@@ -13,7 +13,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="20dp"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
         android:paddingTop="18dp">
 
         <TextView
@@ -30,8 +31,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/sekme_aktif"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp"
+            android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+            android:paddingTop="4dp"
+        android:paddingBottom="4dp"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -42,7 +45,8 @@
         android:id="@+id/detay"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="20dp"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
         android:paddingTop="2dp"
         android:textColor="@color/yazi_soluk"
         android:textSize="15sp" />
@@ -53,7 +57,8 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipChildren="false"
-        android:paddingHorizontal="18dp"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
         android:paddingTop="16dp">
 
         <ScrollView
@@ -69,7 +74,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:paddingHorizontal="26dp"
+                android:paddingLeft="26dp"
+        android:paddingRight="26dp"
                 android:paddingTop="22dp"
                 android:paddingBottom="26dp"
                 android:textColor="@color/balon_cizgi"
@@ -120,7 +126,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="18dp"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
         android:paddingTop="8dp"
         android:paddingBottom="18dp">
 

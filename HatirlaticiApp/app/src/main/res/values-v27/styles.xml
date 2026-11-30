@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8.1+: ayrıca beyaz gezinme çubuğu, koyu simgeler -->
+    <style name="AppTheme" parent="AppTheme.Taban">
+        <item name="android:colorPrimaryDark">@color/bar1</item>
+        <item name="android:statusBarColor">@color/bar1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

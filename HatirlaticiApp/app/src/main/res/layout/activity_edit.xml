@@ -37,14 +37,16 @@
                     android:id="@+id/rbGlobal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="8dp"
+                    android:paddingTop="8dp"
+        android:paddingBottom="8dp"
                     android:textSize="16sp" />
 
                 <RadioButton
                     android:id="@+id/rbCustom"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="8dp"
+                    android:paddingTop="8dp"
+        android:paddingBottom="8dp"
                     android:text="Bu nota özel gün ve saat"
                     android:textSize="16sp" />
             </RadioGroup>
