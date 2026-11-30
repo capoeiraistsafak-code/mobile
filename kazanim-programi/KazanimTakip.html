@@ -864,6 +864,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
     <div class="filters">
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
+      <span class="sinav-tur" data-tip-yer></span>
       <span class="sinav-tur" data-tur-yer></span>
     </div>
     <div id="analizAlan"><p class="muted">Bir öğrenci seç.</p></div>
@@ -876,6 +877,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
       <span class="sinav-tur" data-tur-yer></span>
       <select id="saSinav" aria-label="Sınav"></select>
       <select id="saSinif" aria-label="Sınıf"></select>
+      <span class="sinav-tur" data-tip-yer></span>
     </div>
     <div id="sinifAnalizAlan"></div>
   </section>
@@ -922,6 +924,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
         <button type="button" class="btn primary" id="btnEtutSirala">🔃 Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
       <div class="etut-siniflar" id="etSiniflar"></div>
       <p class="etut-bekliyor small" id="etBekliyor" hidden>Seçimleri değiştirdin. Listeyi yenilemek için <b>🔃 Etütleri sırala</b>’ya bas.</p>
       <div id="etutAlan"></div>
@@ -1020,6 +1023,13 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
       <div class="kaynak-baslik"><h2>🏫 Kurumlar</h2><button type="button" class="btn small primary" id="btnKurumEkle">➕ Kurum ekle</button></div>
       <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
       <div id="kurumListe"></div>
+      <h3 style="margin-top:16px">🏷️ Kurum türleri</h3>
+      <p class="muted small">Kurumların türleri (ör. Okul, Kurs). İstersen yenisini ekle (ör. Kütüphane, 2. Kurs); sınıf adlarının yanında ve Etüt, Öğrenci Analizi, Sınıf Analizi’ndeki tiklerde bu adlar görünür. Türü kullanılmayanları × ile silebilirsin.</p>
+      <div class="seviye-liste" id="kurumTurListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniKurumTuru" placeholder="Yeni tür (ör. Kütüphane)" maxlength="40" aria-label="Yeni kurum türü">
+        <button type="button" class="btn" id="btnKurumTuruEkle">➕ Tür ekle</button>
+      </div>
     </div>
     <div class="card">
       <h2>🎚️ Sınıf seviyeleri</h2>
@@ -1152,6 +1162,8 @@ const VARSAYILAN_KURUMLAR = [
   { key: 'kurs_lise', ad: 'Kurs – Lise', tip: 'kurs', seviyeler: ['9', '10', '11', '12'] },
   { key: 'kurs_mezun', ad: 'Kurs – Mezun', tip: 'kurs', seviyeler: ['Mezun'] },
 ];
+// Kurum türleri (Okul, Kurs…): Ayarlar'dan yenisi eklenebilir (ör. Kütüphane, 2. Kurs), adı değiştirilebilir.
+const VARSAYILAN_KURUM_TURLERI = [{ key: 'okul', ad: 'Okul' }, { key: 'kurs', ad: 'Kurs' }];
 /** Fabrika ayarlarını kilitler: programda hiçbir işlem bu listeleri değiştiremez. */
 function derinDondur(o) { Object.values(o).forEach(v => { if (v && typeof v === 'object') derinDondur(v); }); return Object.freeze(o); }
 derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
@@ -1258,6 +1270,7 @@ function bosDurum() {
     ayarlar: { ...VARSAYILAN_AYARLAR },
     seviyeler: VARSAYILAN_SEVIYELER.slice(),
     kurumlar: VARSAYILAN_KURUMLAR.map(k => ({ ...k, seviyeler: k.seviyeler.slice() })),
+    kurumTurleri: VARSAYILAN_KURUM_TURLERI.map(t => ({ ...t })),
     konular: [],     // MEB kitaplarındaki konular {id, ders, seviye, unite, ad, sira}
     kazanimKonu: {}, // elle seçilen kazanım → konu eşleştirmeleri {kazanimId: konuAnahtari | '-'}
     etutDuzen: {},   // etüt listesinde elle yapılan değişiklikler {konuAnahtari: {cikar: [ogrId], ekle: [ogrId]}}
@@ -1269,9 +1282,11 @@ function kurumlariYukle() {
   if (!Array.isArray(S.seviyeler) || !S.seviyeler.length) S.seviyeler = VARSAYILAN_SEVIYELER.slice();
   S.seviyeler = [...new Set(S.seviyeler.map(v => String(v).trim()).filter(Boolean))];
   seviyeleriSirala();
+  if (!Array.isArray(S.kurumTurleri) || !S.kurumTurleri.length) S.kurumTurleri = VARSAYILAN_KURUM_TURLERI.map(t => ({ ...t }));
   if (!Array.isArray(S.kurumlar) || !S.kurumlar.length) S.kurumlar = VARSAYILAN_KURUMLAR.map(k => ({ ...k, seviyeler: k.seviyeler.slice() }));
   S.kurumlar.forEach(k => {
     if (!k.tip) k.tip = String(k.key).startsWith('kurs') ? 'kurs' : 'okul';
+    if (!S.kurumTurleri.some(t => t.key === k.tip)) S.kurumTurleri.push({ key: k.tip, ad: trBas(String(k.tip)) });
     k.seviyeler = (k.seviyeler || []).map(String).filter(v => S.seviyeler.includes(v));
   });
   KURUMLAR = S.kurumlar;
@@ -1284,6 +1299,8 @@ function seviyeleriSirala() {
 }
 const seviyeAdi = v => /^\d+$/.test(String(v)) ? `${v}. Sınıf` : String(v);
 const kurumAl = key => KURUM[key] || KURUMLAR[0];
+const kurumTipAdi = tip => S.kurumTurleri?.find(t => t.key === tip)?.ad || trBas(String(tip || ''));
+const tumTipler = () => (S.kurumTurleri || VARSAYILAN_KURUM_TURLERI).map(t => t.key);
 const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : 'okul');
 /** Okul/kurs belirtilmemişse: mevcut sınıfların çoğunun türündeki ilk kurum. */
 function varsayilanKurum() { const tip = varsayilanTip(); return (KURUMLAR.find(k => k.tip === tip) || KURUMLAR[0]).key; }
@@ -1391,7 +1408,7 @@ function sinifAdi(s, kisa = false) {
   const sev = seviyeAdi(s.seviye);
   const sube = s.sube ? ` / ${s.sube}` : '';
   const ornek = s.ornek ? ' (örnek)' : '';
-  return kisa ? `${sev}${sube}${ornek}` : `${KURUM[s.kurum]?.ad || s.kurum} · ${sev}${sube}${ornek}`;
+  return kisa ? `${sev}${sube} · ${kurumTipAdi(kurumTipi(s.kurum))}${ornek}` : `${KURUM[s.kurum]?.ad || s.kurum} · ${sev}${sube}${ornek}`;
 }
 function sinifSirala(a, b) {
   const ki = KURUMLAR.findIndex(k => k.key === a.kurum) - KURUMLAR.findIndex(k => k.key === b.kurum);
@@ -1587,6 +1604,13 @@ function sinavTuruTahmin(ad, n = 0) {
 function sinavTuru(s) {
   if (!SINAV_TURLERI.includes(s.tur)) s.tur = sinavTuruTahmin(s.ad, s.sorular?.length || 0);
   return s.tur;
+}
+const seciliTipler = () => { const kapali = Array.isArray(S.ayarlar.kurumTipKapali) ? S.ayarlar.kurumTipKapali : []; return tumTipler().filter(t => !kapali.includes(t)); };
+const tipUygun = c => !!c && seciliTipler().includes(kurumTipi(c.kurum));
+function kurumTipTikleri() {
+  const sec = seciliTipler();
+  return `<span class="muted small">Kurum:</span>${S.kurumTurleri.map(({ key: t, ad }) => `<label class="tur-tik"><input type="checkbox" data-kurum-tip="${esc(t)}" ${sec.includes(t) ? 'checked' : ''}> ${esc(ad)}
+    <span class="muted small">(${S.siniflar.filter(c => !c.ornek && kurumTipi(c.kurum) === t).length} sınıf)</span></label>`).join('')}`;
 }
 const seciliTurler = () => Array.isArray(S.ayarlar.sinavTurleri) ? S.ayarlar.sinavTurleri.filter(t => SINAV_TURLERI.includes(t)) : SINAV_TURLERI.slice();
 const turUygun = s => seciliTurler().includes(sinavTuru(s));
@@ -1858,6 +1882,7 @@ function sekmeAc(ad) {
 function ciz() {
   temaUygula();
   $$('[data-tur-yer]').forEach(el => { el.innerHTML = sinavTurTikleri(); });
+  $$('[data-tip-yer]').forEach(el => { el.innerHTML = kurumTipTikleri(); });
   if (S.kazanimlar.length) bekleyenKazanimlariBagla();
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
@@ -4038,7 +4063,7 @@ const analizHepsi = grup => `<div class="toolbar secim-tb"><button type="button"
   + `<button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="0">⬜ Hepsini boşalt</button></div>`;
 
 function cizAnaliz() {
-  const siniflar = S.siniflar.slice().sort(sinifSirala);
+  const siniflar = S.siniflar.filter(tipUygun).sort(sinifSirala);
   if (!siniflar.some(c => c.id === filtre.anSinif)) filtre.anSinif = siniflar[0]?.id || '';
   $('#anSinif').innerHTML = siniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.anSinif)).join('') || opt('', 'Sınıf yok');
   const ogr = sinifOgrencileri(filtre.anSinif);
@@ -4400,6 +4425,7 @@ function sinifAnaliziHesapla() {
   const ids = sinavlar.map(s => s.id);
   let ogr = [...new Set(ids.flatMap(id => Object.keys(S.sonuclar[id] || {})))].map(ogrenciBul).filter(Boolean);
   if (filtre.saSinif) ogr = ogr.filter(o => o.sinifId === filtre.saSinif);
+  else ogr = ogr.filter(o => tipUygun(sinifBul(o.sinifId)));
   const konular = new Map();
   for (const o of ogr) {
     for (const k of konuAnalizi(o.id, ids)) {
@@ -4426,7 +4452,7 @@ function cizSinifAnaliz() {
       + `<optgroup label="Tek bir sınava göre">${sinavlar.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === filtre.saSinav)).join('')}</optgroup>`
     : opt('', 'Sınav yok');
   const secSinavlar = (() => { const f = filtre.saSinif; filtre.saSinif = ''; const l = sinifAnalizSinavlari(); filtre.saSinif = f; return l; })();
-  const girenSiniflar = [...new Set(secSinavlar.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(Boolean).sort(sinifSirala);
+  const girenSiniflar = [...new Set(secSinavlar.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(tipUygun).sort(sinifSirala);
   if (filtre.saSinif && !girenSiniflar.some(c => c.id === filtre.saSinif)) filtre.saSinif = '';
   $('#saSinif').innerHTML = opt('', 'Sınava giren tüm sınıflar') + girenSiniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.saSinif)).join('');
   const sonuc = sinifAnaliziHesapla();
@@ -4705,6 +4731,7 @@ function etutTaslak() {
     yanlis: S.ayarlar.etutYanlis !== false,
     bos: S.ayarlar.etutBos !== false,
     turler: seciliTurler(),
+    tipler: seciliTipler(),
   };
 }
 function etutUygula() {
@@ -4725,7 +4752,8 @@ function etutSinavlari(f = etutF()) {
 function etutEnAz(nSinav, f = etutF()) { return Math.min(Math.max(1, parseInt(f.enAz, 10) || 1), Math.max(1, nSinav)); }
 /** Öğrenci × konu sayımları (sınav, sınıf ve ders seçimine göre). Veri değişmedikçe yeniden hesaplanmaz. */
 function etutTabanHesapla(f) {
-  const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler]) + '|' + veriSurum;
+  const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler, f.tipler]) + '|' + veriSurum;
+  const tipler = new Set(f.tipler || tumTipler());
   if (etutTaban && etutTaban.anahtar === anahtar) return etutTaban;
   const sinavlar = etutSinavlari(f);
   const set = new Set(f.siniflar), dersN = f.ders ? norm(f.ders) : '';
@@ -4737,7 +4765,9 @@ function etutTabanHesapla(f) {
     for (const [oid, r] of Object.entries(S.sonuclar[s.id] || {})) {
       const o = ogrenciBul(oid);
       if (!o || (set.size && !set.has(o.sinifId))) continue;
-      const seviye = sinifBul(o.sinifId)?.seviye || '';
+      const sn = sinifBul(o.sinifId);
+      if (!set.size && (!sn || !tipler.has(kurumTipi(sn.kurum)))) continue;
+      const seviye = sn?.seviye || '';
       for (const q of sorular) {
         const d = r[q.no];
         if (d !== 'Y' && d !== 'B') continue;
@@ -4789,7 +4819,7 @@ function etutHesapla() {
     const dz = (S.etutDuzen || {})[key] || {};
     const cikar = new Set(dz.cikar || []);
     const ogr = [...e.ogr.values()].filter(x => say(x) > 0 && say(x) >= enAz && !cikar.has(x.o.id));
-    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (!set.size || set.has(o.sinifId))) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
+    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (set.size ? set.has(o.sinifId) : (f.tipler || tumTipler()).includes(kurumTipi(sinifBul(o.sinifId)?.kurum)))) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
     return { key, t: e.t, cikarilan: [...cikar].filter(id => e.ogr.has(id)).length, duzenli: !!((dz.cikar || []).length || (dz.ekle || []).length),
       ogrenciler: ogr.sort((a, b) => sinifSirala(sinifBul(a.o.sinifId), sinifBul(b.o.sinifId)) || cmpTr(adSoyad(a.o), adSoyad(b.o))) };
   }).filter(e => e.ogrenciler.length || e.duzenli)
@@ -4866,9 +4896,9 @@ function cizEtutFiltre() {
   $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav, f))).join('');
   $('#etYanlis').checked = f.yanlis; $('#etBos').checked = f.bos;
   const secili = f.siniflar.map(sinifBul).filter(Boolean).sort(sinifSirala);
-  const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id)).sort(sinifSirala);
+  const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
-    ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : '<span class="chip green">Bütün sınıflar</span>'}
+    ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : `<span class="chip green">Bütün sınıflar${f.tipler.length < tumTipler().length ? ` (${f.tipler.map(kurumTipAdi).join(', ')})` : ''}</span>`}
     ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', '➕ Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
     ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
   const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
@@ -4956,7 +4986,8 @@ function etutListeKisalt(el, otomatik = false) {
 function etutEklenebilir(e) {
   const var_ = new Set(e.ogrenciler.map(x => x.o.id));
   const set = new Set(etutF().siniflar);
-  return S.ogrenciler.filter(o => !var_.has(o.id) && (!set.size || set.has(o.sinifId)))
+  const tipler = etutF().tipler || tumTipler();
+  return S.ogrenciler.filter(o => !var_.has(o.id) && (set.size ? set.has(o.sinifId) : tipler.includes(kurumTipi(sinifBul(o.sinifId)?.kurum))))
     .sort((a, b) => sinifSirala(sinifBul(a.sinifId), sinifBul(b.sinifId)) || cmpTr(adSoyad(a), adSoyad(b)));
 }
 function etutDuzenAl(key) {
@@ -5220,6 +5251,17 @@ function etutOlaylari() {
     if (aktifSekme === 'etut') { $$('[data-tur-yer]').forEach(el => { el.innerHTML = sinavTurTikleri(); }); cizEtutFiltre(); }
     else ciz();
   });
+  // Okul / Kurs tikleri
+  document.addEventListener('change', e => {
+    const t = e.target.closest?.('[data-kurum-tip]');
+    if (!t) return;
+    const kapali = new Set(Array.isArray(S.ayarlar.kurumTipKapali) ? S.ayarlar.kurumTipKapali : []);
+    if (t.checked) kapali.delete(t.dataset.kurumTip); else kapali.add(t.dataset.kurumTip);
+    S.ayarlar.kurumTipKapali = [...kapali];
+    kaydet();
+    if (aktifSekme === 'etut') { $$('[data-tip-yer]').forEach(el => { el.innerHTML = kurumTipTikleri(); }); cizEtutFiltre(); }
+    else ciz();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -5232,12 +5274,19 @@ function kurumAyarCiz() {
     ${KURUMLAR.map(k => {
       const sn = S.siniflar.filter(c => c.kurum === k.key && !c.ornek);
       const og = S.ogrenciler.filter(o => !o.ornek && sn.some(c => c.id === o.sinifId)).length;
-      return `<tr><td><b>${esc(k.ad)}</b></td><td>${k.tip === 'kurs' ? 'Kurs' : 'Okul'}</td>
+      return `<tr><td><b>${esc(k.ad)}</b></td><td>${esc(kurumTipAdi(k.tip))}</td>
         <td class="small">${k.seviyeler.map(seviyeAdi).map(esc).join(', ') || '<span class="chip orange">seviye yok</span>'}</td>
         <td class="sag">${sn.length}</td><td class="sag">${og}</td>
         <td style="white-space:nowrap"><button type="button" class="btn small" data-kurum-duz="${k.key}">✏️ Düzenle</button>
           <button type="button" class="btn small danger" data-kurum-sil="${k.key}">🗑️ Sil</button></td></tr>`;
     }).join('')}</table></div>`;
+  const tl = $('#kurumTurListe');
+  if (tl) tl.innerHTML = S.kurumTurleri.map(t => {
+    const n = KURUMLAR.filter(k => k.tip === t.key).length;
+    return `<span class="seviye-chip">${esc(t.ad)} <span class="muted small">(${n} kurum)</span>
+      <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">✏️</button>
+      <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
+  }).join('');
   const sl = $('#seviyeListe');
   if (sl) sl.innerHTML = S.seviyeler.map(v => {
     const n = S.siniflar.filter(c => c.seviye === v).length;
@@ -5250,7 +5299,7 @@ function kurumDialog(k) {
   const v = k || { ad: '', tip: 'okul', seviyeler: [] };
   dialogAc(yeni ? '🏫 Kurum ekle' : '🏫 Kurumu düzenle', `<div class="form-grid">
       <label>Kurum adı<input id="kAd" value="${esc(v.ad)}" placeholder="ör. Etüt Merkezi – Lise" maxlength="60"></label>
-      <label>Türü<select id="kTip">${opt('okul', 'Okul', v.tip === 'okul')}${opt('kurs', 'Kurs / dershane', v.tip === 'kurs')}</select></label>
+      <label>Türü<select id="kTip">${S.kurumTurleri.map(t => opt(t.key, t.ad, v.tip === t.key)).join('')}</select></label>
     </div>
     <p class="muted small" style="margin:12px 0 6px">Bu kurumda hangi sınıf seviyeleri var?</p>
     ${hepsiDugmeleri('.seviye-sec input[type=checkbox]')}
@@ -5275,6 +5324,35 @@ function kurumDialog(k) {
       toast(yeni ? `“${ad}” eklendi.` : `“${ad}” kaydedildi.`);
     } },
   ]);
+}
+function kurumTuruEkle() {
+  const inp = $('#yeniKurumTuru'), ad = inp.value.trim().replace(/\s+/g, ' ');
+  if (!ad) { toast('Tür adını yaz (ör. Kütüphane).'); return; }
+  if (S.kurumTurleri.some(t => norm(t.ad) === norm(ad))) { toast('Bu tür zaten var.'); return; }
+  S.kurumTurleri.push({ key: 'tur_' + uid(), ad });
+  inp.value = ''; kaydet(); ciz();
+  toast(`“${ad}” eklendi. Şimdi “Kurum ekle” ile bu türde kurum açabilirsin.`, 4000);
+}
+function kurumTuruDuzenle(key) {
+  const t = S.kurumTurleri.find(x => x.key === key);
+  if (!t) return;
+  dialogAc('🏷️ Kurum türünün adı', `<label>Yeni ad<input id="turAd" value="${esc(t.ad)}" maxlength="40"></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#turAd').value.trim().replace(/\s+/g, ' ');
+      if (!ad) { toast('Ad boş olamaz.'); return false; }
+      if (S.kurumTurleri.some(x => x !== t && norm(x.ad) === norm(ad))) { toast('Bu adda bir tür zaten var.'); return false; }
+      t.ad = ad; kaydet(); ciz(); toast('Tür adı değiştirildi.');
+    } },
+  ]);
+}
+function kurumTuruSil(key) {
+  const t = S.kurumTurleri.find(x => x.key === key);
+  if (!t) return;
+  if (S.kurumTurleri.length <= 1) { toast('En az bir kurum türü kalmalı.'); return; }
+  const kullanan = KURUMLAR.filter(k => k.tip === key);
+  if (kullanan.length) { toast(`“${t.ad}” türünde ${kullanan.length} kurum var (${kullanan.map(k => k.ad).join(', ')}). Önce o kurumları silin ya da türünü değiştirin.`, 5000); return; }
+  onayla(`“${t.ad}” türü silinsin mi?`, () => { S.kurumTurleri = S.kurumTurleri.filter(x => x.key !== key); kaydet(); ciz(); toast('Tür silindi.'); });
 }
 function kurumSil(key) {
   const k = KURUM[key];
@@ -5668,11 +5746,15 @@ function olaylar() {
     kaydet(); toast('Ders listesi kaydedildi.');
   };
   $('#btnKurumEkle').onclick = () => kurumDialog(null);
+  $('#btnKurumTuruEkle').onclick = kurumTuruEkle;
+  $('#yeniKurumTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kurumTuruEkle(); } });
   $('#btnSeviyeEkle').onclick = seviyeEkle;
   $('#yeniSeviye').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); seviyeEkle(); } });
   document.addEventListener('click', e => {
     const d = e.target.closest('[data-kurum-duz]'); if (d) { kurumDialog(KURUM[d.dataset.kurumDuz]); return; }
     const sl = e.target.closest('[data-kurum-sil]'); if (sl) { kurumSil(sl.dataset.kurumSil); return; }
+    const td = e.target.closest('[data-tur-duz]'); if (td) { kurumTuruDuzenle(td.dataset.turDuz); return; }
+    const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
     const sv = e.target.closest('[data-seviye-sil]'); if (sv) { seviyeSil(sv.dataset.seviyeSil); return; }
     if (e.target.closest('[data-kurum-duzenle]')) { sekmeAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
   });

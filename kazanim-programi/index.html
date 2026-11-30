@@ -235,6 +235,7 @@
     <div class="filters">
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
+      <span class="sinav-tur" data-tip-yer></span>
       <span class="sinav-tur" data-tur-yer></span>
     </div>
     <div id="analizAlan"><p class="muted">Bir öğrenci seç.</p></div>
@@ -247,6 +248,7 @@
       <span class="sinav-tur" data-tur-yer></span>
       <select id="saSinav" aria-label="Sınav"></select>
       <select id="saSinif" aria-label="Sınıf"></select>
+      <span class="sinav-tur" data-tip-yer></span>
     </div>
     <div id="sinifAnalizAlan"></div>
   </section>
@@ -293,6 +295,7 @@
         <button type="button" class="btn primary" id="btnEtutSirala">🔃 Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
       <div class="etut-siniflar" id="etSiniflar"></div>
       <p class="etut-bekliyor small" id="etBekliyor" hidden>Seçimleri değiştirdin. Listeyi yenilemek için <b>🔃 Etütleri sırala</b>’ya bas.</p>
       <div id="etutAlan"></div>
@@ -391,6 +394,13 @@
       <div class="kaynak-baslik"><h2>🏫 Kurumlar</h2><button type="button" class="btn small primary" id="btnKurumEkle">➕ Kurum ekle</button></div>
       <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
       <div id="kurumListe"></div>
+      <h3 style="margin-top:16px">🏷️ Kurum türleri</h3>
+      <p class="muted small">Kurumların türleri (ör. Okul, Kurs). İstersen yenisini ekle (ör. Kütüphane, 2. Kurs); sınıf adlarının yanında ve Etüt, Öğrenci Analizi, Sınıf Analizi’ndeki tiklerde bu adlar görünür. Türü kullanılmayanları × ile silebilirsin.</p>
+      <div class="seviye-liste" id="kurumTurListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniKurumTuru" placeholder="Yeni tür (ör. Kütüphane)" maxlength="40" aria-label="Yeni kurum türü">
+        <button type="button" class="btn" id="btnKurumTuruEkle">➕ Tür ekle</button>
+      </div>
     </div>
     <div class="card">
       <h2>🎚️ Sınıf seviyeleri</h2>
