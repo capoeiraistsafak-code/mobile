@@ -9,6 +9,7 @@
   // ÖZKÜTLE: terazi → taşırma kabı → dereceli silindir (1 cm = 0,28 birim)
   // =====================================================================
   const MAT = [['Altın', 19.3, 0xd4a72c], ['Demir', 7.9, 0x4b5563], ['Alüminyum', 2.7, 0xa9b3c1], ['Cam', 2.5, 0x7fc6dc], ['Buz', 0.92, 0xcfe8f5], ['Tahta', 0.5, 0xb08150]];
+  const TUR = ['altin', 'demir', 'aluminyum', 'cam', 'buz', 'tahta'];
   const CM = 0.28, BZ = 0.7, SU_L = 1.75, SU_Y = SU_L + BZ, KAB_X = 0, SIL_X = 2.04, TER_X = -3.6;   // BZ: taşırma kabının durduğu kriko yüksekliği
   const ADIM = 0.16, OLC = ADIM / 15;   // dereceli silindir: her çizgi 15 cm³ = ADIM birim
   const sOz = sahne({ icon: '⚖️', cam: [[1.3, 3.8, 13], [1.3, 1.6, 0]], plate: [12, 5, 0, 0],
@@ -29,7 +30,7 @@
       FZ.yazi(g, 'cm³', SIL_X + 0.62, 10 * ADIM, 0.38, 0.2);
       const silSu = silindir(g, 0.33, 0.33, 0.01, 0x3b82f6, SIL_X, 0.01, 0, { op: 0.7, edge: false }); FZ.menisku(silSu, 'su');
       const damla = top(g, 0.06, 0x3b82f6, SIL_X, 2, 0, { edge: false }); damla.userData.damla = true;   // akış motoru: damla izlenmez, kamera sabit
-      const kup = kutu(g, 1, 1, 1, 0xf97316, TER_X, 0.56, 0); kup.material.emissive = new THREE.Color(0xf97316); kup.material.emissiveIntensity = 0.45;
+      const kup = FZ.maddeKup(g, 'aluminyum', 1); kup.position.set(TER_X, 0.56, 0);   // gerçek görünümlü madde küpü (alüminyum, tahta, buz …)
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
       // m–V grafiği (arka panoda)
       const pano = kutu(g, 3.4, 2.8, 0.06, 0x111827, -1.3, 4.4, -1.6, { edge: false }); pano.visible = false;
@@ -43,7 +44,7 @@
       if (S.kos) { S.p = Math.min(1, S.p + dt / 2.4); if (S.p >= 1) S.kos = 0; }
       if (S.iit) { S.push = Math.min(1, S.push + dt / 1.2); if (S.push >= 1) S.iit = 0; }
       const sub = yuz ? d + (1 - d) * S.push : 1, Vb = V * sub, akan = Math.max(0, Math.min(1, (S.p - 0.6) / 0.4));
-      o.kup.material.color.setHex(0xf97316);   // suya atılan cisim: suyun zıt rengi (turuncu), madde adı etikette o.kup.scale.setScalar(side);
+      o.kup.turDegis(TUR[S.mi]); o.kup.scale.setScalar(side);   // madde gerçek görünümüyle
       // küpün yolu: terazi → kabın üstü → suya
       const p = S.p, son = yuz ? SU_Y - side * sub + side / 2 : BZ + 0.1 + side / 2;
       let x, y;
@@ -71,7 +72,7 @@
   const sec = (S, mi, a) => { S.mi = mi; S.a = a; S.p = 0; S.kos = 0; S.push = 0; S.iit = 0; };
   const dOz = ders(sOz, { yk: 'TYT2-d2', no: 2, icon: '⚖️', name: 'Taç gerçekten altın mı?', task: 'Özkütle, taşırma kabıyla hacim ölçümü, yüzen cisimler, kütle–hacim grafiği ve karışımlar.', steps: [
     { k: { tur: 'merak', b: 'Kral, tacın saf altın olup olmadığını merak ediyordu', m: ['Arşimet tacı eritemezdi. Ama tacın kütlesini tartıp hacmini suyla ölçebilirdi.', 'Özkütle, maddeyi tanıtan bir "parmak izi" gibidir.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim g/cm³ (1 g/cm³ = 1000 kg/m³)`, 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
+    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim kg/m³ (SI)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
     { do: S => sec(S, 2, 2), p: { t: 'Kenarı 2 cm olan alüminyum küp teraziye konuyor: 21,6 g. Taşırma kabına bırakılırsa kaç cm³ su taşar?', o: ['21,6 cm³', '8 cm³', '2 cm³', '2,7 cm³'], d: 1 } },
     { sub: 'Küpü taşırma kabına bırakalım.', go: '▶︎ Bırak' },
     { do: birak, sub: 'Taşan su dereceli silindirde toplanıyor…', until: S => S.p >= 1 },
@@ -122,37 +123,39 @@
       const borular = [], sivi = [];
       [-1.8, 1.8].forEach((cx, k) => [0.04, 0.07, 0.11].forEach((r, i) => { const x = cx - 0.75 + i * 0.75;
         borular.push(silindir(G.kilcal, r + 0.025, r + 0.025, 2.6, 0xe0f2fe, x, 1.5, 0, { op: 0.3, edge: false }));
-        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); FZ.menisku(sv, k ? 'civa' : 'su'); /* su: çukur (adezyon), cıva: tümsek (kohezyon) */ sv.userData = { r, x, cıva: k }; sivi.push(sv); }));
+        const sv = silindir(G.kilcal, r, r, 1, k ? 0x475569 : 0x3b82f6, x, 0.6, 0, { edge: false }); if (k) sv.material = FZ.civaMat(); FZ.menisku(sv, k ? 'civa' : 'su'); /* su: çukur (adezyon), cıva: tümsek (kohezyon) */ sv.userData = { r, x, cıva: k }; sv.userData.boru = borular[borular.length - 1]; sivi.push(sv); }));
       // yüzey gerilimi: su teknesi, iğne, su böceği
       kutu(G.yuzey, 5, 0.9, 2, 0xbfdbfe, 0, 0.45, 0, { op: 0.25, edge: false });
       const suY = kutu(G.yuzey, 4.9, 0.8, 1.9, 0x3b82f6, 0, 0.4, 0, { op: 0.45, edge: false });
       const igne = silindir(G.yuzey, 0.025, 0.025, 1.6, 0x6b7280, -1, 0.83, 0, { edge: false }); igne.rotation.z = Math.PI / 2;
-      const bocek = new THREE.Group(); bocek.position.set(1.4, 0.86, 0); G.yuzey.add(bocek); top(bocek, 0.12, 0x1f2937, 0, 0.08, 0, { edge: false });
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, l = silindir(bocek, 0.01, 0.01, 0.55, 0x111827, Math.cos(a) * 0.22, 0.04, Math.sin(a) * 0.22, { edge: false }); l.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); }
+      const bocek = FZ.suSinegi(G.yuzey, 1.6); bocek.position.set(1.4, 0.8, 0);   // su sineği: bacaklar su yüzeyine basar, yüzeyde çukurlar
       etiket('yzA', '', '#b45309'); etiket('yzB', '', '#b45309'); etiket('yzC', '', '#b45309'); kart('yzT', '', '#F5C400'); kart('yzS', 'Su – cam', '#2563eb'); kart('yzC2', 'Cıva – cam', '#475569');
       return { G, kupler, sivi, igne, bocek };
     },
     tick(S, dt, o) {
       Object.entries(o.G).forEach(([k, gr]) => gr.visible = S.mod === k);
-      if (S.mod === 'dayan') { o.kupler.forEach((m, i) => { const a = i + 1; FZ.setTag(['yzA', 'yzB', 'yzC'][i], `a = ${a} → ${F('1', String(a))}`); FZ.show(['yzA', 'yzB', 'yzC'][i], m.position.clone().add(V3(0, a * 0.225 + 0.5, 0)), 1); });
-        FZ.setTag('yzT', 'Boyut k katı → dayanıklılık 1/k'); FZ.show('yzT', V3(0.2, 3.2, 0), 1); }
+      ['yzA', 'yzB', 'yzC', 'yzT', 'yzS', 'yzC2'].forEach(id => FZ.show(id, V3(), 0));   // başka bölüme geçince önceki etiket/formül kalmasın
+      if (S.mod === 'dayan') { o.kupler.forEach((m, i) => { const a = i + 1; FZ.setTag(['yzA', 'yzB', 'yzC'][i], `a = ${a} cm`); FZ.show(['yzA', 'yzB', 'yzC'][i], m.position.clone().add(V3(0, a * 0.225 + 0.5, 0)), 1); });
+        FZ.setTag('yzT', `Dayanıklılık ∝ ${F('kesit alanı', 'hacim')}`); FZ.show('yzT', V3(0.2, 3.2, 0), S.dForm ? 1 : 0); }
       else if (S.mod === 'kilcal') {
-        S.dal = Math.min(1, S.dal + dt * (S.kos ? 0.6 : 0)); const yuz = 0.82;
-        o.sivi.forEach(sv => { const { r, x, cıva } = sv.userData, dh = (cıva ? -0.012 : 0.03) / r * FZ.ease(S.dal), ust = yuz + dh, alt = 0.1;
+        S.dal = Math.min(1, S.dal + dt * (S.kos ? 0.45 : 0)); const yuz = 0.82;
+        const dip = FZ.ease(Math.min(1, S.dal / 0.35)), off = (1 - dip) * 1.1, kil = FZ.ease(Math.max(0, (S.dal - 0.35) / 0.65));   // önce borular sıvıya iner, sonra kılcallık
+        o.sivi.forEach(sv => { const { r, cıva, boru } = sv.userData, dh = (cıva ? -0.012 : 0.03) / r * kil, ust = yuz + dh, alt = 0.22 + off;
+          boru.position.y = 1.5 + off; sv.visible = ust - alt > 0.02;
           sv.scale.y = Math.max(0.02, ust - alt); sv.position.y = (ust + alt) / 2; });
         FZ.show('yzS', V3(-1.8, -0.2, 0.9), 1); FZ.show('yzC2', V3(1.8, -0.2, 0.9), 1);
-        FZ.setTag('yzT', S.dal > 0.5 ? 'Su yükselir · cıva alçalır' : 'Borular sıvıya daldırılıyor…'); FZ.show('yzT', V3(0, 3.7, 0), 1); }
+        FZ.setTag('yzT', S.dal <= 0.01 ? 'İnce cam borular' : S.dal < 0.35 ? 'Borular sıvıya daldırılıyor…' : 'Borulardaki seviyeyi izleyin'); FZ.show('yzT', V3(0, 3.7, 0), 1); }
       else { if (S.det) S.bat = Math.min(1, S.bat + dt * 0.8);
-        o.igne.position.y = 0.83 - 0.7 * S.bat; o.bocek.position.y = 0.86 - 0.3 * S.bat; o.bocek.position.x = 1.4 + Math.sin(S.t) * 0.3 * (1 - S.bat);
+        o.igne.position.y = 0.83 - 0.7 * S.bat; o.bocek.position.y = 0.8 - 0.3 * S.bat; o.bocek.position.x = 1.4 + Math.sin(S.t) * 0.3 * (1 - S.bat);
         FZ.setTag('yzT', S.det ? 'Deterjan: yüzey gerilimi azaldı' : 'Yüzey gerilimi iğneyi taşıyor'); FZ.show('yzT', V3(0.2, 2.3, 0), 1); }
     },
     qp: () => V3(0, 3.8, 0) });
   const dYz = ders(sYz, { yk: 'TYT2-d3', no: 3, icon: '🐜', name: 'Karınca güçlü, damla küre, su ağaca tırmanır', task: 'Dayanıklılık, adezyon ve kohezyon, kılcallık, yüzey gerilimi.', steps: [
     { k: { tur: 'merak', b: 'Karınca kendi ağırlığının onlarca katını taşır. Fil neden taşıyamaz?', m: ['Boyut büyüdükçe dayanıklılık neden azalır? Su ağacın tepesine nasıl çıkar? Böcek suda nasıl yürür?'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Dayanıklılık', f: ['yzA', 'yzB', 'yzC'], m: [`${FM(`Dayanıklılık ∝ ${F('kesit alanı', 'hacim')}`)} · küp için ${F('a<sup>2</sup>', 'a<sup>3</sup>')} = ${F('1', 'a')}`, 'Taşınabilecek yük kesit alanıyla, cismin kendi ağırlığı hacmiyle orantılıdır.'] } },
+    { do: S => { S.dForm = 1; }, k: { tur: 'kavram', b: 'Dayanıklılık', f: ['yzA', 'yzB', 'yzC', 'yzT'], m: [`${FM(`Dayanıklılık ∝ ${F('kesit alanı', 'hacim')}`)} · küp için ${F('a<sup>2</sup>', 'a<sup>3</sup>')} = ${F('1', 'a')}`, 'Taşınabilecek yük kesit alanıyla, cismin kendi ağırlığı hacmiyle orantılıdır.'] } },
     { p: { t: 'Bir köprü maketinin bütün boyutları 3 katına çıkarılıyor. Dayanıklılığı ne olur?', o: ['3 katına çıkar', '1/3\'üne iner', 'Değişmez', '1/9\'una iner'], d: 1 } },
     { k: { tur: 'gozlem', sonuc: true, b: 'Büyük cisim kendi ağırlığına daha zor dayanır', f: ['yzT'], m: ['Kesit 9 katı, hacim (ağırlık) 27 katı → oran 1/3.', 'Fillerin bacakları bu yüzden vücutlarına oranla kalındır.'] } },
-    { do: S => { S.mod = 'kilcal'; S.dal = 0; }, k: { tur: 'kavram', b: 'Adezyon ve kohezyon', m: ['<em>Kohezyon</em>: aynı cins moleküller arası çekim (su–su). <em>Adezyon</em>: farklı cins moleküller arası çekim (su–cam).', 'Adezyon > kohezyon → sıvı yüzeyi ıslatır (su–cam). Kohezyon > adezyon → ıslatmaz, damla olur (cıva).'] } },
+    { do: S => { S.mod = 'kilcal'; S.dal = 0; S.kos = 0; S.dForm = 0; }, k: { tur: 'kavram', b: 'Adezyon ve kohezyon', m: ['<em>Kohezyon</em>: aynı cins moleküller arası çekim (su–su). <em>Adezyon</em>: farklı cins moleküller arası çekim (su–cam).', 'Adezyon > kohezyon → sıvı yüzeyi ıslatır (su–cam). Kohezyon > adezyon → ıslatmaz, damla olur (cıva).'] } },
     { p: { t: 'İnce cam borular suya ve cıvaya daldırılırsa ne olur?', o: ['İkisinde de sıvı yükselir', 'Su yükselir, cıva alçalır', 'Su alçalır, cıva yükselir', 'Hiçbiri değişmez'], d: 1 } },
     { sub: 'Boruları daldıralım.', go: '▶︎ Daldır' },
     { do: S => { S.kos = 1; }, sub: 'Kılcallık…', until: S => S.dal >= 1 },
@@ -169,9 +172,9 @@
       s: [`Dayanıklılık ∝ ${F('a<sup>2</sup>', 'a<sup>3</sup>')} = ${F('1', 'a')} → a 2 katı → <em>yarıya iner</em> ✓`], n: ['Ağırlık hacimle (a³), taşıma gücü kesitle (a²) artar.'] } },
     { q: { t: 'Yarıçapı r, yüksekliği h olan silindirin r ve h değerleri 4 katına çıkarılırsa dayanıklılığı kaç katına iner?', o: ['1/4', '1/16', '1/64', '4'],
       s: ['Bütün boyutlar 4 katı → kesit 16, hacim 64 katı', `Oran ${F('16', '64')} = <em>1/4</em> ✓`], n: ['Kural: bütün boyutlar k katına çıkarsa dayanıklılık 1/k olur.'] } },
-    { do: S => { S.mod = 'kilcal'; S.kos = 1; }, q: { t: 'Cam boru cıvaya daldırıldığında cıvanın borudaki seviyesi kaptakinden aşağıda kalır. Bunun sebebi nedir?', o: ['Cıvada kohezyon adezyondan büyüktür', 'Cıvada adezyon kohezyondan büyüktür', 'Cıva çok ağırdır', 'Boru çok geniştir'], f: ['yzC2'],
+    { do: S => { S.mod = 'kilcal'; S.dal = 0; S.kos = 1; }, q: { t: 'Cam boru cıvaya daldırıldığında cıvanın borudaki seviyesi kaptakinden aşağıda kalır. Bunun sebebi nedir?', o: ['Cıvada kohezyon adezyondan büyüktür', 'Cıvada adezyon kohezyondan büyüktür', 'Cıva çok ağırdır', 'Boru çok geniştir'], f: ['yzC2'],
       s: ['Cıva molekülleri birbirini, camdan daha çok çeker.', '<em>Kohezyon > adezyon</em> → alçalır, yüzey tümsek ✓'], n: ['Su–camda ise tersi: yükselir, yüzey içbükey.'] } },
-    { q: { t: 'Aynı sıvıya daldırılan cam borular inceldikçe suyun yükselme miktarı nasıl değişir?', o: ['Artar', 'Azalır', 'Değişmez', 'Su alçalmaya başlar'], f: ['yzS'],
+    { do: S => { S.dal = 0; S.kos = 1; }, q: { t: 'Aynı sıvıya daldırılan cam borular inceldikçe suyun yükselme miktarı nasıl değişir?', o: ['Artar', 'Azalır', 'Değişmez', 'Su alçalmaya başlar'], f: ['yzS'],
       s: ['Kılcallıkta yükselme boru yarıçapıyla ters orantılıdır.', 'Boru inceldikçe <em>artar</em> ✓'], n: ['Bitkilerin çok ince iletim boruları suyu yükseklere taşır.'] } },
     { do: S => { S.mod = 'yuzey'; S.det = 1; }, q: { t: 'Su yüzeyinde duran çelik iğne, suya deterjan damlatılınca batıyor. Hangisi doğrudur?', o: ['Deterjan yüzey gerilimini azaltmıştır', 'Deterjan suyun özkütlesini artırmıştır', 'İğnenin kütlesi artmıştır', 'Su ısınmıştır'], f: ['yzT'],
       s: ['İğneyi taşıyan yüzey gerilimidir; deterjan onu <em>azaltır</em> ✓'], n: ['Sıcaklık artışı da yüzey gerilimini azaltır.'] } },

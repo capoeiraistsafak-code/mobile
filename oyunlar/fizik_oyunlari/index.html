@@ -1582,7 +1582,7 @@ function kesif(x) {
   kesYaz(); $('qnext').textContent = 'Devam ▶︎'; $('qnext').classList.remove('hide'); kaySolGuncelle();
 }
 function kesYaz() { const Q = GAME.q; if (!Q || !Q.kesif) return; const x = Q.q, S = GAME.M.S;
-  x.kay.forEach((k, i) => { const e = $('kv' + i); if (e) e.innerHTML = String(S['_' + k.ad]).replace('.', ',') + ' ' + (k.birim || ''); });
+  x.kay.forEach((k, i) => { const e = $('kv' + i); if (e) e.innerHTML = k.yaz ? k.yaz(S['_' + k.ad]) : String(S['_' + k.ad]).replace('.', ',') + ' ' + (k.birim || ''); });
   const o = $('kesOlc'); if (o) o.innerHTML = x.olc(S); }
 // ---- Tahmin et: öğrenci bir şık seçer (puan yok); sonra sahnede olay gösterilir ----
 function tahmin(p) {
@@ -1596,8 +1596,8 @@ function tahminSec(k) {
   const Q = GAME.q; if (!Q || Q.answered) return; Q.answered = true; SFX.click();
   [...$('opts').children].forEach((b, j) => { b.disabled = true; if (j === k) b.classList.add('sec'); });
   GAME.sonTahmin = { sec: Q.q.o[k], dogru: Q.q.o[Q.q.d], ok: k === Q.q.d };
-  $('fb').className = 'ok'; $('fb').style.color = '#93c5fd'; $('fb').textContent = 'Tahminin kaydedildi. Şimdi gözlemleyelim!';
-  $('qnext').textContent = Q.q.dugme || 'Görelim ▶︎'; $('qnext').classList.remove('hide');
+  $('fb').className = 'ok'; $('fb').style.color = '#93c5fd'; $('fb').textContent = window.AKIS && AKIS.olayAdimlari(GAME.i) ? 'Tahminin kaydedildi. Düğmeye bas, olayı birlikte izleyelim!' : 'Tahminin kaydedildi. Şimdi gözlemleyelim!';
+  $('qnext').textContent = Q.q.dugme || (window.AKIS && AKIS.olayDugme(GAME.i)) || 'Görelim ▶︎'; $('qnext').classList.remove('hide');
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // ---- Doğru / yanlış cevap efektleri (Ayarlar'dan ayrı ayrı açılıp kapanır) ----

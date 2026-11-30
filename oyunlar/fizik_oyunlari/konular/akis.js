@@ -77,11 +77,36 @@
     _soruAni() { if (this.faz !== 'once') return; cancelAnimationFrame(this._t); this.faz = 'soru';
       this._dur(true); this._paneller(false); this._goster(false, false, null); const s = this._sor; this._sor = null; s && s(); }
 
+    // ---------- TAHMİN → OLAY: tahminden hemen sonra gelen "düğme + olay" adımları ----------
+    // Tahmin sorusunun ardından [go düğmesi] + [until/wait olay adımları] geliyorsa: tahmin düğmesi o düğmenin
+    // yazısını alır (ör. "▶︎ Küpü bırak"), basınca olay OYNAR, bitince "Soruyu bitir ✓" çıkar (boş sahne gösterilmez).
+    olayAdimlari(i) { const L = GAME.M && GAME.M.steps; if (!L) return null; const et = st => st && (st.q || st.k || st.p || st.x);
+      let j = i + 1, go = null; const olay = [];
+      if (L[j] && L[j].go && !et(L[j])) { go = L[j]; j++; }
+      while (L[j] && !et(L[j]) && !L[j].go && (L[j].until || L[j].wait)) { olay.push(L[j]); j++; }
+      return olay.length ? { go, olay, n: (go ? 1 : 0) + olay.length } : null; }
+    olayDugme(i) { const o = this.olayAdimlari(i); return o && o.go ? (typeof o.go.go === 'string' ? o.go.go : '▶︎ Başlat') : null; }
+    _olayOynat(o) { const M = GAME.M; let k = -1, t0 = 0, bekle = 0;
+      const sonraki = () => { k++; const st = o.olay[k]; if (!st) return false;
+        if (o.go && k === 0 && o.go.do) o.go.do(M.S, M);
+        if (st.sub !== undefined) sub(st.sub); if (st.do) st.do(M.S, M); t0 = M.S.t || 0; return true; };
+      sonraki();
+      const adim = () => { if (this.faz !== 'sonra') return; const st = o.olay[k], gecen = (M.S.t || 0) - t0;
+        const tamam = st.until ? (st.until(M.S) || gecen > 30) : gecen >= st.wait;
+        if (tamam) { if (bekle === 0) bekle = M.S.t || 0; if ((M.S.t || 0) - bekle > 0.6) { bekle = 0; if (!sonraki()) return this._bitirGoster(); } }
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim); }
+
     // ---------- 3. SONRA: cevaptan sonra sahne devam eder ----------
     soruSonrasi(q, devam) {
       const M = GAME.M, st = M.steps[GAME.i]; this.iptal(true); this._devam = devam;
       if (GAME.gez) { this._dur(false); return devam(); }                       // yalnız Önceki/Sonraki ile gezinirken
       if (!this._acik()) { this._dur(false); return this._bitirGoster(); }        // canlandırma kapalıysa sahne yok ama 'Soruyu bitir' yine çıkar
+      const olay = st && st.p === q ? this.olayAdimlari(GAME.i) : null;
+      if (olay) {                                                                 // tahmin → olay sahnesi → 'Soruyu bitir'
+        this._devam = () => { GAME.i += olay.n; devam(); };
+        this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olay'); this.kamSifirla(); this._dur(false);
+        return this._olayOynat(olay); }
       this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
       try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
       this._dur(false);
@@ -116,7 +141,8 @@
       const k = this.kam, tS = (sc.S && sc.S.t) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
       if (!this.ayar.takip || GAME.mode !== 'game' || !sc.group || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;
       let hedef = null;
-      if (sc.takipFn) hedef = sc.takipFn(sc.S, sc.nes) || null;                  // sahne kendi izleme noktasını verebilir
+      let kamSabit = false;
+      if (sc.takipFn) { const h = sc.takipFn(sc.S, sc.nes); if (h === false) kamSabit = true; else hedef = h || null; }   // sahne kendi izleme noktasını verir; false: kamera sabit (hareket yine algılanır)
       if (hedef) k.izlenen = k.izlenen || 'sahne';
       let sabit = false;
       if (!hedef) { let en = null, enHiz = this.ayar.hizEsik, damla = false; const P = V3(); k.dongu = k.dongu || new Set();
@@ -129,6 +155,7 @@
           if (h > enHiz && h < 60) { enHiz = h; en = o; } }
         if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; }
         else if (damla && k.kutu) { hedef = k.kutu.getCenter(V3()); sabit = true; k.izlenen = 'damla'; } }
+      if (kamSabit) { if (hedef) { k.sessiz = 0; } else { k.sessiz += dt; if (k.sessiz > 0.3) k.izlenen = null; } return; }
       if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
         const boy = sabit ? Math.max(2.6, k.kutu.getSize(V3()).length()) : 0;   // damla yolu + boru ucu + kap kadrajda
         const ofs = k.base[0].clone().sub(k.base[1]).normalize().multiplyScalar(sabit ? boy * 2.2 : k.base[0].distanceTo(k.base[1]) * 0.8), bak = hedef.clone().add(V3(0, sabit ? 0.25 : 0.4, 0));
