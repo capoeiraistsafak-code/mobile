@@ -176,45 +176,42 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(2, 'B')},
 
-  // 4 · ampermetre paralel bağlanırsa: kısa devre ---------------------------------------------------
+  // 4 · ampermetre paralel bağlanırsa: L kısa devre olur, K daha parlak yanar ------------------------
   {konu: 'Ampermetre',
-   html: `<span class="qt">Bir lambadan geçen akımı ölçmek isteyen öğrenci, ideal ampermetreyi yanlışlıkla lambaya paralel bağlıyor.<br>Buna göre,<br>
-     I. Lamba söner.<br>II. Ampermetreden çok büyük akım geçer, ampermetre zarar görebilir.<br>III. Ampermetre lambanın akımını doğru ölçer.<br>
+   html: `<span class="qt">Özdeş K ve L lambaları, iç direnci önemsiz bir üretece seri bağlıdır. Öğrenci, L'den geçen akımı ölçmek için ideal ampermetreyi yanlışlıkla L lambasına paralel bağlıyor.<br>Buna göre,<br>
+     I. L lambası söner.<br>II. K lambasının parlaklığı artar.<br>III. Ampermetre, L lambasından geçen akımı doğru ölçer.<br>
      yargılarından hangileri doğrudur?</span>` + SK(3, S6, 1) +
-    SCENE(300, 165, TEL('M60 84 V40 H380 V150 H60 V96') + PIL(60, 84) + LAMBA('p3L', 220, 40, 'Lamba') +
-      `<g id="p3A" opacity="0">${TEL('M160 40 V10 H280 V40')}<circle cx="220" cy="10" r="14" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 214, 15, 'A', '#16181D', 14)}</g>
-      ${T('p3uy', 292, 16, '⚠ aşırı akım', PLUS, 14, 'opacity="0"')}` + OK('p3I', PLUS), false) +
-    N(1, 165, 0, 'I ✓ Ampermetre çok küçük dirençli: lamba söner.', 'küçük') +
-    N(2, 165, 1, 'II ✓ Ampermetreden çok büyük akım geçer.', 'büyük') +
-    N(3, 165, 2, 'III ✗ yanlış: Ampermetre devreye seri bağlanır.', 'seri') + TZ(4, 165, 3, '"Ampermetre paralel bağlanır" sanmak') +
+    SCENE(300, 165, TEL('M60 84 V40 H380 V150 H60 V96') + PIL(60, 84) + LAMBA('p3K', 170, 40, 'K') + LAMBA('p3L', 290, 40, 'L') +
+      `<g id="p3A" opacity="0">${TEL('M250 40 V12 H330 V40')}<circle cx="290" cy="12" r="12" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 285, 17, 'A', '#16181D', 13)}</g>
+      ${T('p3An', 342, 16, 'Ampermetre', '#16181D', 12, 'opacity="0"')}` + OK('p3I', PLUS), false) +
+    N(1, 165, 0, 'I ✓ Ampermetre dirençsiz gibidir: L söner.', 'dirençsiz') +
+    N(2, 165, 1, 'II ✓ Akım artar, K daha parlak yanar.', 'parlak') +
+    N(3, 165, 2, 'III ✗ yanlış: Ampermetre lambaya seri bağlanır.', 'seri') + TZ(4, 165, 3, '"Ampermetre paralel bağlanır" sanmak') +
     KUTU(3, 5) + CV(9, 165, 4, 'D'),
    init: kur(3, 'D'),
-   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.9, 1.4), y = ease(prog(s, 1.4, 2.2));
-       yan('p3L', prog(s, 0.1, 0.4) * 0.7 * (1 - y)); at('p3A', 'opacity', b);
-       at('p3uy', 'opacity', s > 2.2 ? (Math.sin(s * 14) > 0 ? 1 : 0.35) : 0);
-       const L = 40 * (1 + 1.6 * y); arr('p3I', 150, 132, 150 + L, 132, s > 0.1 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4); }},
+   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.7, 1.2), y = ease(prog(s, 1.2, 2.0));
+       at('p3A', 'opacity', b); at('p3An', 'opacity', b);
+       const k0 = prog(s, 0.1, 0.4) * 0.55; yan('p3K', k0 + (1.25 - 0.55) * y); yan('p3L', k0 * (1 - y));
+       const L = 50 * (1 + y); arr('p3I', 160, 132, 160 + L, 132, k0 > 0.02 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(3, 'D')},
 
-  // 5 · voltmetre seri bağlanırsa: çok büyük direnç, akım geçmez -------------------------------------
+  // 5 · voltmetre kola seri bağlanırsa: o kolun lambası söner, diğer kol etkilenmez -----------------------
   {konu: 'Voltmetre',
-   html: `<span class="qt">Bir lambanın uçları arasındaki gerilimi ölçmek isteyen öğrenci, ideal voltmetreyi yanlışlıkla lambaya seri bağlıyor.<br>Buna göre,<br>
-     I. Devreden akım geçmez, lamba yanmaz.<br>II. Voltmetre yaklaşık olarak üretecin gerilimini gösterir.<br>III. Voltmetre, gerilimini ölçtüğü lambaya paralel bağlanmalıdır.<br>
+   html: `<span class="qt">İç direnci önemsiz bir üretece özdeş K ve L lambaları paralel bağlıdır. Öğrenci, L'nin gerilimini ölçmek için ideal voltmetreyi yanlışlıkla L'nin bulunduğu kola seri bağlıyor.<br>Buna göre,<br>
+     I. L lambası söner.<br>II. K lambasının parlaklığı değişmez.<br>III. Voltmetre yaklaşık olarak üretecin gerilimini gösterir.<br>
      yargılarından hangileri doğrudur?</span>` + SK(4, S2, 1) +
-    SCENE(300, 165, TEL('M60 84 V40 H380 V82 M380 118 V150 H60 V96') + PIL(60, 84) + LAMBA('p4L', 220, 40, 'Lamba') +
-      `<line id="p4tel" x1="380" y1="82" x2="380" y2="118" stroke="#16181D" stroke-width="3"/>
-      <g id="p4V" opacity="0"><circle cx="380" cy="100" r="18" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 373, 106, 'V', '#16181D', 15)}</g>
-      ${T('p4ok', 100, 112, '', '#1D3FB8', 13)}` + OK('p4I', PLUS), false) +
-    N(1, 165, 0, 'I ✓ Voltmetrenin direnci çok büyük: akım geçmez.', 'büyük') +
-    N(2, 165, 1, 'II ✓ Voltmetre üretecin gerilimini gösterir.', 'üretecin') +
-    N(3, 165, 2, 'III ✓ Voltmetre ölçtüğü yere paralel bağlanır.', 'paralel') + TZ(4, 165, 3, '"Voltmetre seri bağlanır" sanmak') +
+    SCENE(300, 165, TEL('M50 84 V30 H300 M50 96 V150 H300 M170 30 V150 M300 30 V102 M300 138 V150') + PIL(50, 84) +
+      LAMBA('p4K', 170, 70) + T('', 190, 75, 'K', '#16181D', 14) + LAMBA('p4L', 300, 60) + T('', 320, 65, 'L', '#16181D', 14) +
+      `<line id="p4tel" x1="300" y1="102" x2="300" y2="138" stroke="#16181D" stroke-width="3"/>
+      <g id="p4V" opacity="0"><circle cx="300" cy="120" r="16" fill="#fff" stroke="#16181D" stroke-width="2.5"/>${T('', 294, 126, 'V', '#16181D', 14)}${T('', 322, 125, 'Voltmetre', '#16181D', 12)}</g>`, false) +
+    N(1, 165, 0, 'I ✓ Voltmetrenin direnci çok büyük: L söner.', 'büyük') +
+    N(2, 165, 1, 'II ✓ K\'nin kolu etkilenmez, parlaklığı değişmez.', 'etkilenmez') +
+    N(3, 165, 2, 'III ✓ Voltmetre üretecin gerilimini gösterir.', 'üretecin') + TZ(4, 165, 3, '"Voltmetre seri bağlanır" sanmak') +
     KUTU(4, 5) + CV(9, 165, 4, 'E'),
    init: kur(4, 'E'),
-   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.9, 1.3), y = ease(prog(s, 1.3, 2.1));
-       at('p4tel', 'opacity', 1 - b); at('p4V', 'opacity', b);
-       yan('p4L', prog(s, 0.1, 0.4) * 0.7 * (1 - y));
-       const L = 50 * (1 - y); arr('p4I', 150, 132, 150 + L, 132, s > 0.1 && L > 2 ? 1 : 0, 'Akım (I)', L / 2 + 52, 4);
-       $('p4ok').textContent = s > 2.2 ? 'Akım ≈ 0 · V ≈ üreteç gerilimi' : ''; }},
+   steps: [{d: 3.6, o: [], f: s => { const b = prog(s, 0.8, 1.2), y = ease(prog(s, 1.2, 2.0)), k = prog(s, 0.1, 0.4) * 0.8;
+       at('p4tel', 'opacity', 1 - b); at('p4V', 'opacity', b); yan('p4K', k); yan('p4L', k * (1 - y)); }},
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(4, 'E')},
 
@@ -306,7 +303,7 @@ window.KONU = {
         <polygon points="50,80 44,94 56,94" fill="#7c3aed" stroke="none"/><polygon points="230,80 224,94 236,94" fill="#7c3aed" stroke="none"/></g>
       <circle cx="140" cy="88" r="58" fill="#bfdbfe" stroke="#1e40af" stroke-width="2.5" opacity=".85"/>
       <rect x="130" y="50" width="20" height="38" fill="${MAV}"/><rect x="130" y="88" width="20" height="38" fill="${KIR}"/>
-      ${T('', 135, 74, 'S', '#fff', 14)}${T('', 135, 113, 'N', '#fff', 14)}
+      ${T('', 135, 74, 'S', '#fff', 14)}${T('', 135, 113, 'N', '#fff', 14)}${T('', 154, 66, 'manyetik', '#1e40af', 10)}${T('', 154, 78, 'güney (S)', '#1e40af', 10)}${T('', 154, 105, 'manyetik', '#b91c1c', 10)}${T('', 154, 117, 'kuzey (N)', '#b91c1c', 10)}
       ${T('', 92, 18, 'Coğrafi kuzey', '#16181D', 13)}${T('', 92, 170, 'Coğrafi güney', '#16181D', 13)}
       <circle cx="355" cy="92" r="38" fill="#fff" stroke="#475569" stroke-width="2.5"/>${T('', 336, 46, 'Kuzey ↑', '#16181D', 12)}
       <g id="p8n"><polygon points="0,-30 7,0 -7,0" fill="${KIR}"/><polygon points="0,30 7,0 -7,0" fill="#94a3b8"/></g>

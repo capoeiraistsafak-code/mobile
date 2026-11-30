@@ -30,23 +30,23 @@
 
 [excited] Doğru cevap B şıkkı, bir ve iki!
 
-[warmly] Dördüncü soru. Öğrenci, lambanın akımını ölçmek için ampermetreyi yanlışlıkla lambaya paralel bağlıyor. Hangi yargılar doğrudur?
+[warmly] Dördüncü soru. Seri bağlı özdeş K ve L lambalarından L'nin akımını ölçmek için ampermetre, yanlışlıkla L'ye paralel bağlanıyor. Hangi yargılar doğrudur?
 
-[curious] Ampermetre bağlanınca lamba sönüyor ve akım birden büyüyor. Uyarıya dikkat edin!
+[curious] Ampermetre bağlanınca L sönüyor, K daha parlak yanıyor ve akım oku uzuyor.
 
-[warmly] Ampermetrenin direnci çok küçüktür, lamba kısa devre olur ve söner. Ampermetreden çok büyük akım geçer, ampermetre zarar görebilir.
+[warmly] Ampermetre dirençsiz gibidir, akım onun üzerinden geçer ve L söner. Toplam direnç azalır, akım artar ve K daha parlak yanar.
 
-[warmly] Ampermetre devreye seri bağlanır, üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — ampermetreyi paralel bağlamak.
+[warmly] Ampermetre, akımını ölçtüğü lambaya seri bağlanır, üçüncü yargı yanlış. [firmly] Dikkat! Tuzak şu — ampermetreyi paralel bağlamak.
 
 [excited] Doğru cevap D şıkkı, bir ve iki!
 
-[warmly] Beşinci soru. Öğrenci, lambanın gerilimini ölçmek için voltmetreyi yanlışlıkla lambaya seri bağlıyor. Hangi yargılar doğrudur?
+[warmly] Beşinci soru. Paralel bağlı özdeş K ve L lambalarından L'nin koluna, voltmetre yanlışlıkla seri bağlanıyor. Hangi yargılar doğrudur?
 
-[curious] Voltmetre devreye girince lamba sönüyor ve akım oku kayboluyor.
+[curious] Voltmetre devreye girince L sönüyor, K ise aynı parlaklıkta yanmaya devam ediyor.
 
-[warmly] Voltmetrenin direnci çok büyüktür, devreden akım geçmez, lamba yanmaz. Voltmetre ise yaklaşık olarak üretecin gerilimini gösterir.
+[warmly] Voltmetrenin direnci çok büyüktür, L'nin kolundan akım geçmez ve L söner. K'nin kolu etkilenmez, parlaklığı değişmez.
 
-[warmly] Voltmetre, gerilimini ölçtüğü yere paralel bağlanır, üçüncü yargı da doğru. [firmly] Dikkat! Tuzak şu — voltmetreyi seri bağlamak.
+[warmly] Voltmetre yaklaşık olarak üretecin gerilimini gösterir, üçüncü yargı da doğru. [firmly] Dikkat! Tuzak şu — voltmetreyi seri bağlamak.
 
 [excited] Doğru cevap E şıkkı, bir, iki ve üç!
 
@@ -101,3 +101,4 @@
 [excited] Doğru cevap E şıkkı, bir, iki ve üç!
 
 [excited] Evet arkadaşlar, on tuzağın hepsini birlikte çözdük! [warmly] Bu videoyu kaydedin ve sınavdan önce bir kez daha tekrar edin. Sıradaki konumuz basınç, görüşmek üzere.
+
