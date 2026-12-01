@@ -144,3 +144,7 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 - **İşaretler şıkkın harfinin üstüne ya da çevresine yapılmalı.** Daire içine almak ve tik atmak çalışır. Karalayıp silmek "iki şık işaretli" görünebilir; bu sorular öğretmene bırakılır.
 - **Okuma eşikleri yapay test sayfalarıyla ayarlandı.** Bu sayfalarda 16/16 soru bulundu ve 128/128 şık doğru okundu. Gerçek kitap sayfaları ve gerçek el yazısıyla henüz ölçülmedi.
 - **Örnek kazanım kodları uydurmadır.** Resmî liste için K12'den aldığınız dosyayı kullanın.
+
+## Fikrî mülkiyet
+
+© 2026 Şafak Ulusoy. Tüm hakları saklıdır. Bu programın fikrî mülkiyet hakkı vardır; izinsiz kopyalanması, çoğaltılması, değiştirilmesi ve dağıtılması yasaktır. Ayrıntılar: `LICENSE.txt`.

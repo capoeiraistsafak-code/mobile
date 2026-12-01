@@ -49,3 +49,7 @@ node test/yazili-uret.mjs <mnist-klasörü>
 ```bash
 node test/kelime-uret.mjs <node_modules>
 ```
+
+## Fikrî mülkiyet
+
+© 2026 Şafak Ulusoy. Tüm hakları saklıdır. Bu programın fikrî mülkiyet hakkı vardır; izinsiz kopyalanması, çoğaltılması, değiştirilmesi ve dağıtılması yasaktır. Ayrıntılar: [LICENSE.txt](LICENSE.txt).
