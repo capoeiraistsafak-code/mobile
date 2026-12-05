@@ -6478,6 +6478,7 @@ function haftaVeri(oid) {
   v.bloklar = v.bloklar || [];
   v.oran = v.oran || { soru: 50, konu: 30, tekrar: 20 };
   if (!v.soruSaat) v.soruSaat = 30;
+  if (!v.soruOturum) v.soruOturum = 30;   // her soru çözümü oturumuna verilecek soru
   if (!v.oturum) v.oturum = 40;
   if (v.bas === undefined) v.bas = 6;
   if (v.bit === undefined) v.bit = 24;
@@ -6490,21 +6491,67 @@ function haftaKonulari(o) {
   const ids = analizSecim.ogrId === o.id && analizSecim.sinavlar ? [...analizSecim.sinavlar] : sonSinavlar(girilmis, analizSinavSayisi()).map(s => s.id);
   return konuAnalizi(o.id, ids).filter(k => k.konu && k.konu !== KONU_YOK && k.toplam);
 }
-/** Çalışma bloklarını oturumlara böler, oranlara göre türünü seçer ve içeriği analizden doldurur. */
+/** Öğrencinin sınıf seviyesi (MEB konu listesinden konu seçmek için). */
+const haftaSeviye = o => String(sinifBul(o.sinifId)?.seviye || '');
+/** Bir dersin konu havuzu: önce analizdeki eksik, geliştirilmeli, iyi konular; analiz yoksa MEB konu listesi. */
+function haftaDersHavuzu(o, ders, konular) {
+  const sirala = l => l.sort((a, b) => a.basari - b.basari || cmpTr(a.konu, b.konu));
+  const l = konular.filter(k => norm(k.ders) === norm(ders));
+  const ana = [...sirala(l.filter(k => k.durum.kod === 'eksik')), ...sirala(l.filter(k => k.durum.kod === 'orta')), ...sirala(l.filter(k => k.durum.kod === 'iyi'))]
+    .map(k => ({ ders: k.ders, konu: k.konu, key: k.key, oneri: k.durum.kod === 'iyi' ? 5 : (k.durum.soru || S.ayarlar.soruOrta || 20), kod: k.durum.kod }));
+  if (ana.length) return ana;
+  const sv = haftaSeviye(o);
+  let meb = S.konular.filter(t => norm(t.ders) === norm(ders) && !t.ornek && String(t.seviye) === sv);
+  if (!meb.length) meb = S.konular.filter(t => norm(t.ders) === norm(ders) && !t.ornek);
+  return meb.sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0))
+    .map(t => ({ ders: t.ders, konu: t.ad, key: `meb|${t.id}`, oneri: 10, kod: 'meb' }));
+}
+/** Haftalık soru (tahmini): soru oturumu sayısı × her oturumdaki soru. */
+function haftaSoruKapasite(v) {
+  const calismaDk = v.bloklar.filter(b => b.tur === 'calisma').reduce((a, b) => a + b.bit - b.bas, 0);
+  const soruDk = v.bloklar.filter(b => b.tur === 'soru').reduce((a, b) => a + b.bit - b.bas, 0);
+  const oranT = Math.max(1, v.oran.soru + v.oran.konu + v.oran.tekrar);
+  return Math.round((soruDk + calismaDk * v.oran.soru / oranT) / Math.max(15, v.oturum || 60) * v.soruOturum);
+}
+/** Derslere göre haftalık soru: otomatikse analizden (eksiği çok olan derse daha çok), değilse öğretmenin yazdığı. */
+function haftaDersHedef(o, v, konular = haftaKonulari(o)) {
+  if (v.dersOto === false && v.dersHedef) return v.dersHedef;
+  const C = Math.max(0, haftaSoruKapasite(v)) || 100;
+  const agirlik = {};
+  konular.forEach(k => { agirlik[k.ders] = (agirlik[k.ders] || 0) + (k.durum.kod === 'eksik' ? 3 : k.durum.kod === 'orta' ? 2 : 0.5); });
+  const T = Object.values(agirlik).reduce((a, x) => a + x, 0);
+  const h = {};
+  Object.entries(agirlik).sort((a, b) => b[1] - a[1] || cmpTr(a[0], b[0])).forEach(([d, w]) => { h[d] = Math.max(5, Math.round(C * w / T / 5) * 5); });
+  v.dersHedef = h; v.dersOto = true;
+  return h;
+}
+/** Çalışma bloklarını oturumlara böler, oranlara göre türünü seçer, derslere göre dağıtır ve içeriği doldurur. */
 function haftaDoldur(o) {
   const v = haftaVeri(o.id);
   const konular = haftaKonulari(o);
-  const sirala = l => l.sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
-  const eksik = sirala(konular.filter(k => k.durum.kod === 'eksik')), orta = sirala(konular.filter(k => k.durum.kod === 'orta')), iyi = sirala(konular.filter(k => k.durum.kod === 'iyi'));
-  const oncelik = [...eksik, ...orta];
+  const hedefDers = haftaDersHedef(o, v, konular);
+  const dersler = Object.keys(hedefDers).filter(d => hedefDers[d] > 0);
+  const havuz = Object.fromEntries(dersler.map(d => [d, haftaDersHavuzu(o, d, konular)]));
+  const etkinDers = dersler.filter(d => havuz[d].length);
+  const H = etkinDers.reduce((a, d) => a + hedefDers[d], 0);
   const bloklar = v.bloklar.filter(b => ETK[b.tur]?.calisma).sort((a, b) => a.gun - b.gun || a.bas - b.bas);
   v.bloklar.forEach(b => { delete b.oturumlar; b.otH = ETK[b.tur]?.calisma ? [] : undefined; if (!b.otH) delete b.otH; });
-  const soruKalan = new Map(oncelik.map(k => [k.key, k.durum.soru || S.ayarlar.soruOrta || 20]));
-  const calisilan = [];          // { k, gun: mutlak gün (hafta*7+gün) } konu çalışması yapılanlar
+  const isaretci = { soru: {}, konu: {} };     // ders → sıradaki konu (haftadan haftaya ilerler)
+  const sayac = { konu: {}, tekrar: 0 };
+  const calisilan = [];                          // { k, gun } konu çalışması yapılanlar
   const tekrarlanan = new Set();
-  let ki = 0, si = 0, ti = 0;
   const etiket = k => ({ ders: k.ders, konu: k.konu, key: k.key });
   const oranT = Math.max(1, v.oran.soru + v.oran.konu + v.oran.tekrar);
+  // Bir dersin sıradaki konusu (aynı oturumda tekrar etmez)
+  const sonraki = (tur, d, haric = new Set()) => {
+    const l = havuz[d]; if (!l?.length) return null;
+    for (let i = 0; i < l.length; i++) {
+      const p = (isaretci[tur][d] || 0) % l.length;
+      isaretci[tur][d] = p + 1;
+      if (!haric.has(l[p].key)) return l[p];
+    }
+    return null;
+  };
   for (let w = 0; w < v.haftaSayisi; w++) {
     // 1) Oturumlar
     const oturumlar = [];
@@ -6527,45 +6574,55 @@ function haftaDoldur(o) {
       aday.sort((a, b) => (hedef[b] - kullanilan[b]) - (hedef[a] - kullanilan[a]) || (a === onceki) - (b === onceki));
       x.ot.tur = aday[0]; kullanilan[aday[0]] += x.ot.dk; onceki = aday[0];
     });
-    // 3) İçerik
-    if (w > 0) oncelik.forEach(k => { if ((soruKalan.get(k.key) ?? 0) <= 0) soruKalan.set(k.key, Math.max(5, Math.round((k.durum.soru || S.ayarlar.soruOrta || 20) / 2))); });   // yeni haftada pekiştirme
+    // 3) Soru: haftanın soru kapasitesi derslere hedefleri oranında paylaştırılır
+    const soruOt = oturumlar.filter(x => x.ot.tur === 'soru').map(x => ({ ...x, kap: v.soruOturum }));
+    const C = soruOt.reduce((a, x) => a + x.kap, 0);
+    const kota = Object.fromEntries(etkinDers.map(d => [d, H ? C * hedefDers[d] / H : 0])), verilen = Object.fromEntries(etkinDers.map(d => [d, 0]));
+    let oncekiDers = '';
+    // Konu çalışması ve tekrar: dersler hedef oranında dönüşümlü
+    const konuOt = oturumlar.filter(x => x.ot.tur === 'konu').length;
+    const konuKota = Object.fromEntries(etkinDers.map(d => [d, H ? konuOt * hedefDers[d] / H : 0])), konuVerilen = Object.fromEntries(etkinDers.map(d => [d, 0]));
     oturumlar.forEach(({ b, ot }) => {
       const gunM = w * 7 + b.gun;
-      if (ot.tur === 'konu') {
-        const k = oncelik.length ? oncelik[ki++ % oncelik.length] : null;
-        ot.icerik = k ? [etiket(k)] : [{ konu: 'Konu eksiklerini tamamla' }];
+      if (ot.tur === 'soru') {
+        // Her soru çözümü oturumu: tek ders, tek konu, ayarlanan sayıda soru (ör. 30'ar)
+        const kap = v.soruOturum;
+        if (!etkinDers.length) { ot.icerik = [{ konu: 'Karışık soru / deneme', soru: kap }]; return; }
+        const d = etkinDers.slice().sort((a, c) => (kota[c] - verilen[c]) - (kota[a] - verilen[a]) || (a === oncekiDers) - (c === oncekiDers))[0];
+        oncekiDers = d; verilen[d] += kap;
+        const k = sonraki('soru', d);
+        ot.icerik = [k ? { ...etiket(k), soru: kap } : { ders: d, konu: 'Karışık soru', soru: kap }];
+      } else if (ot.tur === 'konu') {
+        if (!etkinDers.length) { ot.icerik = [{ konu: 'Konu eksiklerini tamamla' }]; return; }
+        const d = etkinDers.slice().sort((a, c) => (konuKota[c] - konuVerilen[c]) - (konuKota[a] - konuVerilen[a]))[0];
+        konuVerilen[d]++;
+        const k = sonraki('konu', d);
+        ot.icerik = k ? [etiket(k)] : [{ ders: d, konu: 'Konu tekrarı' }];
         if (k) calisilan.push({ k, gun: gunM });
-      } else if (ot.tur === 'soru') {
-        let kap = Math.max(1, Math.round(ot.dk / 60 * v.soruSaat));
-        const icerik = [];
-        const sira = [...new Set([...calisilan.filter(x => x.gun >= gunM - 7).map(x => x.k), ...oncelik])];
-        // Bir oturum en çok 2 konuya odaklanır; konunun önerilen soru sayısı bitince sıradakine geçilir
-        for (let tur = 0; kap > 0 && sira.length && tur < 2 && icerik.length < 2; tur++) {
-          for (let i = 0; i < sira.length && kap > 0 && icerik.length < 2; i++) {
-            const k = sira[(si + i) % sira.length];
-            if (icerik.some(c => c.key === k.key)) continue;
-            let kalan = soruKalan.get(k.key) ?? 0;
-            if (tur === 1) kalan = Math.max(kalan, 10);
-            if (kalan <= 0) continue;
-            const al = Math.min(kalan, kap);
-            icerik.push({ ...etiket(k), soru: al }); kap -= al; soruKalan.set(k.key, Math.max(0, (soruKalan.get(k.key) ?? 0) - al));
-          }
-        }
-        si++;
-        if (kap > 0 && icerik.length) icerik[icerik.length - 1].soru += kap;          // kalan süre aynı konuda pekiştirme
-        else if (kap > 0) icerik.push({ konu: 'Karışık soru / deneme', soru: kap });
-        ot.icerik = icerik;
       } else if (ot.tur === 'tekrar') {
-        const once = calisilan.filter(x => x.gun < gunM && !tekrarlanan.has(x.k.key + '|' + Math.floor(x.gun / 7) + '|' + w)).map(x => x.k);
-        const havuz = once.length ? once : (orta.length ? orta : oncelik.length ? oncelik : iyi);
-        const k = havuz.length ? havuz[ti++ % havuz.length] : null;
-        if (k) { tekrarlanan.add(k.key + '|' + Math.floor(gunM / 7) + '|' + w); ot.icerik = [etiket(k)]; } else ot.icerik = [{ konu: 'Haftanın konularını tekrar et' }];
+        const once = calisilan.filter(x => x.gun < gunM && !tekrarlanan.has(x.k.key + '|' + w));
+        let k = once.length ? once[sayac.tekrar++ % once.length].k : null;
+        if (!k && etkinDers.length) { const d = etkinDers[sayac.tekrar++ % etkinDers.length]; k = havuz[d].find(x => x.kod === 'orta') || havuz[d][0]; }
+        if (k) { tekrarlanan.add(k.key + '|' + w); ot.icerik = [etiket(k)]; } else ot.icerik = [{ konu: 'Haftanın konularını tekrar et' }];
       }
     });
   }
+  haftaElleUygula(v);
   v.doldurma = new Date().toISOString();
 }
+/** Öğretmenin oturumun içinden değiştirdiği soru sayıları (her doldurmada korunur). Anahtar: "hafta|oturum sırası". */
+function haftaElleUygula(v) {
+  v.bloklar.forEach(b => {
+    (b.otH || []).forEach(l => (l || []).forEach(ot => { delete ot.elle; }));
+    Object.entries(b.elleSoru || {}).forEach(([a, n]) => {
+      const [w, i] = a.split('|').map(Number), ot = b.otH?.[w]?.[i];
+      if (ot && ot.tur === 'soru' && ot.icerik?.[0]) { ot.icerik[0].soru = n; ot.elle = true; }
+    });
+  });
+}
 const otIcerikYazi = ot => (ot.icerik || []).map(c => `${c.ders ? c.ders + ' – ' : ''}${c.konu}${c.soru ? ` (${c.soru} soru)` : ''}`).join(' · ');
+/** Oturumun rengi: içindeki dersin rengi (açık tonu); ders yoksa türün rengi. */
+const otRenk = (ot, yedek) => { const d = (ot.icerik || []).find(c => c.ders)?.ders; return d ? renkKaris(dersRengi(d), '#ffffff', 0.55) : (ETK[ot.tur]?.renk || yedek); };
 const otIcerikKisa = ot => (ot.icerik || []).map(c => `${c.konu}${c.soru ? ` (${c.soru})` : ''}`).join(' · ');   // blok içinde: dar sütuna sığsın
 /** Bir günün bloklarını üst üste binmeyecek şeritlere yerleştirir. */
 function haftaSeritler(l) {
@@ -6624,8 +6681,23 @@ function cizHaftalik(o) {
           <b data-hp-oran-yazi="${t}">%${Math.round(100 * (v.oran[t] || 0) / oranT)}</b>
           <span class="muted small">gerçekleşen %${yuzde(t)} · ${sureYazi(tur[t])}</span></label>`).join('')}
       </div>
+      <div class="hafta-dersler"><b class="small">📚 Derslere göre haftalık soru</b>
+        ${(() => {
+          const h = haftaDersHedef(o, v), gercek = {};
+          v.bloklar.forEach(b => otH(b, hs).forEach(ot => (ot.icerik || []).forEach(c => { if (c.ders && c.soru) gercek[c.ders] = (gercek[c.ders] || 0) + c.soru; })));
+          const tumDers = [...new Set([...S.dersler, ...S.konular.filter(t => !t.ornek).map(t => t.ders), ...S.kazanimlar.map(k => k.ders)].filter(Boolean))].filter(d => !(d in h)).sort(cmpTr);
+          const top = Object.values(h).reduce((a, x) => a + (+x || 0), 0), kap = haftaSoruKapasite(v);
+          return `${Object.keys(h).length ? Object.entries(h).map(([d, n]) => `<div class="hafta-ders"><span>${esc(d)}</span>
+              <input type="number" min="0" max="2000" step="5" data-hp-ders="${esc(d)}" value="${n}" aria-label="${esc(d)} haftalık soru"> <span class="muted small">soru · ${hs + 1}. haftada ${gercek[d] || 0}</span>
+              <button type="button" class="sk-kapat" data-hp-ders-sil="${esc(d)}" aria-label="${esc(d)} dersini çıkar" title="Çıkar">×</button></div>`).join('')
+            : '<p class="muted small">Bu öğrencinin analizinde ders yok. Aşağıdan ders ekle.</p>'}
+          <div class="hafta-ders-arac"><select id="hpDersEkle" aria-label="Ders ekle">${opt('', '➕ Ders ekle…')}${tumDers.map(d => opt(d, d)).join('')}</select>
+            <button type="button" class="btn small" id="hpDersOto" title="Eksiği çok olan derse daha çok soru">⚡ Analize göre dağıt</button></div>
+          <p class="muted small">${v.dersOto !== false ? 'Şu an analize göre otomatik. Bir sayıyı değiştirirsen senin yazdığın kullanılır.' : 'Senin yazdığın sayılar kullanılıyor.'} Toplam ${top} soru · soru oturumlarının kapasitesi yaklaşık ${kap} soru${top && kap && top !== kap ? ' (fark derslere oranına göre paylaştırılır)' : ''}.</p>`;
+        })()}
+      </div>
       <div class="hafta-sayilar">
-        <label>Saatte <input type="number" min="5" max="200" step="5" id="hpSoruSaat" value="${v.soruSaat}"> soru çözülsün</label>
+        <label>Her soru çözümü oturumunda <input type="number" min="1" max="300" step="5" id="hpSoruOturum" value="${v.soruOturum}"> soru</label>
         <label>Bir oturum <input type="number" min="15" max="120" step="5" id="hpOturum" value="${v.oturum}"> dakika olsun</label>
         <label>Tablo <input type="number" min="0" max="23" id="hpBas" value="${v.bas}"> ile <input type="number" min="1" max="24" id="hpBit" value="${v.bit}"> saatleri arası görünsün</label>
         <label>Program <select id="hpHaftaSayi">${Array.from({ length: 10 }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === v.haftaSayisi)).join('')}</select> haftalık olsun</label>
@@ -6650,7 +6722,7 @@ function cizHaftalik(o) {
               style="top:${ust}px;height:${h}px;left:calc(${100 * s.serit / s.n}% + 2px);width:calc(${100 / s.n}% - 4px);--r:${e.renk}">
               <div class="hb-ust">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
               ${e.bos ? '<div class="hb-bos">Ders: ………… Konu: …………</div>' : ''}
-              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum" style="flex:${ot.dk} 1 0;--r:${ETK[ot.tur]?.renk || e.renk}"><b>${ETK[ot.tur]?.ikon || ''} ${ot.dk}′</b> ${esc(otIcerikKisa(ot))}</div>`).join('')}</div>` : ''}
+              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}"><b>${ETK[ot.tur]?.ikon || ''} ${ot.dk}′</b> ${esc(otIcerikKisa(ot))}</div>`).join('')}</div>` : ''}
               <div class="hb-boyut" data-boyut="${b.id}" aria-hidden="true"></div></div>`;
           }).join('')}</div></div>`;
       }).join('')}
@@ -6712,17 +6784,33 @@ function haftaBlokDialog(id) {
       <label>Bitiş<input type="time" id="hbBit" step="300" value="${dkYazi(b.bit)}"></label>
       <label>Not<input id="hbNot" maxlength="60" value="${esc(b.not || '')}"></label>
     </div>
-    ${ots.length ? `<p class="small" style="margin:10px 0 4px"><b>Otomatik içerik (${haftaSecili + 1}. hafta)</b></p><ul class="small hafta-ot-liste">${ots.map(ot => `<li>${ETK[ot.tur]?.ikon || ''} <b>${ot.dk} dk ${esc(etkKisa(ot.tur))}</b>: ${esc(otIcerikYazi(ot))}</li>`).join('')}</ul>` : ''}
+    ${ots.length ? `<p class="small" style="margin:10px 0 4px"><b>Otomatik içerik (${haftaSecili + 1}. hafta)</b> <span class="muted">— soru sayısını buradan değiştirebilirsin; kutuyu boşaltırsan yine otomatik olur.</span></p>
+      <ul class="small hafta-ot-liste">${otH(b, haftaSecili).map((ot, i) => ot.dk > 0 ? `<li class="ot-satir" style="--r:${otRenk(ot, '#ddd')}">${ETK[ot.tur]?.ikon || ''} <b>${ot.dk} dk ${esc(etkKisa(ot.tur))}</b>: ${esc((ot.icerik || []).map(c => `${c.ders ? c.ders + ' – ' : ''}${c.konu}`).join(' · '))}${ot.tur === 'soru' && ot.icerik?.[0]
+        ? ` <label class="ot-soru"><input type="number" min="0" max="500" data-ot-soru="${i}" value="${ot.elle ? ot.icerik[0].soru : ''}" placeholder="${ot.icerik[0].soru}" aria-label="Bu oturumdaki soru sayısı"> soru${ot.elle ? ' <span class="chip">elle</span>' : ''}</label>`
+        : (ot.icerik || []).some(c => c.soru) ? ` (${(ot.icerik || []).reduce((a, c) => a + (c.soru || 0), 0)} soru)` : ''}</li>` : '').join('')}</ul>` : ''}
     <p class="muted small" style="margin:10px 0 4px">Bu etkinliği şu günlere de ekle:</p>${haftaGunSecimi([])}`, [
     { ad: '🗑️ Sil', danger: true, tikla: () => { v.bloklar = v.bloklar.filter(x => x !== b); haftaKaydet(o); } },
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', primary: true, tikla: () => {
       const bs = yaziDk($('#hbBas').value), bt = yaziDk($('#hbBit').value);
       if (bs === null || bt === null) { toast('Saatleri yaz.'); return false; }
-      const tur = $('#hbEtk').value, not = $('#hbNot').value.trim(), gun = +$('#hbGun').value;
-      v.bloklar = v.bloklar.filter(x => x !== b);
-      haftaBlokEkle(v, gun, bs, bt === bs ? bs + 60 : bt, tur, not);
-      $$('#dlgIcerik .hafta-gun-sec input:checked').map(x => +x.value).filter(g => g !== gun).forEach(g => haftaBlokEkle(v, g, bs, bt === bs ? bs + 60 : bt, tur, not));
+      const tur = $('#hbEtk').value, not = $('#hbNot').value.trim(), gun = +$('#hbGun').value, bit = bt === bs ? bs + 60 : bt;
+      const ekGun = $$('#dlgIcerik .hafta-gun-sec input:checked').map(x => +x.value).filter(g => g !== gun);
+      // Oturumların soru sayıları (elle yazılanlar)
+      $$('#dlgIcerik [data-ot-soru]').forEach(inp => {
+        const a = `${haftaSecili}|${inp.dataset.otSoru}`;
+        b.elleSoru = b.elleSoru || {};
+        if (inp.value.trim() === '') delete b.elleSoru[a];
+        else b.elleSoru[a] = Math.max(0, Math.min(500, parseInt(inp.value, 10) || 0));
+      });
+      if (gun === b.gun && bs === b.bas && bit === b.bit && tur === b.tur) {   // saat/gün aynı: blok yerinde kalır
+        b.not = not;
+        haftaElleUygula(v);
+      } else {
+        v.bloklar = v.bloklar.filter(x => x !== b);
+        haftaBlokEkle(v, gun, bs, bit, tur, not);
+      }
+      ekGun.forEach(g => haftaBlokEkle(v, g, bs, bit, tur, not));
       haftaKaydet(o);
     } },
   ]);
@@ -6741,7 +6829,7 @@ function haftaKopyalaDialog() {
       if (!ids.length) { toast('Öğrenci seç.'); return false; }
       const v = haftaVeri(o.id);
       ids.forEach(id => {
-        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
+        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, soruOturum: v.soruOturum, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, dersOto: v.dersOto, dersHedef: v.dersOto === false ? { ...v.dersHedef } : undefined, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
         const x = ogrenciBul(id); if (x) haftaDoldur(x);
       });
       kaydet(); toast(`${ids.length} öğrenciye kopyalandı.`);
@@ -6764,7 +6852,7 @@ function haftaExcel() {
   const o = haftaOgr(); if (!o) return;
   const v = haftaVeri(o.id);
   renkliExcelIndir([{ ad: 'Haftalık Program', renk: '#E07A8B', baslik: `${v.haftaSayisi > 1 ? v.haftaSayisi + ' HAFTALIK' : 'HAFTALIK'} PROGRAM – ${trUpper(adSoyad(o))} (${sinifAdi(sinifBul(o.sinifId), true)})`,
-    aciklama: [`Çalışma oranları: soru çözümü %${v.oran.soru}, konu çalışması %${v.oran.konu}, tekrar %${v.oran.tekrar} · Saatte ${v.soruSaat} soru · Oturum ${v.oturum} dk`],
+    aciklama: [`Çalışma oranları: soru çözümü %${v.oran.soru}, konu çalışması %${v.oran.konu}, tekrar %${v.oran.tekrar} · Her soru çözümü oturumunda ${v.soruOturum} soru · Oturum ${v.oturum} dk`],
     basliklar: ['Hafta', 'Gün', 'Başlangıç', 'Bitiş', 'Etkinlik', 'Çalışma türü', 'Süre (dk)', 'İçerik'], satirlar: haftaSatirlari(o), genislik: [9, 12, 10, 10, 26, 18, 10, 70] }],
     `Haftalik_Program_${dosyaAdi(adSoyad(o))}.xlsx`);
 }
@@ -6791,7 +6879,7 @@ function haftaYazdir() {
 function haftaYazdirYap(o, tur, haftalar) {
   const v = haftaVeri(o.id);
   const baslik = w => `<h2>${v.haftaSayisi > 1 ? `${w + 1}. hafta – ` : ''}Haftalık program – ${esc(adSoyad(o))} <small>(${esc(sinifAdi(sinifBul(o.sinifId), true))})</small></h2>
-    <p class="small">Çalışma oranları: soru çözümü %${v.oran.soru} · konu çalışması %${v.oran.konu} · tekrar %${v.oran.tekrar} · saatte ${v.soruSaat} soru</p>`;
+    <p class="small">Çalışma oranları: soru çözümü %${v.oran.soru} · konu çalışması %${v.oran.konu} · tekrar %${v.oran.tekrar} · her soru çözümü oturumunda ${v.soruOturum} soru</p>`;
   // Yazı (liste)
   const yazi = w => `<table class="hafta-yazdir"><tr>${HAFTA_GUNLER.map(g => `<th>${g}</th>`).join('')}</tr><tr>${HAFTA_GUNLER.map((g, gi) => `<td>${v.bloklar.filter(b => b.gun === gi).sort((a, b) => a.bas - b.bas).map(b => {
       const e = ETK[b.tur] || ETK.ozel, ots = otH(b, w).filter(ot => ot.dk > 0);
@@ -6809,7 +6897,7 @@ function haftaYazdirYap(o, tur, haftalar) {
           const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(10, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
           return `<div class="hy-c-blok" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
             <div class="hy-c-ust"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
-            ${ots.length ? ots.map(ot => `<div class="hy-c-ot" style="flex:${ot.dk} 1 0;background:${ETK[ot.tur]?.renk || e.renk}">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′ ${esc(otIcerikKisa(ot))}</div>`).join('') : ''}
+            ${ots.length ? ots.map(ot => `<div class="hy-c-ot" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′ ${esc(otIcerikKisa(ot))}</div>`).join('') : ''}
             ${e.bos ? '<div class="hy-c-bos">Ders: ………… Konu: …………</div>' : ''}</div>`;
         }).join('')}</div></div>`;
       }).join('')}
@@ -6933,12 +7021,15 @@ function haftaOlaylari() {
   alan.addEventListener('keydown', e => { const b = e.target.closest('[data-blok]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); haftaBlokDialog(b.dataset.blok); } });
   alan.addEventListener('click', e => {
     const o = haftaOgr(); if (!o) return;
+    const ds = e.target.closest('[data-hp-ders-sil]');
+    if (ds) { const v = haftaVeri(o.id); v.dersHedef = { ...haftaDersHedef(o, v) }; delete v.dersHedef[ds.dataset.hpDersSil]; v.dersOto = false; haftaKaydet(o); return; }
     const hb = e.target.closest('[data-hp-hafta]');
     if (hb) { haftaSecili = +hb.dataset.hpHafta; const y = window.scrollY; cizHaftalik(o); window.scrollTo(0, y); return; }
     const id = e.target.closest('button')?.id;
     if (id === 'hpAralik') haftaAralikDialog();
     else if (id === 'hpDoldur') { haftaKaydet(o); toast('Program yeniden dolduruldu.'); }
     else if (id === 'hpKopyala') haftaKopyalaDialog();
+    else if (id === 'hpDersOto') { const v = haftaVeri(o.id); v.dersOto = true; haftaKaydet(o); toast('Sorular analize göre derslere dağıtıldı.'); }
     else if (id === 'hpYazdir') haftaYazdir();
     else if (id === 'hpExcel') haftaExcel();
     else if (id === 'hpTemizle') onayla('Bu öğrencinin haftalık programı silinsin mi?', () => { haftaVeri(o.id).bloklar = []; haftaKaydet(o, false); });
@@ -6961,8 +7052,17 @@ function haftaOlaylari() {
     const o = haftaOgr(); if (!o) return;
     const v = haftaVeri(o.id);
     if (e.target.dataset.hpOran) { haftaKaydet(o); return; }
+    if (e.target.dataset.hpDers !== undefined) {
+      v.dersHedef = { ...haftaDersHedef(o, v) }; v.dersHedef[e.target.dataset.hpDers] = Math.max(0, Math.min(2000, parseInt(e.target.value, 10) || 0)); v.dersOto = false;
+      haftaKaydet(o); return;
+    }
+    if (e.target.id === 'hpDersEkle') {
+      if (!e.target.value) return;
+      v.dersHedef = { ...haftaDersHedef(o, v), [e.target.value]: 20 }; v.dersOto = false;
+      haftaKaydet(o); return;
+    }
     const sayi = (el, min, max) => Math.max(min, Math.min(max, parseInt(el.value, 10) || min));
-    if (e.target.id === 'hpSoruSaat') v.soruSaat = sayi(e.target, 5, 200);
+    if (e.target.id === 'hpSoruOturum') v.soruOturum = sayi(e.target, 1, 300);
     else if (e.target.id === 'hpOturum') v.oturum = sayi(e.target, 15, 120);
     else if (e.target.id === 'hpBas') v.bas = Math.min(sayi(e.target, 0, 23), v.bit - 1);
     else if (e.target.id === 'hpBit') v.bit = Math.max(sayi(e.target, 1, 24), v.bas + 1);

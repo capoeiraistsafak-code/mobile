@@ -694,9 +694,18 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .hb-boyut::after { content: ''; position: absolute; left: 40%; right: 40%; bottom: 3px; height: 3px; border-radius: 3px; background: rgba(0,0,0,.25); }
 .hp-hayalet { position: fixed; z-index: 600; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--r); color: #2b2530;
   font: 800 13px var(--font-govde, inherit); box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }
+.hafta-dersler { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+.hafta-ders { display: grid; grid-template-columns: minmax(110px, 1fr) 80px auto 28px; align-items: center; gap: 6px; }
+.hafta-ders input { width: 80px; }
+.hafta-ders-arac { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hafta-ders-arac select { width: auto; }
 .hafta-gun-sec { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .hafta-kopya { max-height: 50vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-.hafta-ot-liste { margin: 0 0 8px; padding-left: 18px; }
+.hafta-ot-liste { margin: 0 0 8px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ot-satir { border-left: 8px solid var(--r); background: color-mix(in srgb, var(--r) 35%, transparent); border-radius: 6px; padding: 4px 8px; }
+.ot-soru { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.ot-soru input { width: 70px; padding: 2px 6px; }
+.hb-oturum.elle b::after { content: ' ✎'; }
 #printArea .hafta-yazdir { width: 100%; table-layout: fixed; font-size: 9.5px; }
 #printArea .hafta-yazdir td { vertical-align: top; }
 #printArea .hy-blok { border-bottom: 1px dotted #999; padding: 2px 0; }
