@@ -714,6 +714,14 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .hp-blok.secili .hb-ust::before { content: '✔ '; font-weight: 900; }
 .hg-baslik[data-hg-gun] { cursor: pointer; user-select: none; }
 .hafta-arac { margin-top: 10px; }
+.ogr-secici { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.os-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.os-tipler { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.os-ara { flex: 1 1 220px; min-width: 0; }
+.os-liste { max-height: 48vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.os-sinif-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 8px; background: var(--primary-soft); }
+.os-sinif:not(.acik) .os-ogrenciler { display: none; }
+.os-ogrenciler { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 10px; padding: 4px 8px 8px 28px; }
 .hafta-ot-liste { margin: 0 0 8px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ot-satir { border-left: 8px solid var(--r); background: color-mix(in srgb, var(--r) 35%, transparent); border-radius: 6px; padding: 4px 8px; }
 .ot-soru { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }

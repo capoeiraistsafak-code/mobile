@@ -6897,16 +6897,80 @@ function haftaBlokDialog(id) {
   }));
   haftaGunHizli();
 }
+/** Öğrenci seçici (pencere içinde): kurum türü tikleri, arama, sınıflar (tüm sınıfı seç) ve öğrenciler.
+ *  liste: öğrenciler; secili: baştan işaretli kimlikler; acik: baştan açık sınıf; not: öğrencinin yanına yazılacak kısa bilgi. */
+function ogrSeciciHtml(liste, { secili = new Set(), acik = '', not = () => '' } = {}) {
+  const gruplar = new Map();
+  liste.forEach(x => { const k = x.sinifId && sinifBul(x.sinifId) ? x.sinifId : ''; if (!gruplar.has(k)) gruplar.set(k, []); gruplar.get(k).push(x); });
+  const siniflar = [...gruplar.keys()].sort((a, b) => (a === '') - (b === '') || sinifSirala(sinifBul(a) || {}, sinifBul(b) || {}));
+  const tipler = S.kurumTurleri.filter(t => siniflar.some(c => c && kurumTipi(sinifBul(c).kurum) === t.key));
+  return `<div class="ogr-secici">
+    <div class="os-ust">
+      ${tipler.length > 1 ? `<span class="os-tipler"><span class="muted small">Kurum:</span>${tipler.map(t => `<label class="tur-tik"><input type="checkbox" data-os-tip="${esc(t.key)}" checked> ${esc(t.ad)}</label>`).join('')}</span>` : ''}
+      <input type="search" class="os-ara" placeholder="🔍 Öğrenci adı ya da numarası…" aria-label="Öğrenci ara">
+    </div>
+    <div class="os-ust">
+      <button type="button" class="btn small" data-os-hepsi="1">☑️ Görünenlerin hepsini seç</button>
+      <button type="button" class="btn small" data-os-hepsi="0">⬜ Hepsini boşalt</button>
+      <b class="os-sayi small"></b>
+    </div>
+    <div class="os-liste">${siniflar.map(cid => {
+      const c = sinifBul(cid), l = gruplar.get(cid).sort((a, b) => cmpTr(adSoyad(a), adSoyad(b)));
+      return `<div class="os-sinif${cid === acik ? ' acik' : ''}" data-os-tipi="${esc(c ? kurumTipi(c.kurum) : '')}">
+        <div class="os-sinif-bas"><label class="cb"><input type="checkbox" data-os-sinif> <b>${esc(c ? sinifAdi(c, true) : 'Sınıfı olmayanlar')}</b></label>
+          <button type="button" class="btn small os-ac" data-os-ac aria-expanded="${cid === acik}"><span class="os-sinif-sayi"></span> ▾</button></div>
+        <div class="os-ogrenciler">${l.map(x => `<label class="cb os-ogr" data-ara="${esc(norm(adSoyad(x) + ' ' + (x.no || '')))}"><input type="checkbox" value="${x.id}" ${secili.has(x.id) ? 'checked' : ''}> ${x.no ? `<span class="muted small">${esc(x.no)}</span> ` : ''}${esc(adSoyad(x))}${not(x) ? ` <span class="muted small">${esc(not(x))}</span>` : ''}</label>`).join('')}</div>
+      </div>`;
+    }).join('') || '<p class="muted">Öğrenci yok.</p>'}</div>
+  </div>`;
+}
+/** Seçicinin olaylarını bağlar; görünür ve işaretli öğrencilerin kimliklerini döndüren fonksiyon verir. */
+function ogrSeciciKur(kok) {
+  if (!kok) return () => [];
+  const ogrGorunur = el => !el.hidden && !el.closest('.os-sinif').hidden;
+  const guncelle = () => {
+    const ara = norm(kok.querySelector('.os-ara').value.trim());
+    const kapali = new Set([...kok.querySelectorAll('[data-os-tip]')].filter(x => !x.checked).map(x => x.dataset.osTip));
+    let toplam = 0;
+    kok.querySelectorAll('.os-sinif').forEach(d => {
+      let gor = 0, sec = 0;
+      d.querySelectorAll('.os-ogr').forEach(l => { l.hidden = !!ara && !l.dataset.ara.includes(ara); if (!l.hidden) { gor++; if (l.querySelector('input').checked) sec++; } });
+      d.hidden = kapali.has(d.dataset.osTipi) || !gor;
+      if (ara && gor) d.classList.add('acik');
+      const cb = d.querySelector('[data-os-sinif]');
+      cb.checked = gor > 0 && sec === gor; cb.indeterminate = sec > 0 && sec < gor;
+      d.querySelector('.os-sinif-sayi').textContent = `${sec ? sec + ' / ' : ''}${gor} öğrenci`;
+      if (!d.hidden) toplam += sec;
+    });
+    kok.querySelector('.os-sayi').textContent = toplam ? `${toplam} öğrenci seçildi` : 'Öğrenci seçilmedi';
+  };
+  kok.addEventListener('input', e => { if (e.target.matches('.os-ara')) guncelle(); });   // tikler 'change' ile işlenir
+  kok.addEventListener('change', e => {
+    if (e.target.matches('[data-os-sinif]')) {
+      const d = e.target.closest('.os-sinif');
+      d.querySelectorAll('.os-ogr').forEach(l => { if (!l.hidden) l.querySelector('input').checked = e.target.checked; });
+    }
+    guncelle();
+  });
+  kok.addEventListener('click', e => {
+    const ac = e.target.closest('[data-os-ac]');
+    if (ac) { const d = ac.closest('.os-sinif'); d.classList.toggle('acik'); ac.setAttribute('aria-expanded', d.classList.contains('acik')); return; }
+    const h = e.target.closest('[data-os-hepsi]'); if (!h) return;
+    kok.querySelectorAll('.os-ogr').forEach(l => { if (h.dataset.osHepsi === '0' || ogrGorunur(l)) l.querySelector('input').checked = h.dataset.osHepsi === '1'; });
+    guncelle();
+  });
+  guncelle();
+  return () => [...kok.querySelectorAll('.os-ogr')].filter(ogrGorunur).map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
+}
 function haftaKopyalaDialog() {
   const o = haftaOgr(); if (!o) return;
-  const digerleri = S.ogrenciler.filter(x => x.id !== o.id && !!x.ornek === !!o.ornek)
-    .sort((a, b) => (a.sinifId === o.sinifId ? 0 : 1) - (b.sinifId === o.sinifId ? 0 : 1) || sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(adSoyad(a), adSoyad(b)));
+  const digerleri = S.ogrenciler.filter(x => x.id !== o.id && !!x.ornek === !!o.ornek);
+  let secilen = () => [];
   dialogAc('📋 Programı başka öğrencilere kopyala', `<p class="small">${esc(adSoyad(o))} öğrencisinin haftalık programındaki saatler ve oranlar seçtiğin öğrencilere kopyalanır. Çalışma içerikleri her öğrencinin kendi konu analizine göre dolar. Seçilen öğrencilerin eski programı değişir.</p>
-    ${hepsiDugmeleri('.hafta-kopya input')}
-    <div class="hafta-kopya">${digerleri.map(x => `<label class="cb"><input type="checkbox" value="${x.id}" ${x.sinifId === o.sinifId ? 'checked' : ''}> ${esc(adSoyad(x))} <span class="muted small">${esc(sinifAdi(sinifBul(x.sinifId), true))}</span></label>`).join('') || '<p class="muted">Başka öğrenci yok.</p>'}</div>`, [
+    ${ogrSeciciHtml(digerleri, { acik: o.sinifId, not: x => S.haftalik?.[x.id]?.bloklar?.length ? '· programı var' : '' })}`, [
     { ad: 'Vazgeç' },
     { ad: 'Kopyala', primary: true, tikla: () => {
-      const ids = $$('#dlgIcerik .hafta-kopya input:checked').map(x => x.value);
+      const ids = secilen();
       if (!ids.length) { toast('Öğrenci seç.'); return false; }
       const v = haftaVeri(o.id);
       ids.forEach(id => {
@@ -6916,6 +6980,7 @@ function haftaKopyalaDialog() {
       kaydet(); toast(`${ids.length} öğrenciye kopyalandı.`);
     } },
   ]);
+  secilen = ogrSeciciKur($('#dlgIcerik .ogr-secici'));
 }
 // ---------------------------------------------------------------------------
 // Haftalık program şablonları: yalnız düzen (gün, saat, etkinlik, not) ve ayarlar saklanır.
@@ -7007,19 +7072,19 @@ function haftaSablonDialog() {
 const cizHaftalikYerinde = o => { const y = window.scrollY; cizHaftalik(o); window.scrollTo(0, y); };
 function haftaSablonOgrencilerDialog(sb) {
   const o = haftaOgr(); if (!o) return;
-  const liste = S.ogrenciler.filter(x => !!x.ornek === !!o.ornek)
-    .sort((a, b) => (a.sinifId === o.sinifId ? 0 : 1) - (b.sinifId === o.sinifId ? 0 : 1) || sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(adSoyad(a), adSoyad(b)));
+  const liste = S.ogrenciler.filter(x => !!x.ornek === !!o.ornek);
+  let secilen = () => [];
   dialogAc(`👥 "${sb.ad}" şablonunu öğrencilere uygula`, `<p class="small">Seçtiğin öğrencilerin haftalık programı bu şablonla değişir; her öğrencinin soru çözümü, konu çalışması ve tekrarı kendi analizine göre dolar.</p>
-    ${hepsiDugmeleri('.hafta-kopya input')}
-    <div class="hafta-kopya">${liste.map(x => `<label class="cb"><input type="checkbox" value="${x.id}" ${x.id === o.id ? 'checked' : ''}> ${esc(adSoyad(x))} <span class="muted small">${esc(sinifAdi(sinifBul(x.sinifId), true))}${S.haftalik?.[x.id]?.bloklar?.length ? ' · programı var' : ''}</span></label>`).join('') || '<p class="muted">Öğrenci yok.</p>'}</div>`, [
+    ${ogrSeciciHtml(liste, { secili: new Set([o.id]), acik: o.sinifId, not: x => S.haftalik?.[x.id]?.bloklar?.length ? '· programı var' : '' })}`, [
     { ad: 'Geri', tikla: () => { setTimeout(haftaSablonDialog); } },
     { ad: 'Uygula', primary: true, tikla: () => {
-      const ids = $$('#dlgIcerik .hafta-kopya input:checked').map(x => x.value);
+      const ids = secilen();
       if (!ids.length) { toast('Öğrenci seç.'); return false; }
       let n = 0; ids.forEach(id => { if (haftaSablonUygula(sb, id)) n++; });
       kaydet(); cizHaftalikYerinde(o); toast(`Şablon ${n} öğrenciye uygulandı.`);
     } },
   ]);
+  secilen = ogrSeciciKur($('#dlgIcerik .ogr-secici'));
 }
 function haftaSatirlari(o) {
   const v = haftaVeri(o.id), satir = [];
