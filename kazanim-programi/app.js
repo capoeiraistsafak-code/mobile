@@ -6657,10 +6657,11 @@ const DERS_ADI_SECENEK = [['kisa', 'Kısaltma (MAT)'], ['tam', 'Tam adı (Matema
 const otSegIc = (ot, mod = 'kisa') => {
   const ic = ot.icerik || [], soru = ic.reduce((a, c) => a + (c.soru || 0), 0);
   const ders = mod === 'yok' ? '' : [...new Set(ic.map(c => c.ders).filter(Boolean))].map(d => mod === 'tam' ? d : dersKisa(d)).join('/'), konu = ic.map(c => c.konu).filter(Boolean).join(' · ');
-  // Tek akışta: "MAT 20 Soru - Önermeler" (konu çalışması: "MAT Konu - …", tekrar: "MAT Tekrar - …")
+  // "MAT 20 Soru" | "Önermeler" (konu çalışması: "MAT Konu", tekrar: "MAT Tekrar")
   const ne = soru ? `${soru} Soru` : ot.tur === 'konu' ? 'Konu' : ot.tur === 'tekrar' ? 'Tekrar' : '';
   const bas = [ders && `<b class="ot-ders">${esc(ders)}</b>`, ne && `<b class="ot-ne">${ne}</b>`].filter(Boolean).join(' ');
-  return `<span class="ot-metin"><span class="ot-bas">${bas || esc(etkKisa(ot.tur))}</span>${konu ? `<span class="ot-konu"> - ${esc(konu)}</span>` : ''}</span>`;
+  // Kutunun sol yarısı: "MAT 20 Soru" (büyük), sağ yarısı: konu
+  return `<span class="ot-metin${konu ? '' : ' tek-sutun'}"><span class="ot-bas">${bas || esc(etkKisa(ot.tur))}</span>${konu ? `<span class="ot-konu">${esc(konu)}</span>` : ''}</span>`;
 };
 /** Yazıyı kutusuna sığdırır: taşıyorsa yazı küçülür; en küçük boyda da sığmazsa konu satırı gizlenir (soru sayısı kalır). */
 function yaziSigdir(kok, min = 7) {

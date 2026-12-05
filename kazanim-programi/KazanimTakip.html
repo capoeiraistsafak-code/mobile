@@ -727,9 +727,16 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .sigdir.tek .ot-ust { flex: none; }
 .hb-oturum .ot-ust, .hy-c-ot .ot-ust { max-width: 100%; }
 .ot-ders { letter-spacing: .02em; }
-.ot-metin { display: block; max-width: 100%; overflow-wrap: anywhere; }
-.ot-ne { font-weight: 700; }
-.hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: nowrap; }
+.ot-metin { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); align-items: center; width: 100%; max-height: 100%; }
+.ot-metin.tek-sutun, .sigdir.dar .ot-metin { grid-template-columns: minmax(0, 1fr); }
+.hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: normal; font-size: 1.25em; font-weight: 800; line-height: 1.1; padding: 0 3px; text-align: center; }
+.ot-metin:not(.tek-sutun) .ot-bas { border-right: 1px solid rgba(0,0,0,.22); }
+.sigdir.dar .ot-metin .ot-bas { border-right: 0; }
+.sigdir.tek .ot-bas { font-size: 1em; line-height: 1; padding: 0; }
+.sigdir.tek .ot-metin { line-height: 1; }
+.ot-bas b { white-space: nowrap; }
+.ot-ne { font-weight: 800; }
+.hb-oturum .ot-konu, .hy-c-ot .ot-konu { padding: 0 3px; text-align: center; overflow-wrap: anywhere; line-height: 1.15; }
 .hp-blok:not(.oturumlu) { justify-content: center; align-items: center; text-align: center; }
 .hp-blok:not(.oturumlu) .hb-ust { max-width: 100%; }
 #printArea .hy-c-blok.tekil { justify-content: center; align-items: center; text-align: center; }
@@ -7961,10 +7968,11 @@ const DERS_ADI_SECENEK = [['kisa', 'Kısaltma (MAT)'], ['tam', 'Tam adı (Matema
 const otSegIc = (ot, mod = 'kisa') => {
   const ic = ot.icerik || [], soru = ic.reduce((a, c) => a + (c.soru || 0), 0);
   const ders = mod === 'yok' ? '' : [...new Set(ic.map(c => c.ders).filter(Boolean))].map(d => mod === 'tam' ? d : dersKisa(d)).join('/'), konu = ic.map(c => c.konu).filter(Boolean).join(' · ');
-  // Tek akışta: "MAT 20 Soru - Önermeler" (konu çalışması: "MAT Konu - …", tekrar: "MAT Tekrar - …")
+  // "MAT 20 Soru" | "Önermeler" (konu çalışması: "MAT Konu", tekrar: "MAT Tekrar")
   const ne = soru ? `${soru} Soru` : ot.tur === 'konu' ? 'Konu' : ot.tur === 'tekrar' ? 'Tekrar' : '';
   const bas = [ders && `<b class="ot-ders">${esc(ders)}</b>`, ne && `<b class="ot-ne">${ne}</b>`].filter(Boolean).join(' ');
-  return `<span class="ot-metin"><span class="ot-bas">${bas || esc(etkKisa(ot.tur))}</span>${konu ? `<span class="ot-konu"> - ${esc(konu)}</span>` : ''}</span>`;
+  // Kutunun sol yarısı: "MAT 20 Soru" (büyük), sağ yarısı: konu
+  return `<span class="ot-metin${konu ? '' : ' tek-sutun'}"><span class="ot-bas">${bas || esc(etkKisa(ot.tur))}</span>${konu ? `<span class="ot-konu">${esc(konu)}</span>` : ''}</span>`;
 };
 /** Yazıyı kutusuna sığdırır: taşıyorsa yazı küçülür; en küçük boyda da sığmazsa konu satırı gizlenir (soru sayısı kalır). */
 function yaziSigdir(kok, min = 7) {
