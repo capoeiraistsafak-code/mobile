@@ -642,3 +642,12 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .etut-siniflar select { width: auto; min-width: 150px; }
 .sinif-chip { display: inline-flex; align-items: center; gap: 4px; }
 .sinif-chip button { border: 0; background: none; color: var(--danger, #d64545); font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1; }
+
+/* Eşleştirme: yazarak aranan konu kutusu ve konu düzenleme */
+.kz-ara { width: 100%; min-width: 0; }
+.kz-ara::placeholder { color: var(--muted); font-style: italic; }
+.konu-duzen { list-style: none; margin: 8px 0 0; padding: 0; }
+.konu-duzen li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 4px; border-bottom: 1px dashed var(--line); }
+.konu-duzen li.group-title { border: 0; padding-top: 10px; }
+
+.kz-liste { width: 100%; margin-top: 4px; font-size: 13px; }
