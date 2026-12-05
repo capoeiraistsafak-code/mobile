@@ -7992,13 +7992,13 @@ function cizHaftalik(o) {
       </div>
     </div>
     ${v.haftaSayisi > 1 ? `<div class="hafta-sekmeler" role="tablist" aria-label="Haftalar">${Array.from({ length: v.haftaSayisi }, (_, i) => `<button type="button" role="tab" class="btn small${i === hs ? ' primary' : ''}" aria-selected="${i === hs}" data-hp-hafta="${i}">${i + 1}. hafta</button>`).join('')}</div>` : ''}
+    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>⚡ Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (📚 Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>✍️ Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
+    ${haftaSecimCubugu(v)}
     <div class="hafta-palet" aria-label="Etkinlikler">
       ${paletGrup('hayat', 'Günlük hayat')}
       ${paletGrup('oto', '⚡ Otomatik dolan çalışma (analize göre ders, konu, soru sayısı yazılır)')}
       ${paletGrup('bos', '✍️ Boş çalışma (öğrenci kendisi yazar)')}
     </div>
-    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>⚡ Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (📚 Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>✍️ Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
-    ${haftaSecimCubugu(v)}
     <div class="hafta-kap"><div class="hafta-izgara">
       <div class="hafta-saat-sutun"><div class="hg-baslik">&nbsp;</div><div class="hafta-saatler" style="height:${yuk}px">${Array.from({ length: v.bit - v.bas + 1 }, (_, i) => `<span style="top:${i * 36}px">${String(v.bas + i).padStart(2, '0')}:00</span>`).join('')}</div></div>
       ${HAFTA_GUNLER.map((g, gi) => {
