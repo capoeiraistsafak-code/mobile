@@ -144,6 +144,7 @@ function bosDurum() {
     kurumTurleri: VARSAYILAN_KURUM_TURLERI.map(t => ({ ...t })),
     konular: [],     // MEB kitaplarındaki konular {id, ders, seviye, unite, ad, sira}
     kazanimKonu: {}, // elle seçilen kazanım → konu eşleştirmeleri {kazanimId: konuAnahtari | '-'} (eski kayıtlar)
+    haftaSablonlar: [], // haftalık program şablonları (yalnız düzen)
     haftalik: {},    // öğrenci → haftalık program {bloklar, oran, soruSaat, oturum, bas, bit, haftaSayisi}
     kazanimKonuAd: {}, // elle seçilen eşleştirme, kazanımın adına göre {"ders|sınıf|ad": konuAnahtari | '-'}
     etutDuzen: {},   // etüt listesinde elle yapılan değişiklikler {konuAnahtari: {cikar: [ogrId], ekle: [ogrId]}}
@@ -6687,6 +6688,7 @@ function cizHaftalik(o) {
     <div class="toolbar">
       <button type="button" class="btn" id="hpAralik">➕ Zaman aralığı ekle</button>
       <button type="button" class="btn primary" id="hpDoldur">⚡ Yeniden doldur</button>
+      <button type="button" class="btn" id="hpSablon">🗂️ Şablonlar${(S.haftaSablonlar || []).length ? ` (${S.haftaSablonlar.length})` : ''}</button>
       <button type="button" class="btn" id="hpKopyala">📋 Başka öğrencilere kopyala</button>
       ${ARTIFACT ? '' : '<button type="button" class="btn" id="hpYazdir">🖨️ Yazdır</button>'}
       <button type="button" class="btn" id="hpExcel">📤 Excel</button>
@@ -6862,6 +6864,110 @@ function haftaKopyalaDialog() {
         const x = ogrenciBul(id); if (x) haftaDoldur(x);
       });
       kaydet(); toast(`${ids.length} öğrenciye kopyalandı.`);
+    } },
+  ]);
+}
+// ---------------------------------------------------------------------------
+// Haftalık program şablonları: yalnız düzen (gün, saat, etkinlik, not) ve ayarlar saklanır.
+// Öğrenciye ait içerik (konular, soru sayıları, özel ayarlar) şablona girmez; uygulanınca
+// şablon o öğrencinin kendi konu analizine göre yeniden doldurulur.
+// ---------------------------------------------------------------------------
+const haftaSablonlari = () => (Array.isArray(S.haftaSablonlar) ? S.haftaSablonlar : (S.haftaSablonlar = []));
+const sablonSayi = (x, min, max, vars) => { const n = Number(x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : vars; };
+/** Öğrencinin programından şablon çıkarır (içerik değil, yalnız düzen). */
+function haftaSablonOlustur(v, ad) {
+  return {
+    id: uid(), ad, tarih: bugun(),
+    bloklar: v.bloklar.filter(b => ETK[b.tur]).map(b => ({ gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })),
+    ayar: { oran: { ...v.oran }, soruDk: v.soruDk, soruKonu: v.soruKonu, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi },
+  };
+}
+/** Şablonu öğrenciye uygular: eski program değişir, içerik öğrencinin analizine göre dolar. Bozuk / eksik değerler düzeltilir. */
+function haftaSablonUygula(sb, oid) {
+  const o = ogrenciBul(oid); if (!o || !sb) return false;
+  const a = sb.ayar || {}, or = a.oran || {};
+  const bloklar = (Array.isArray(sb.bloklar) ? sb.bloklar : []).map(b => {
+    const gun = Math.round(sablonSayi(b.gun, 0, 6, -1)), bas = Math.round(sablonSayi(b.bas, 0, 1440, -1)), bit = Math.round(sablonSayi(b.bit, 0, 1440, -1));
+    if (gun < 0 || bas < 0 || bit <= bas) return null;
+    return { id: uid(), gun, bas, bit, tur: ETK[b.tur] ? b.tur : 'ozel', not: String(b.not || '').slice(0, 60) };
+  }).filter(Boolean);
+  S.haftalik = S.haftalik || {};
+  S.haftalik[oid] = {
+    bloklar,
+    oran: { soru: sablonSayi(or.soru, 0, 100, 50), konu: sablonSayi(or.konu, 0, 100, 30), tekrar: sablonSayi(or.tekrar, 0, 100, 20) },
+    soruDk: sablonSayi(a.soruDk, 0.5, 15, 2), soruKonu: Math.round(sablonSayi(a.soruKonu, 1, 300, 30)),
+    oturum: Math.round(sablonSayi(a.oturum, 15, 120, 40)), bas: Math.round(sablonSayi(a.bas, 0, 23, 6)), bit: Math.round(sablonSayi(a.bit, 1, 24, 24)),
+    haftaSayisi: Math.round(sablonSayi(a.haftaSayisi, 1, 10, 1)), dersOto: true,
+  };
+  if (S.haftalik[oid].bit <= S.haftalik[oid].bas) { S.haftalik[oid].bas = 6; S.haftalik[oid].bit = 24; }
+  try { haftaDoldur(o); } catch (e) { console.error(e); }   // doldurulamasa bile düzen yerinde kalır
+  return true;
+}
+const sablonOzet = sb => {
+  const l = Array.isArray(sb.bloklar) ? sb.bloklar : [];
+  const cal = l.filter(b => ETK[b.tur]?.calisma).reduce((a, b) => a + Math.max(0, b.bit - b.bas), 0);
+  return `${l.length} etkinlik · haftada ${sureYazi(cal)} otomatik çalışma · ${sb.ayar?.haftaSayisi || 1} haftalık${sb.tarih ? ' · ' + tarihTr(sb.tarih) : ''}`;
+};
+function haftaSablonDialog() {
+  const o = haftaOgr(); if (!o) return;
+  const v = haftaVeri(o.id), l = haftaSablonlari();
+  const varsAd = `Şablon ${l.length + 1}`;
+  dialogAc('🗂️ Haftalık program şablonları', `
+    <p class="small">Şablon yalnız <b>düzeni</b> saklar: günler, saatler, etkinlikler ve ayarlar. Konular ve soru sayıları şablona girmez; şablonu bir öğrenciye uyguladığında soru çözümü, konu çalışması ve tekrar <b>o öğrencinin kendi analizine göre</b> kendiliğinden dolar.</p>
+    <div class="hafta-sablon-kaydet">
+      <label>Bu programı şablon olarak kaydet<input id="hsAd" maxlength="60" value="${esc(varsAd)}"></label>
+      <button type="button" class="btn primary" data-hs="kaydet" ${v.bloklar.length ? '' : 'disabled title="Program boş"'}>💾 Şablon olarak kaydet</button>
+    </div>
+    <div class="hafta-sablonlar">${l.length ? l.map(sb => `<div class="hafta-sablon" data-hs-id="${esc(sb.id)}">
+        <div><b>${esc(sb.ad || 'Adsız şablon')}</b><br><span class="muted small">${esc(sablonOzet(sb))}</span></div>
+        <div class="hafta-sablon-btn">
+          <button type="button" class="btn primary" data-hs="uygula">✅ ${esc(o.ad)} için uygula</button>
+          <button type="button" class="btn" data-hs="cok">👥 Öğrencilere uygula</button>
+          <button type="button" class="btn" data-hs="kopya">📄 Kopyala</button>
+          <button type="button" class="btn" data-hs="ad">✏️ Adı</button>
+          <button type="button" class="btn danger" data-hs="sil">🗑️ Sil</button>
+        </div></div>`).join('') : '<p class="muted">Henüz şablon yok. Yukarıdan bu öğrencinin programını şablon olarak kaydedebilirsin.</p>'}</div>`, [{ ad: 'Kapat' }]);
+  $('#dlgIcerik').onclick = e => {
+    const btn = e.target.closest('[data-hs]'); if (!btn) return;
+    const is = btn.dataset.hs, sb = l.find(x => x.id === btn.closest('[data-hs-id]')?.dataset.hsId);
+    if (is === 'kaydet') {
+      const ad = $('#hsAd').value.trim() || varsAd;
+      if (!v.bloklar.length) { toast('Program boş; önce etkinlik ekle.'); return; }
+      const ayni = l.find(x => norm(x.ad) === norm(ad));
+      if (ayni) { onayla(`"${ad}" adında bir şablon zaten var. Yerine bu program kaydedilsin mi?`, () => { Object.assign(ayni, haftaSablonOlustur(v, ad), { id: ayni.id }); kaydet(); toast('Şablon güncellendi.'); setTimeout(haftaSablonDialog); }); return; }
+      l.push(haftaSablonOlustur(v, ad)); kaydet(); toast('Şablon kaydedildi.'); haftaSablonDialog(); cizHaftalikYerinde(o);
+    } else if (!sb) return;
+    else if (is === 'uygula') {
+      const yap = () => { haftaSablonUygula(sb, o.id); kaydet(); cizHaftalikYerinde(o); toast(`"${sb.ad}" şablonu uygulandı; içerik ${o.ad} öğrencisinin analizine göre doldu.`); };
+      if (v.bloklar.length) onayla(`${adSoyad(o)} öğrencisinin şu anki haftalık programı "${sb.ad}" şablonuyla değişsin mi?`, yap); else { yap(); $('#dlg').close?.(); }
+    } else if (is === 'cok') haftaSablonOgrencilerDialog(sb);
+    else if (is === 'kopya') {
+      const kopya = JSON.parse(JSON.stringify(sb)); kopya.id = uid(); kopya.ad = `${sb.ad} (kopya)`; kopya.tarih = bugun();
+      l.splice(l.indexOf(sb) + 1, 0, kopya); kaydet(); toast('Şablonun kopyası oluşturuldu.'); haftaSablonDialog(); cizHaftalikYerinde(o);
+    } else if (is === 'ad') {
+      dialogAc('✏️ Şablonun adı', `<label>Ad<input id="hsYeniAd" maxlength="60" value="${esc(sb.ad || '')}"></label>`, [
+        { ad: 'Vazgeç', tikla: () => { setTimeout(haftaSablonDialog); } },
+        { ad: 'Kaydet', primary: true, tikla: () => { const ad = $('#hsYeniAd').value.trim(); if (!ad) { toast('Ad yaz.'); return false; } sb.ad = ad; kaydet(); setTimeout(haftaSablonDialog); } },
+      ]);
+    } else if (is === 'sil') {
+      onayla(`"${sb.ad}" şablonu silinsin mi? (Öğrencilerin programları değişmez.)`, () => { l.splice(l.indexOf(sb), 1); kaydet(); cizHaftalikYerinde(o); toast('Şablon silindi.'); setTimeout(haftaSablonDialog); });
+    }
+  };
+}
+const cizHaftalikYerinde = o => { const y = window.scrollY; cizHaftalik(o); window.scrollTo(0, y); };
+function haftaSablonOgrencilerDialog(sb) {
+  const o = haftaOgr(); if (!o) return;
+  const liste = S.ogrenciler.filter(x => !!x.ornek === !!o.ornek)
+    .sort((a, b) => (a.sinifId === o.sinifId ? 0 : 1) - (b.sinifId === o.sinifId ? 0 : 1) || sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(adSoyad(a), adSoyad(b)));
+  dialogAc(`👥 "${sb.ad}" şablonunu öğrencilere uygula`, `<p class="small">Seçtiğin öğrencilerin haftalık programı bu şablonla değişir; her öğrencinin soru çözümü, konu çalışması ve tekrarı kendi analizine göre dolar.</p>
+    ${hepsiDugmeleri('.hafta-kopya input')}
+    <div class="hafta-kopya">${liste.map(x => `<label class="cb"><input type="checkbox" value="${x.id}" ${x.id === o.id ? 'checked' : ''}> ${esc(adSoyad(x))} <span class="muted small">${esc(sinifAdi(sinifBul(x.sinifId), true))}${S.haftalik?.[x.id]?.bloklar?.length ? ' · programı var' : ''}</span></label>`).join('') || '<p class="muted">Öğrenci yok.</p>'}</div>`, [
+    { ad: 'Geri', tikla: () => { setTimeout(haftaSablonDialog); } },
+    { ad: 'Uygula', primary: true, tikla: () => {
+      const ids = $$('#dlgIcerik .hafta-kopya input:checked').map(x => x.value);
+      if (!ids.length) { toast('Öğrenci seç.'); return false; }
+      let n = 0; ids.forEach(id => { if (haftaSablonUygula(sb, id)) n++; });
+      kaydet(); cizHaftalikYerinde(o); toast(`Şablon ${n} öğrenciye uygulandı.`);
     } },
   ]);
 }
@@ -7058,6 +7164,7 @@ function haftaOlaylari() {
     if (id === 'hpAralik') haftaAralikDialog();
     else if (id === 'hpDoldur') { haftaKaydet(o); toast('Program yeniden dolduruldu.'); }
     else if (id === 'hpKopyala') haftaKopyalaDialog();
+    else if (id === 'hpSablon') haftaSablonDialog();
     else if (id === 'hpDersOto') { const v = haftaVeri(o.id); v.dersOto = true; haftaKaydet(o); toast('Sorular analize göre derslere dağıtıldı.'); }
     else if (id === 'hpYazdir') haftaYazdir();
     else if (id === 'hpExcel') haftaExcel();
