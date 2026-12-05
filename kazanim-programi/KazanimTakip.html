@@ -1253,7 +1253,8 @@ function norm(s) {
     .replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u')
     .replace(/[^a-z0-9]/g, '');
 }
-const cmpTr = (a, b) => String(a).localeCompare(String(b), 'tr', { numeric: true });
+const TR_SIRA = new Intl.Collator('tr', { numeric: true });
+const cmpTr = (a, b) => TR_SIRA.compare(String(a), String(b));
 const bugun = () => new Date().toISOString().slice(0, 10);
 function tarihTr(iso) {
   if (!iso) return '';
@@ -1332,7 +1333,8 @@ function bosDurum() {
     kurumlar: VARSAYILAN_KURUMLAR.map(k => ({ ...k, seviyeler: k.seviyeler.slice() })),
     kurumTurleri: VARSAYILAN_KURUM_TURLERI.map(t => ({ ...t })),
     konular: [],     // MEB kitaplarındaki konular {id, ders, seviye, unite, ad, sira}
-    kazanimKonu: {}, // elle seçilen kazanım → konu eşleştirmeleri {kazanimId: konuAnahtari | '-'}
+    kazanimKonu: {}, // elle seçilen kazanım → konu eşleştirmeleri {kazanimId: konuAnahtari | '-'} (eski kayıtlar)
+    kazanimKonuAd: {}, // elle seçilen eşleştirme, kazanımın adına göre {"ders|sınıf|ad": konuAnahtari | '-'}
     etutDuzen: {},   // etüt listesinde elle yapılan değişiklikler {konuAnahtari: {cikar: [ogrId], ekle: [ogrId]}}
     etutler: [],     // verilen etütler {id, tarih, ders, konu, seviye, ogrenciler: [ogrId], sinavlar}
   };
@@ -1458,10 +1460,22 @@ async function kaydetHemen() {
 // ---------------------------------------------------------------------------
 // Veri erişim yardımcıları
 // ---------------------------------------------------------------------------
-const sinifBul = id => S.siniflar.find(s => s.id === id);
-const ogrenciBul = id => S.ogrenciler.find(o => o.id === id);
-const sinavBul = id => S.sinavlar.find(s => s.id === id);
-const kazanimBul = id => S.kazanimlar.find(k => k.id === id);
+// Dizin: id ile arama listeyi baştan sona taramaz (binlerce öğrenci ve kazanımda hızlı)
+const idDizin = new WeakMap();
+function idIle(liste, id) {
+  if (!id || !liste) return undefined;
+  let c = idDizin.get(liste);
+  if (!c || c.n !== liste.length || c.v !== veriSurum) {
+    c = { n: liste.length, v: veriSurum, m: new Map() };
+    for (const x of liste) c.m.set(x.id, x);
+    idDizin.set(liste, c);
+  }
+  return c.m.get(id);
+}
+const sinifBul = id => idIle(S.siniflar, id);
+const ogrenciBul = id => idIle(S.ogrenciler, id);
+const sinavBul = id => idIle(S.sinavlar, id);
+const kazanimBul = id => idIle(S.kazanimlar, id);
 const adSoyad = o => `${o.ad || ''} ${o.soyad || ''}`.trim();
 function sinifAdi(s, kisa = false) {
   if (!s) return '—';
@@ -4687,7 +4701,8 @@ function konuBenzerligi(a, b) {
 }
 const kodNorm = k => String(k || '').trim().replace(/\.+$/, '').replace(/^[^\d]*/, '');
 /** Anahtar kelime metinde bir kelimenin başında geçiyor mu? (uzun kelime daha güçlü) */
-const kelimeAyir = m => trLower(m).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim();
+const ayirOnbellek = new Map();
+const kelimeAyir = m => { let r = ayirOnbellek.get(m); if (r === undefined) { if (ayirOnbellek.size > 50000) ayirOnbellek.clear(); r = trLower(m).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim(); ayirOnbellek.set(m, r); } return r; };
 const anahtarOnbellek = new WeakMap();
 function anahtarSkoru(metin, anahtar) {
   if (!anahtar || !anahtar.length) return 0;
@@ -4701,8 +4716,34 @@ function anahtarSkoru(metin, anahtar) {
   return en;
 }
 /** Bir dersin konuları içinde en uygun konuyu bulur. metinler: [[metin, ağırlık], ...]. Önce kazanım koduna, sonra aynı sınıf seviyesine bakılır. */
+const konuOnHazir = new WeakMap();
+function konuHazir(t) {
+  let o = konuOnHazir.get(t);
+  if (!o) {
+    o = { ad: normH(t.ad), adK: new Set(kelimeKokleri(t.ad)), un: t.unite ? normH(t.unite) : '', unK: t.unite ? new Set(kelimeKokleri(t.unite)) : null,
+      an: (t.anahtar || []).map(kelimeAyir).filter(k => k.length >= 3) };
+    konuOnHazir.set(t, o);
+  }
+  return o;
+}
+/** konuBenzerligi'nin hazırlanmış verilerle hızlı hâli (sonucu aynı). */
+function benzerlikH(mN, mK, tN, tK) {
+  if (!mN || !tN) return 0;
+  if (mN === tN) return 1;
+  if (mN.length >= 4 && tN.length >= 4 && (mN.includes(tN) || tN.includes(mN))) return 0.9;
+  if (!mK.length || !tK || !tK.size) return 0;
+  let o = 0;
+  for (const x of mK) if (tK.has(x)) o++;
+  return 0.8 * o / Math.min(mK.length, tK.size);
+}
+const dersHavuz = { surum: -1, n: -1, m: new Map() };
 function konuBul(ders, seviye, metinler, ornek, kod = '') {
-  let havuz = S.konular.filter(t => norm(t.ders) === norm(ders));
+  // Ders → konular dizini (konu listesi değişince yenilenir)
+  if (dersHavuz.surum !== veriSurum || dersHavuz.n !== S.konular.length) {
+    dersHavuz.surum = veriSurum; dersHavuz.n = S.konular.length; dersHavuz.m = new Map();
+    S.konular.forEach(t => { const d = norm(t.ders); if (!dersHavuz.m.has(d)) dersHavuz.m.set(d, []); dersHavuz.m.get(d).push(t); });
+  }
+  let havuz = dersHavuz.m.get(norm(ders)) || [];
   if (!havuz.length) return null;
   const ayniTur = havuz.filter(t => !!t.ornek === !!ornek);
   if (ayniTur.length) havuz = ayniTur;
@@ -4712,11 +4753,18 @@ function konuBul(ders, seviye, metinler, ornek, kod = '') {
     if (t) return t;
   }
   const ayniSeviye = havuz.filter(t => String(t.seviye) === String(seviye));
+  const mh = metinler.filter(([m]) => m).map(([m, w]) => ({ w, n: normH(m), k: kelimeKokleri(m), p: ' ' + kelimeAyir(m) + ' ' }));
   const ara = l => {
     let en = null, enSkor = 0;
     for (const t of l) {
+      const o = konuHazir(t);
       let skor = 0;
-      for (const [m, w] of metinler) if (m) skor = Math.max(skor, w * Math.max(konuBenzerligi(m, t.ad), t.unite ? 0.7 * konuBenzerligi(m, t.unite) : 0, anahtarSkoru(m, t.anahtar)));
+      for (const m of mh) {
+        let s1 = benzerlikH(m.n, m.k, o.ad, o.adK);
+        if (o.un) s1 = Math.max(s1, 0.7 * benzerlikH(m.n, m.k, o.un, o.unK));
+        for (const k of o.an) if (m.p.includes(' ' + k)) s1 = Math.max(s1, 0.82 + 0.16 * Math.min(1, k.length / 12));
+        skor = Math.max(skor, m.w * s1);
+      }
       if (skor > enSkor) { en = t; enSkor = skor; }
     }
     return enSkor >= 0.5 ? en : null;
@@ -4743,17 +4791,42 @@ function eslesmeTazele() {
   S.konular.forEach(t => { const a = konuAnahtari(t); if (!esle.konuAnahtar.has(a)) esle.konuAnahtar.set(a, []); esle.konuAnahtar.get(a).push(t); });
   esle.soruKonu = new Map();
   if (S.eslesmeOnbellek?.imza === imza && S.eslesmeOnbellek.harita) { esle.harita = S.eslesmeOnbellek.harita; return; }
-  const h = {};
-  S.kazanimlar.forEach(k => { const t = kazanimOtomatikKonuHesapla(k); h[k.id] = t ? t.id : ''; });
+  const h = {}, ayni = new Map();   // aynı ders/sınıf/metin bir kez hesaplanır (K12 listelerinde aynı kazanım çok kez geçer)
+  S.kazanimlar.forEach(k => {
+    const kn = kodNorm(k.kod);
+    const a = `${k.ders}|${k.seviye}|${k.konu || ''}|${String(k.metin || '').replace(/^\S*\d\S*\s+/, '')}|${k.unite || ''}|${/^\d+\.\d+\.\d+/.test(kn) ? kn : ''}|${k.ornek ? 1 : 0}`;
+    if (!ayni.has(a)) { const t = kazanimOtomatikKonuHesapla(k); ayni.set(a, t ? t.id : ''); }
+    h[k.id] = ayni.get(a);
+  });
   esle.harita = h;
   S.eslesmeOnbellek = { imza, harita: h };
   clearTimeout(kaydetZaman); kaydetZaman = setTimeout(kaydetHemen, 250);   // kaydet; veri sürümü değişmez
 }
 /** Konu listeleri ya da elle eşleştirme değişti: önbellek bir sonraki kullanımda yeniden kurulur. */
 function eslesmeDegisti() { esle.surum = -1; esle.imza = ''; esle.harita = null; }
+/** Kazanımın ad anahtarı: farklı sınav listelerindeki aynı kazanım aynı anahtarı alır. */
+// (sınıf seviyesi anahtara girmez: aynı kazanım K12 listesinde "12", sınav raporunda sınıfsız gelebilir)
+const kzAdOnbellek = new WeakMap();
+const kzAdAnahtari = k => {
+  let c = kzAdOnbellek.get(k);
+  if (!c || c.m !== k.metin || c.d !== k.ders || c.k !== k.kod) {
+    c = { m: k.metin, d: k.ders, k: k.kod, a: `${norm(k.ders)}|${norm(String(k.metin || '').replace(/^\S*\d\S*\s+/, '')) || norm(k.kod)}` };
+    kzAdOnbellek.set(k, c);
+  }
+  return c.a;
+};
+const kzElle = k => S.kazanimKonuAd?.[kzAdAnahtari(k)] ?? S.kazanimKonu?.[k.id];
+/** Elle eşleştirme: aynı adlı bütün kazanımlara uygulanır. deger: konu anahtarı, '-' (bağlama) ya da '' (otomatik). */
+function kzElleAyarla(k, deger) {
+  const a = kzAdAnahtari(k);
+  S.kazanimKonuAd = S.kazanimKonuAd || {}; S.kazanimKonu = S.kazanimKonu || {};
+  S.kazanimlar.forEach(x => { if (kzAdAnahtari(x) === a) delete S.kazanimKonu[x.id]; });
+  if (deger) S.kazanimKonuAd[a] = deger; else delete S.kazanimKonuAd[a];
+  eslesmeDegisti();
+}
 /** Kazanımın bağlı olduğu konu: elle seçilmişse o, değilse otomatik eşleşme. '-' = "konuya bağlama". */
 function kazanimKonusu(k) {
-  const elle = S.kazanimKonu?.[k.id];
+  const elle = kzElle(k);
   if (elle === '-') return null;
   if (elle) {
     eslesmeTazele();
@@ -4875,32 +4948,36 @@ function etutSinavlari(f = etutF()) {
 function etutEnAz(nSinav, f = etutF()) { return Math.min(Math.max(1, parseInt(f.enAz, 10) || 1), Math.max(1, nSinav)); }
 /** Öğrenci × konu sayımları (sınav, sınıf ve ders seçimine göre). Veri değişmedikçe yeniden hesaplanmaz. */
 function etutTabanHesapla(f) {
-  const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler, f.tipler]) + '|' + veriSurum;
+  const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler, f.tipler]);   // veri değişirse sekmeye girişte / Sırala'da sıfırlanır
   const tipler = new Set(f.tipler || tumTipler());
   if (etutTaban && etutTaban.anahtar === anahtar) return etutTaban;
   const sinavlar = etutSinavlari(f);
   const set = new Set(f.siniflar), dersN = f.ders ? norm(f.ders) : '';
   const konular = new Map(), eslesmeyen = new Map();
   for (const s of sinavlar) {
-    const soruK = new Map();   // "seviye|soru no" → konu (sınav başına bir kez bulunur)
-    const sorular = dersN ? s.sorular.filter(q => norm(soruDers(q)) === dersN) : s.sorular;
-    if (!sorular.length) continue;
+    const soruK = new Map();   // seviye → (soru no → konu); sınav başına bir kez bulunur
+    const soruNo = new Map((dersN ? s.sorular.filter(q => norm(soruDers(q)) === dersN) : s.sorular).map(q => [String(q.no), q]));
+    if (!soruNo.size) continue;
     for (const [oid, r] of Object.entries(S.sonuclar[s.id] || {})) {
       const o = ogrenciBul(oid);
       if (!o || (set.size && !set.has(o.sinifId))) continue;
       const sn = sinifBul(o.sinifId);
       if (!set.size && (!sn || !tipler.has(kurumTipi(sn.kurum)))) continue;
       const seviye = sn?.seviye || '';
-      for (const q of sorular) {
-        const d = r[q.no];
+      let sk = soruK.get(seviye);
+      if (!sk) { sk = new Map(); soruK.set(seviye, sk); }
+      for (const no in r) {
+        const d = r[no];
         if (d !== 'Y' && d !== 'B') continue;
-        const sk = seviye + '|' + q.no;
-        let t = soruK.get(sk);
+        const q = soruNo.get(no);
+        if (!q) continue;
+        let t = sk.get(no);
         if (t === undefined) {
           t = soruEtutKonusu(s, q, seviye);
           // MEB konu listesinde karşılığı yok: öğrenci analizindeki gibi kazanımın (ya da sorunun) kendi konusu
           if (!t && soruKonu(q) !== KONU_YOK) t = { ders: soruDers(q), seviye: '', unite: '', ad: soruKonu(q), sira: 100000, sanal: true };
-          soruK.set(sk, t || null);
+          t = t ? { t, key: konuAnahtari(t) } : null;   // anahtar soru başına bir kez
+          sk.set(no, t);
         }
         if (!t) {
           const k = kazanimBul(q.kazanimId);
@@ -4910,13 +4987,12 @@ function etutTabanHesapla(f) {
           eslesmeyen.get(key).n++;
           continue;
         }
-        const key = konuAnahtari(t);
+        const key = t.key;
         let e = konular.get(key);
-        if (!e) { e = { t, ogr: new Map() }; konular.set(key, e); }
+        if (!e) { e = { t: t.t, ogr: new Map() }; konular.set(key, e); }
         let x = e.ogr.get(oid);
-        if (!x) { x = { o, y: 0, b: 0, sorular: [], detay: [] }; e.ogr.set(oid, x); }
+        if (!x) { x = { o, y: 0, b: 0, detay: [] }; e.ogr.set(oid, x); }
         if (d === 'Y') x.y++; else x.b++;
-        x.sorular.push(`${s.ad} #${q.no}`);
         x.detay.push({ s, q, d });
       }
     }
@@ -4938,13 +5014,14 @@ function etutHesapla() {
     if (f.ders && norm(f.ders) !== d) return;
     if (dz.t) konular.set(key, { t: dz.t, ogr: new Map() });
   });
+  const sira = new Map(S.ogrenciler.slice().sort((a, b) => sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(adSoyad(a), adSoyad(b))).map((o, i) => [o.id, i]));
   const liste = [...konular.entries()].map(([key, e]) => {
     const dz = (S.etutDuzen || {})[key] || {};
     const cikar = new Set(dz.cikar || []);
     const ogr = [...e.ogr.values()].filter(x => say(x) > 0 && say(x) >= enAz && !cikar.has(x.o.id));
-    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (set.size ? set.has(o.sinifId) : (f.tipler || tumTipler()).includes(kurumTipi(sinifBul(o.sinifId)?.kurum)))) ogr.push({ o, y: 0, b: 0, sorular: [], detay: [], elle: true }); });
+    (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (set.size ? set.has(o.sinifId) : (f.tipler || tumTipler()).includes(kurumTipi(sinifBul(o.sinifId)?.kurum)))) ogr.push({ o, y: 0, b: 0, detay: [], elle: true }); });
     return { key, t: e.t, cikarilan: [...cikar].filter(id => e.ogr.has(id)).length, duzenli: !!((dz.cikar || []).length || (dz.ekle || []).length),
-      ogrenciler: ogr.sort((a, b) => sinifSirala(sinifBul(a.o.sinifId), sinifBul(b.o.sinifId)) || cmpTr(adSoyad(a.o), adSoyad(b.o))) };
+      ogrenciler: ogr.sort((a, b) => (sira.get(a.o.id) ?? 1e9) - (sira.get(b.o.id) ?? 1e9)) };
   }).filter(e => e.ogrenciler.length || e.duzenli)
     .sort((a, b) => cmpTr(a.t.ders, b.t.ders) || cmpTr(a.t.seviye, b.t.seviye) || (a.t.sira ?? 0) - (b.t.sira ?? 0));
   return { sinavlar: taban.sinavlar, enAz, yanlis: f.yanlis, bos: f.bos, liste, eslesmeyen: taban.eslesmeyen };
@@ -4968,13 +5045,16 @@ function cizEslestirme() {
   if (filtre.etEsDers && !dersler.includes(filtre.etEsDers)) filtre.etEsDers = '';
   if (!filtre.etEsDers) filtre.etEsDers = dersler.find(d => S.konular.some(t => norm(t.ders) === norm(d))) || dersler[0] || '';
   let otomatik = 0, elle = 0, yok = 0;
-  S.kazanimlar.forEach(k => { const v = S.kazanimKonu?.[k.id]; if (v && v !== '-' && kazanimKonusu(k)) elle++; else if (kazanimKonusu(k)) otomatik++; else yok++; });
+  S.kazanimlar.forEach(k => { const v = kzElle(k); if (v && v !== '-' && kazanimKonusu(k)) elle++; else if (kazanimKonusu(k)) otomatik++; else yok++; });
   $('#esOzet').innerHTML = S.kazanimlar.length
     ? `<span class="chip green">${otomatik} otomatik eşleşti</span> <span class="chip">${elle} elle seçildi</span> ${yok ? `<span class="chip orange">${yok} kazanım bir konuya bağlı değil</span>` : ''}`
     : '<span class="muted">Önce Kazanımlar sekmesinden kazanım listesini yükle.</span>';
   $('#esDers').innerHTML = dersler.map(d => opt(d, d, d === filtre.etEsDers)).join('') || opt('', 'Ders yok');
   $('#btnKonuDuzenle').hidden = !filtre.etEsDers;
-  const kzl = S.kazanimlar.filter(k => k.ders === filtre.etEsDers).sort((a, b) => cmpTr(a.seviye, b.seviye) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
+  const kzTum = S.kazanimlar.filter(k => k.ders === filtre.etEsDers).sort((a, b) => cmpTr(a.seviye, b.seviye) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
+  const kzSay = new Map();
+  kzTum.forEach(k => { const a = kzAdAnahtari(k); kzSay.set(a, (kzSay.get(a) || 0) + 1); });
+  const kzl = kzTum.filter((k, i, l) => l.findIndex(x => kzAdAnahtari(x) === kzAdAnahtari(k)) === i);   // aynı ad bir kez
   const dersKonulari = S.konular.some(t => norm(t.ders) === norm(filtre.etEsDers));
   // Konu kutusu: yazınca öneriler çıkar ("çem" → Çembersel Hareket). Listede olmayan ad yazılırsa yeni konu olarak eklenebilir.
   esEtiketKur(filtre.etEsDers);
@@ -4984,10 +5064,11 @@ function cizEslestirme() {
       <p class="muted small">Konuyu iki yoldan seçebilirsin: üstteki kutuya konunun adından birkaç harf yaz (ör. “çem”) ve çıkan öneriden seç, ya da alttaki açılır listeden seç. Kutuyu boşaltırsan program konuyu kendisi bulur (otomatik). Listede olmayan bir ad yazarsan yeni konu olarak eklemeyi sorar.</p>
       <div class="tablewrap"><table class="es-tablo"><tr><th>Kazanım</th><th style="width:340px">Konu</th></tr>
       ${kzl.map(k => {
-        const v = S.kazanimKonu?.[k.id] || '';
+        const v = kzElle(k) || '';
+        const kac = kzSay.get(kzAdAnahtari(k)) || 1;
         const oto = kazanimOtomatikKonu(k);
         const yazi = v === '-' ? 'Bu kazanımı konuya bağlama' : v ? (kazanimKonusu(k)?.ad || v) : (oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu seç');
-        return `<tr><td class="small"><b>${esc(kazanimKodu(k))}</b> ${esc(String(k.metin || '').replace(/^\S*\d\S*\s+/, ''))}<div class="kz-meta">${esc(seviyeAdi(k.seviye))}${k.konu ? ' · ' + esc(k.konu) : ''}</div></td>
+        return `<tr><td class="small"><b>${esc(kazanimKodu(k))}</b> ${esc(String(k.metin || '').replace(/^\S*\d\S*\s+/, ''))}<div class="kz-meta">${esc(seviyeAdi(k.seviye))}${k.konu ? ' · ' + esc(k.konu) : ''}${kac > 1 ? ` · <span class="chip">${kac} sınav listesinde</span>` : ''}</div></td>
           <td><input type="search" list="esKonuListe" data-kz-ara="${k.id}" class="kz-ara${!v && !oto ? ' kz-bekliyor' : ''}" aria-label="Konu (yazarak ara)"
             value="${esc(v === '-' ? ES_BAGLAMA : v ? esEtiketBul(kazanimKonusu(k)) : '')}" placeholder="${esc(oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu adı yaz')}" autocomplete="off">
             <select data-kz-konu="${k.id}" data-dolu="0" class="kz-liste" aria-label="Konu (listeden seç)">${opt(v, `▾ Listeden seç: ${yazi}`, true)}</select></td></tr>`;
@@ -5007,18 +5088,17 @@ function esKonuSec(inp) {
   const k = kazanimBul(inp.dataset.kzAra);
   if (!k) return;
   const v = inp.value.trim();
-  S.kazanimKonu = S.kazanimKonu || {};
   const bitir = () => { eslesmeDegisti(); kaydet(); const y = window.scrollY; cizEslestirme(); window.scrollTo(0, y); };
-  if (!v || v === ES_OTO) { delete S.kazanimKonu[k.id]; bitir(); return; }
-  if (v === ES_BAGLAMA) { S.kazanimKonu[k.id] = '-'; bitir(); return; }
+  if (!v || v === ES_OTO) { kzElleAyarla(k, ''); bitir(); return; }
+  if (v === ES_BAGLAMA) { kzElleAyarla(k, '-'); bitir(); return; }
   const anahtar = esEtiket.get(v) || (() => {        // "Konu adı" (sınıfsız) yazıldıysa: önce kazanımın sınıfındaki konu
     const l = S.konular.filter(t => norm(t.ders) === norm(k.ders) && norm(t.ad) === norm(v));
     const t = l.find(x => String(x.seviye) === String(k.seviye)) || l[0];
     return t ? konuAnahtari(t) : '';
   })();
-  if (anahtar) { S.kazanimKonu[k.id] = anahtar; bitir(); return; }
+  if (anahtar) { kzElleAyarla(k, anahtar); bitir(); return; }
   // Listede yok: yeni konu olarak ekle
-  konuEkleDialog(k.ders, String(k.seviye || ''), v, t => { S.kazanimKonu[k.id] = konuAnahtari(t); bitir(); }, () => { const y = window.scrollY; cizEslestirme(); window.scrollTo(0, y); });
+  konuEkleDialog(k.ders, String(k.seviye || ''), v, t => { kzElleAyarla(k, konuAnahtari(t)); bitir(); }, () => { const y = window.scrollY; cizEslestirme(); window.scrollTo(0, y); });
 }
 /** Yeni konu ekleme penceresi. */
 function konuEkleDialog(ders, seviye, ad = '', tamam = null, vazgec = null) {
@@ -5067,14 +5147,17 @@ function konuDuzenleDialog(ders, seviye = '') {
     if (!t) return;
     const key = konuAnahtari(t);
     S.konular = S.konular.filter(x => x !== t);
-    if (!S.konular.some(x => konuAnahtari(x) === key)) Object.keys(S.kazanimKonu || {}).forEach(id => { if (S.kazanimKonu[id] === key) delete S.kazanimKonu[id]; });
+    if (!S.konular.some(x => konuAnahtari(x) === key)) {
+      Object.keys(S.kazanimKonu || {}).forEach(id => { if (S.kazanimKonu[id] === key) delete S.kazanimKonu[id]; });
+      Object.keys(S.kazanimKonuAd || {}).forEach(a => { if (S.kazanimKonuAd[a] === key) delete S.kazanimKonuAd[a]; });
+    }
     eslesmeDegisti(); kaydet(); toast(`“${t.ad}” silindi.`);
     konuDuzenleDialog(ders, seviye);
   }; });
 }
 /** Eşleştirme kutusunun seçenekleri (kutuya dokununca doldurulur). */
 function esSecenekleri(k) {
-  const v = S.kazanimKonu?.[k.id] || '';
+  const v = kzElle(k) || '';
   const oto = kazanimOtomatikKonu(k);
   const dersKonulari = S.konular.filter(t => norm(t.ders) === norm(k.ders) && !!t.ornek === !!k.ornek).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
   const seviyeler = [...new Set(dersKonulari.map(t => t.seviye))];
@@ -5117,6 +5200,10 @@ function cizEtutFiltre() {
   const not = $('#etBekliyor');
   if (not) not.hidden = !bekliyor;
 }
+/** Etüt kutusundaki bir öğrenci satırı. */
+const etutOgrLi = (e, x) => `<li title="${esc(x.elle ? 'Elle eklendi' : `${x.y} yanlış, ${x.b} boş`)}"><a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>
+            <span class="etut-sinif">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</span>${x.elle ? ' <span class="chip">elle</span>' : ''}
+            <button type="button" class="etut-cikar" data-etut-cikar="${esc(e.key)}|${x.o.id}" title="Listeden çıkar" aria-label="${esc(adSoyad(x.o))} listeden çıkar">✕</button></li>`;
 function cizEtutListe() {
   const sonuc = etutHesapla();
   etutSonListe = new Map(sonuc.liste.map(e => [e.key, e]));
@@ -5135,9 +5222,7 @@ function cizEtutListe() {
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
           <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b> <span aria-hidden="true">🔍</span></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
           <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
-          <ol class="etut-ogr">${e.ogrenciler.map(x => `<li title="${esc(x.elle ? 'Elle eklendi' : `${x.y} yanlış, ${x.b} boş`)}"><a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>
-            <span class="etut-sinif">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</span>${x.elle ? ' <span class="chip">elle</span>' : ''}
-            <button type="button" class="etut-cikar" data-etut-cikar="${esc(e.key)}|${x.o.id}" title="Listeden çıkar" aria-label="${esc(adSoyad(x.o))} listeden çıkar">✕</button></li>`).join('')}</ol>
+          <ol class="etut-ogr" data-eksik="${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? 1 : 0}">${(kisa && !etutAcik.has(e.key) ? e.ogrenciler.slice(0, ETUT_KISA) : e.ogrenciler).map(x => etutOgrLi(e, x)).join('')}</ol>
           ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
           </div>
           ${e.cikarilan ? `<p class="muted small">${e.cikarilan} öğrenci listeden çıkarıldı.</p>` : ''}
@@ -5171,6 +5256,8 @@ function etutGozcuKur() {
 function etutListeAc(el) {
   const key = el.dataset.etutListe;
   etutAcik.add(key);
+  const ol = el.querySelector('.etut-ogr'), kutu = etutSonListe.get(key);
+  if (ol && ol.dataset.eksik === '1' && kutu) { ol.innerHTML = kutu.ogrenciler.map(x => etutOgrLi(kutu, x)).join(''); ol.dataset.eksik = '0'; }
   el.classList.remove('kisa');
   const ok = el.querySelector('.etut-ok');
   if (ok) { ok.textContent = etutOkYazi(key, el.querySelectorAll('.etut-ogr li').length); ok.setAttribute('aria-expanded', 'true'); }
@@ -5327,7 +5414,7 @@ function etutExcel() {
   }))), 'Etüt Listesi');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(liste.flatMap(e => e.ogrenciler.map(x => ({
     'Ders': e.t.ders, 'Konu': e.t.ad, 'Öğrenci No': x.o.no, 'Ad Soyad': adSoyad(x.o), 'Sınıf': sinifAdi(sinifBul(x.o.sinifId), true),
-    'Yanlış': x.y, 'Boş': x.b, 'Sorular': x.sorular.join(', '),
+    'Yanlış': x.y, 'Boş': x.b, 'Sorular': x.detay.map(z => `${z.s.ad} #${z.q.no}`).join(', '),
   })))), 'Konu x Öğrenci');
   const sinifAd = etutF().siniflar.map(sinifBul).filter(Boolean).map(c => sinifAdi(c, true)).join(', ');
   const ad = etutF().sinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0]?.ad || 'sinav');
@@ -5438,8 +5525,8 @@ function etutOlaylari() {
   $('#esTablo').addEventListener('change', e => {
     const id = e.target.dataset.kzKonu;
     if (!id) return;
-    S.kazanimKonu = S.kazanimKonu || {};
-    if (e.target.value) S.kazanimKonu[id] = e.target.value; else delete S.kazanimKonu[id];
+    const kz = kazanimBul(id);
+    if (kz) kzElleAyarla(kz, e.target.value);
     eslesmeDegisti(); kaydet();
     const y = window.scrollY; cizEslestirme(); window.scrollTo(0, y);
   });
@@ -7537,7 +7624,13 @@ function sifreOlaylari() {
   if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; S.mebKonuSurum = 2; kaydet(); }
   else if ((S.mebKonuSurum || 1) < 2) { mebKonuEksikleriEkle(); S.mebKonuSurum = 2; kaydet(); }   // ortaokul ve eksik konular
   if (ogrenciCiftleriniBirlestir().length) kaydet();   // aynı öğrenci iki sınıfta görünmesin
-  S.sinavlar.forEach(sinavTuru);                        // adında TYT / AYT geçen sınavların türü kaydedilir
+  S.sinavlar.forEach(sinavTuru);
+  // Eski elle eşleştirmeler (kazanım başına) ada göre eşleştirmeye taşınır: aynı adlı bütün kazanımlara uygulanır
+  if (Object.keys(S.kazanimKonu || {}).length) {
+    S.kazanimKonuAd = S.kazanimKonuAd || {};
+    Object.entries(S.kazanimKonu).forEach(([id, v]) => { const k = kazanimBul(id); if (k && !(kzAdAnahtari(k) in S.kazanimKonuAd)) S.kazanimKonuAd[kzAdAnahtari(k)] = v; });
+    S.kazanimKonu = {}; kaydet();
+  }                        // adında TYT / AYT geçen sınavların türü kaydedilir
   temaUygula();          // şifre ekranı da seçili renk modunda görünür
   kilitHazirla();
   await kilitAc();
