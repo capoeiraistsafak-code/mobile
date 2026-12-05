@@ -63,3 +63,6 @@ Seçilen saat bugün henüz geçmediyse ilk hatırlatma **bugün**, geçtiyse **
 `web/uzum-hatirlatici.html` tek dosyadır; telefonda ya da bilgisayarda tarayıcıyla açılır, internet gerekmez (yazı tipleri internet yoksa sistem yazı tipine döner).
 Aynı özellikler ve aynı Üzüm animasyonları vardır. Farklar: hatırlatmalar sayfa açıkken çalışır (sekme arka planda olabilir), sayfa kapalıyken kaçırılanlar sayfa açılınca gösterilir; “telefon açılınca başlat” ve “arka planda çalış” yalnızca APK'da vardır. Notlar tarayıcıda saklanır, Ayarlar'dan yedek alınıp yüklenebilir.
 Yeniden üretmek için: `python3 tools/html_yap.py` (`web/sablon.html` + sesler).
+
+## Fikrî mülkiyet
+© 2026 Şafak Ulusoy. Tüm hakları saklıdır. Bu programın fikrî mülkiyet hakkı vardır; sahibinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması ya da benzerinin yapılması yasaktır. Ayrıntılar: [LICENSE.txt](LICENSE.txt).
