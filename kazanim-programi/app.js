@@ -6484,7 +6484,8 @@ function haftaVeri(oid) {
   v.oran = v.oran || { soru: 50, konu: 30, tekrar: 20 };
   if (!v.soruSaat) v.soruSaat = 30;
   if (!v.soruDk) v.soruDk = 2;      // genel ayar: her kaç dakikada 1 soru
-  if (!v.soruKonu) v.soruKonu = 30; // genel ayar: soru çözümünde her konudan kaç soru (1 konu = soruKonu × soruDk dakika)
+  if (!v.soruKonu) v.soruKonu = 30;
+  if (!DERS_ADI_SECENEK.some(([k]) => k === v.dersAdi)) v.dersAdi = 'kisa';   // tabloda ders adı: kısaltma / tam adı / yok // genel ayar: soru çözümünde her konudan kaç soru (1 konu = soruKonu × soruDk dakika)
   if (!v.oturum) v.oturum = 40;
   if (v.bas === undefined) v.bas = 6;
   if (v.bit === undefined) v.bit = 24;
@@ -6646,10 +6647,18 @@ function haftaElleUygula() { /* özel ayarlar artık dilimleme sırasında uygul
 const otIcerikYazi = ot => (ot.icerik || []).map(c => `${c.ders ? c.ders + ' – ' : ''}${c.konu}${c.soru ? ` (${c.soru} soru)` : ''}`).join(' · ');
 /** Oturumun rengi: içindeki dersin rengi (açık tonu); ders yoksa türün rengi. */
 const otRenk = (ot, yedek) => { const d = (ot.icerik || []).find(c => c.ders)?.ders; return d ? renkKaris(dersRengi(d), '#ffffff', 0.55) : (ETK[ot.tur]?.renk || yedek); };
-/** Blok içindeki oturum: üst satırda süre ve soru sayısı (hep görünür), altında konu. */
-const otSegIc = ot => {
-  const soru = (ot.icerik || []).reduce((a, c) => a + (c.soru || 0), 0), konu = (ot.icerik || []).map(c => c.konu).filter(Boolean).join(' · ');
-  return `<span class="ot-bas">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′${soru ? ` · <b>${soru} soru</b>` : ''}</span>${konu ? `<span class="ot-konu">${esc(konu)}</span>` : ''}`;
+/** Dersin 3 harfli kısaltması (Fizik → FİZ, Matematik → MAT). */
+const DERS_KISA = { 'Fen Bilimleri': 'FEN', 'Sosyal Bilgiler': 'SOS', 'T.C. İnkılap Tarihi ve Atatürkçülük': 'İNK', 'İngilizce': 'İNG', 'Türkçe': 'TÜR',
+  'Türk Dili ve Edebiyatı': 'EDB', 'Matematik': 'MAT', 'Geometri': 'GEO', 'Fizik': 'FİZ', 'Kimya': 'KİM', 'Biyoloji': 'BİY', 'Tarih': 'TAR', 'Coğrafya': 'COĞ',
+  'Felsefe': 'FEL', 'Felsefe Grubu': 'FLG', 'Din Kültürü ve Ahlak Bilgisi': 'DİN', 'Almanca': 'ALM', 'Psikoloji': 'PSİ', 'Sosyoloji': 'SOY', 'Mantık': 'MNT' };
+const dersKisa = d => DERS_KISA[d] || String(d || '').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, '').slice(0, 3).toLocaleUpperCase('tr');
+/** Blok içindeki oturum: önce dersin kısaltması ve konu, altında süre ve soru sayısı. Sığmazsa konu gizlenir; kısaltma ve soru sayısı kalır. */
+const DERS_ADI_SECENEK = [['kisa', 'Kısaltma (MAT)'], ['tam', 'Tam adı (Matematik)'], ['yok', 'Yazılmasın']];
+const otSegIc = (ot, mod = 'kisa') => {
+  const ic = ot.icerik || [], soru = ic.reduce((a, c) => a + (c.soru || 0), 0);
+  const ders = mod === 'yok' ? '' : [...new Set(ic.map(c => c.ders).filter(Boolean))].map(d => mod === 'tam' ? d : dersKisa(d)).join('/'), konu = ic.map(c => c.konu).filter(Boolean).join(' · ');
+  return `<span class="ot-ust">${ders ? `<b class="ot-ders">${esc(ders)}</b> ` : ''}${konu ? `<span class="ot-konu">${esc(konu)}</span>` : ''}</span>`
+    + `<span class="ot-bas"><span class="ot-sure">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′${soru ? ' · ' : ''}</span>${soru ? `<b>${soru} soru</b>` : ''}</span>`;
 };
 /** Yazıyı kutusuna sığdırır: taşıyorsa yazı küçülür; en küçük boyda da sığmazsa konu satırı gizlenir (soru sayısı kalır). */
 function yaziSigdir(kok, min = 7) {
@@ -6658,9 +6667,11 @@ function yaziSigdir(kok, min = 7) {
     el.style.fontSize = ''; el.classList.remove('dar');
     if (!el.clientHeight) return;
     const tasar = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
-    let fs = parseFloat(getComputedStyle(el).fontSize) || 11;
-    while (tasar() && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
-    if (tasar()) el.classList.add('dar');
+    const fs0 = parseFloat(getComputedStyle(el).fontSize) || 11;
+    const kucult = () => { let fs = fs0; el.style.fontSize = ''; while (tasar() && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; } };
+    kucult();
+    if (tasar()) { el.classList.add('dar'); kucult(); }          // konu gizlenir: "MAT" + "30 soru"
+    if (tasar()) { el.classList.add('tek'); kucult(); }          // tek satır: "MAT ✏️ 60′ · 30 soru"
   });
 }
 const haftaSigdir = () => requestAnimationFrame(() => { if ($('#haftaKart')?.open) yaziSigdir($('#haftaKart .hafta-izgara')); });
@@ -6729,6 +6740,7 @@ function cizHaftalik(o) {
         <span class="muted small">Bir konu = ${v.soruKonu} soru × ${String(v.soruDk).replace('.', ',')} dakika = <b>${sureYazi(Math.round(v.soruKonu * v.soruDk))}</b>. Sürükleyip bıraktığın soru çözümü tek sütunda ders ders renkli konulara bölünür (ör. 3 saat → ${Math.max(1, Math.round(180 / Math.max(1, v.soruKonu * v.soruDk)))} konu). Bir konunun soru sayısını değiştirmek için kutusuna tıkla.</span>
         <label>Bir oturum <input type="number" min="15" max="120" step="5" id="hpOturum" value="${v.oturum}"> dakika olsun</label>
         <label>Tablo <input type="number" min="0" max="23" id="hpBas" value="${v.bas}"> ile <input type="number" min="1" max="24" id="hpBit" value="${v.bit}"> saatleri arası görünsün</label>
+        <label>Tabloda ders adı <select id="hpDersAdi">${DERS_ADI_SECENEK.map(([k, ad]) => opt(k, ad, k === v.dersAdi)).join('')}</select></label>
         <label>Program <select id="hpHaftaSayi">${Array.from({ length: 10 }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === v.haftaSayisi)).join('')}</select> haftalık olsun</label>
       </div>
     </div>
@@ -6758,7 +6770,7 @@ function cizHaftalik(o) {
               style="top:${ust}px;height:${h}px;left:calc(${100 * s.serit / s.n}% + 2px);width:calc(${100 / s.n}% - 4px);--r:${e.renk}">
               <div class="hb-ust sigdir">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
               ${e.bos ? '<div class="hb-bos">Ders: ………… Konu: …………</div>' : ''}
-              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum sigdir${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}">${otSegIc(ot)}</div>`).join('')}</div>` : ''}
+              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum sigdir${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}">${otSegIc(ot, v.dersAdi)}</div>`).join('')}</div>` : ''}
               <div class="hb-boyut" data-boyut="${b.id}" aria-hidden="true"></div></div>`;
           }).join('')}</div></div>`;
       }).join('')}
@@ -6993,7 +7005,7 @@ function haftaKopyalaDialog() {
       if (!ids.length) { toast('Öğrenci seç.'); return false; }
       const v = haftaVeri(o.id);
       ids.forEach(id => {
-        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, soruDk: v.soruDk, soruKonu: v.soruKonu, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, dersOto: v.dersOto, dersHedef: v.dersOto === false ? { ...v.dersHedef } : undefined, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
+        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, dersOto: v.dersOto, dersHedef: v.dersOto === false ? { ...v.dersHedef } : undefined, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
         const x = ogrenciBul(id); if (x) haftaDoldur(x);
       });
       kaydet(); toast(`${ids.length} öğrenciye kopyalandı.`);
@@ -7013,7 +7025,7 @@ function haftaSablonOlustur(v, ad) {
   return {
     id: uid(), ad, tarih: bugun(),
     bloklar: v.bloklar.filter(b => ETK[b.tur]).map(b => ({ gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })),
-    ayar: { oran: { ...v.oran }, soruDk: v.soruDk, soruKonu: v.soruKonu, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi },
+    ayar: { oran: { ...v.oran }, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi },
   };
 }
 /** Şablonu öğrenciye uygular: eski program değişir, içerik öğrencinin analizine göre dolar. Bozuk / eksik değerler düzeltilir. */
@@ -7031,7 +7043,7 @@ function haftaSablonUygula(sb, oid) {
     oran: { soru: sablonSayi(or.soru, 0, 100, 50), konu: sablonSayi(or.konu, 0, 100, 30), tekrar: sablonSayi(or.tekrar, 0, 100, 20) },
     soruDk: sablonSayi(a.soruDk, 0.5, 15, 2), soruKonu: Math.round(sablonSayi(a.soruKonu, 1, 300, 30)),
     oturum: Math.round(sablonSayi(a.oturum, 15, 120, 40)), bas: Math.round(sablonSayi(a.bas, 0, 23, 6)), bit: Math.round(sablonSayi(a.bit, 1, 24, 24)),
-    haftaSayisi: Math.round(sablonSayi(a.haftaSayisi, 1, 10, 1)), dersOto: true,
+    haftaSayisi: Math.round(sablonSayi(a.haftaSayisi, 1, 10, 1)), dersAdi: DERS_ADI_SECENEK.some(([k]) => k === a.dersAdi) ? a.dersAdi : 'kisa', dersOto: true,
   };
   if (S.haftalik[oid].bit <= S.haftalik[oid].bas) { S.haftalik[oid].bas = 6; S.haftalik[oid].bit = 24; }
   try { haftaDoldur(o); } catch (e) { console.error(e); }   // doldurulamasa bile düzen yerinde kalır
@@ -7164,9 +7176,9 @@ function haftaYazdirYap(o, tur, haftalar) {
         return `<div class="hy-gun"><div class="hy-gun-ad">${g}</div><div class="hy-gun-alan" style="height:${yuk}px">${l.map(b => {
           const e = ETK[b.tur] || ETK.ozel, s = ser.get(b.id) || { serit: 0, n: 1 }, ots = otH(b, w).filter(ot => ot.dk > 0);
           const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(10, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
-          return `<div class="hy-c-blok" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
+          return `<div class="hy-c-blok${ots.length ? '' : ' tekil'}" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
             <div class="hy-c-ust sigdir"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
-            ${ots.length ? ots.map(ot => `<div class="hy-c-ot sigdir" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${otSegIc(ot)}</div>`).join('') : ''}
+            ${ots.length ? ots.map(ot => `<div class="hy-c-ot sigdir" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${otSegIc(ot, v.dersAdi)}</div>`).join('') : ''}
             ${e.bos ? '<div class="hy-c-bos">Ders: ………… Konu: …………</div>' : ''}</div>`;
         }).join('')}</div></div>`;
       }).join('')}
@@ -7386,6 +7398,7 @@ function haftaOlaylari() {
     else if (e.target.id === 'hpOturum') v.oturum = sayi(e.target, 15, 120);
     else if (e.target.id === 'hpBas') v.bas = Math.min(sayi(e.target, 0, 23), v.bit - 1);
     else if (e.target.id === 'hpBit') v.bit = Math.max(sayi(e.target, 1, 24), v.bas + 1);
+    else if (e.target.id === 'hpDersAdi') { v.dersAdi = e.target.value; haftaKaydet(o, false); return; }
     else if (e.target.id === 'hpHaftaSayi') { v.haftaSayisi = sayi(e.target, 1, 10); if (haftaSecili >= v.haftaSayisi) haftaSecili = 0; }
     else return;
     haftaKaydet(o);

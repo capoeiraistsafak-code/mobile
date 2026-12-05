@@ -694,8 +694,19 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: nowrap; }
 .hb-oturum .ot-konu, .hy-c-ot .ot-konu { overflow-wrap: anywhere; }
 .sigdir.dar .ot-konu { display: none; }
+.sigdir.tek, #printArea .sigdir.tek { flex-direction: row; flex-wrap: nowrap; gap: 3px; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.sigdir.tek .ot-sure { display: none; }
+.sigdir.tek .ot-ust { flex: none; }
+.hb-oturum .ot-ust, .hy-c-ot .ot-ust { max-width: 100%; }
+.ot-ders { letter-spacing: .02em; }
+.hp-blok:not(.oturumlu) { justify-content: center; align-items: center; text-align: center; }
+.hp-blok:not(.oturumlu) .hb-ust { max-width: 100%; }
+#printArea .hy-c-blok.tekil { justify-content: center; align-items: center; text-align: center; }
+#printArea .hy-c-blok.tekil .hy-c-ust { max-width: 100%; }
 .hb-boyut { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; cursor: ns-resize; touch-action: none; }
-.hb-boyut::after { content: ''; position: absolute; left: 40%; right: 40%; bottom: 3px; height: 3px; border-radius: 3px; background: rgba(0,0,0,.25); }
+.hb-boyut::after { content: ''; position: absolute; left: 40%; right: 40%; bottom: 3px; height: 3px; border-radius: 3px; background: rgba(0,0,0,.35); opacity: 0; transition: opacity .15s; }
+.hp-blok:hover .hb-boyut::after, .hp-blok:focus-visible .hb-boyut::after { opacity: 1; }
+@media (hover: none) { .hb-boyut::after { opacity: .5; bottom: 1px; height: 2px; } }
 .hp-hayalet { position: fixed; z-index: 600; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--r); color: #2b2530;
   font: 800 13px var(--font-govde, inherit); box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }
 .hafta-dersler { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
