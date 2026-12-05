@@ -721,21 +721,19 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }
 .hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: nowrap; }
 .hb-oturum .ot-konu, .hy-c-ot .ot-konu { overflow-wrap: anywhere; }
-.sigdir.dar .ot-konu { display: none; }
-.sigdir.tek, #printArea .sigdir.tek { flex-direction: row; flex-wrap: nowrap; gap: 3px; padding-top: 0; padding-bottom: 0; line-height: 1; }
-.sigdir.tek .ot-sure { display: none; }
-.sigdir.tek .ot-ust { flex: none; }
 .hb-oturum .ot-ust, .hy-c-ot .ot-ust { max-width: 100%; }
 .ot-ders { letter-spacing: .02em; }
 .ot-metin { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); align-items: center; width: 100%; max-height: 100%; }
-.ot-metin.tek-sutun, .sigdir.dar .ot-metin { grid-template-columns: minmax(0, 1fr); }
+.ot-metin.tek-sutun { grid-template-columns: minmax(0, 1fr); }
 .hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: normal; font-size: 1.25em; font-weight: 800; line-height: 1.1; padding: 0 3px; text-align: center; }
 .ot-metin:not(.tek-sutun) .ot-bas { border-right: 1px solid rgba(0,0,0,.22); }
-.sigdir.dar .ot-metin .ot-bas { border-right: 0; }
-.sigdir.tek .ot-bas { font-size: 1em; line-height: 1; padding: 0; }
-.sigdir.tek .ot-metin { line-height: 1; }
 .ot-bas b { white-space: nowrap; }
 .ot-ne { font-weight: 800; }
+.sigdir.kirp .ot-konu { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.sigdir.tek { padding-top: 0; padding-bottom: 0; }
+.sigdir.tek .ot-metin { line-height: 1; }
+.sigdir.tek .ot-bas, .sigdir.tek .ot-bas b { font-size: 1em; line-height: 1; padding: 0 2px; white-space: nowrap; }
+.sigdir.tek .ot-konu { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1; }
 .hb-oturum .ot-konu, .hy-c-ot .ot-konu { padding: 0 3px; text-align: center; overflow-wrap: anywhere; line-height: 1.15; }
 .hp-blok:not(.oturumlu) { justify-content: center; align-items: center; text-align: center; }
 .hp-blok:not(.oturumlu) .hb-ust { max-width: 100%; }
@@ -7796,7 +7794,9 @@ function haftaVeri(oid) {
   if (!v.soruSaat) v.soruSaat = 30;
   if (!v.soruDk) v.soruDk = 2;      // genel ayar: her kaç dakikada 1 soru
   if (!v.soruKonu) v.soruKonu = 30;
-  if (!DERS_ADI_SECENEK.some(([k]) => k === v.dersAdi)) v.dersAdi = 'kisa';   // tabloda ders adı: kısaltma / tam adı / yok // genel ayar: soru çözümünde her konudan kaç soru (1 konu = soruKonu × soruDk dakika)
+  if (v.dersAdi === 'yok') { v.dersAdi = 'kisa'; v.kutuIcerik = 'konu'; }   // eski "Yazılmasın" seçimi
+  if (!DERS_ADI_SECENEK.some(([k]) => k === v.dersAdi)) v.dersAdi = 'kisa';
+  if (!KUTU_ICERIK_SECENEK.some(([k]) => k === v.kutuIcerik)) v.kutuIcerik = 'ikisi';   // tabloda ders adı: kısaltma / tam adı / yok // genel ayar: soru çözümünde her konudan kaç soru (1 konu = soruKonu × soruDk dakika)
   if (!v.oturum) v.oturum = 40;
   if (v.bas === undefined) v.bas = 6;
   if (v.bit === undefined) v.bit = 24;
@@ -7964,10 +7964,12 @@ const DERS_KISA = { 'Fen Bilimleri': 'FEN', 'Sosyal Bilgiler': 'SOS', 'T.C. İnk
   'Felsefe': 'FEL', 'Felsefe Grubu': 'FLG', 'Din Kültürü ve Ahlak Bilgisi': 'DİN', 'Almanca': 'ALM', 'Psikoloji': 'PSİ', 'Sosyoloji': 'SOY', 'Mantık': 'MNT' };
 const dersKisa = d => DERS_KISA[d] || String(d || '').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, '').slice(0, 3).toLocaleUpperCase('tr');
 /** Blok içindeki oturum: önce dersin kısaltması ve konu, altında süre ve soru sayısı. Sığmazsa konu gizlenir; kısaltma ve soru sayısı kalır. */
-const DERS_ADI_SECENEK = [['kisa', 'Kısaltma (MAT)'], ['tam', 'Tam adı (Matematik)'], ['yok', 'Yazılmasın']];
-const otSegIc = (ot, mod = 'kisa') => {
-  const ic = ot.icerik || [], soru = ic.reduce((a, c) => a + (c.soru || 0), 0);
-  const ders = mod === 'yok' ? '' : [...new Set(ic.map(c => c.ders).filter(Boolean))].map(d => mod === 'tam' ? d : dersKisa(d)).join('/'), konu = ic.map(c => c.konu).filter(Boolean).join(' · ');
+const DERS_ADI_SECENEK = [['kisa', 'Kısaltma (MAT)'], ['tam', 'Tam adı (Matematik)']];
+const KUTU_ICERIK_SECENEK = [['ikisi', 'Ders adı + konu'], ['ders', 'Yalnız ders adı'], ['konu', 'Yalnız konu']];
+const otSegIc = (ot, v = {}) => {
+  const ic = ot.icerik || [], soru = ic.reduce((a, c) => a + (c.soru || 0), 0), icerik = v.kutuIcerik || 'ikisi';
+  const ders = icerik === 'konu' ? '' : [...new Set(ic.map(c => c.ders).filter(Boolean))].map(d => v.dersAdi === 'tam' ? d : dersKisa(d)).join('/');
+  const konu = icerik === 'ders' ? '' : ic.map(c => c.konu).filter(Boolean).join(' · ');
   // "MAT 20 Soru" | "Önermeler" (konu çalışması: "MAT Konu", tekrar: "MAT Tekrar")
   const ne = soru ? `${soru} Soru` : ot.tur === 'konu' ? 'Konu' : ot.tur === 'tekrar' ? 'Tekrar' : '';
   const bas = [ders && `<b class="ot-ders">${esc(ders)}</b>`, ne && `<b class="ot-ne">${ne}</b>`].filter(Boolean).join(' ');
@@ -7978,14 +7980,19 @@ const otSegIc = (ot, mod = 'kisa') => {
 function yaziSigdir(kok, min = 7) {
   if (!kok) return;
   kok.querySelectorAll('.sigdir').forEach(el => {
-    el.style.fontSize = ''; el.classList.remove('dar');
+    el.style.fontSize = ''; el.classList.remove('kirp', 'tek');
+    const konu = el.querySelector('.ot-konu'); if (konu) konu.style.webkitLineClamp = '';
     if (!el.clientHeight) return;
     const tasar = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     const fs0 = parseFloat(getComputedStyle(el).fontSize) || 11;
-    const kucult = () => { let fs = fs0; el.style.fontSize = ''; while (tasar() && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; } };
-    kucult();
-    if (tasar()) { el.classList.add('dar'); kucult(); }          // konu gizlenir: "MAT" + "30 soru"
-    if (tasar()) { el.classList.add('tek'); kucult(); }          // tek satır: "MAT ✏️ 60′ · 30 soru"
+    const kucult = alt => { let fs = parseFloat(el.style.fontSize) || fs0; while (tasar() && fs > alt) { fs -= 0.5; el.style.fontSize = fs + 'px'; } };
+    kucult(Math.max(min, fs0 - 2.5));                 // önce biraz küçül (okunur kalsın)
+    if (tasar() && konu) {                            // konu sığdığı kadar yazılsın: satır sayısı azalır, sonu "…"
+      el.classList.add('kirp');
+      for (let n = 4; n >= 1 && tasar(); n--) konu.style.webkitLineClamp = String(n);
+    }
+    kucult(min);
+    if (tasar()) { el.classList.add('tek'); kucult(min); }   // çok dar: tek satır, konu "…" ile kesilir
   });
 }
 const haftaSigdir = () => requestAnimationFrame(() => { if ($('#haftaKart')?.open) yaziSigdir($('#haftaKart .hafta-izgara')); });
@@ -8054,7 +8061,8 @@ function cizHaftalik(o) {
         <span class="muted small">Bir konu = ${v.soruKonu} soru × ${String(v.soruDk).replace('.', ',')} dakika = <b>${sureYazi(Math.round(v.soruKonu * v.soruDk))}</b>. Sürükleyip bıraktığın soru çözümü tek sütunda ders ders renkli konulara bölünür (ör. 3 saat → ${Math.max(1, Math.round(180 / Math.max(1, v.soruKonu * v.soruDk)))} konu). Bir konunun soru sayısını değiştirmek için kutusuna tıkla.</span>
         <label>Bir oturum <input type="number" min="15" max="120" step="5" id="hpOturum" value="${v.oturum}"> dakika olsun</label>
         <label>Tablo <input type="number" min="0" max="23" id="hpBas" value="${v.bas}"> ile <input type="number" min="1" max="24" id="hpBit" value="${v.bit}"> saatleri arası görünsün</label>
-        <label>Tabloda ders adı <select id="hpDersAdi">${DERS_ADI_SECENEK.map(([k, ad]) => opt(k, ad, k === v.dersAdi)).join('')}</select></label>
+        <label>Kutuda yazsın <select id="hpKutuIcerik">${KUTU_ICERIK_SECENEK.map(([k, ad]) => opt(k, ad, k === v.kutuIcerik)).join('')}</select></label>
+        <label>Ders adı <select id="hpDersAdi">${DERS_ADI_SECENEK.map(([k, ad]) => opt(k, ad, k === v.dersAdi)).join('')}</select></label>
         <label>Program <select id="hpHaftaSayi">${Array.from({ length: 10 }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === v.haftaSayisi)).join('')}</select> haftalık olsun</label>
       </div>
     </div>
@@ -8084,7 +8092,7 @@ function cizHaftalik(o) {
               style="top:${ust}px;height:${h}px;left:calc(${100 * s.serit / s.n}% + 2px);width:calc(${100 / s.n}% - 4px);--r:${e.renk}">
               <div class="hb-ust sigdir">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
               ${e.bos ? '<div class="hb-bos">Ders: ………… Konu: …………</div>' : ''}
-              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum sigdir${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}">${otSegIc(ot, v.dersAdi)}</div>`).join('')}</div>` : ''}
+              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum sigdir${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}">${otSegIc(ot, v)}</div>`).join('')}</div>` : ''}
               <div class="hb-boyut" data-boyut="${b.id}" aria-hidden="true"></div></div>`;
           }).join('')}</div></div>`;
       }).join('')}
@@ -8319,7 +8327,7 @@ function haftaKopyalaDialog() {
       if (!ids.length) { toast('Öğrenci seç.'); return false; }
       const v = haftaVeri(o.id);
       ids.forEach(id => {
-        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, dersOto: v.dersOto, dersHedef: v.dersOto === false ? { ...v.dersHedef } : undefined, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
+        S.haftalik[id] = { oran: { ...v.oran }, soruSaat: v.soruSaat, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, kutuIcerik: v.kutuIcerik, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi, dersOto: v.dersOto, dersHedef: v.dersOto === false ? { ...v.dersHedef } : undefined, bloklar: v.bloklar.map(b => ({ id: uid(), gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })) };
         const x = ogrenciBul(id); if (x) haftaDoldur(x);
       });
       kaydet(); toast(`${ids.length} öğrenciye kopyalandı.`);
@@ -8339,7 +8347,7 @@ function haftaSablonOlustur(v, ad) {
   return {
     id: uid(), ad, tarih: bugun(),
     bloklar: v.bloklar.filter(b => ETK[b.tur]).map(b => ({ gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' })),
-    ayar: { oran: { ...v.oran }, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi },
+    ayar: { oran: { ...v.oran }, soruDk: v.soruDk, soruKonu: v.soruKonu, dersAdi: v.dersAdi, kutuIcerik: v.kutuIcerik, oturum: v.oturum, bas: v.bas, bit: v.bit, haftaSayisi: v.haftaSayisi },
   };
 }
 /** Şablonu öğrenciye uygular: eski program değişir, içerik öğrencinin analizine göre dolar. Bozuk / eksik değerler düzeltilir. */
@@ -8357,7 +8365,7 @@ function haftaSablonUygula(sb, oid) {
     oran: { soru: sablonSayi(or.soru, 0, 100, 50), konu: sablonSayi(or.konu, 0, 100, 30), tekrar: sablonSayi(or.tekrar, 0, 100, 20) },
     soruDk: sablonSayi(a.soruDk, 0.5, 15, 2), soruKonu: Math.round(sablonSayi(a.soruKonu, 1, 300, 30)),
     oturum: Math.round(sablonSayi(a.oturum, 15, 120, 40)), bas: Math.round(sablonSayi(a.bas, 0, 23, 6)), bit: Math.round(sablonSayi(a.bit, 1, 24, 24)),
-    haftaSayisi: Math.round(sablonSayi(a.haftaSayisi, 1, 10, 1)), dersAdi: DERS_ADI_SECENEK.some(([k]) => k === a.dersAdi) ? a.dersAdi : 'kisa', dersOto: true,
+    haftaSayisi: Math.round(sablonSayi(a.haftaSayisi, 1, 10, 1)), dersAdi: DERS_ADI_SECENEK.some(([k]) => k === a.dersAdi) ? a.dersAdi : 'kisa', kutuIcerik: KUTU_ICERIK_SECENEK.some(([k]) => k === a.kutuIcerik) ? a.kutuIcerik : (a.dersAdi === 'yok' ? 'konu' : 'ikisi'), dersOto: true,
   };
   if (S.haftalik[oid].bit <= S.haftalik[oid].bas) { S.haftalik[oid].bas = 6; S.haftalik[oid].bit = 24; }
   try { haftaDoldur(o); } catch (e) { console.error(e); }   // doldurulamasa bile düzen yerinde kalır
@@ -8492,7 +8500,7 @@ function haftaYazdirYap(o, tur, haftalar) {
           const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(10, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
           return `<div class="hy-c-blok${ots.length ? '' : ' tekil'}" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
             <div class="hy-c-ust sigdir"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
-            ${ots.length ? ots.map(ot => `<div class="hy-c-ot sigdir" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${otSegIc(ot, v.dersAdi)}</div>`).join('') : ''}
+            ${ots.length ? ots.map(ot => `<div class="hy-c-ot sigdir" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${otSegIc(ot, v)}</div>`).join('') : ''}
             ${e.bos ? '<div class="hy-c-bos">Ders: ………… Konu: …………</div>' : ''}</div>`;
         }).join('')}</div></div>`;
       }).join('')}
@@ -8713,6 +8721,7 @@ function haftaOlaylari() {
     else if (e.target.id === 'hpBas') v.bas = Math.min(sayi(e.target, 0, 23), v.bit - 1);
     else if (e.target.id === 'hpBit') v.bit = Math.max(sayi(e.target, 1, 24), v.bas + 1);
     else if (e.target.id === 'hpDersAdi') { v.dersAdi = e.target.value; haftaKaydet(o, false); return; }
+    else if (e.target.id === 'hpKutuIcerik') { v.kutuIcerik = e.target.value; haftaKaydet(o, false); return; }
     else if (e.target.id === 'hpHaftaSayi') { v.haftaSayisi = sayi(e.target, 1, 10); if (haftaSecili >= v.haftaSayisi) haftaSecili = 0; }
     else return;
     haftaKaydet(o);
