@@ -707,6 +707,13 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .hafta-sablonlar { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; }
 .hafta-sablon { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .hafta-sablon-btn { display: flex; flex-wrap: wrap; gap: 6px; }
+.hafta-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 8px; padding: 6px 8px; border-radius: 12px; border: 1px dashed var(--line); }
+.hafta-secim.dolu { background: var(--primary-soft); border-style: solid; }
+.hafta-pano { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.hp-blok.secili { outline: 3px solid var(--primary); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent); z-index: 2; }
+.hp-blok.secili .hb-ust::before { content: '✔ '; font-weight: 900; }
+.hg-baslik[data-hg-gun] { cursor: pointer; user-select: none; }
+.hafta-arac { margin-top: 10px; }
 .hafta-ot-liste { margin: 0 0 8px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ot-satir { border-left: 8px solid var(--r); background: color-mix(in srgb, var(--r) 35%, transparent); border-radius: 6px; padding: 4px 8px; }
 .ot-soru { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }

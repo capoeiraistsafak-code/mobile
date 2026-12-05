@@ -735,6 +735,13 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .hafta-sablonlar { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; }
 .hafta-sablon { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .hafta-sablon-btn { display: flex; flex-wrap: wrap; gap: 6px; }
+.hafta-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 8px; padding: 6px 8px; border-radius: 12px; border: 1px dashed var(--line); }
+.hafta-secim.dolu { background: var(--primary-soft); border-style: solid; }
+.hafta-pano { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.hp-blok.secili { outline: 3px solid var(--primary); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent); z-index: 2; }
+.hp-blok.secili .hb-ust::before { content: '✔ '; font-weight: 900; }
+.hg-baslik[data-hg-gun] { cursor: pointer; user-select: none; }
+.hafta-arac { margin-top: 10px; }
 .hafta-ot-liste { margin: 0 0 8px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ot-satir { border-left: 8px solid var(--r); background: color-mix(in srgb, var(--r) 35%, transparent); border-radius: 6px; padding: 4px 8px; }
 .ot-soru { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
@@ -7740,6 +7747,10 @@ let haftaSecili = 0;   // ekranda gösterilen hafta (0 = 1. hafta)
 const otH = (b, w) => (b.otH && b.otH[w]) || [];   // bloğun w. haftadaki oturumları
 const CALISMA_TURLERI = [['soru', 'Soru çözümü'], ['konu', 'Konu çalışması'], ['tekrar', 'Tekrar']];
 let haftaAcik = false;
+let haftaSecim = new Set();   // seçili blokların kimlikleri (Ctrl + tıklama)
+let haftaPano = null;         // kopyalanan bloklar [{gun,bas,bit,tur,not}]
+let haftaSecMod = false;      // tablet için: tıklayınca seç
+let haftaSonGun = 0;          // Ctrl+V'nin yapıştıracağı gün (en son üstüne gelinen / tıklanan)
 const dkYazi = dk => { dk = ((dk % 1440) + 1440) % 1440; return `${String(Math.floor(dk / 60)).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`; };
 const yaziDk = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? Math.min(1440, +m[1] * 60 + +m[2]) : null; };
 const sureYazi = dk => { const s = Math.floor(dk / 60), d = Math.round(dk % 60); return s ? `${s} sa${d ? ' ' + d + ' dk' : ''}` : `${d} dk`; };
@@ -7949,21 +7960,6 @@ function cizHaftalik(o) {
   alan.innerHTML = `<details class="card haftalik" id="haftaKart" ${haftaAcik ? 'open' : ''}>
     <summary><span class="hafta-baslik">📅 Haftalık program</span>
       <span class="muted small">${v.bloklar.length ? `${v.haftaSayisi} haftalık · ${v.bloklar.length} etkinlik · haftalık çalışma ${sureYazi(calismaT + bosDk)}${soruToplam ? ` · ${hs + 1}. hafta ${soruToplam} soru` : ''}` : 'Henüz program yok — açmak için tıkla'}</span></summary>
-    <div class="hafta-palet" aria-label="Etkinlikler">
-      ${paletGrup('hayat', 'Günlük hayat')}
-      ${paletGrup('oto', '⚡ Otomatik dolan çalışma (analize göre ders, konu, soru sayısı yazılır)')}
-      ${paletGrup('bos', '✍️ Boş çalışma (öğrenci kendisi yazar)')}
-    </div>
-    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>⚡ Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (📚 Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>✍️ Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
-    <div class="toolbar">
-      <button type="button" class="btn" id="hpAralik">➕ Zaman aralığı ekle</button>
-      <button type="button" class="btn primary" id="hpDoldur">⚡ Yeniden doldur</button>
-      <button type="button" class="btn" id="hpSablon">🗂️ Şablonlar${(S.haftaSablonlar || []).length ? ` (${S.haftaSablonlar.length})` : ''}</button>
-      <button type="button" class="btn" id="hpKopyala">📋 Başka öğrencilere kopyala</button>
-      ${ARTIFACT ? '' : '<button type="button" class="btn" id="hpYazdir">🖨️ Yazdır</button>'}
-      <button type="button" class="btn" id="hpExcel">📤 Excel</button>
-      <button type="button" class="btn danger" id="hpTemizle">🗑️ Programı temizle</button>
-    </div>
     <div class="hafta-ayar">
       <div class="hafta-oranlar"><b class="small">Çalışma oranları</b>
         ${CALISMA_TURLERI.map(([t, ad]) => `<label class="hafta-oran"><span>${ETK[t].ikon} ${ad}</span>
@@ -7996,20 +7992,27 @@ function cizHaftalik(o) {
       </div>
     </div>
     ${v.haftaSayisi > 1 ? `<div class="hafta-sekmeler" role="tablist" aria-label="Haftalar">${Array.from({ length: v.haftaSayisi }, (_, i) => `<button type="button" role="tab" class="btn small${i === hs ? ' primary' : ''}" aria-selected="${i === hs}" data-hp-hafta="${i}">${i + 1}. hafta</button>`).join('')}</div>` : ''}
+    <div class="hafta-palet" aria-label="Etkinlikler">
+      ${paletGrup('hayat', 'Günlük hayat')}
+      ${paletGrup('oto', '⚡ Otomatik dolan çalışma (analize göre ders, konu, soru sayısı yazılır)')}
+      ${paletGrup('bos', '✍️ Boş çalışma (öğrenci kendisi yazar)')}
+    </div>
+    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>⚡ Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (📚 Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>✍️ Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
+    ${haftaSecimCubugu(v)}
     <div class="hafta-kap"><div class="hafta-izgara">
       <div class="hafta-saat-sutun"><div class="hg-baslik">&nbsp;</div><div class="hafta-saatler" style="height:${yuk}px">${Array.from({ length: v.bit - v.bas + 1 }, (_, i) => `<span style="top:${i * 36}px">${String(v.bas + i).padStart(2, '0')}:00</span>`).join('')}</div></div>
       ${HAFTA_GUNLER.map((g, gi) => {
         const l = v.bloklar.filter(b => b.gun === gi && b.bit > bas && b.bas < bit);
         const ser = haftaSeritler(l);
         const cdk = calismaDk(gi);
-        return `<div class="hafta-gun"><div class="hg-baslik"><b>${g}</b>${cdk ? `<span class="muted small">📚 ${sureYazi(cdk)}</span>` : ''}</div>
+        return `<div class="hafta-gun"><div class="hg-baslik" data-hg-gun="${gi}" title="Ctrl ile tıkla: bu günün bütün etkinliklerini seç"><b>${g}</b>${cdk ? `<span class="muted small">📚 ${sureYazi(cdk)}</span>` : ''}</div>
           <div class="hg-alan" data-gun="${gi}" style="height:${yuk}px;--saat-px:36px">
           ${l.map(b => {
             const e = ETK[b.tur] || ETK.ozel, s = ser.get(b.id) || { serit: 0, n: 1 };
             const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(14, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
             const ots = otH(b, hs).filter(ot => ot.dk > 0);
             const baslik = `${e.ikon} ${dkYazi(b.bas)}–${dkYazi(b.bit)} ${b.not || e.ad}`;
-            return `<div class="hp-blok${ots.length ? ' oturumlu' : ''}${e.bos ? ' bos' : ''}" data-blok="${b.id}" tabindex="0" role="button" aria-label="${esc(baslik)}"
+            return `<div class="hp-blok${ots.length ? ' oturumlu' : ''}${e.bos ? ' bos' : ''}${haftaSecim.has(b.id) ? ' secili' : ''}" data-blok="${b.id}" tabindex="0" role="button" aria-label="${esc(baslik)}"
               title="${esc(baslik + (ots.length ? '\n' + ots.map(ot => `${ETK[ot.tur]?.ikon || ''} ${ot.dk} dk ${etkKisa(ot.tur)}: ${otIcerikYazi(ot)}`).join('\n') : ''))}"
               style="top:${ust}px;height:${h}px;left:calc(${100 * s.serit / s.n}% + 2px);width:calc(${100 / s.n}% - 4px);--r:${e.renk}">
               <div class="hb-ust">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
@@ -8019,8 +8022,62 @@ function cizHaftalik(o) {
           }).join('')}</div></div>`;
       }).join('')}
     </div></div>
+    <div class="toolbar hafta-arac">
+      <button type="button" class="btn" id="hpAralik">➕ Zaman aralığı ekle</button>
+      <button type="button" class="btn primary" id="hpDoldur">⚡ Yeniden doldur</button>
+      <button type="button" class="btn" id="hpSablon">🗂️ Şablonlar${(S.haftaSablonlar || []).length ? ` (${S.haftaSablonlar.length})` : ''}</button>
+      <button type="button" class="btn" id="hpKopyala">📋 Başka öğrencilere kopyala</button>
+      ${ARTIFACT ? '' : '<button type="button" class="btn" id="hpYazdir">🖨️ Yazdır</button>'}
+      <button type="button" class="btn" id="hpExcel">📤 Excel</button>
+      <button type="button" class="btn danger" id="hpTemizle">🗑️ Programı temizle</button>
+    </div>
   </details>`;
 }
+/** Tablonun üstündeki seçim / kopyala / yapıştır çubuğu. */
+function haftaSecimCubugu(v) {
+  const varOlan = new Set(v.bloklar.map(b => b.id));
+  haftaSecim.forEach(id => { if (!varOlan.has(id)) haftaSecim.delete(id); });
+  const n = haftaSecim.size;
+  const gunBtn = HAFTA_GUNLER.map((g, i) => `<button type="button" class="btn small" data-hp-yapistir="${i}">${g}</button>`).join('');
+  return `<div class="hafta-secim${n || haftaPano ? ' dolu' : ''}">
+      <button type="button" class="btn small${haftaSecMod ? ' primary' : ''}" data-hp-sec="mod" aria-pressed="${haftaSecMod}">☑️ Seçme modu${haftaSecMod ? ' açık' : ''}</button>
+      ${n ? `<b>${n} etkinlik seçildi</b>
+        <button type="button" class="btn small primary" data-hp-sec="kopyala">📋 Kopyala</button>
+        <button type="button" class="btn small danger" data-hp-sec="sil">🗑️ Sil</button>
+        <button type="button" class="btn small" data-hp-sec="kaldir">✖ Seçimi kaldır</button>`
+        : `<span class="muted small">Ctrl'ye basılı tutup etkinliklere tıklayarak seç (tablette "Seçme modu"). Gün adına Ctrl ile tıklarsan o günün hepsi seçilir; Ctrl+A hepsini seçer.</span>`}
+      ${haftaPano ? `<span class="hafta-pano"><b>📋 Panoda ${haftaPano.length} etkinlik</b> → yapıştır: ${gunBtn}
+        <button type="button" class="btn small" data-hp-yapistir="0,1,2,3,4">Hafta içi</button>
+        <button type="button" class="btn small" data-hp-yapistir="5,6">Hafta sonu</button>
+        <button type="button" class="btn small" data-hp-sec="pano-bosalt" title="Panoyu boşalt">✖</button></span>` : ''}
+    </div>`;
+}
+/** Seçili blokları panoya alır (yalnız düzen: gün, saat, etkinlik, not). */
+function haftaSecimKopyala(v) {
+  const l = v.bloklar.filter(b => haftaSecim.has(b.id));
+  if (!l.length) { toast('Önce etkinlik seç (Ctrl + tıklama).'); return false; }
+  haftaPano = l.map(b => ({ gun: b.gun, bas: b.bas, bit: b.bit, tur: b.tur, not: b.not || '' }));
+  toast(`${l.length} etkinlik kopyalandı. Yapıştırmak için günü seç.`);
+  return true;
+}
+/** Panodakileri hedef gün(ler)e yapıştırır. Birden çok günden kopyalandıysa günler arasındaki fark korunur
+ *  (ör. Pazartesi + Salı → Çarşamba'ya yapıştırınca Çarşamba + Perşembe). Haftayı aşan gün atlanır. */
+function haftaYapistir(o, hedefler) {
+  if (!haftaPano?.length) { toast('Pano boş: önce etkinlik seçip kopyala.'); return; }
+  const v = haftaVeri(o.id), ilk = Math.min(...haftaPano.map(b => b.gun));
+  let n = 0, atla = 0;
+  hedefler.forEach(h => haftaPano.forEach(b => {
+    const gun = b.gun - ilk + h;
+    if (gun < 0 || gun > 6) { atla++; return; }
+    if (v.bloklar.some(x => x.gun === gun && x.bas === b.bas && x.bit === b.bit && x.tur === b.tur)) { atla++; return; }   // aynısı zaten var
+    haftaBlokEkle(v, gun, b.bas, b.bit, b.tur, b.not); n++;
+  }));
+  haftaSecim.clear();
+  haftaKaydet(o);
+  toast(`${n} etkinlik yapıştırıldı${atla ? ` (${atla} tanesi zaten vardı ya da haftanın dışına taşıyordu)` : ''}.`);
+}
+function haftaSecimDegis(id) { if (haftaSecim.has(id)) haftaSecim.delete(id); else haftaSecim.add(id); }
+const haftaSecimCiz = o => cizHaftalikYerinde(o);
 function haftaKaydet(o, doldur = true) {
   if (doldur) haftaDoldur(o);
   kaydet();
@@ -8329,6 +8386,9 @@ function haftaOlaylari() {
     if (!boy && !chip && !blok) return;
     const o = haftaOgr(); if (!o) return;
     const v = haftaVeri(o.id);
+    if (blok && !boy && (e.ctrlKey || e.metaKey || haftaSecMod)) {   // seç / seçimi kaldır (sürükleme yok)
+      e.preventDefault(); haftaSecimDegis(blok.dataset.blok); haftaSonGun = +blok.closest('.hg-alan')?.dataset.gun || 0; haftaSecimCiz(o); return;
+    }
     if (boy) { e.preventDefault(); const bb = v.bloklar.find(x => x.id === boy.dataset.boyut); hpSur = { mod: 'boyut', id: boy.dataset.boyut, el: boy.closest('.hp-blok'), basladi: true, x0: e.clientX, y0: e.clientY, bit0: bb?.bit }; return; }
     const b = blok ? v.bloklar.find(x => x.id === blok.dataset.blok) : null;
     hpSur = { mod: chip ? 'yeni' : 'tasi', tur: chip ? chip.dataset.hpTur : b?.tur, id: b?.id, x0: e.clientX, y0: e.clientY, basladi: false, kaynak: chip || blok,
@@ -8422,12 +8482,54 @@ function haftaOlaylari() {
     haftaKaydet(o);
   };
   document.addEventListener('pointerup', bitir);
+  // Ctrl+V'nin gideceği gün: farenin üstünde olduğu gün
+  alan.addEventListener('pointerover', e => { const g = e.target.closest('.hg-alan, [data-hg-gun]'); if (g) haftaSonGun = +(g.dataset.gun ?? g.dataset.hgGun) || 0; });
+  // Klavye: Ctrl+C kopyala, Ctrl+V yapıştır, Ctrl+A hepsini seç, Delete sil, Esc seçimi kaldır
+  document.addEventListener('keydown', e => {
+    if (!haftaAcik || $('#dlg')?.open || !$('#haftaKart')?.open) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (!$('#haftalikAlan')?.offsetParent) return;   // sekme görünmüyor
+    const o = haftaOgr(); if (!o) return;
+    const v = haftaVeri(o.id), ctrl = e.ctrlKey || e.metaKey, t = e.key.toLowerCase();
+    if (ctrl && t === 'c' && haftaSecim.size) { e.preventDefault(); haftaSecimKopyala(v); haftaSecimCiz(o); }
+    else if (ctrl && t === 'v' && haftaPano) { e.preventDefault(); haftaYapistir(o, [haftaSonGun]); }
+    else if (ctrl && t === 'a') { e.preventDefault(); v.bloklar.forEach(b => haftaSecim.add(b.id)); haftaSecimCiz(o); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && haftaSecim.size) { e.preventDefault(); onayla(`Seçili ${haftaSecim.size} etkinlik silinsin mi?`, () => { v.bloklar = v.bloklar.filter(b => !haftaSecim.has(b.id)); haftaSecim.clear(); haftaKaydet(o); }); }
+    else if (e.key === 'Escape' && haftaSecim.size) { haftaSecim.clear(); haftaSecimCiz(o); }
+  });
   document.addEventListener('pointercancel', bitir);
   alan.addEventListener('keydown', e => { const b = e.target.closest('[data-blok]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); haftaBlokDialog(b.dataset.blok); } });
   alan.addEventListener('click', e => {
     const o = haftaOgr(); if (!o) return;
     const ds = e.target.closest('[data-hp-ders-sil]');
     if (ds) { const v = haftaVeri(o.id); v.dersHedef = { ...haftaDersHedef(o, v) }; delete v.dersHedef[ds.dataset.hpDersSil]; v.dersOto = false; haftaKaydet(o); return; }
+    const gb = e.target.closest('[data-hg-gun]');
+    if (gb) {
+      const gun = +gb.dataset.hgGun; haftaSonGun = gun;
+      if (e.ctrlKey || e.metaKey || haftaSecMod) {
+        const l = haftaVeri(o.id).bloklar.filter(b => b.gun === gun);
+        const hepsi = l.length && l.every(b => haftaSecim.has(b.id));
+        l.forEach(b => hepsi ? haftaSecim.delete(b.id) : haftaSecim.add(b.id));
+        haftaSecimCiz(o);
+      }
+      return;
+    }
+    const sc = e.target.closest('[data-hp-sec]');
+    if (sc) {
+      const v = haftaVeri(o.id), is = sc.dataset.hpSec;
+      if (is === 'mod') haftaSecMod = !haftaSecMod;
+      else if (is === 'kopyala') haftaSecimKopyala(v);
+      else if (is === 'kaldir') haftaSecim.clear();
+      else if (is === 'pano-bosalt') haftaPano = null;
+      else if (is === 'sil') {
+        const n = haftaSecim.size;
+        onayla(`Seçili ${n} etkinlik silinsin mi?`, () => { v.bloklar = v.bloklar.filter(b => !haftaSecim.has(b.id)); haftaSecim.clear(); haftaKaydet(o); });
+        return;
+      }
+      haftaSecimCiz(o); return;
+    }
+    const yp = e.target.closest('[data-hp-yapistir]');
+    if (yp) { haftaYapistir(o, yp.dataset.hpYapistir.split(',').map(Number)); return; }
     const hb = e.target.closest('[data-hp-hafta]');
     if (hb) { haftaSecili = +hb.dataset.hpHafta; const y = window.scrollY; cizHaftalik(o); window.scrollTo(0, y); return; }
     const id = e.target.closest('button')?.id;
