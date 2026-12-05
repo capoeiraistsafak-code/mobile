@@ -699,6 +699,9 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .sigdir.tek .ot-ust { flex: none; }
 .hb-oturum .ot-ust, .hy-c-ot .ot-ust { max-width: 100%; }
 .ot-ders { letter-spacing: .02em; }
+.ot-metin { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.ot-ne { font-weight: 700; }
+.hb-oturum .ot-bas, .hy-c-ot .ot-bas { white-space: nowrap; }
 .hp-blok:not(.oturumlu) { justify-content: center; align-items: center; text-align: center; }
 .hp-blok:not(.oturumlu) .hb-ust { max-width: 100%; }
 #printArea .hy-c-blok.tekil { justify-content: center; align-items: center; text-align: center; }
