@@ -6646,6 +6646,24 @@ function haftaElleUygula() { /* özel ayarlar artık dilimleme sırasında uygul
 const otIcerikYazi = ot => (ot.icerik || []).map(c => `${c.ders ? c.ders + ' – ' : ''}${c.konu}${c.soru ? ` (${c.soru} soru)` : ''}`).join(' · ');
 /** Oturumun rengi: içindeki dersin rengi (açık tonu); ders yoksa türün rengi. */
 const otRenk = (ot, yedek) => { const d = (ot.icerik || []).find(c => c.ders)?.ders; return d ? renkKaris(dersRengi(d), '#ffffff', 0.55) : (ETK[ot.tur]?.renk || yedek); };
+/** Blok içindeki oturum: üst satırda süre ve soru sayısı (hep görünür), altında konu. */
+const otSegIc = ot => {
+  const soru = (ot.icerik || []).reduce((a, c) => a + (c.soru || 0), 0), konu = (ot.icerik || []).map(c => c.konu).filter(Boolean).join(' · ');
+  return `<span class="ot-bas">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′${soru ? ` · <b>${soru} soru</b>` : ''}</span>${konu ? `<span class="ot-konu">${esc(konu)}</span>` : ''}`;
+};
+/** Yazıyı kutusuna sığdırır: taşıyorsa yazı küçülür; en küçük boyda da sığmazsa konu satırı gizlenir (soru sayısı kalır). */
+function yaziSigdir(kok, min = 7) {
+  if (!kok) return;
+  kok.querySelectorAll('.sigdir').forEach(el => {
+    el.style.fontSize = ''; el.classList.remove('dar');
+    if (!el.clientHeight) return;
+    const tasar = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+    let fs = parseFloat(getComputedStyle(el).fontSize) || 11;
+    while (tasar() && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    if (tasar()) el.classList.add('dar');
+  });
+}
+const haftaSigdir = () => requestAnimationFrame(() => { if ($('#haftaKart')?.open) yaziSigdir($('#haftaKart .hafta-izgara')); });
 const otIcerikKisa = ot => (ot.icerik || []).map(c => `${c.konu}${c.soru ? ` (${c.soru})` : ''}`).join(' · ');   // blok içinde: dar sütuna sığsın
 /** Bir günün bloklarını üst üste binmeyecek şeritlere yerleştirir. */
 function haftaSeritler(l) {
@@ -6738,9 +6756,9 @@ function cizHaftalik(o) {
             return `<div class="hp-blok${ots.length ? ' oturumlu' : ''}${e.bos ? ' bos' : ''}${haftaSecim.has(b.id) ? ' secili' : ''}" data-blok="${b.id}" tabindex="0" role="button" aria-label="${esc(baslik)}"
               title="${esc(baslik + (ots.length ? '\n' + ots.map(ot => `${ETK[ot.tur]?.ikon || ''} ${ot.dk} dk ${etkKisa(ot.tur)}: ${otIcerikYazi(ot)}`).join('\n') : ''))}"
               style="top:${ust}px;height:${h}px;left:calc(${100 * s.serit / s.n}% + 2px);width:calc(${100 / s.n}% - 4px);--r:${e.renk}">
-              <div class="hb-ust">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
+              <div class="hb-ust sigdir">${e.ikon} <b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${esc(b.not || etkKisa(b.tur))}</div>
               ${e.bos ? '<div class="hb-bos">Ders: ………… Konu: …………</div>' : ''}
-              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}"><b>${ETK[ot.tur]?.ikon || ''} ${ot.dk}′</b> ${esc(otIcerikKisa(ot))}</div>`).join('')}</div>` : ''}
+              ${ots.length ? `<div class="hb-oturumlar">${ots.map(ot => `<div class="hb-oturum sigdir${ot.elle ? ' elle' : ''}" style="flex:${ot.dk} 1 0;--r:${otRenk(ot, e.renk)}">${otSegIc(ot)}</div>`).join('')}</div>` : ''}
               <div class="hb-boyut" data-boyut="${b.id}" aria-hidden="true"></div></div>`;
           }).join('')}</div></div>`;
       }).join('')}
@@ -6755,6 +6773,7 @@ function cizHaftalik(o) {
       <button type="button" class="btn danger" id="hpTemizle">🗑️ Programı temizle</button>
     </div>
   </details>`;
+  haftaSigdir();
 }
 /** Tablonun üstündeki seçim / kopyala / yapıştır çubuğu. */
 function haftaSecimCubugu(v) {
@@ -7146,8 +7165,8 @@ function haftaYazdirYap(o, tur, haftalar) {
           const e = ETK[b.tur] || ETK.ozel, s = ser.get(b.id) || { serit: 0, n: 1 }, ots = otH(b, w).filter(ot => ot.dk > 0);
           const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(10, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
           return `<div class="hy-c-blok" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
-            <div class="hy-c-ust"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
-            ${ots.length ? ots.map(ot => `<div class="hy-c-ot" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′ ${esc(otIcerikKisa(ot))}</div>`).join('') : ''}
+            <div class="hy-c-ust sigdir"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
+            ${ots.length ? ots.map(ot => `<div class="hy-c-ot sigdir" style="flex:${ot.dk} 1 0;background:${otRenk(ot, e.renk)}">${otSegIc(ot)}</div>`).join('') : ''}
             ${e.bos ? '<div class="hy-c-bos">Ders: ………… Konu: …………</div>' : ''}</div>`;
         }).join('')}</div></div>`;
       }).join('')}
@@ -7155,6 +7174,9 @@ function haftaYazdirYap(o, tur, haftalar) {
   };
   const parca = w => [tur !== 'yazi' && `<section class="hy-hafta">${baslik(w)}${tablo(w)}</section>`, tur !== 'tablo' && `<section class="hy-hafta">${baslik(w)}${yazi(w)}</section>`].filter(Boolean).join('');
   yazdir(`<style>@page { size: A4 landscape; margin: 8mm; }</style>${haftalar.map(parca).join('')}`);
+  const pa = $('#printArea'), eski = pa.getAttribute('style');
+  pa.style.cssText = 'display:block;position:fixed;left:-20000px;top:0;width:1060px;visibility:hidden';
+  try { yaziSigdir(pa, 5); } finally { if (eski === null) pa.removeAttribute('style'); else pa.setAttribute('style', eski); }
 }
 // --- Sürükle-bırak (fare ve dokunmatik) ---
 let hpSur = null;
@@ -7167,7 +7189,8 @@ function haftaNoktaDk(alanEl, clientY, ofsDk = 0) {
 function haftaOlaylari() {
   const alan = $('#haftalikAlan');
   if (!alan) return;
-  alan.addEventListener('toggle', e => { if (e.target.id === 'haftaKart') haftaAcik = e.target.open; }, true);
+  alan.addEventListener('toggle', e => { if (e.target.id === 'haftaKart') { haftaAcik = e.target.open; haftaSigdir(); } }, true);
+  let sigZaman = 0; window.addEventListener('resize', () => { clearTimeout(sigZaman); sigZaman = setTimeout(haftaSigdir, 200); });
   alan.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     const boy = e.target.closest('[data-boyut]'), chip = e.target.closest('[data-hp-tur]'), blok = e.target.closest('[data-blok]');
