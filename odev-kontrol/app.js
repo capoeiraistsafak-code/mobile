@@ -984,6 +984,13 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
 const YZ = { isaret: null, rakam: null, harf: null, bilgi: null, hazir: false, egitimde: false, ilerleme: "", hata: null };
 const AG_ADI = { isaret: "İşaret", rakam: "Rakam", harf: "Harf" };
 const yzVar = () => !!(window.YapayZeka && window.tf && window.YZ_BASLANGIC);
+// Bir okuma sürerken (yzOku) değiştirilen eski ağ hemen silinmez; okuma bitince silinir.
+const ATILACAK = [];
+function agAt(ag) {
+  if (!ag) return;
+  if (YZ.okuyan > 0) ATILACAK.push(ag);
+  else ag.dispose();
+}
 
 /** Kayıtlı modeli (yoksa başlangıç modelini) yükler. */
 async function yzYukle() {
@@ -991,14 +998,15 @@ async function yzYukle() {
   try {
     const kayit = await DB.req("kv", "readonly", (st) => st.get("yzModel"));
     const kaynak = kayit?.isaret ? kayit : window.YZ_BASLANGIC;
-    YZ.isaret?.dispose?.();
-    YZ.rakam?.dispose?.();
-    YZ.harf?.dispose?.();
-    YZ.isaret = await YapayZeka.modelAc(kaynak.isaret);
-    YZ.rakam = await YapayZeka.modelAc(kaynak.rakam);
+    const yeni = { isaret: await YapayZeka.modelAc(kaynak.isaret), rakam: await YapayZeka.modelAc(kaynak.rakam) };
     // Harf ağı sonradan eklendi: eski kayıtlarda yoksa başlangıç modelindeki kullanılır.
     const harfKaynak = kaynak.harf || window.YZ_BASLANGIC.harf;
-    YZ.harf = harfKaynak ? await YapayZeka.modelAc(harfKaynak) : null;
+    yeni.harf = harfKaynak ? await YapayZeka.modelAc(harfKaynak) : null;
+    for (const tur of ["isaret", "rakam", "harf"]) {
+      const eski = YZ[tur];
+      YZ[tur] = yeni[tur];
+      agAt(eski);
+    }
     YZ.bilgi = kayit?.isaret ? kayit : { surum: 0, gecmis: [], baslangic: true };
     YZ.bosta = (await DB.req("kv", "readonly", (st) => st.get("yzBosta"))) || null;
     YZ.hazir = true;
@@ -1025,7 +1033,19 @@ async function yzKaydet(isaretAgi, rakamAgi, harfAgi, gecmisEk) {
 }
 
 /** Okunan sayfaya sinir ağlarının görüşünü ekler. */
+const agKullanBasla = () => (YZ.okuyan = (YZ.okuyan || 0) + 1);
+function agKullanBit() {
+  if (--YZ.okuyan === 0) while (ATILACAK.length) ATILACAK.pop().dispose();
+}
 async function yzOku(r) {
+  agKullanBasla();
+  try {
+    return await yzOkuIc(r);
+  } finally {
+    agKullanBit();
+  }
+}
+async function yzOkuIc(r) {
   if (!YZ.hazir || !r.yzVeri?.length) return;
   for (const v of r.yzVeri) {
     const c = r.cevaplar.find((x) => x.no === v.no);
@@ -1130,6 +1150,7 @@ async function bostaEgit() {
   const yeniAglar = {};
   const sonuc = { tarih: simdi(), neden: "bosta", turler: {} };
   const karistir = (d) => [...d].sort(() => Math.random() - 0.5);
+  agKullanBasla();
   try {
     for (const tur of ["isaret", "rakam", "harf"]) {
       const yeni = kayit.ornekler.filter((o) => o.tur === tur);
@@ -1168,8 +1189,9 @@ async function bostaEgit() {
       istat.kabul++;
       await yzKaydet(yeniAglar.isaret || YZ.isaret, yeniAglar.rakam || YZ.rakam, yeniAglar.harf || YZ.harf, sonuc);
       for (const [tur, ag] of Object.entries(yeniAglar)) {
-        YZ[tur].dispose();
+        const eski = YZ[tur];
         YZ[tur] = ag;
+        agAt(eski);
       }
     } else if (Object.keys(sonuc.turler).length) istat.red++;
     await DB.req("kv", "readwrite", (st) => st.put(istat, "yzBosta"));
@@ -1180,6 +1202,7 @@ async function bostaEgit() {
     console.error(e);
     for (const ag of Object.values(yeniAglar)) ag.dispose?.();
   } finally {
+    agKullanBit();
     BOSTA.calisiyor = false;
     YZ.egitimde = false;
     YZ.ilerleme = "";
@@ -1221,6 +1244,7 @@ async function yzEgit(neden = "elle") {
   YZ.ilerleme = "Hazırlanıyor…";
   yenidenCiz();
   const sonuc = { tarih: simdi(), neden, turler: {} };
+  agKullanBasla();
   try {
     const yeniAglar = {};
     for (const tur of ["isaret", "rakam", "harf"]) {
@@ -1262,13 +1286,14 @@ async function yzEgit(neden = "elle") {
     sonuc.kabul = degisti;
     for (const tur of ["isaret", "rakam", "harf"]) if (!yeniAglar[tur]) yeniAglar[tur] = YZ[tur];
     await yzKaydet(yeniAglar.isaret, yeniAglar.rakam, yeniAglar.harf, sonuc);
-    for (const tur of ["isaret", "rakam", "harf"]) if (yeniAglar[tur] && yeniAglar[tur] !== YZ[tur]) { YZ[tur].dispose(); YZ[tur] = yeniAglar[tur]; }
+    for (const tur of ["isaret", "rakam", "harf"]) if (yeniAglar[tur] && yeniAglar[tur] !== YZ[tur]) { const eski = YZ[tur]; YZ[tur] = yeniAglar[tur]; agAt(eski); }
     const ozet = Object.entries(sonuc.turler).map(([t, v]) => `${AG_ADI[t]} ağı: ${v.kabul ? "güncellendi" : "eskisi korundu (yeni eğitim daha iyi değildi)"}${v.sonra.sinama != null ? `, sınama %${Math.round(v.once.sinama * 100)} → %${Math.round(v.sonra.sinama * 100)}` : ""}`);
     sonucKarti(true, Object.keys(sonuc.turler).length ? "Yapay zekâ eğitildi" : "Eğitilecek örnek yok", ozet.length ? ozet : ["Önce sonuç ekranında birkaç okumayı düzeltin ya da dosyalardan örnek ekleyin."]);
   } catch (e) {
     console.error(e);
     sonucKarti(false, "Yapay zekâ eğitilemedi", [e.message]);
   } finally {
+    agKullanBit();
     YZ.egitimde = false;
     YZ.ilerleme = "";
     yenidenCiz();
