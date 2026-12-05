@@ -6445,8 +6445,8 @@ function sifreOlaylari() {
 // ---------------------------------------------------------------------------
 const HAFTA_GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 const ETKINLIKLER = [
-  { tur: 'okul', ad: 'Okul / Ders', ikon: '🏫', renk: '#9DBDEB', sure: 390 },
-  { tur: 'kurs', ad: 'Kurs / Etüt', ikon: '🧑‍🏫', renk: '#B7AEEA', sure: 120 },
+  { tur: 'okul', ad: 'Ders', ikon: '📘', renk: '#9DBDEB', sure: 390 },
+  { tur: 'kurs', ad: 'Etüt', ikon: '📌', renk: '#B7AEEA', sure: 120 },
   { tur: 'calisma', ad: 'Çalışma (otomatik)', ikon: '📚', renk: '#F6B3C9', sure: 120, calisma: true, grup: 'oto' },
   { tur: 'soru', ad: 'Soru çözümü (otomatik)', kisa: 'Soru çözümü', ikon: '✏️', renk: '#F5A891', sure: 60, calisma: true, grup: 'oto' },
   { tur: 'konu', ad: 'Konu çalışması (otomatik)', kisa: 'Konu çalışması', ikon: '📖', renk: '#CDB0EE', sure: 60, calisma: true, grup: 'oto' },
@@ -6756,7 +6756,7 @@ function haftaAralikDialog(tur = 'okul', gunler = [0, 1, 2, 3, 4], basT = null) 
       <label>Etkinlik<select id="haEtk">${ETKINLIKLER.map(x => opt(x.tur, `${x.ikon} ${x.ad}`, x.tur === tur)).join('')}</select></label>
       <label>Başlangıç<input type="time" id="haBas" step="300" value="${dkYazi(b0)}"></label>
       <label>Bitiş<input type="time" id="haBit" step="300" value="${dkYazi(b0 + e.sure)}"></label>
-      <label>Not (isteğe bağlı)<input id="haNot" maxlength="60" placeholder="ör. Matematik kursu"></label>
+      <label>Not (isteğe bağlı)<input id="haNot" maxlength="60" placeholder="ör. Matematik dersi"></label>
     </div><p class="muted small" style="margin:10px 0 4px">Hangi günler?</p>${haftaGunSecimi(gunler)}
     <p class="muted small">Bitiş başlangıçtan önceyse (ör. uyku 23:00–07:00) ertesi güne bölünür.</p>`, [
     { ad: 'Vazgeç' },
