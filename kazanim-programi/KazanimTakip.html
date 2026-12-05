@@ -1948,8 +1948,8 @@ const ALANLAR_OGRENCI = {
   no: { ad: 'Öğrenci / okul no', alias: ['ogrencino', 'okulno', 'no', 'numara', 'ogrnumara', 'ogrno', 'ogrencinumarasi', 'okulnumarasi', 'numarasi', 'ogrencinumara'] },
   adsoyad: { ad: 'Ad Soyad (tek sütun)', alias: ['adsoyad', 'adisoyadi', 'adsoyadi', 'ogrenciadisoyadi', 'ogrenciadsoyad', 'ogrenci', 'ogrenciadi', 'isimsoyisim', 'adivesoyadi'] },
   ad: { ad: 'Ad', alias: ['ad', 'adi', 'isim', 'ogrenciad'] },
-  soyad: { ad: 'Soyad', alias: ['soyad', 'soyadi', 'soyisim', 'ogrencisoyad'] },
-  sinif: { ad: 'Sınıf / Şube (ör. 10-A)', alias: ['sinifsube', 'sinif', 'sinifi', 'sinifsubesi', 'sinifvesube', 'subeadi', 'grup'] },
+  soyad: { ad: 'Soyad', alias: ['soyad', 'soyadi', 'soyisim', 'ogrencisoyad', 'ogrencisoyadi'] },
+  sinif: { ad: 'Sınıf / Şube (ör. 10-A)', alias: ['sinifsube', 'sinif', 'sinifi', 'sinifsubesi', 'sinifvesube', 'subeadi', 'grup', 'ogrencisube', 'ogrencisubesi', 'ogrencisinifi', 'ogrencisinif'] },
   seviye: { ad: 'Sınıf seviyesi', alias: ['seviye', 'sinifseviyesi', 'duzey'] },
   sube: { ad: 'Şube', alias: ['sube', 'subesi'] },
   kurum: { ad: 'Kurum türü', alias: ['kurum', 'kurumturu', 'okulturu', 'tur'] },
@@ -2300,7 +2300,8 @@ function seviyeCoz(v) {
   return m ? String(parseInt(m[0], 10)) : '';
 }
 function dosyaAdiTemiz(ad) {
-  return ad.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+  // K12 dosya adının sonundaki saat ("…_12_44_25") sınıf sanılmasın
+  return ad.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().replace(/\s+\d{1,2}[\s.:]\d{2}[\s.:]\d{2}(\s*\(\d+\))?$/, '').trim();
 }
 
 /** Ortak içe aktarma penceresi. kaynaklar: [{dosya, yol, sayfa, satirlar}] */
@@ -2488,8 +2489,12 @@ function kaynakSatirlari(k, satirlar) {
  *  Bu Excel'de geçen sınıflarda, yeni Excel'de olmayan öğrenciler (ve bu listeden gelip artık yer almayanlar) çıkarılır. */
 function sinifListesiniYenile(dokunulan, kaynakId) {
   const siniflar = new Set(S.ogrenciler.filter(o => dokunulan.has(o.id)).map(o => o.sinifId));
-  const cikan = S.ogrenciler.filter(o => !o.ornek && !dokunulan.has(o.id) && (siniflar.has(o.sinifId) || o.kaynakId === kaynakId));
+  const hepsi = S.ogrenciler.filter(o => !o.ornek && !dokunulan.has(o.id) && (siniflar.has(o.sinifId) || o.kaynakId === kaynakId));
+  // Sınav sonucu ya da ödev planı olan öğrenci sessizce silinmez: sorulur
+  const emekli = o => Object.values(S.sonuclar).some(r => r[o.id]) || S.planlar.some(p => p.ogrenciId === o.id);
+  const sor = hepsi.filter(emekli), cikan = hepsi.filter(o => !emekli(o));
   if (cikan.length) ogrencileriSil(cikan.map(o => o.id));
+  if (sor.length) cikanlariSor('ogrenci', sor, 'Yeni öğrenci listesinde olmayan, ama sınav sonucu ya da ödev planı olan öğrenciler var. Silinsinler mi?');
   // Öğrencisi kalmayan eski liste kayıtlarını temizle
   S.kaynaklar.filter(k => k.tur === 'ogrenci' && !S.ogrenciler.some(o => o.kaynakId === k.id)).forEach(k => { taniticiSil(k.id); });
   S.kaynaklar = S.kaynaklar.filter(k => k.tur !== 'ogrenci' || S.ogrenciler.some(o => o.kaynakId === k.id));
@@ -2529,6 +2534,17 @@ function cikanlariSor(tur, liste, ozet, ekHtml = '') {
 // ---------------------------------------------------------------------------
 /** Bir öğrenci satırının hangi sınıfa gideceğini bulur (Excel sütunları → dosya adı → pencerede seçilen). */
 function sinifCozumle(r, ayar) {
+  // K12 öğrenci listesi / karne yazımı: "12/MF-A OKUL", "8/B KURS", "Mezun/MEZUN TM/B", "12/12/DK".
+  // Karnedeki gibi çözülür: aynı sınıf iki kez açılmaz, okul/kurs şubenin sonundaki yazıdan anlaşılır.
+  if (r.sinif && !r.seviye && !r.sube && (/\//.test(r.sinif) || /\s(OKUL|KURS)\s*$/i.test(r.sinif))) {
+    const sb = karneSubeCoz(r.sinif);
+    if (sb && sb.seviye && S.seviyeler.includes(sb.seviye)) {
+      const tip = sb.tip || (r.kurum && kurumTahmin(r.kurum) ? kurumTipi(kurumTahmin(r.kurum)) : null);
+      const c = sinifAra({ ...sb, tip });
+      if (c) return { kurum: c.kurum, seviye: String(c.seviye), sube: trUpper(c.sube) };
+      return { kurum: seviyeliKurum(sb.seviye, tip || varsayilanTip()), seviye: String(sb.seviye), sube: trUpper(sb.sube || '') };
+    }
+  }
   let kurum = (r.kurum && kurumTahmin(r.kurum)) || (KURUM[ayar.vk] ? ayar.vk : '');
   const acikKurum = !!kurum;
   if (!kurum) kurum = KURUM[ayar.genelKurum] ? ayar.genelKurum : varsayilanKurum();
@@ -2553,7 +2569,16 @@ function sinifCozumle(r, ayar) {
 const sinifVarMi = c => S.siniflar.find(x => !x.ornek && x.kurum === c.kurum && x.seviye === c.seviye && trUpper(x.sube) === c.sube);
 /** Öğrenci satırlarını uygular. ayar: {vk, genelKurum, vs, vsb, cakisma} */
 function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
-  const sonuc = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0, dokunulan: new Set() };
+  const sonuc = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0, subesiz: 0, dokunulan: new Set() };
+  // K12 öğrenci listesi (şubeler "12/MF-A OKUL" gibi): şubesi boş öğrenci, en kalabalık seviyedeki "ŞUBESİZ" sınıfa gider
+  const k12Sube = kayitlar.filter(r => r.sinif && /\//.test(r.sinif));
+  let subesizSinif = null;
+  if (k12Sube.length > kayitlar.length / 2 && !ayar.vs) {
+    const say = {};
+    k12Sube.forEach(r => { const sv = karneSubeCoz(r.sinif)?.seviye; if (sv) say[sv] = (say[sv] || 0) + 1; });
+    const cok = Object.entries(say).sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (cok) subesizSinif = { kurum: seviyeliKurum(cok, varsayilanTip()), seviye: cok, sube: 'ŞUBESİZ' };
+  }
   for (const r of kayitlar) {
     let ad = r.ad || '', soyad = r.soyad || '';
     if (r.adsoyad && !ad && !soyad) {
@@ -2562,7 +2587,9 @@ function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
       ad = parca.join(' ');
     } else if (r.adsoyad && !ad) ad = r.adsoyad;
     if (!ad && !soyad) { sonuc.hatali++; continue; }
-    const { kurum, seviye, sube } = sinifCozumle(r, ayar);
+    const bosSube = subesizSinif && !r.sinif && !r.seviye && !r.sube;
+    if (bosSube) sonuc.subesiz++;
+    const { kurum, seviye, sube } = bosSube ? subesizSinif : sinifCozumle(r, ayar);
     const sinif = sinifGetirVeyaOlustur(kurum, seviye, sube);
     const no = (r.no || '').trim();
     const ayniTip = o => kurumTipi(sinifBul(o.sinifId)?.kurum) === kurumTipi(kurum);
@@ -2825,6 +2852,7 @@ async function hizliAktar(tur, girdiler, klasor) {
   const kaynaklar = await dosyalariOku(girdiler, klasor ? tur : null);
   if (!kaynaklar.length) { sonucGoster([{ ok: false, baslik: 'Excel dosyası bulunamadı', detay: 'Seçtiğiniz yerde .xlsx uzantılı bir dosya yok.', ornek: tur }]); return; }
   const oncekiSiniflar = new Set(S.siniflar.map(c => c.id));
+  const onceOgr = new Map(S.ogrenciler.map(o => [o.id, { sinifId: o.sinifId, kaynakId: o.kaynakId }]));   // sınıf değişikliklerini görmek için
   const oncekiDersler = new Set(S.kazanimlar.map(k => norm(k.ders)));
   const dosyalar = new Map();
   kaynaklar.forEach(k => { if (!dosyalar.has(k.yol)) dosyalar.set(k.yol, []); dosyalar.get(k.yol).push(k); });
@@ -2837,13 +2865,13 @@ async function hizliAktar(tur, girdiler, klasor) {
       kartlar.push({ ok: false, baslik: `${sayfalar[0].dosya} aktarılamadı`, detay: denemeler[0].hata, ornek: tur, elle: girdi ? () => elle([girdi], false) : null });
       continue;
     }
-    const top = { eklendi: 0, guncellendi: 0, cikarildi: 0 };
+    const top = { eklendi: 0, guncellendi: 0, cikarildi: 0, subesiz: 0 };
     let k12 = null;
     for (const { p, ayar } of iyiler) {
       const k = kaynakKaydiAl(tur, p, ayar);
       const r = ogr ? ogrenciSatirlariUygula(p.kayitlar, ayar, k.id) : kazanimSatirlariUygula(p.kayitlar, ayar, k.id);
       if (r.k12) k12 = r.k12;
-      top.eklendi += r.eklendi; top.guncellendi += r.guncellendi;
+      top.eklendi += r.eklendi; top.guncellendi += r.guncellendi; top.subesiz += r.subesiz || 0;
       if (ogr) top.cikarildi += sinifListesiniYenile(r.dokunulan, k.id);   // eski liste gider, yenisi gelir
       else cikanlar.push(...S.kazanimlar.filter(z => z.kaynakId === k.id && !r.dokunulan.has(z.id)));
       kaynakTaniticisiniSakla(k, p.handle).then(() => { kaydet(); ciz(); });
@@ -2859,6 +2887,21 @@ async function hizliAktar(tur, girdiler, klasor) {
       hedef = [...new Set(S.kazanimlar.filter(z => iyiler.some(d => kaynakBul(z.kaynakId)?.yol === d.p.yol)).map(z => z.ders))].sort(cmpTr).join(', ');
     }
     const kart = { ok: true, baslik: `${sayfalar[0].dosya} aktarıldı`, detay: `${ozet}.${hedef ? ` ${ogr ? 'Sınıf' : 'Ders'}: ${hedef}.` : ''}` };
+    const notlar = [];
+    if (ogr) {
+      // Yeni listede şubesi değişen öğrenciler yeni sınıfına taşındı
+      const yeniK = new Set(iyiler.map(d => S.kaynaklar.find(x => x.tur === 'ogrenci' && x.yol === d.p.yol && x.sayfa === d.p.sayfa)?.id).filter(Boolean));
+      const tasinan = S.ogrenciler.filter(o => yeniK.has(o.kaynakId) && onceOgr.has(o.id) && onceOgr.get(o.id).sinifId !== o.sinifId);
+      if (tasinan.length) notlar.push(`${tasinan.length} öğrencinin sınıfı değişmiş; yeni sınıfına taşındı (sınav sonuçları ve ödevleri korundu).`);
+      // Önceki listelerde kalıp yeni listede olmayanlar
+      const eskiK = new Set(S.ogrenciler.filter(o => yeniK.has(o.kaynakId) && onceOgr.get(o.id)?.kaynakId && !yeniK.has(onceOgr.get(o.id).kaynakId)).map(o => onceOgr.get(o.id).kaynakId));
+      eskiK.forEach(id => {
+        const k = kaynakBul(id), kalan = S.ogrenciler.filter(o => o.kaynakId === id).length;
+        if (k && kalan) notlar.push(`Önceki liste “${k.dosya}” içinde yeni listede olmayan ${kalan} öğrenci kaldı. Artık kurumda değillerse Öğrenciler → Kayıtlı listeler'den o listeyi “Öğrencileri de sil” ile silebilirsin.`);
+      });
+    }
+    if (top.subesiz) notlar.push(`${top.subesiz} öğrencinin şubesi yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
+    if (notlar.length) kart.not = notlar.join(' ');
     if (k12) {
       const bagli = k12SinavlaraBagla();
       kart.not = `K12 sınav kazanım listesi tanındı: “${k12.ad}” (${k12.enBuyuk} soru). Dersler ${k12.duzen ? 'YKS soru sırasından' : 'kazanımların kelimelerinden'} bulundu.`
