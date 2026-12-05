@@ -4789,7 +4789,7 @@ function eslesmeTazele() {
   esle.konuId = new Map(S.konular.map(t => [t.id, t]));
   esle.konuAnahtar = new Map();
   S.konular.forEach(t => { const a = konuAnahtari(t); if (!esle.konuAnahtar.has(a)) esle.konuAnahtar.set(a, []); esle.konuAnahtar.get(a).push(t); });
-  esle.soruKonu = new Map();
+  esle.soruKonu = new Map(); esle.adKazanim = null;
   if (S.eslesmeOnbellek?.imza === imza && S.eslesmeOnbellek.harita) { esle.harita = S.eslesmeOnbellek.harita; return; }
   const h = {}, ayni = new Map();   // aynı ders/sınıf/metin bir kez hesaplanır (K12 listelerinde aynı kazanım çok kez geçer)
   S.kazanimlar.forEach(k => {
@@ -4852,6 +4852,15 @@ function soruEtutKonusu(s, q, seviye) {
   const ad = q.konu || '';
   if (!ad) return null;
   eslesmeTazele();
+  // Karneden gelen sorularda kazanım bağlı değil, kazanımın ADI yazılı: Eşleştirme'deki seçim ada göre kullanılır
+  const adA = `${norm(soruDers(q))}|${norm(String(ad).replace(/^\S*\d\S*\s+/, ''))}`;
+  const elle = S.kazanimKonuAd?.[adA];
+  if (elle === '-') return null;
+  if (elle) { const l = esle.konuAnahtar.get(elle); if (l) return l.find(t => !!t.ornek === !!s.ornek) || l[0]; }
+  // Aynı adlı kazanım listede varsa onun (Eşleştirme'de görünen) otomatik konusu
+  if (!esle.adKazanim) { esle.adKazanim = new Map(); S.kazanimlar.forEach(x => { const xa = kzAdAnahtari(x); if (!esle.adKazanim.has(xa)) esle.adKazanim.set(xa, x); }); }
+  const kAyni = esle.adKazanim.get(adA);
+  if (kAyni) return kazanimKonusu(kAyni);
   const a = `${soruDers(q)}|${s.seviye || seviye}|${ad}|${s.ornek ? 1 : 0}`;
   if (!esle.soruKonu.has(a)) esle.soruKonu.set(a, konuBul(soruDers(q), s.seviye || seviye, [[ad, 1]], s.ornek));
   return esle.soruKonu.get(a);
