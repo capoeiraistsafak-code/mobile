@@ -703,4 +703,15 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 #printArea .hy-blok ul { margin: 2px 0 0; padding-left: 12px; }
 #printArea .hy-bos { color: #555; }
 @media print { #printArea .hy-hafta + .hy-hafta { page-break-before: always; } }
+.hafta-yazdir-sec { display: flex; flex-direction: column; gap: 8px; }
+#printArea .hy-cizelge { display: grid; grid-template-columns: 38px repeat(7, 1fr); border: 1px solid #bbb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#printArea .hy-gun-ad { height: 20px; text-align: center; font-weight: 800; font-size: 10px; border-bottom: 1px solid #bbb; }
+#printArea .hy-saat-alan, #printArea .hy-gun-alan { position: relative; }
+#printArea .hy-saat-alan span { position: absolute; right: 3px; font-size: 8px; color: #666; transform: translateY(-50%); }
+#printArea .hy-saat-alan span:first-child { transform: none; }
+#printArea .hy-gun-alan { border-left: 1px solid #ccc; background: repeating-linear-gradient(to bottom, #ddd 0 1px, transparent 1px var(--saat-px)); }
+#printArea .hy-c-blok { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; font-size: 7.5px; line-height: 1.15; color: #222; }
+#printArea .hy-c-ust { padding: 1px 2px; flex: none; }
+#printArea .hy-c-ot { min-height: 0; overflow: hidden; padding: 0 2px; border-top: 1px dashed rgba(0,0,0,.3); }
+#printArea .hy-c-bos { padding: 0 2px; color: #444; }
 @media (max-width: 640px) { .hafta-oran { grid-template-columns: 1fr 1fr 40px; } .hafta-oran > .muted { grid-column: 1 / -1; } }

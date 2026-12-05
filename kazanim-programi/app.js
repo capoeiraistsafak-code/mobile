@@ -6768,16 +6768,55 @@ function haftaExcel() {
     basliklar: ['Hafta', 'Gün', 'Başlangıç', 'Bitiş', 'Etkinlik', 'Çalışma türü', 'Süre (dk)', 'İçerik'], satirlar: haftaSatirlari(o), genislik: [9, 12, 10, 10, 26, 18, 10, 70] }],
     `Haftalik_Program_${dosyaAdi(adSoyad(o))}.xlsx`);
 }
+/** Yazdır: tablo (saat çizelgesi) mı, yazı (liste) mı — kullanıcı seçer. */
 function haftaYazdir() {
   const o = haftaOgr(); if (!o) return;
   const v = haftaVeri(o.id);
-  const hafta = w => `<h2>${v.haftaSayisi > 1 ? `${w + 1}. hafta – ` : ''}Haftalık program – ${esc(adSoyad(o))} <small>(${esc(sinifAdi(sinifBul(o.sinifId), true))})</small></h2>
-    <p class="small">Çalışma oranları: soru çözümü %${v.oran.soru} · konu çalışması %${v.oran.konu} · tekrar %${v.oran.tekrar} · saatte ${v.soruSaat} soru</p>
-    <table class="hafta-yazdir"><tr>${HAFTA_GUNLER.map(g => `<th>${g}</th>`).join('')}</tr><tr>${HAFTA_GUNLER.map((g, gi) => `<td>${v.bloklar.filter(b => b.gun === gi).sort((a, b) => a.bas - b.bas).map(b => {
+  dialogAc('🖨️ Haftalık programı yazdır', `<p>Nasıl yazdırılsın?</p>
+    <div class="hafta-yazdir-sec">
+      <label class="cb"><input type="radio" name="hyTur" value="tablo" checked> <b>📊 Tablo olarak</b> <span class="muted small">— ekrandaki gibi saat çizelgesi (günler sütunlarda, renkli bloklar)</span></label>
+      <label class="cb"><input type="radio" name="hyTur" value="yazi"> <b>📝 Yazı olarak</b> <span class="muted small">— her günün etkinlikleri ve çalışma içeriği alt alta</span></label>
+      <label class="cb"><input type="radio" name="hyTur" value="ikisi"> <b>📊+📝 İkisi birden</b></label>
+    </div>
+    ${v.haftaSayisi > 1 ? `<p class="small" style="margin-top:10px">Hangi haftalar? <select id="hyHafta">${opt('hepsi', `Bütün haftalar (${v.haftaSayisi})`)}${Array.from({ length: v.haftaSayisi }, (_, i) => opt(String(i), `Yalnız ${i + 1}. hafta`, false)).join('')}</select></p>` : ''}`, [
+    { ad: 'Vazgeç' },
+    { ad: '🖨️ Yazdır', primary: true, tikla: () => {
+      const tur = $('#dlgIcerik input[name=hyTur]:checked')?.value || 'tablo';
+      const hs = $('#hyHafta')?.value ?? 'hepsi';
+      const haftalar = hs === 'hepsi' ? Array.from({ length: v.haftaSayisi }, (_, i) => i) : [+hs];
+      setTimeout(() => haftaYazdirYap(o, tur, haftalar), 0);
+    } },
+  ]);
+}
+function haftaYazdirYap(o, tur, haftalar) {
+  const v = haftaVeri(o.id);
+  const baslik = w => `<h2>${v.haftaSayisi > 1 ? `${w + 1}. hafta – ` : ''}Haftalık program – ${esc(adSoyad(o))} <small>(${esc(sinifAdi(sinifBul(o.sinifId), true))})</small></h2>
+    <p class="small">Çalışma oranları: soru çözümü %${v.oran.soru} · konu çalışması %${v.oran.konu} · tekrar %${v.oran.tekrar} · saatte ${v.soruSaat} soru</p>`;
+  // Yazı (liste)
+  const yazi = w => `<table class="hafta-yazdir"><tr>${HAFTA_GUNLER.map(g => `<th>${g}</th>`).join('')}</tr><tr>${HAFTA_GUNLER.map((g, gi) => `<td>${v.bloklar.filter(b => b.gun === gi).sort((a, b) => a.bas - b.bas).map(b => {
       const e = ETK[b.tur] || ETK.ozel, ots = otH(b, w).filter(ot => ot.dk > 0);
       return `<div class="hy-blok"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}${ots.length ? `<ul>${ots.map(ot => `<li>${ETK[ot.tur]?.ikon || ''} ${ot.dk} dk: ${esc(otIcerikYazi(ot))}</li>`).join('')}</ul>` : ''}${e.bos ? '<div class="hy-bos">Ders: ……………<br>Konu: ……………<br>Soru: ………</div>' : ''}</div>`;
     }).join('')}</td>`).join('')}</tr></table>`;
-  yazdir(Array.from({ length: v.haftaSayisi }, (_, w) => `<section class="hy-hafta">${hafta(w)}</section>`).join(''));
+  // Tablo (saat çizelgesi): yatay A4'e sığacak ölçek
+  const tablo = w => {
+    const bas = v.bas * 60, bit = v.bit * 60, saatPx = Math.max(22, Math.min(36, Math.floor(560 / Math.max(1, v.bit - v.bas)))), px = saatPx / 60, yuk = (bit - bas) * px;
+    return `<div class="hy-cizelge" style="--saat-px:${saatPx}px">
+      <div class="hy-saatler"><div class="hy-gun-ad">&nbsp;</div><div class="hy-saat-alan" style="height:${yuk}px">${Array.from({ length: v.bit - v.bas + 1 }, (_, i) => `<span style="top:${i * saatPx}px">${String(v.bas + i).padStart(2, '0')}:00</span>`).join('')}</div></div>
+      ${HAFTA_GUNLER.map((g, gi) => {
+        const l = v.bloklar.filter(b => b.gun === gi && b.bit > bas && b.bas < bit), ser = haftaSeritler(l);
+        return `<div class="hy-gun"><div class="hy-gun-ad">${g}</div><div class="hy-gun-alan" style="height:${yuk}px">${l.map(b => {
+          const e = ETK[b.tur] || ETK.ozel, s = ser.get(b.id) || { serit: 0, n: 1 }, ots = otH(b, w).filter(ot => ot.dk > 0);
+          const ust = (Math.max(b.bas, bas) - bas) * px, h = Math.max(10, (Math.min(b.bit, bit) - Math.max(b.bas, bas)) * px);
+          return `<div class="hy-c-blok" style="top:${ust}px;height:${h}px;left:${100 * s.serit / s.n}%;width:${100 / s.n}%;background:${e.renk}">
+            <div class="hy-c-ust"><b>${dkYazi(b.bas)}–${dkYazi(b.bit)}</b> ${e.ikon} ${esc(b.not || etkKisa(b.tur))}</div>
+            ${ots.length ? ots.map(ot => `<div class="hy-c-ot" style="flex:${ot.dk} 1 0;background:${ETK[ot.tur]?.renk || e.renk}">${ETK[ot.tur]?.ikon || ''} ${ot.dk}′ ${esc(otIcerikKisa(ot))}</div>`).join('') : ''}
+            ${e.bos ? '<div class="hy-c-bos">Ders: ………… Konu: …………</div>' : ''}</div>`;
+        }).join('')}</div></div>`;
+      }).join('')}
+    </div>`;
+  };
+  const parca = w => [tur !== 'yazi' && `<section class="hy-hafta">${baslik(w)}${tablo(w)}</section>`, tur !== 'tablo' && `<section class="hy-hafta">${baslik(w)}${yazi(w)}</section>`].filter(Boolean).join('');
+  yazdir(`<style>@page { size: A4 landscape; margin: 8mm; }</style>${haftalar.map(parca).join('')}`);
 }
 // --- Sürükle-bırak (fare ve dokunmatik) ---
 let hpSur = null;
