@@ -2993,6 +2993,28 @@ const sonSinavlar = (liste, n) => (n ? liste.slice(0, n) : liste.slice());   // 
 const analizHepsi = grup => `<div class="toolbar secim-tb"><button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="1">☑️ Hepsini seç</button>`
   + `<button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="0">⬜ Hepsini boşalt</button></div>`;
 
+// Ders başlığındaki tik: dersin bütün konularını / kazanımlarını işaretler ya da boşaltır
+const anDersBaslik = (grup, ders, bilgi) => `<div class="group-title an-ders-bas">
+  <label class="an-ders-tik" title="Bu dersin hepsini işaretle / boşalt"><input type="checkbox" data-an-ders="${grup}" aria-label="${esc(ders)}: hepsini işaretle veya boşalt"> ${esc(ders)}</label>
+  <span>· ${bilgi}</span>
+  <button type="button" class="btn small" data-an-ders-btn="1">☑️ Hepsini seç</button><button type="button" class="btn small" data-an-ders-btn="0">⬜ Boşalt</button></div>`;
+function anDersTikleri(kok = $('#analizAlan')) {
+  kok.querySelectorAll('.an-ders').forEach(d => {
+    const l = [...d.querySelectorAll('[data-an-konu], [data-an-kz]')], tik = d.querySelector('[data-an-ders]');
+    if (!tik) return;
+    const n = l.filter(x => x.checked).length;
+    tik.checked = l.length > 0 && n === l.length; tik.indeterminate = n > 0 && n < l.length;
+  });
+}
+function anDersAyarla(d, deger) {
+  d.querySelectorAll('[data-an-konu], [data-an-kz]').forEach(x => {
+    x.checked = deger;
+    const set = x.dataset.anKonu ? analizSecim.konular : analizSecim.kazanimlar, id = x.dataset.anKonu || x.dataset.anKz;
+    if (set) deger ? set.add(id) : set.delete(id);
+  });
+  anDersTikleri();
+}
+
 function cizAnaliz() {
   const siniflar = S.siniflar.filter(tipUygun).sort(sinifSirala);
   if (!siniflar.some(c => c.id === filtre.anSinif)) filtre.anSinif = siniflar[0]?.id || '';
@@ -3065,7 +3087,7 @@ function cizAnaliz() {
     ${Object.entries(konuDers).map(([ders, l]) => {
       const t = l.reduce((a, k) => ({ d: a.d + k.d, n: a.n + k.toplam }), { d: 0, n: 0 });
       const db = Math.round(100 * t.d / Math.max(1, t.n));
-      return `<div class="group-title">${esc(ders)} · ${t.n} soru · başarı %${db}</div>
+      return `<div class="an-ders">${anDersBaslik('konu', ders, `${t.n} soru · başarı %${db}`)}
       <div class="tablewrap"><table class="konu-tablo">
         <tr><th></th><th>Konu</th><th class="sag">Soru</th><th class="sag">D</th><th class="sag">Y</th><th class="sag">B</th><th>Başarı</th><th>Durum</th></tr>
         ${l.map(k => `<tr><td><input type="checkbox" data-an-konu="${esc(k.key)}" ${analizSecim.konular.has(k.key) ? 'checked' : ''} aria-label="Plana ekle"></td>
@@ -3073,7 +3095,7 @@ function cizAnaliz() {
           <td class="sag">${k.toplam}</td><td class="sag">${k.d}</td><td class="sag">${k.y}</td><td class="sag">${k.b}</td>
           <td style="min-width:120px">${basariCubugu(k.basari, k.durum.renk)}</td>
           <td><span class="chip ${k.durum.renk}">${k.durum.ad}</span></td></tr>`).join('')}
-      </table></div>`;
+      </table></div></div>`;
     }).join('')}
     ${konular.some(k => k.konu === KONU_YOK) ? `<p class="small"><span class="chip orange">Bazı soruların konusu yok</span> “Sınavlar” sekmesinden konu veya kazanım atayın.</p>` : ''}
     <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="btnKonuPlan">İşaretli konularla ödev / çalışma planı hazırla</button></div>
@@ -3082,12 +3104,12 @@ function cizAnaliz() {
   <div class="card">
     <h2>🧩 Çözemediği sorulara göre kazanımlar <span class="muted small">(${liste.length})</span></h2>
     ${liste.length ? analizHepsi('kz') : ''}
-    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="group-title">${esc(ders)} · ${l.length} kazanım</div>` + l.map(e => `
+    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
       <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
         <span class="kz-body"><span class="kz-kod">${esc(e.k.kod || '')}</span> ${esc(e.k.metin)}
           <div class="kz-meta">${[e.k.seviye && seviyeAdi(e.k.seviye), e.k.unite, e.k.konu].filter(Boolean).map(esc).join(' · ')}</div>
           <div class="kz-meta">${e.yanlis ? `<span class="chip red">${e.yanlis} yanlış</span> ` : ''}${e.bos ? `<span class="chip orange">${e.bos} boş</span> ` : ''}
-          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('')).join('')}
+          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('') + '</div>').join('')}
     ${!liste.length && girilmis.length ? '<p class="muted">Seçili sınavlarda kazanımı belirli yanlış/boş soru yok.</p>' : ''}
     ${kazanimsiz.length ? `<p class="small"><span class="chip orange">${kazanimsiz.length} yanlış/boş soruya kazanım atanmamış</span>
       (${kazanimsiz.slice(0, 12).map(x => `${esc(x.sinav.ad)} #${esc(x.q.no)}`).join(', ')}${kazanimsiz.length > 12 ? '…' : ''}). “Sınavlar” sekmesinden kazanım atayın.</p>` : ''}
@@ -3104,6 +3126,7 @@ function cizAnaliz() {
         <span class="chip ${tamam === p.gorevler.length ? 'green' : ''}">%${Math.round(100 * tamam / Math.max(1, p.gorevler.length))}</span></div>`;
     }).join('') || '<p class="muted">Henüz plan yok.</p>'}
   </div>`;
+  anDersTikleri();
 }
 
 function kazanimPlanDialog(o) {
@@ -4791,16 +4814,19 @@ function olaylar() {
       S.ayarlar.analizSinavSayisi = parseInt(t.value, 10); kaydet();
       Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null, elle: false });
       const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y);
+    } else if (t.dataset.anDers) {
+      anDersAyarla(t.closest('.an-ders'), t.checked);
     } else if (t.dataset.anKonu) {
-      t.checked ? analizSecim.konular.add(t.dataset.anKonu) : analizSecim.konular.delete(t.dataset.anKonu);
+      t.checked ? analizSecim.konular.add(t.dataset.anKonu) : analizSecim.konular.delete(t.dataset.anKonu); anDersTikleri();
     } else if (t.dataset.anKz) {
-      t.checked ? analizSecim.kazanimlar.add(t.dataset.anKz) : analizSecim.kazanimlar.delete(t.dataset.anKz);
+      t.checked ? analizSecim.kazanimlar.add(t.dataset.anKz) : analizSecim.kazanimlar.delete(t.dataset.anKz); anDersTikleri();
     }
   });
   $('#analizAlan').addEventListener('click', e => {
     const o = ogrenciBul(filtre.anOgrenci);
-    const hb = e.target.closest('[data-an-hepsi]');
-    if (hb) {
+    const hb = e.target.closest('[data-an-hepsi]'), db = e.target.closest('[data-an-ders-btn]');
+    if (db) anDersAyarla(db.closest('.an-ders'), db.dataset.anDersBtn === '1');
+    else if (hb) {
       const hep = hb.dataset.deger === '1', g = hb.dataset.anHepsi;
       const idler = sec => [...$('#analizAlan').querySelectorAll(sec)].map(x => x.dataset[sec === '[data-an-sinav]' ? 'anSinav' : sec === '[data-an-konu]' ? 'anKonu' : 'anKz']);
       if (g === 'sinav') { analizSecim.sinavlar = new Set(hep ? idler('[data-an-sinav]') : []); analizSecim.kazanimlar = null; analizSecim.konular = null; analizSecim.elle = true; }

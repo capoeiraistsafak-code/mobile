@@ -769,3 +769,9 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.12; }
 #printArea .hy-c-bos { padding: 0 2px; color: #444; }
 @media (max-width: 640px) { .hafta-oran { grid-template-columns: 1fr 1fr 40px; } .hafta-oran > .muted { grid-column: 1 / -1; } }
+
+/* Analiz: ders başlığında hepsini seç / boşalt */
+.an-ders-bas { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.an-ders-tik { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text, inherit); }
+.an-ders-tik input { width: 18px; height: 18px; cursor: pointer; }
+.an-ders-bas .btn.small { text-transform: none; letter-spacing: 0; font-weight: 600; padding: 2px 8px; }
