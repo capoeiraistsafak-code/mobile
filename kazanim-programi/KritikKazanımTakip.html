@@ -1180,6 +1180,9 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
 .pp-lejant i.pp-kutu { width: 11px; height: 11px; border: 0; border-radius: 3px; }
 .pp-lejant i.pp-nokta { width: 9px; height: 9px; border: 0; border-radius: 50%; opacity: .5; }
 #modul-personel .pasta-izgara { margin: 6px 0 10px; }
+#anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { #anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { #anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: 1fr; } }
 
 </style>
 </head>
@@ -1493,6 +1496,7 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
   </div>
   <div class="an-filtre" id="anFiltre">
     <div class="filtre-satir">
+      <label>Kurum<select id="anKurum" aria-label="Kurum"></select></label>
       <label class="genis">Kimin sonuçları?<select id="anKapsam" aria-label="Kapsam"></select></label>
       <label>Hangi dönem?<select id="anDonem" aria-label="Dönem">
         <option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
@@ -7785,7 +7789,7 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
+const AN_VARSAYILAN = { kurumTip: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
 const AN = { ...AN_VARSAYILAN };
 /** Ayarlar > Analiz kartı */
 function anAyarCiz() {
@@ -7857,9 +7861,11 @@ function anDeger(p, ders = AN.ders) {
 const sinifKisa = c => `${c.seviye}${c.sube ? '/' + c.sube : ''}`;
 function kapsamUygun(o) {
   const k = AN.kapsam;
-  if (k === 'tum') return true;
+  if (k === 'tum' && !AN.kurumTip) return true;
   const c = sinifBul(o.sinifId);
   if (!c) return false;
+  if (AN.kurumTip && kurumTipi(c.kurum) !== AN.kurumTip) return false;
+  if (k === 'tum') return true;
   if (k.startsWith('tip:')) return kurumTipi(c.kurum) === k.slice(4);
   if (k.startsWith('kurum:')) return c.kurum === k.slice(6);
   if (k.startsWith('sinif:')) return c.id === k.slice(6);
@@ -7867,18 +7873,18 @@ function kapsamUygun(o) {
 }
 function kapsamAd(kisa = false) {
   const k = AN.kapsam;
-  if (k === 'tum') return kisa ? 'Genel' : 'Tüm kurumlar';
+  if (k === 'tum') return AN.kurumTip ? `Tüm ${kurumTipAdi(AN.kurumTip)}` : kisa ? 'Genel' : 'Tüm kurumlar';
   if (k.startsWith('tip:')) return kurumTipAdi(k.slice(4));
   if (k.startsWith('kurum:')) return KURUM[k.slice(6)]?.ad || 'Kurum';
   const c = sinifBul(k.slice(6));
   return c ? `${kurumTipAdi(kurumTipi(c.kurum))} ${sinifKisa(c)}` : 'Sınıf';
 }
 function kapsamSecenekleri() {
-  const siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id)).sort(sinifSirala);
+  const siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip)).sort(sinifSirala);
   const tipler = S.kurumTurleri.filter(t => siniflar.some(c => kurumTipi(c.kurum) === t.key));
   const kurumlar = KURUMLAR.filter(k => siniflar.some(c => c.kurum === k.key));
-  let h = `<optgroup label="Genel">${opt('tum', 'Tüm kurumlar', AN.kapsam === 'tum')}</optgroup>`;
-  if (tipler.length) h += `<optgroup label="Kurum türü">${tipler.map(t => opt('tip:' + t.key, 'Tüm ' + t.ad, AN.kapsam === 'tip:' + t.key)).join('')}</optgroup>`;
+  let h = `<optgroup label="Genel">${opt('tum', AN.kurumTip ? `Tüm ${kurumTipAdi(AN.kurumTip)} öğrencileri` : 'Tüm kurumlar', AN.kapsam === 'tum')}</optgroup>`;
+  if (tipler.length > 1) h += `<optgroup label="Kurum türü">${tipler.map(t => opt('tip:' + t.key, 'Tüm ' + t.ad, AN.kapsam === 'tip:' + t.key)).join('')}</optgroup>`;
   if (kurumlar.length > 1) h += `<optgroup label="Kurum">${kurumlar.map(k => opt('kurum:' + k.key, k.ad, AN.kapsam === 'kurum:' + k.key)).join('')}</optgroup>`;
   tipler.forEach(t => {
     const l = siniflar.filter(c => kurumTipi(c.kurum) === t.key);
@@ -8010,6 +8016,9 @@ let anSon = null;           // son hesaplanan veri (üzerine gelince ipucu için
 let anAnimasyon = true;
 function cizAnalizModul(animasyon = false) {
   anAnimasyon = animasyon && !azHareket();
+  const varTipler = S.kurumTurleri.filter(t => S.siniflar.some(c => kurumTipi(c.kurum) === t.key && S.ogrenciler.some(o => o.sinifId === c.id)));
+  if (AN.kurumTip && !varTipler.some(t => t.key === AN.kurumTip)) AN.kurumTip = '';
+  $('#anKurum').innerHTML = opt('', 'Bütün kurumlar', !AN.kurumTip) + varTipler.map(t => opt(t.key, t.ad, AN.kurumTip === t.key)).join('');
   const k = $('#anKapsam');
   k.innerHTML = kapsamSecenekleri();
   if (k.value !== AN.kapsam) { AN.kapsam = 'tum'; k.value = 'tum'; }
@@ -8403,6 +8412,7 @@ function analizOlaylari() {
   anAyarOlaylari();
   personelOlaylari(); crmOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
+  $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
   $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
   $('#anDers').addEventListener('change', e => degis('ders', e.target.value));
