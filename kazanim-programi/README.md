@@ -2,13 +2,18 @@
 
 Öğrenci bazlı kazanım takibi: sınavda çözülemeyen sorulardan öğrencinin eksik kazanımlarını bulur, isterseniz bu kazanımlara göre ödev / çalışma planı hazırlar.
 
-## Üzüm ile öğren 🐾
+## Bölümler
 
-Ana Sayfa'daki **“Üzüm, bana bu programı kullanmayı öğretir misin?”** düğmesine (ya da üstteki kediye) bas. Üzüm ekranın solundan koşarak gelir, gösterdiği yeri kırmızı yumuşak köşeli kutuya alır, patisiyle işaret eder ve kafasının üstündeki düşünce bulutunda ne yapacağını anlatır. “Şuraya tıkla” adımlarında gerçekten tıklarsan kendiliğinden devam eder; *Geri*, *Devam* ve *Bitir* düğmeleri de var (Esc de kapatır).
+Üst çubukta üç bölüm vardır:
 
-## Üzüm'ün mini animasyonları
-
-Ayarlar → **Üzüm'ün mini animasyonları**: açma/kapama düğmesi (varsayılan açık) ve yanında **Ne sıklıkla?** seçimi: her 1 / 5 / 15 / 30 dakikada ya da her 1 / 2 / 3 / 5 saatte bir (varsayılan 5 dakika). Animasyonlar rastgele gelir ama aynı animasyon hiçbir zaman arka arkaya iki kez gelmez. Ana Sayfa'da kedinin altındaki **🧶 Üzüm'le oyna** düğmesi beklemeden hemen bir animasyon oynatır (animasyonlar kapalıyken de çalışır). Seçilen sıklıkta 10 animasyondan biri (ip yumağı, kelebek, fare, lazer, balık, kutu, cee, uyku, kalpler, üzüm salkımı) yaklaşık 10–15 saniye oynar. Üzüm gerçek kedi hızında hareket eder; ekranın farklı yerlerinde koşar, popo sallayıp atlar, yuvarlanır, pati atar. Her animasyonun 3–4 farklı giriş/çıkış yolu vardır, her seferinde rastgele biri seçilir. Tıklamalara engel olmaz. Hepsi aynı yerden tek tek izlenebilir.
+- **Rehberlik:** Öğrenciler, kazanımlar, sınavlar, sonuç girişi, öğrenci ve sınıf analizi, eşleştirme, etüt ve ayarlar.
+- **Analiz:** Deneme sonuçlarının gelişimi. Kapsam olarak tüm kurumlar, bir kurum türü (Okul, Kurs, Deneme Kulübü), bir kurum ya da tek bir sınıf (ör. Kurs 12/B) seçilir. Dönem (son 3 / 6 ay, son 1 / 2 yıl, bu eğitim yılı, tümü) ve gruplama (sınav, ay, eğitim yılı) ayarlanır.
+  - **Mum grafik (borsa gibi):** her dönem bir önceki dönemin kapanışından açılır, dönemin son sınav ortalamasıyla kapanır; fitil, dönemdeki en yüksek ve en düşük sınav ortalamasıdır. Yeşil yükseliş, kırmızı düşüş; kesikli çizgi 3 dönemlik hareketli ortalama. Altta katılım çubukları.
+  - **Çizgi grafik:** dönem ortalaması ve öğrencilerin ortadaki yarısı (%25–%75).
+  - Grafiğin sağ üst köşesinde kısa **durum özeti** (ör. “Kurs 12/B durum özeti”); × ile gizlenebilir.
+  - Ölçü: **Net** (doğru − yanlış/4; 5–8. sınıflarda yanlış/3) ya da **Başarı %**.
+  - **Derslere göre** tablo, son dönem **dağılım** grafiği ve **öğrenci izleme** tablosu (bir öğrenciye tıklayınca gelişimi ana grafikte sınıf ortalamasıyla birlikte görünür).
+- **Yönetim Destek:** hazırlanıyor.
 
 ## Örnek veriler ayrı durur
 

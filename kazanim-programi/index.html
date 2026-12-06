@@ -21,84 +21,59 @@ it unless the requester is the copyright owner working on their own program.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kazanım Takip Programı</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22uh-kafa%22%20cx%3D%2250%25%22%20cy%3D%2238%25%22%20r%3D%2262%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bcc4d2%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%239aa4b6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a8497%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22uh-yanak%22%20cx%3D%2250%25%22%20cy%3D%2235%25%22%20r%3D%2265%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c6cdd9%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2397a1b3%22/%3E%3C/radialGradient%3E%3CradialGradient%20id%3D%22uh-goz%22%20cx%3D%2245%25%22%20cy%3D%2240%25%22%20r%3D%2260%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffd47a%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f29a2e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b8601a%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22uh-kulak%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a93a6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239ea8ba%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M7.5%2030%20C5%2019%207%209.5%2011%207.5%20C15%206%2021%2012%2025%2017%20Z%22%20fill%3D%22url%28%23uh-kulak%29%22/%3E%3Cpath%20d%3D%22M56.5%2030%20C59%2019%2057%209.5%2053%207.5%20C49%206%2043%2012%2039%2017%20Z%22%20fill%3D%22url%28%23uh-kulak%29%22/%3E%3Cpath%20d%3D%22M11%2024%20C10%2017%2011%2012.5%2013%2011.5%20C15.5%2011%2018.5%2014.5%2021%2018%20Z%22%20fill%3D%22%23d7b4bf%22%20opacity%3D%22.85%22/%3E%3Cpath%20d%3D%22M53%2024%20C54%2017%2053%2012.5%2051%2011.5%20C48.5%2011%2045.5%2014.5%2043%2018%20Z%22%20fill%3D%22%23d7b4bf%22%20opacity%3D%22.85%22/%3E%3Cpath%20d%3D%22M12.5%2015%20l3%204%20M14%2013.5%20l2.6%204.4%20M51.5%2015%20l-3%204%20M50%2013.5%20l-2.6%204.4%22%20stroke%3D%22%23eef1f6%22%20stroke-width%3D%22.7%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.8%22/%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2235%22%20rx%3D%2226.5%22%20ry%3D%2223%22%20fill%3D%22url%28%23uh-kafa%29%22/%3E%3Cellipse%20cx%3D%2217.5%22%20cy%3D%2244%22%20rx%3D%2212%22%20ry%3D%229.5%22%20fill%3D%22url%28%23uh-yanak%29%22/%3E%3Cellipse%20cx%3D%2246.5%22%20cy%3D%2244%22%20rx%3D%2212%22%20ry%3D%229.5%22%20fill%3D%22url%28%23uh-yanak%29%22/%3E%3Cpath%20d%3D%22M8%2040%20l-2.2%201.2%20M8.6%2044.5%20l-2.4%20.6%20M56%2040%20l2.2%201.2%20M55.4%2044.5%20l2.4%20.6%22%20stroke%3D%22%238a93a6%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M27%2018%20q5%20-2.4%2010%200%22%20stroke%3D%22%238a93a6%22%20stroke-width%3D%221%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2227.6%22%20cy%3D%2246%22%20rx%3D%225.6%22%20ry%3D%224.4%22%20fill%3D%22%23ccd2dd%22/%3E%3Cellipse%20cx%3D%2236.4%22%20cy%3D%2246%22%20rx%3D%225.6%22%20ry%3D%224.4%22%20fill%3D%22%23ccd2dd%22/%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2250.6%22%20rx%3D%223.6%22%20ry%3D%222.2%22%20fill%3D%22%23c3c9d5%22/%3E%3Cg%20fill%3D%22%237d869a%22%3E%3Ccircle%20cx%3D%2225.4%22%20cy%3D%2245.4%22%20r%3D%22.5%22/%3E%3Ccircle%20cx%3D%2226.8%22%20cy%3D%2247.2%22%20r%3D%22.5%22/%3E%3Ccircle%20cx%3D%2224.6%22%20cy%3D%2247.6%22%20r%3D%22.5%22/%3E%3Ccircle%20cx%3D%2238.6%22%20cy%3D%2245.4%22%20r%3D%22.5%22/%3E%3Ccircle%20cx%3D%2237.2%22%20cy%3D%2247.2%22%20r%3D%22.5%22/%3E%3Ccircle%20cx%3D%2239.4%22%20cy%3D%2247.6%22%20r%3D%22.5%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2221.5%22%20cy%3D%2233.5%22%20r%3D%227.6%22%20fill%3D%22%234b3c32%22/%3E%3Ccircle%20cx%3D%2242.5%22%20cy%3D%2233.5%22%20r%3D%227.6%22%20fill%3D%22%234b3c32%22/%3E%3Ccircle%20cx%3D%2221.5%22%20cy%3D%2233.5%22%20r%3D%226.8%22%20fill%3D%22url%28%23uh-goz%29%22/%3E%3Ccircle%20cx%3D%2242.5%22%20cy%3D%2233.5%22%20r%3D%226.8%22%20fill%3D%22url%28%23uh-goz%29%22/%3E%3Cellipse%20cx%3D%2221.8%22%20cy%3D%2234%22%20rx%3D%223.5%22%20ry%3D%225%22%20fill%3D%22%231e1a1b%22/%3E%3Cellipse%20cx%3D%2242.2%22%20cy%3D%2234%22%20rx%3D%223.5%22%20ry%3D%225%22%20fill%3D%22%231e1a1b%22/%3E%3Ccircle%20cx%3D%2219.4%22%20cy%3D%2231%22%20r%3D%222.1%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2240.4%22%20cy%3D%2231%22%20r%3D%222.1%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2236.6%22%20r%3D%22.9%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2236.6%22%20r%3D%22.9%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14.5%2029.5%20q6.5%20-5%2014%20-.5%20M35.5%2029%20q7.5%20-4.5%2014%20.5%22%20stroke%3D%22%237f889b%22%20stroke-width%3D%221%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.6%22/%3E%3Cellipse%20cx%3D%2213.5%22%20cy%3D%2243%22%20rx%3D%223.6%22%20ry%3D%222%22%20fill%3D%22%23f2a9be%22%20opacity%3D%22.35%22/%3E%3Cellipse%20cx%3D%2250.5%22%20cy%3D%2243%22%20rx%3D%223.6%22%20ry%3D%222%22%20fill%3D%22%23f2a9be%22%20opacity%3D%22.35%22/%3E%3Cpath%20d%3D%22M29.4%2041.4%20Q32%2040.2%2034.6%2041.4%20Q33.6%2043.8%2032%2044.3%20Q30.4%2043.8%2029.4%2041.4%20Z%22%20fill%3D%22%236c7487%22/%3E%3Cpath%20d%3D%22M30.6%2041.6%20q1.4%20-.5%202.6%200%22%20stroke%3D%22%239aa2b3%22%20stroke-width%3D%22.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2044.3%20v1.5%20M32%2045.8%20q-1.7%201.9%20-3.6%20.7%20M32%2045.8%20q1.7%201.9%203.6%20.7%22%20stroke%3D%22%235a6174%22%20stroke-width%3D%221%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Cg%20stroke%3D%22%23f4f6fa%22%20stroke-width%3D%22.55%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%20opacity%3D%22.9%22%3E%3Cpath%20d%3D%22M22%2045.6%20Q13%2043.6%204%2044.4%22/%3E%3Cpath%20d%3D%22M22%2047.2%20Q13%2047.6%205%2050.2%22/%3E%3Cpath%20d%3D%22M22.6%2048.6%20Q15%2051%208%2055%22/%3E%3Cpath%20d%3D%22M42%2045.6%20Q51%2043.6%2060%2044.4%22/%3E%3Cpath%20d%3D%22M42%2047.2%20Q51%2047.6%2059%2050.2%22/%3E%3Cpath%20d%3D%22M41.4%2048.6%20Q49%2051%2056%2055%22/%3E%3C/g%3E%3Cpath%20d%3D%22M17%2056.4%20Q32%2061.5%2047%2056.4%22%20stroke%3D%22%237c5ce6%22%20stroke-width%3D%222.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Cg%3E%3Ccircle%20cx%3D%2230.6%22%20cy%3D%2260%22%20r%3D%221.6%22%20fill%3D%22%238e5bd6%22/%3E%3Ccircle%20cx%3D%2233.4%22%20cy%3D%2260%22%20r%3D%221.6%22%20fill%3D%22%238e5bd6%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2262.3%22%20r%3D%221.6%22%20fill%3D%22%237a46c2%22/%3E%3Cpath%20d%3D%22M32%2058.4%20q.8%20-1.4%202%20-1.4%22%20stroke%3D%22%234f9a4a%22%20stroke-width%3D%22.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231e3a8a%22/%3E%3Cpath%20d%3D%22M16%2044%20L28%2030%20L36%2038%20L48%2022%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2222%22%20r%3D%224%22%20fill%3D%22%2360a5fa%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="kilitli">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><radialGradient id="uh-kafa" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#bcc4d2"/><stop offset=".55" stop-color="#9aa4b6"/><stop offset="1" stop-color="#7a8497"/></radialGradient>
-<radialGradient id="uh-yanak" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#c6cdd9"/><stop offset="1" stop-color="#97a1b3"/></radialGradient>
-<radialGradient id="uh-goz" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffd47a"/><stop offset=".55" stop-color="#f29a2e"/><stop offset="1" stop-color="#b8601a"/></radialGradient>
-<linearGradient id="uh-kulak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a93a6"/><stop offset="1" stop-color="#9ea8ba"/></linearGradient></defs>
-  <symbol id="kedi" viewBox="0 0 64 64"><path d="M7.5 30 C5 19 7 9.5 11 7.5 C15 6 21 12 25 17 Z" fill="url(#uh-kulak)"/>
-<path d="M56.5 30 C59 19 57 9.5 53 7.5 C49 6 43 12 39 17 Z" fill="url(#uh-kulak)"/>
-<path d="M11 24 C10 17 11 12.5 13 11.5 C15.5 11 18.5 14.5 21 18 Z" fill="#d7b4bf" opacity=".85"/>
-<path d="M53 24 C54 17 53 12.5 51 11.5 C48.5 11 45.5 14.5 43 18 Z" fill="#d7b4bf" opacity=".85"/>
-<path d="M12.5 15 l3 4 M14 13.5 l2.6 4.4 M51.5 15 l-3 4 M50 13.5 l-2.6 4.4" stroke="#eef1f6" stroke-width=".7" stroke-linecap="round" opacity=".8"/>
-<ellipse cx="32" cy="35" rx="26.5" ry="23" fill="url(#uh-kafa)"/>
-<ellipse cx="17.5" cy="44" rx="12" ry="9.5" fill="url(#uh-yanak)"/>
-<ellipse cx="46.5" cy="44" rx="12" ry="9.5" fill="url(#uh-yanak)"/>
-<path d="M8 40 l-2.2 1.2 M8.6 44.5 l-2.4 .6 M56 40 l2.2 1.2 M55.4 44.5 l2.4 .6" stroke="#8a93a6" stroke-width="1.2" stroke-linecap="round"/>
-<path d="M27 18 q5 -2.4 10 0" stroke="#8a93a6" stroke-width="1" fill="none" stroke-linecap="round" opacity=".7"/>
-<ellipse cx="27.6" cy="46" rx="5.6" ry="4.4" fill="#ccd2dd"/><ellipse cx="36.4" cy="46" rx="5.6" ry="4.4" fill="#ccd2dd"/>
-<ellipse cx="32" cy="50.6" rx="3.6" ry="2.2" fill="#c3c9d5"/>
-<g fill="#7d869a"><circle cx="25.4" cy="45.4" r=".5"/><circle cx="26.8" cy="47.2" r=".5"/><circle cx="24.6" cy="47.6" r=".5"/><circle cx="38.6" cy="45.4" r=".5"/><circle cx="37.2" cy="47.2" r=".5"/><circle cx="39.4" cy="47.6" r=".5"/></g>
-<circle cx="21.5" cy="33.5" r="7.6" fill="#4b3c32"/><circle cx="42.5" cy="33.5" r="7.6" fill="#4b3c32"/>
-<circle cx="21.5" cy="33.5" r="6.8" fill="url(#uh-goz)"/><circle cx="42.5" cy="33.5" r="6.8" fill="url(#uh-goz)"/>
-<ellipse cx="21.8" cy="34" rx="3.5" ry="5" fill="#1e1a1b"/><ellipse cx="42.2" cy="34" rx="3.5" ry="5" fill="#1e1a1b"/>
-<circle cx="19.4" cy="31" r="2.1" fill="#fff"/><circle cx="40.4" cy="31" r="2.1" fill="#fff"/>
-<circle cx="24" cy="36.6" r=".9" fill="#fff" opacity=".9"/><circle cx="45" cy="36.6" r=".9" fill="#fff" opacity=".9"/>
-<path d="M14.5 29.5 q6.5 -5 14 -.5 M35.5 29 q7.5 -4.5 14 .5" stroke="#7f889b" stroke-width="1" fill="none" stroke-linecap="round" opacity=".6"/>
-<ellipse cx="13.5" cy="43" rx="3.6" ry="2" fill="#f2a9be" opacity=".35"/><ellipse cx="50.5" cy="43" rx="3.6" ry="2" fill="#f2a9be" opacity=".35"/>
-<path d="M29.4 41.4 Q32 40.2 34.6 41.4 Q33.6 43.8 32 44.3 Q30.4 43.8 29.4 41.4 Z" fill="#6c7487"/>
-<path d="M30.6 41.6 q1.4 -.5 2.6 0" stroke="#9aa2b3" stroke-width=".6" fill="none" stroke-linecap="round"/>
-<path d="M32 44.3 v1.5 M32 45.8 q-1.7 1.9 -3.6 .7 M32 45.8 q1.7 1.9 3.6 .7" stroke="#5a6174" stroke-width="1" fill="none" stroke-linecap="round"/>
-<g stroke="#f4f6fa" stroke-width=".55" stroke-linecap="round" fill="none" opacity=".9"><path d="M22 45.6 Q13 43.6 4 44.4"/><path d="M22 47.2 Q13 47.6 5 50.2"/><path d="M22.6 48.6 Q15 51 8 55"/><path d="M42 45.6 Q51 43.6 60 44.4"/><path d="M42 47.2 Q51 47.6 59 50.2"/><path d="M41.4 48.6 Q49 51 56 55"/></g>
-<path d="M17 56.4 Q32 61.5 47 56.4" stroke="#7c5ce6" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<g><circle cx="30.6" cy="60" r="1.6" fill="#8e5bd6"/><circle cx="33.4" cy="60" r="1.6" fill="#8e5bd6"/><circle cx="32" cy="62.3" r="1.6" fill="#7a46c2"/><path d="M32 58.4 q.8 -1.4 2 -1.4" stroke="#4f9a4a" stroke-width=".8" fill="none" stroke-linecap="round"/></g></symbol>
+  <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M16 44 L28 30 L36 38 L48 22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="22" r="4" fill="#60a5fa"/></symbol>
 </svg>
 <div class="kilit" id="kilit" role="dialog" aria-modal="true" aria-labelledby="kilitBaslik">
   <form class="kilit-kart" id="kilitForm" autocomplete="off">
-    <svg class="kilit-kedi" aria-hidden="true"><use href="#kedi"/></svg>
+    <svg class="kilit-logo" aria-hidden="true"><use href="#logo"/></svg>
     <h1 id="kilitBaslik">Kazanım Takip</h1>
-    <p class="muted" id="kilitMesaj">Merhaba! Programı açmak için şifreni yaz.</p>
+    <p class="muted" id="kilitMesaj">Devam etmek için şifrenizi girin.</p>
     <input type="password" id="kilitSifre" placeholder="Şifre" aria-label="Şifre" autofocus>
     <p class="kilit-hata" id="kilitHata" role="alert" hidden>Şifre yanlış. Lütfen tekrar dene.</p>
-    <button type="submit" class="btn primary">🔓 Giriş yap</button>
+    <button type="submit" class="btn primary">Giriş yap</button>
   </form>
 </div>
 <header class="topbar no-print">
-  <button type="button" class="brand" id="btnLogoOgretici" title="Üzüm sana programı göstersin"><svg class="kedi-logo" aria-hidden="true"><use href="#kedi"/></svg><span>Kazanım Takip</span></button>
-  <nav id="tabs">
-    <button data-tab="panel" class="active"><span aria-hidden="true">🏠</span> Ana Sayfa</button>
-    <button data-tab="ogrenci"><span aria-hidden="true">🎒</span> Öğrenciler</button>
-    <button data-tab="kazanim"><span aria-hidden="true">📚</span> Kazanımlar</button>
-    <button data-tab="sinav"><span aria-hidden="true">📝</span> Sınavlar</button>
-    <button data-tab="sonuc"><span aria-hidden="true">✏️</span> Sonuç Girişi</button>
-    <button data-tab="analiz"><span aria-hidden="true">🔍</span> Öğrenci Analizi</button>
-    <button data-tab="sinifanaliz"><span aria-hidden="true">📊</span> Sınıf Analizi</button>
-    <button data-tab="eslestirme"><span aria-hidden="true">🔗</span> Eşleştirme</button>
-    <button data-tab="etut"><span aria-hidden="true">📌</span> Etüt</button>
-    <button data-tab="ayar"><span aria-hidden="true">⚙️</span> Ayarlar</button>
-    <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><span aria-hidden="true">🚪</span> Çıkış</button>
+  <div class="ust-cubuk">
+    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kazanım Takip</b><small>Eğitim Yönetim Sistemi</small></span></div>
+    <nav class="moduller" id="moduller" aria-label="Bölümler">
+      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> Rehberlik</button>
+      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> Analiz</button>
+      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> Yönetim Destek</button>
+    </nav>
+    <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg> Çıkış</button>
+  </div>
+  <nav id="tabs" class="alt-menu" aria-label="Rehberlik sekmeleri">
+    <button data-tab="panel" class="active">Ana Sayfa</button>
+    <button data-tab="ogrenci">Öğrenciler</button>
+    <button data-tab="kazanim">Kazanımlar</button>
+    <button data-tab="sinav">Sınavlar</button>
+    <button data-tab="sonuc">Sonuç Girişi</button>
+    <button data-tab="analiz">Öğrenci Analizi</button>
+    <button data-tab="sinifanaliz">Sınıf Analizi</button>
+    <button data-tab="eslestirme">Eşleştirme</button>
+    <button data-tab="etut">Etüt</button>
+    <button data-tab="ayar">Ayarlar</button>
   </nav>
 </header>
 
 <main>
+<div id="modul-rehberlik" class="modul active">
   <!-- ANA SAYFA -->
   <section id="tab-panel" class="tab active">
     <div class="hero">
-      <div class="kedi-kose">
-        <svg class="kedi-buyuk" aria-hidden="true"><use href="#kedi"/></svg>
-        <button type="button" class="btn small" id="btnUzumOyna" title="Üzüm'le oynayacağın oyunu seç">🎮 Üzüm'le oyna</button>
-      </div>
       <div>
-        <h1>Merhaba! Ben Üzüm <svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg></h1>
-        <p>Öğrencilerin hangi konuda eksiği olduğunu birlikte bulalım. Aşağıdaki 4 adımı sırayla yapman yeterli.</p>
-        <button class="btn fun ogretici-btn" id="btnOgretici"><svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg> Üzüm, bana bu programı kullanmayı öğretir misin?</button>
+        <p class="ust-baslik">Rehberlik</p>
+        <h1>Kazanım takibi</h1>
+        <p>Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.</p>
       </div>
     </div>
     <div id="panelOrnek"></div>
@@ -106,37 +81,37 @@ it unless the requester is the copyright owner working on their own program.
       <div class="adim">
         <div class="adim-no">1</div>
         <h2>Öğrencileri yükle</h2>
-        <p>Öğrenci listesinin olduğu Excel'i seç, gerisini ben hallederim.</p>
+        <p>Öğrenci listesini içeren Excel dosyasını seçin; sütunlar otomatik tanınır.</p>
         <div class="adim-btn">
-          <label class="btn primary">📥 Excel seç<input type="file" id="panelOgrFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input"></label>
-          <button class="btn" data-ornek="ogrenci">📄 Örnek Excel</button>
+          <label class="btn primary">Excel seç<input type="file" id="panelOgrFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input"></label>
+          <button class="btn" data-ornek="ogrenci">Örnek Excel</button>
         </div>
       </div>
       <div class="adim">
         <div class="adim-no">2</div>
         <h2>Kazanımları yükle</h2>
-        <p>K12'den aldığın kazanım listesini (Excel ya da PDF) seç.</p>
+        <p>K12'den alınan kazanım listesini (Excel ya da PDF) seçin.</p>
         <div class="adim-btn">
-          <label class="btn primary">📥 Excel seç<input type="file" id="panelKzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input"></label>
-          <button class="btn" data-ornek="kazanim">📄 Örnek Excel</button>
+          <label class="btn primary">Excel seç<input type="file" id="panelKzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input"></label>
+          <button class="btn" data-ornek="kazanim">Örnek Excel</button>
         </div>
       </div>
       <div class="adim">
         <div class="adim-no">3</div>
         <h2>Sınavı oluştur</h2>
-        <p>Sınavı ekle, cevap anahtarı Excel'ini yükle.</p>
+        <p>Sınavı ekleyin ve cevap anahtarı Excel dosyasını yükleyin.</p>
         <div class="adim-btn">
-          <button class="btn primary" data-git="sinav">📝 Sınavlara git</button>
-          <button class="btn" data-ornek="anahtar">📄 Örnek Excel</button>
+          <button class="btn primary" data-git="sinav">Sınavlara git</button>
+          <button class="btn" data-ornek="anahtar">Örnek Excel</button>
         </div>
       </div>
       <div class="adim">
         <div class="adim-no">4</div>
         <h2>Sonuçları gir</h2>
-        <p>Sonuç Excel'ini yükle ya da yanlışları yaz.</p>
+        <p>Sonuç Excel dosyasını yükleyin ya da yanlışları elle girin.</p>
         <div class="adim-btn">
-          <button class="btn primary" data-git="sonuc">✏️ Sonuç girişine git</button>
-          <button class="btn" data-ornek="sonuc">📄 Örnek Excel</button>
+          <button class="btn primary" data-git="sonuc">Sonuç girişine git</button>
+          <button class="btn" data-ornek="sonuc">Örnek Excel</button>
         </div>
       </div>
     </div>
@@ -146,17 +121,17 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- ÖĞRENCİLER -->
   <section id="tab-ogrenci" class="tab">
-    <h1><span aria-hidden="true">🎒</span> Öğrenciler</h1>
+    <h1>Öğrenciler</h1>
     <div class="toolbar">
-      <label class="btn primary">📥 Excel'den öğrenci yükle
+      <label class="btn primary">Excel'den öğrenci yükle
         <input type="file" id="ogrFiles" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple class="dosya-input">
       </label>
-      <label class="btn">📁 Klasörden yükle
+      <label class="btn">Klasörden yükle
         <input type="file" id="ogrFolder" webkitdirectory directory multiple class="dosya-input">
       </label>
-      <button class="btn" data-ornek="ogrenci">📄 Örnek Excel</button>
-      <button class="btn" id="btnYeniSinif">➕ Sınıf</button>
-      <button class="btn" id="btnYeniOgrenci">➕ Öğrenci</button>
+      <button class="btn" data-ornek="ogrenci">Örnek Excel</button>
+      <button class="btn" id="btnYeniSinif">Sınıf</button>
+      <button class="btn" id="btnYeniOgrenci">Öğrenci</button>
     </div>
     <p class="muted small birak-ipucu">İpucu: Excel dosyasını bu sayfanın üzerine sürükleyip bırakabilirsin.</p>
     <div id="ogrKaynaklar"></div>
@@ -164,7 +139,7 @@ it unless the requester is the copyright owner working on their own program.
       <select id="fKurum" aria-label="Kurum"></select>
       <select id="fSeviye" aria-label="Sınıf seviyesi"></select>
       <select id="fSinif" aria-label="Sınıf"></select>
-      <input id="fAra" placeholder="🔎 Öğrenci ara (ad, numara)">
+      <input id="fAra" placeholder="Öğrenci ara (ad, numara)">
     </div>
     <div class="grid2">
       <div class="card">
@@ -180,24 +155,24 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- KAZANIMLAR -->
   <section id="tab-kazanim" class="tab">
-    <h1><span aria-hidden="true">📚</span> Kazanımlar</h1>
+    <h1>Kazanımlar</h1>
     <div class="toolbar">
-      <label class="btn primary">📥 Excel / PDF'den kazanım yükle
+      <label class="btn primary">Excel / PDF'den kazanım yükle
         <input type="file" id="kzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
       </label>
-      <label class="btn">📁 Klasörden yükle
+      <label class="btn">Klasörden yükle
         <input type="file" id="kzFolder" webkitdirectory directory multiple class="dosya-input">
       </label>
-      <button class="btn" data-ornek="kazanim">📄 Örnek Excel</button>
-      <button class="btn" id="btnYeniKazanim">➕ Kazanım</button>
-      <button class="btn danger" id="btnKzSil">🗑️ Tümünü sil</button>
+      <button class="btn" data-ornek="kazanim">Örnek Excel</button>
+      <button class="btn" id="btnYeniKazanim">Kazanım</button>
+      <button class="btn danger" id="btnKzSil">Tümünü sil</button>
     </div>
     <p class="muted small birak-ipucu">İpucu: Excel dosyasını bu sayfanın üzerine sürükleyip bırakabilirsin.</p>
     <div id="kzKaynaklar"></div>
     <div class="filters">
       <select id="kzDers" aria-label="Ders"></select>
       <select id="kzSeviye" aria-label="Sınıf seviyesi"></select>
-      <input id="kzAra" placeholder="🔎 Kazanım ara (kod, metin, konu)">
+      <input id="kzAra" placeholder="Kazanım ara (kod, metin, konu)">
     </div>
     <div class="card">
       <div class="muted" id="kzSayi"></div>
@@ -207,13 +182,13 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- SINAVLAR -->
   <section id="tab-sinav" class="tab">
-    <h1><span aria-hidden="true">📝</span> Sınavlar</h1>
+    <h1>Sınavlar</h1>
     <div class="toolbar">
-      <button class="btn primary" id="btnYeniSinav">➕ Yeni sınav</button>
-      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+      <button class="btn primary" id="btnYeniSinav">Yeni sınav</button>
+      <label class="btn fun">K12 sınav dosyası (karne PDF / ayrıntı raporu)
         <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
-      <button class="btn" data-ornek="anahtar">📄 Örnek cevap anahtarı</button>
+      <button class="btn" data-ornek="anahtar">Örnek cevap anahtarı</button>
     </div>
     <div class="grid2 wide-right">
       <div class="card">
@@ -229,18 +204,18 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- SONUÇ GİRİŞİ -->
   <section id="tab-sonuc" class="tab">
-    <h1><span aria-hidden="true">✏️</span> Sonuç Girişi</h1>
+    <h1>Sonuç Girişi</h1>
     <div class="filters">
       <span class="sinav-tur" data-tur-yer></span>
       <select id="snSinav" aria-label="Sınav"></select>
       <select id="snSinif" aria-label="Sınıf"></select>
-      <label class="btn primary">📥 Excel'den sonuç yükle
+      <label class="btn primary">Excel'den sonuç yükle
         <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
       </label>
-      <label class="btn fun">📥 K12 sınav dosyası (karne PDF / ayrıntı raporu)
+      <label class="btn fun">K12 sınav dosyası (karne PDF / ayrıntı raporu)
         <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
-      <button class="btn" data-ornek="sonuc">📄 Örnek Excel</button>
+      <button class="btn" data-ornek="sonuc">Örnek Excel</button>
     </div>
     <p class="muted small">Yanlış ve boş soruların numaralarını yaz ya da soru kutularına dokun: <span class="q D">D</span> doğru → <span class="q Y">Y</span> yanlış → <span class="q B">B</span> boş.</p>
     <div id="sonucAlan"></div>
@@ -248,7 +223,7 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- ANALİZ -->
   <section id="tab-analiz" class="tab">
-    <h1><span aria-hidden="true">🔍</span> Öğrenci Analizi</h1>
+    <h1>Öğrenci Analizi</h1>
     <div class="filters">
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
@@ -261,7 +236,7 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- SINIF KONU ANALİZİ -->
   <section id="tab-sinifanaliz" class="tab">
-    <h1><span aria-hidden="true">📊</span> Sınıf Analizi</h1>
+    <h1>Sınıf Analizi</h1>
     <div class="filters">
       <span class="sinav-tur" data-tur-yer></span>
       <select id="saSinav" aria-label="Sınav"></select>
@@ -273,53 +248,53 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- KAZANIM – KONU EŞLEŞTİRME -->
   <section id="tab-eslestirme" class="tab">
-    <h1><span aria-hidden="true">🔗</span> Kazanım – Konu Eşleştirme</h1>
+    <h1>Kazanım – Konu Eşleştirme</h1>
     <p class="muted">Kazanımları MEB kitaplarındaki konulara bağlar. Eşleştirme bir kez yapılır ve kaydedilir; kazanım ya da konu listesi değişince kendiliğinden yenilenir. Etüt sekmesi bu eşleştirmeyi kullanır.</p>
     <div class="card">
-      <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
+      <h2>Konu listeleri (MEB kitaplarına göre)</h2>
       <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
       <div class="toolbar">
-        <label class="btn primary" id="btnKonuYukle">📥 Excel'den konu listesi yükle
+        <label class="btn primary" id="btnKonuYukle">Excel'den konu listesi yükle
           <input type="file" id="konuDosya" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
         </label>
-        <button class="btn" data-ornek="konu">📄 Örnek Excel</button>
-        <button class="btn" id="btnMebKonu">📚 MEB 2026–2027 listesini yükle</button>
-        <button class="btn" id="btnKonuExcel">📤 Konu listelerini Excel'e aktar</button>
-        <button class="btn danger" id="btnKonuHepsiSil">🗑️ Tüm listeleri sil</button>
+        <button class="btn" data-ornek="konu">Örnek Excel</button>
+        <button class="btn" id="btnMebKonu">MEB 2026–2027 listesini yükle</button>
+        <button class="btn" id="btnKonuExcel">Konu listelerini Excel'e aktar</button>
+        <button class="btn danger" id="btnKonuHepsiSil">Tüm listeleri sil</button>
       </div>
       <div id="konuListeleri"></div>
     </div>
     <div class="card">
-      <h2>🔗 Kazanım – konu eşleştirmesi</h2>
+      <h2>Kazanım – konu eşleştirmesi</h2>
       <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
       <p id="esOzet"></p>
-      <div class="filters"><select id="esDers" aria-label="Ders"></select><button type="button" class="btn small" id="btnKonuDuzenle">✏️ Bu dersin konularını ekle / sil</button></div>
+      <div class="filters"><select id="esDers" aria-label="Ders"></select><button type="button" class="btn small" id="btnKonuDuzenle">Bu dersin konularını ekle / sil</button></div>
       <div id="esTablo"></div>
     </div>
   </section>
 
   <!-- ETÜT -->
   <section id="tab-etut" class="tab">
-    <h1><span aria-hidden="true">📌</span> Etüt</h1>
+    <h1>Etüt</h1>
     <p class="muted">Öğrencilerin çözemediği soruları <b>konu bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
     <div class="card">
-      <h2>📝 Etüt listesi</h2>
+      <h2>Etüt listesi</h2>
       <div class="filters etut-filtre">
         <select id="etSinav" aria-label="Sınav"></select>
         <select id="etDers" aria-label="Ders"></select>
         <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
         <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
         <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
-        <button type="button" class="btn primary" id="btnEtutSirala">🔃 Etütleri sırala</button>
+        <button type="button" class="btn primary" id="btnEtutSirala">Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
       <div class="sinav-tur" data-tip-yer></div>
       <div class="etut-siniflar" id="etSiniflar"></div>
-      <p class="etut-bekliyor small" id="etBekliyor" hidden>Seçimleri değiştirdin. Listeyi yenilemek için <b>🔃 Etütleri sırala</b>’ya bas.</p>
+      <p class="etut-bekliyor small" id="etBekliyor" hidden>Seçimleri değiştirdin. Listeyi yenilemek için <b>Etütleri sırala</b>’ya bas.</p>
       <div id="etutAlan"></div>
     </div>
     <div class="card">
-      <h2>📌 Verilen etütler</h2>
+      <h2>Verilen etütler</h2>
       <p class="muted small">“Etüt ver”e bastığın konular burada tarihiyle saklanır.</p>
       <div id="verilenEtutler"></div>
     </div>
@@ -327,60 +302,29 @@ it unless the requester is the copyright owner working on their own program.
 
   <!-- AYARLAR -->
   <section id="tab-ayar" class="tab">
-    <h1><span aria-hidden="true">⚙️</span> Ayarlar</h1>
+    <h1>Ayarlar</h1>
     <div class="card">
-      <h2>🎨 Görünüm</h2>
+      <h2>Görünüm</h2>
       <label class="toggle" for="aKoyuMod">
         <input type="checkbox" id="aKoyuMod" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
-        <span>🌙 Koyu mod</span>
+        <span>Koyu mod</span>
       </label>
-      <p class="muted small">Kapalıyken açık renkler (pudra ve şeftali), açıkken koyu renkler (mor) kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
+      <p class="muted small">Kapalıyken açık tema (beyaz ve lacivert), açıkken koyu tema (gece mavisi) kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
     </div>
     <div class="card">
-      <h2>💾 Yedekleme</h2>
+      <h2>Yedekleme</h2>
       <p>Bilgiler bu bilgisayardaki tarayıcıda saklanır. Arada bir yedek almak iyi olur.</p>
       <div class="toolbar">
-        <button class="btn primary" id="btnYedekAl">💾 Yedek al</button>
-        <label class="btn">♻️ Yedekten geri yükle
+        <button class="btn primary" id="btnYedekAl">Yedek al</button>
+        <label class="btn">Yedekten geri yükle
           <input type="file" id="yedekDosya" accept=".json,application/json" class="dosya-input">
         </label>
-        <button class="btn" id="btnTumExcel">📤 Her şeyi Excel'e aktar</button>
+        <button class="btn" id="btnTumExcel">Her şeyi Excel'e aktar</button>
       </div>
     </div>
     <div class="card">
-      <h2>🐱 Üzüm'ün animasyonları</h2>
-      <div class="mini-ayar">
-        <label class="toggle" for="aAnimasyon">
-          <input type="checkbox" id="aAnimasyon" role="switch" checked>
-          <span class="toggle-bar" aria-hidden="true"></span>
-          <span>Üzüm ekranda kendiliğinden oynasın</span>
-        </label>
-        <label class="aralik" for="aAnimAralik">Ne sıklıkla?
-          <select id="aAnimAralik"></select>
-        </label>
-      </div>
-      <p class="muted">Açıkken Üzüm seçtiğin sıklıkta 10–15 saniyelik küçük bir animasyonla ekrana gelir. Tıklamalarına engel olmaz. Hepsini aşağıdan tek tek izleyebilirsin.</p>
-      <p class="small muted" id="miniTur"></p>
-      <div class="mini-liste" id="miniListe"></div>
-    </div>
-    <div class="card">
-      <h2>🎮 Üzüm'ün oyunları</h2>
-      <div class="mini-ayar">
-        <label class="toggle" for="aOyunlar">
-          <input type="checkbox" id="aOyunlar" role="switch" checked>
-          <span class="toggle-bar" aria-hidden="true"></span>
-          <span>Üzüm oyunları açık</span>
-        </label>
-        <label class="aralik" for="aOyunSure">Bir oyun en fazla
-          <input type="number" id="aOyunSure" min="10" max="600" step="5" inputmode="numeric"> saniye
-        </label>
-      </div>
-      <p class="muted">Ana sayfadaki “🎮 Üzüm'le oyna” düğmesine basınca oyun listesi açılır. Oyunları fareyle (dokunmatik ekranda parmağınla) oynarsın; istediğin an “✕ Bitir”e ya da Esc'ye basarak bitirebilirsin. Kapalıyken düğme görünmez; animasyonlar bundan etkilenmez.</p>
-      <div class="mini-liste" id="oyunListe"></div>
-    </div>
-    <div class="card">
-      <h2>🎯 Konu analizi ve soru önerisi</h2>
+      <h2>Konu analizi ve soru önerisi</h2>
       <p class="muted">Kutucuklardaki sayıları değiştir, sonra “Kaydet”e bas. Cümleler öğrencinin önerisinde ve çalışma planında bu sayılarla yazılır.</p>
       <div class="cumle-ayarlar">
         <div class="cumle-ayar"><b>“Eksik” sınırı</b>
@@ -403,53 +347,84 @@ it unless the requester is the copyright owner working on their own program.
       <p class="muted small">Görev kutusundaki tikler değişince hemen kaydedilir. Öğrenci analizindeki “Ne yapmalı?” yazısı ve hazırlanan çalışma planları bu tiklere göre oluşur; plan hazırlarken de değiştirebilirsin.</p>
     </div>
     <div class="card">
-      <h2>📖 Dersler</h2>
+      <h2>Dersler</h2>
       <p class="muted">Sınav sorusu girerken çıkan ders listesi. Virgülle ayır.</p>
       <textarea id="dersListesi" rows="3" aria-label="Ders listesi"></textarea>
       <button class="btn" id="btnDersKaydet">Kaydet</button>
     </div>
     <div class="card" id="kurumKart">
-      <div class="kaynak-baslik"><h2>🏫 Kurumlar</h2><button type="button" class="btn small primary" id="btnKurumEkle">➕ Kurum ekle</button></div>
+      <div class="kaynak-baslik"><h2>Kurumlar</h2><button type="button" class="btn small primary" id="btnKurumEkle">Kurum ekle</button></div>
       <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
       <div id="kurumListe"></div>
-      <h3 style="margin-top:16px">🏷️ Kurum türleri</h3>
+      <h3 style="margin-top:16px">Kurum türleri</h3>
       <p class="muted small">Kurumların türleri (ör. Okul, Kurs). İstersen yenisini ekle (ör. Kütüphane, 2. Kurs); sınıf adlarının yanında ve Etüt, Öğrenci Analizi, Sınıf Analizi’ndeki tiklerde bu adlar görünür. Türü kullanılmayanları × ile silebilirsin.</p>
       <div class="seviye-liste" id="kurumTurListe"></div>
       <div class="toolbar" style="margin-top:10px">
         <input id="yeniKurumTuru" placeholder="Yeni tür (ör. Kütüphane)" maxlength="40" aria-label="Yeni kurum türü">
-        <button type="button" class="btn" id="btnKurumTuruEkle">➕ Tür ekle</button>
+        <button type="button" class="btn" id="btnKurumTuruEkle">Tür ekle</button>
       </div>
     </div>
     <div class="card">
-      <h2>🎚️ Sınıf seviyeleri</h2>
+      <h2>Sınıf seviyeleri</h2>
       <p class="muted">Filtrelerde ve sınıf seçerken çıkan seviyeler. Ör. “4” ya da “Hazırlık” ekleyebilirsin; kullanılmayan seviyeyi × ile silebilirsin.</p>
       <div class="seviye-liste" id="seviyeListe"></div>
       <div class="toolbar" style="margin-top:10px">
         <input id="yeniSeviye" placeholder="Yeni seviye (ör. 4 ya da Hazırlık)" maxlength="20" aria-label="Yeni seviye">
-        <button type="button" class="btn" id="btnSeviyeEkle">➕ Seviye ekle</button>
+        <button type="button" class="btn" id="btnSeviyeEkle">Seviye ekle</button>
       </div>
     </div>
     <div class="card">
-      <h2>🔒 Şifre</h2>
+      <h2>Şifre</h2>
       <p class="muted">Program her açıldığında bu şifreyi sorar. Yeni şifre en az 4 karakter olmalı.</p>
       <form class="form-grid" id="sifreForm" autocomplete="off">
         <label>Şu anki şifre<input type="password" id="sifreEski"></label>
         <label>Yeni şifre<input type="password" id="sifreYeni"></label>
         <label>Yeni şifre (tekrar)<input type="password" id="sifreTekrar"></label>
       </form>
-      <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">🔑 Şifreyi değiştir</button>
+      <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">Şifreyi değiştir</button>
       <p class="sifre-mesaj" id="sifreMesaj" role="status" hidden></p>
     </div>
     <div class="card">
-      <h2>⚠️ Dikkat</h2>
+      <h2>Dikkat</h2>
       <div class="toolbar">
-        <button class="btn danger" id="btnHepsiniSil">🗑️ Tüm bilgileri sil</button>
-        <button class="btn danger" id="btnFabrika">🏭 Fabrika ayarlarına dön</button>
+        <button class="btn danger" id="btnHepsiniSil">Tüm bilgileri sil</button>
+        <button class="btn danger" id="btnFabrika">Fabrika ayarlarına dön</button>
       </div>
       <p class="muted small">“Fabrika ayarlarına dön” bütün bilgileri silip programı ilk hâline getirir. Fabrika ayarları programın içinde kilitli durur; programda yaptığın değişiklikler onları etkilemez.</p>
     </div>
     <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
   </section>
+</div>
+
+<!-- ANALİZ -->
+<div id="modul-analiz" class="modul">
+  <div class="modul-bas">
+    <div><p class="ust-baslik">Analiz</p><h1>Deneme sonuçları ve gelişim</h1>
+      <p>Kurum, kurum türü ya da sınıf seçin; dönemi ay ya da yıl olarak ayarlayın.</p></div>
+  </div>
+  <div class="an-filtre" id="anFiltre">
+    <label>Kapsam<select id="anKapsam" aria-label="Kapsam"></select></label>
+    <label>Sınav türü<select id="anTur" aria-label="Sınav türü"></select></label>
+    <label>Ders<select id="anDers" aria-label="Ders"></select></label>
+    <label>Dönem<select id="anDonem" aria-label="Dönem">
+      <option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
+      <option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
+    <label>Gruplama<span class="seg" id="anGrup" role="group" aria-label="Gruplama">
+      <button type="button" data-grup="sinav">Sınav</button><button type="button" data-grup="ay" class="active">Ay</button><button type="button" data-grup="yil">Yıl</button></span></label>
+    <label>Grafik<span class="seg" id="anGrafik" role="group" aria-label="Grafik türü">
+      <button type="button" data-grafik="mum" class="active">Mum</button><button type="button" data-grafik="cizgi">Çizgi</button></span></label>
+  </div>
+  <div id="anIcerik"></div>
+</div>
+
+<!-- YÖNETİM DESTEK -->
+<div id="modul-yonetim" class="modul">
+  <div class="card yonetim-bos">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6M3 21h18"/></svg>
+    <h2>Yönetim Destek</h2>
+    <p>Bu bölüm hazırlanıyor. Okul ve kurum yönetimine yönelik raporlar burada yer alacak.</p>
+  </div>
+</div>
 </main>
 
 <!-- Ortak pencere -->

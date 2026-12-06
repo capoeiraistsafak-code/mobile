@@ -1,11 +1,12 @@
-Bu oturum, "Kazanım programı" oturumunun devamıdır. Önce aşağıdaki bağlamı oku, `git checkout ccr-c4f8eba4-cqx3cl && git pull` yap, hazır olduğunu Türkçe söyle ve isteğimi bekle. Ben istemeden değişiklik yapma.
+Bu dal (ccr-efd94838-dtt3op), "Kazanım programı"nın KURUMSAL SÜRÜMÜDÜR (Profesyonel Kazanım Takip Programı). Orijinal program ccr-c4f8eba4-cqx3cl dalında ayrı durur; ona dokunma. Önce aşağıdaki bağlamı oku, `git checkout ccr-efd94838-dtt3op && git pull` yap, hazır olduğunu Türkçe söyle ve isteğimi bekle. Ben istemeden değişiklik yapma.
 
 BAĞLAM
-- Ben bir PDR öğretmeniyim; çevrimdışı çalışan "Kazanım Takip" programını (maskot kedi "Üzüm") geliştiriyoruz. Bana her zaman Türkçe yaz.
+- Ben bir PDR öğretmeniyim; çevrimdışı çalışan "Kazanım Takip" programını (bu sürümde maskot, oyunlar ve öğretici YOK; kurumsal arayüz) geliştiriyoruz. Bana her zaman Türkçe yaz.
 - Kod: kazanim-programi/ (index.html, style.css, app.js, build.py, vendor/, Ogretici/, LICENSE.txt). Tek sayfalık, saf JavaScript. app.js ve style.css doğrudan düzenlenir.
 - `python3 build.py` → kazanim-programi/KazanimTakip.html (tablet, tek dosya). `python3 build.py --artifact <yol>` → önizleme sayfası.
 - Kökteki KazanimTakip.zip bilgisayar sürümü: içindeki kazanim-programi/{KazanimTakip.html, app.js, style.css, index.html} güncel olanlarla değiştirilerek (Python zipfile ile, diğer dosyalar aynen) yeniden paketlenir.
-- Çalışma dalı: ccr-c4f8eba4-cqx3cl.
+- Çalışma dalı: ccr-efd94838-dtt3op.
+- Üst menü: Rehberlik (eski programın tamamı) / Analiz (deneme gelişim grafikleri, durum özeti) / Yönetim Destek (şimdilik boş).
 - Test için şifre ekranında '#kilitSifre' alanına "uzum" yazılır; örnek veri: ornekVeriYukle().
 
 ŞU ANA KADAR YAPILANLAR
@@ -14,7 +15,7 @@ BAĞLAM
 - Kurum türleri: Okul, Kurs, Deneme Kulübü. "DK" = Deneme Kulübü; şube yazısında (12/12/DK, 10/A DK), kurum sütununda ve öğrenci listesinde tanınır. Eski "DK" şubeleri bir kez (S.dkEklendi) Deneme Kulübü'ne taşınır.
 
 HER DEĞİŞİKLİKTEN SONRA
-1) Playwright ile test et. 2) build.py ile HTML'i üret, ZIP'i yenile. 3) Commit edip ccr-c4f8eba4-cqx3cl dalına push et. 4) Önizlemeyi https://claude.ai/artifact/Gj7NMxfmxfDYiKh6vhtzC7 adresine yayınla (önce Artifact read ile oku). 5) KazanimTakip.zip ve kazanim-programi/KazanimTakip.html dosyalarının ikisini de bana gönder.
+1) Playwright ile test et. 2) build.py ile HTML'i üret, ZIP'i yenile. 3) Commit edip ccr-efd94838-dtt3op dalına push et. 4) Önizlemeyi bu sürümün kendi önizleme sayfasına yayınla (orijinal programın Gj7NMxfmxfDYiKh6vhtzC7 sayfasına DEĞİL). 5) KazanimTakip.zip ve kazanim-programi/KazanimTakip.html dosyalarının ikisini de bana gönder.
 
 KURALLAR
 - CLAUDE.md kurallarına (özellikle ElevenLabs kuralı) mutlaka uy.

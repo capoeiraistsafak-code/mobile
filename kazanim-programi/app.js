@@ -44,7 +44,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, animasyon: true, animasyonAralik: 5, oyunlar: true, oyunSure: 60 };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1 };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -84,8 +84,7 @@ function addDays(iso, n) {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), g = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${g}`;
 }
-const PATI_IKON = '<svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg>';
-const patili = metin => esc(metin).replace(/🐾/g, PATI_IKON);
+const patili = metin => esc(metin);
 function toast(msg, ms = 2600) {
   const t = $('#toast');
   t.innerHTML = patili(msg);
@@ -800,6 +799,7 @@ function ciz() {
   $$('[data-tur-yer]').forEach(el => { el.innerHTML = sinavTurTikleri(); });
   $$('[data-tip-yer]').forEach(el => { el.innerHTML = kurumTipTikleri(); });
   if (S.kazanimlar.length) bekleyenKazanimlariBagla();
+  if (aktifModul === 'analiz') { cizAnalizModul(); return; }
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
     sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, eslestirme: cizEslestirme, etut: cizEtut, ayar: cizAyar,
@@ -1711,7 +1711,7 @@ function otoHata(tur, p, ayar) {
 let islemSuruyor = false;
 function tekIslem(fn) {
   return async (...args) => {
-    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle 🐾', 3000); return; }
+    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); return; }
     islemSuruyor = true;
     try { return await fn(...args); }
     catch (e) { console.error(e); sonucGoster([{ ok: false, baslik: 'İşlem tamamlanamadı', detay: 'Beklenmedik bir hata oldu; bilgilerin değişmedi. Tekrar dener misin?' }]); }
@@ -1887,7 +1887,7 @@ function sonucGoster(kartlar) {
 }
 function kutla() {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const renkler = ['#f08a70', '#ff8fb8', '#5cc8a8', '#ffc857', '#7ec8ff'];
+  const renkler = ["#1f4fb6", "#5b8def", "#0f1f3d", "#c9a227", "#9aa6bb", "#12805c"];
   const kap = document.createElement('div');
   kap.className = 'konfeti';
   for (let i = 0; i < 28; i++) {
@@ -1990,7 +1990,7 @@ function kaynakListesiHtml(tur) {
   const ogr = tur === 'ogrenci';
   const zaman = iso => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `<div class="card">
-    <div class="kaynak-baslik"><h2>📂 Yüklenen Excel listeleri <span class="muted small">(${liste.length})</span></h2>
+    <div class="kaynak-baslik"><h2>Yüklenen Excel listeleri <span class="muted small">(${liste.length})</span></h2>
       <button class="btn small" data-kaynak-tumu="${tur}">Tümünü güncelle</button></div>
     <p class="muted small">Excel dosyasında değişiklik yaptıysanız <b>Güncelle</b>'ye basın: ${ogr ? 'yeni öğrenciler eklenir, değişenler düzeltilir, listeden çıkanlar size sorularak silinir' : 'yeni kazanımlar eklenir, değişenler düzeltilir'}.</p>
     <div class="tablewrap"><table>
@@ -2066,7 +2066,7 @@ const ORNEK_EXCELLER = {
       'Nasıl doldurulur: Her satır sınavdaki bir sorudur. Soru No 1\'den başlayarak sırayla yazılır.',
       'Konu yazmanız konu analizi için yeterlidir. Kazanım Kodu isteğe bağlıdır; yazarsanız Kazanımlar listesindeki kodla aynı olmalıdır.',
       'Cevap sütununa doğru şıkkı yazın (A, B, C, D veya E). Sonuçlarda öğrencinin şıkkı bu cevapla karşılaştırılır.',
-      'Yüklemek için: Sınavlar → sınavı seçin (yoksa ➕ Yeni sınav) → Excel\'den cevap anahtarı yükle.',
+      'Yüklemek için: Sınavlar → sınavı seçin (yoksa Yeni sınav) → Excel\'den cevap anahtarı yükle.',
     ],
     basliklar: ['Soru No', 'Ders', 'Konu', 'Kazanım Kodu', 'Cevap'],
     satirlar: [
@@ -2312,7 +2312,7 @@ function dialogAc(baslik, icerikHtml, butonlar) {
 }
 /** "Hepsini seç / Hepsini boşalt" düğmeleri. secici: işaretlenecek kutular; bulundukları kart ya da pencere içinde aranır. */
 function hepsiDugmeleri(secici, ek = '') {
-  return `<div class="toolbar secim-tb"${ek}><button type="button" class="btn small" data-hepsi="${esc(secici)}" data-deger="1">☑️ Hepsini seç</button>`
+  return `<div class="toolbar secim-tb"${ek}><button type="button" class="btn small" data-hepsi="${esc(secici)}" data-deger="1">Hepsini seç</button>`
     + `<button type="button" class="btn small" data-hepsi="${esc(secici)}" data-deger="0">⬜ Hepsini boşalt</button></div>`;
 }
 document.addEventListener('click', e => {
@@ -2333,7 +2333,58 @@ function onayla(mesaj, fn) {
 // ---------------------------------------------------------------------------
 // PANEL
 // ---------------------------------------------------------------------------
-function ornekVeriYukle() {
+/** Analiz bölümü için örnek geçmiş: aylık denemeler (gelişim grafiklerinde görünsün diye). Hepsi "örnek" işaretli. */
+function ornekGecmisEkle(sinif, sinif2, ilkSinav) {
+  let tohum = 20261;
+  const rnd = () => { tohum = (tohum * 16807) % 2147483647; return (tohum - 1) / 2147483646; };
+  const sinif3 = { id: uid(), kurum: seviyeliKurum('12', 'kurs'), seviye: '12', sube: 'B', ornek: true, elle: true };
+  S.siniflar.push(sinif3);
+  [['1201', 'Zeynep', 'Kaya'], ['1202', 'Ahmet', 'Yılmaz'], ['1203', 'Elif', 'Demir'], ['1204', 'Burak', 'Kılıç'], ['1205', 'Merve', 'Aksoy'],
+    ['1206', 'Yusuf', 'Polat'], ['1207', 'İrem', 'Güneş'], ['1208', 'Kerem', 'Doğan'], ['1209', 'Ece', 'Kurt'], ['1210', 'Ali', 'Erdem']]
+    .forEach(([no, ad, soyad]) => S.ogrenciler.push({ id: uid(), no, ad, soyad, sinifId: sinif3.id, ornek: true }));
+  const ayTarih = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); d.setDate(14); const t = d.toISOString().slice(0, 10); return t > bugun() ? bugun() : t; };
+  // TYT düzeninde 40 soruluk örnek deneme: derslere göre konu yazılı
+  const tytDers = [['Türkçe', 10, 'Paragraf', .02], ['Matematik', 10, 'Problemler', .035], ['Fizik', 5, 'Kuvvet ve Hareket', -.015], ['Kimya', 5, 'Mol Kavramı', .01], ['Tarih', 5, 'Osmanlı Kuruluş', .02], ['Coğrafya', 5, 'İklim', .005]];
+  const yeteneK = new Map();
+  const sonucUret = (sinav, ogrenciler, trend) => {
+    const r = {};
+    ogrenciler.forEach((o, oi) => {
+      if (!yeteneK.has(o.id)) yeteneK.set(o.id, { taban: .35 + rnd() * .4, hiz: (rnd() - .3) * .05 });
+      const y = yeteneK.get(o.id), x = {};
+      sinav.sorular.forEach(q => {
+        const dt = trend(q.ders);
+        const p = Math.min(.95, Math.max(.08, y.taban + y.hiz * sinav._k + dt * sinav._k));
+        const a = rnd();
+        if (a > p) x[q.no] = a > p + (1 - p) * .65 ? 'B' : 'Y';
+      });
+      r[o.id] = x;
+    });
+    return r;
+  };
+  const tyt = S.ogrenciler.filter(o => o.sinifId === sinif3.id);
+  for (let k = 8, i = 1; k >= 0; k--, i++) {
+    const sorular = [];
+    tytDers.forEach(([ders, n, konu]) => { for (let j = 0; j < n; j++) sorular.push({ no: String(sorular.length + 1), ders, konu, kazanimId: '', cevap: 'ABCDE'[sorular.length % 5] }); });
+    const s = { id: uid(), ad: `ÖRNEK TYT Deneme ${i}`, tarih: ayTarih(k), kurum: sinif3.kurum, seviye: '12', sorular, ornek: true, tur: 'TYT', _k: 8 - k };
+    const tr = Object.fromEntries(tytDers.map(([d, , , t]) => [d, t]));
+    S.sonuclar[s.id] = sonucUret(s, tyt, d => tr[d] || 0);
+    delete s._k; S.sinavlar.push(s);
+    if (k === 0) {   // aynı ay ikinci deneme: ayın içinde de hareket görünsün
+      const s2 = { ...s, id: uid(), ad: `ÖRNEK TYT Deneme ${i + 1}`, sorular: sorular.map(q => ({ ...q })), _k: 9 };
+      S.sonuclar[s2.id] = sonucUret(s2, tyt, d => tr[d] || 0);
+      delete s2._k; S.sinavlar.push(s2);
+    }
+  }
+  // 11/A ve 8/B için ilk örnek denemenin aynısı, geçmiş aylarda
+  const digerOgr = S.ogrenciler.filter(o => o.sinifId === sinif.id || o.sinifId === sinif2.id);
+  for (let k = 5; k >= 1; k--) {
+    const s = { ...ilkSinav, id: uid(), ad: '', tarih: ayTarih(k), sorular: ilkSinav.sorular.map(q => ({ ...q })), _k: 5 - k };
+    s.ad = `ÖRNEK Ara Deneme ${6 - k}`;
+    S.sonuclar[s.id] = sonucUret(s, digerOgr, d => d === 'Matematik' ? .02 : .01);
+    delete s._k; S.sinavlar.push(s);
+  }
+}
+function ornekVeriYukle(analizdeKal = false) {
   if (S.ornek) ornekVeriSil(true);
   // Örnek kayıtlar "ornek: true" ile işaretlenir; kendi verilerinle karışmaz, ayrıca silinebilir
   const sinif = { id: uid(), kurum: seviyeliKurum('11', 'kurs'), seviye: '11', sube: 'A', ornek: true, elle: true };
@@ -2370,10 +2421,12 @@ function ornekVeriYukle() {
     [og[2].id]: yb([5, 9, 15, 17], [10, 16, 18]),
     [og[3].id]: yb([2, 12, 19, 20]),
   };
+  ornekGecmisEkle(sinif, sinif2, sinav);
   ORNEK_EXCELLER.konu.satirlar.filter(r => r[0] !== 'Fizik').forEach(([ders, seviye, unite, ad], i) => S.konular.push({ id: uid(), ders, seviye, unite, ad, sira: i, ornek: true }));
   S.ornek = true;
   kaydet();
   filtre.anSinif = sinif.id; filtre.anOgrenci = og[1].id;
+  if (analizdeKal) { toast('Örnek veriler yüklendi.'); cizAnalizModul(true); return; }
   toast('Örnek veriler yüklendi. Öğrenci analizi açılıyor.');
   sekmeAc('analiz');
 }
@@ -2393,9 +2446,9 @@ function ornekVeriSil(sessiz = false) {
 
 function cizPanel() {
   $('#panelOrnek').innerHTML = !S.ornek
-    ? `<div class="card deneme"><div><h2>🎈 Önce bir denemek ister misin?</h2><p class="muted">Örnek bir sınıf, kazanımlar ve sonuçları girilmiş bir deneme yüklenir. Örnekler “(örnek)” diye işaretlenir, senin verilerinle karışmaz; istediğin zaman tek tıkla silebilirsin.</p></div>
-       <button class="btn fun" id="btnOrnekYukle">✨ Örnek verilerle dene</button></div>`
-    : `<div class="ornek-uyari">🧪 Örnek veriler yüklü. Kendi verilerini yüklesen de örnekler silinmez, karışmaz. <button class="btn small" id="btnOrnekSil">Örnekleri kaldır</button></div>`;
+    ? `<div class="card deneme"><div><h2>Programı örnek verilerle inceleyin</h2><p class="muted">Örnek sınıflar, kazanımlar ve birkaç aylık deneme sonuçları yüklenir. Örnekler “(örnek)” olarak işaretlenir, kendi verilerinizle karışmaz ve tek tıkla kaldırılabilir.</p></div>
+       <button class="btn primary" id="btnOrnekYukle">Örnek verilerle dene</button></div>`
+    : `<div class="ornek-uyari">Örnek veriler yüklü. Kendi verileriniz yüklendiğinde örnekler ayrı tutulur. <button class="btn small" id="btnOrnekSil">Örnekleri kaldır</button></div>`;
   const sonucSayisi = Object.values(S.sonuclar).reduce((t, x) => t + Object.keys(x).length, 0);
   $('#panelStats').innerHTML = [
     ['Sınıf', S.siniflar.length], ['Öğrenci', S.ogrenciler.length], ['Kazanım', S.kazanimlar.length],
@@ -2406,7 +2459,7 @@ function cizPanel() {
     const og = S.ogrenciler.filter(o => sn.some(s => s.id === o.sinifId)).length;
     return `<tr><td>${esc(k.ad)}</td><td>${sn.length}</td><td>${og}</td></tr>`;
   }).join('');
-  $('#panelSon').innerHTML = `<div class="kaynak-baslik"><h2>🏫 Kurumlara göre</h2><button type="button" class="btn small" data-kurum-duzenle>✏️ Kurumları düzenle</button></div>
+  $('#panelSon').innerHTML = `<div class="kaynak-baslik"><h2>Kurumlara göre</h2><button type="button" class="btn small" data-kurum-duzenle>Kurumları düzenle</button></div>
     <div class="tablewrap"><table><tr><th>Kurum türü</th><th>Sınıf</th><th>Öğrenci</th></tr>${kurumOzet}</table></div>`;
 }
 
@@ -2435,7 +2488,7 @@ function cizOgrenci() {
     h += sn.map(s => `<div class="list-item ${filtre.sinif === s.id ? 'sel' : ''}" data-sinif="${s.id}">
       <span>${esc(sinifAdi(s, true))}</span>
       <span><span class="chip">${S.ogrenciler.filter(o => o.sinifId === s.id).length}</span>
-      <button class="btn small" data-sinif-duz="${s.id}" title="Düzenle">✎</button></span></div>`).join('');
+      <button class="btn small" data-sinif-duz="${s.id}" title="Düzenle">Düzenle</button></span></div>`).join('');
   }
   $('#sinifListe').innerHTML = h || '<p class="muted">Henüz sınıf yok. Öğrenci listesi içe aktarın veya “+ Sınıf ekle” ile oluşturun.</p>';
 
@@ -2454,7 +2507,7 @@ function cizOgrenci() {
   $('#ogrTablo').innerHTML = `<tr><th>No</th><th>Ad Soyad</th><th>Sınıf</th><th></th></tr>` +
     gosterilen.map(o => `<tr><td>${esc(o.no)}</td><td>${esc(adSoyad(o))}</td><td>${esc(sinifAdi(sinifBul(o.sinifId)))}</td>
       <td style="white-space:nowrap"><button class="btn small" data-ogr-analiz="${o.id}">Analiz</button>
-      <button class="btn small" data-ogr-duz="${o.id}">✎</button></td></tr>`).join('') +
+      <button class="btn small" data-ogr-duz="${o.id}">Düzenle</button></td></tr>`).join('') +
     (ogr.length > 500 ? `<tr><td colspan="4" class="muted">İlk 500 öğrenci gösteriliyor; filtre kullanın.</td></tr>` : '') +
     (!ogr.length ? `<tr><td colspan="4" class="muted">Öğrenci bulunamadı.</td></tr>` : '');
 }
@@ -2538,7 +2591,7 @@ function cizKazanim() {
   $('#kzTablo').innerHTML = `<tr><th>Kod</th><th>Ders</th><th>Sınıf</th><th>Ünite / Konu</th><th>Kazanım</th><th></th></tr>` +
     liste.slice(0, 400).map(k => `<tr><td style="white-space:nowrap">${esc(k.kod)}</td><td>${esc(k.ders)}</td><td>${esc(k.seviye)}</td>
       <td class="small">${esc(k.unite)}${k.konu ? '<br><span class="muted">' + esc(k.konu) + '</span>' : ''}</td>
-      <td>${esc(k.metin)}</td><td><button class="btn small" data-kz-duz="${k.id}">✎</button></td></tr>`).join('') +
+      <td>${esc(k.metin)}</td><td><button class="btn small" data-kz-duz="${k.id}">Düzenle</button></td></tr>`).join('') +
     (!liste.length ? `<tr><td colspan="6" class="muted">Kazanım yok. K12'den aldığınız kazanım Excel'lerini içe aktarın.</td></tr>` : '');
 }
 function kazanimDialog(kz) {
@@ -2588,11 +2641,11 @@ function cizSinav() {
       <label>Sınıf seviyesi<select id="sSeviye">${opt('', 'Karışık')}${kurumAl(s.kurum).seviyeler.map(v => opt(v, seviyeAdi(v), v === s.seviye)).join('')}</select></label>
     </div>
     <div class="toolbar" style="margin-top:12px">
-      <label class="btn primary">📥 Excel'den cevap anahtarı yükle<input type="file" id="anahtarDosya" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="dosya-input"></label>
-      <button class="btn" id="btnSoruEkle">➕ Soru</button>
-      <button class="btn" id="btnTopluSoru">➕ Toplu soru</button>
-      <button class="btn" id="btnTopluKonu">🏷️ Toplu konu ata</button>
-      <button class="btn danger" id="btnSinavSil">🗑️ Sınavı sil</button>
+      <label class="btn primary">Excel'den cevap anahtarı yükle<input type="file" id="anahtarDosya" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="dosya-input"></label>
+      <button class="btn" id="btnSoruEkle">Soru</button>
+      <button class="btn" id="btnTopluSoru">Toplu soru</button>
+      <button class="btn" id="btnTopluKonu">Toplu konu ata</button>
+      <button class="btn danger" id="btnSinavSil">Sınavı sil</button>
     </div>
     <p class="small muted">${s.sorular.length} soru${atanmamis ? ` · <span class="chip orange">${atanmamis} soruya kazanım atanmamış</span>` : ''}${konusuz ? ` · <span class="chip orange">${konusuz} sorunun konusu yok</span>` : ''}.
       Konu analizi için her sorunun <b>konusu</b> yeterli; kazanım atarsanız konu kazanımdan otomatik gelir. Kazanım kutusuna tanımlı bir kazanımın <b>kodunu yazıp boşluk bırakırsanız</b> kazanım kendiliğinden tanımlanır; listeden de seçebilirsiniz.</p>
@@ -2950,7 +3003,7 @@ function konuDurum(basari) {
 /** Görev kutusu tablosu: satırlarda görevler, sütunlarda başarı düzeyleri. onek: kutuların kimlik ön eki. */
 function gorevKutusuHtml(duzeyler, g, onek) {
   const ad = Object.fromEntries(GOREV_DUZEYLERI);
-  return `<fieldset class="gorev-kutusu"><legend>🗂️ Görev kutusu</legend>
+  return `<fieldset class="gorev-kutusu"><legend>Görev kutusu</legend>
     <p class="muted small">Tik koyduğun görevler verilir, tikini kaldırdıkların verilmez.</p>
     <div class="tablewrap"><table class="gorev-tablo">
       <tr><th>Görev</th>${duzeyler.map(d => `<th class="orta-hiza">${esc(ad[d])}</th>`).join('')}</tr>
@@ -3026,14 +3079,14 @@ const analizSecim = { sinavlar: null, kazanimlar: null, konular: null, ogrId: nu
 const SINAV_SAYILARI = [[0, 'Tüm sınavlar'], [1, 'Son sınav'], ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, `Son ${n} sınav`])];
 const analizSinavSayisi = () => SINAV_SAYILARI.some(([n]) => n === S.ayarlar.analizSinavSayisi) ? S.ayarlar.analizSinavSayisi : 1;
 const sonSinavlar = (liste, n) => (n ? liste.slice(0, n) : liste.slice());   // liste: yeniden eskiye sıralı
-const analizHepsi = grup => `<div class="toolbar secim-tb"><button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="1">☑️ Hepsini seç</button>`
+const analizHepsi = grup => `<div class="toolbar secim-tb"><button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="1">Hepsini seç</button>`
   + `<button type="button" class="btn small" data-an-hepsi="${grup}" data-deger="0">⬜ Hepsini boşalt</button></div>`;
 
 // Ders başlığındaki tik: dersin bütün konularını / kazanımlarını işaretler ya da boşaltır
 const anDersBaslik = (grup, ders, bilgi) => `<div class="group-title an-ders-bas">
   <label class="an-ders-tik" title="Bu dersin hepsini işaretle / boşalt"><input type="checkbox" data-an-ders="${grup}" aria-label="${esc(ders)}: hepsini işaretle veya boşalt"> ${esc(ders)}</label>
   <span>· ${bilgi}</span>
-  <button type="button" class="btn small" data-an-ders-btn="1">☑️ Hepsini seç</button><button type="button" class="btn small" data-an-ders-btn="0">⬜ Boşalt</button></div>`;
+  <button type="button" class="btn small" data-an-ders-btn="1">Hepsini seç</button><button type="button" class="btn small" data-an-ders-btn="0">⬜ Boşalt</button></div>`;
 function anDersTikleri(kok = $('#analizAlan')) {
   kok.querySelectorAll('.an-ders').forEach(d => {
     const l = [...d.querySelectorAll('[data-an-konu], [data-an-kz]')], tik = d.querySelector('[data-an-ders]');
@@ -3084,7 +3137,7 @@ function cizAnaliz() {
   $('#analizAlan').innerHTML = `
   <div class="card">
     <h2>${esc(adSoyad(o))} <span class="muted small">${esc(o.no)} · ${esc(sinifAdi(sinifBul(o.sinifId)))}</span></h2>
-    <h3>📝 Sınavlar</h3>
+    <h3>Sınavlar</h3>
     ${girilmis.length ? `<div class="sinav-sayi">
       <label for="anSinavSayi">Analizi şu sınavlara göre yap:</label>
       <select id="anSinavSayi">${opt('elle', 'Elle seçtiğim sınavlar', analizSecim.elle)}${SINAV_SAYILARI.map(([n, ad]) => opt(n, ad, !analizSecim.elle && n === sn)).join('')}</select>
@@ -3101,7 +3154,7 @@ function cizAnaliz() {
   </div>
 
   ${konular.length ? `<div class="card">
-    <h2>🎯 Soru çözme önerisi</h2>
+    <h2>Soru çözme önerisi</h2>
     <p class="muted small">Seçili ${analizSecim.sinavlar.size > 1 ? 'sınavlardaki' : 'sınavdaki'} sonuçlara göre ${esc(o.ad)} şu konulardan soru çözmeli (en zayıf konu en üstte):</p>
     ${onerilen.length ? `<div class="tablewrap"><table class="oneri">
       <tr><th>Ders</th><th>Konu</th><th>Başarı</th><th>Ne yapmalı?</th><th class="sag">Soru</th></tr>
@@ -3116,7 +3169,7 @@ function cizAnaliz() {
   </div>
 
   <div class="card">
-    <h2>📈 Konu analizi <span class="muted small">(${konular.length} konu)</span></h2>
+    <h2>Konu analizi <span class="muted small">(${konular.length} konu)</span></h2>
     <div class="toolbar"><span class="chip red">${sayac.eksik} eksik</span><span class="chip orange">${sayac.orta} geliştirilmeli</span><span class="chip green">${sayac.iyi} iyi</span>
       <span class="muted small">Eksik: başarı %${S.ayarlar.esikEksik}'in altında · İyi: %${S.ayarlar.esikIyi} ve üstü</span></div>
     ${analizHepsi('konu')}
@@ -3138,7 +3191,7 @@ function cizAnaliz() {
   </div>` : ''}
 
   <div class="card">
-    <h2>🧩 Çözemediği sorulara göre kazanımlar <span class="muted small">(${liste.length})</span></h2>
+    <h2>Çözemediği sorulara göre kazanımlar <span class="muted small">(${liste.length})</span></h2>
     ${liste.length ? analizHepsi('kz') : ''}
     ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
       <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
@@ -3154,7 +3207,7 @@ function cizAnaliz() {
   </div>
 
   <div class="card">
-    <h2>🗓️ Ödev / çalışma planları <span class="muted small">(${planlar.length})</span></h2>
+    <h2>Ödev / çalışma planları <span class="muted small">(${planlar.length})</span></h2>
     ${planlar.map(p => {
       const tamam = p.gorevler.filter(g => g.tamam).length;
       return `<div class="list-item" data-plan="${p.id}"><span><b>${esc(p.baslik)}</b><br>
@@ -3453,7 +3506,7 @@ function cizSinifAnaliz() {
   const zayif = liste.filter(k => k.durum.kod !== 'iyi');
   $('#sinifAnalizAlan').innerHTML = `
   <div class="card">
-    <h2>🔥 Sınıfın en zayıf konuları</h2>
+    <h2>Sınıfın en zayıf konuları</h2>
     <p class="muted small">${ogr.length} öğrencinin ${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınavdaki (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : `“${esc(sonuc.sinavlar[0].ad)}” sınavındaki`} sonucuna göre. Başarı = konudaki doğru sayısı / sorulan soru. Öğrenci adına dokunarak öğrencinin analizini açabilirsiniz.</p>
     ${zayif.length ? '' : '<p><span class="chip green">Sınıf bütün konularda başarılı</span></p>'}
     <div class="tablewrap"><table class="konu-tablo">
@@ -3916,11 +3969,11 @@ function cizEslestirme() {
   S.konular.forEach(t => { const g = `${t.ders}|${t.seviye}|${t.ornek ? 1 : 0}`; if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(t); });
   const gl = [...gruplar.values()].sort((a, b) => cmpTr(a[0].ders, b[0].ders) || cmpTr(a[0].seviye, b[0].seviye));
   const dersSay = new Set(gl.map(l => l[0].ders)).size;
-  $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>📚 ${gl.length} konu listesi yüklü · ${dersSay} ders (görmek için tıkla)</summary><div class="tablewrap"><table>
+  $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>${gl.length} konu listesi yüklü · ${dersSay} ders (görmek için tıkla)</summary><div class="tablewrap"><table>
       <tr><th>Ders</th><th>Sınıf</th><th class="sag">Konu</th><th></th></tr>
       ${gl.map(l => `<tr><td><b>${esc(l[0].ders)}</b>${l[0].ornek ? ' <span class="chip">örnek</span>' : ''}${l[0].kaynak ? ` <span class="chip green">${esc(l[0].kaynak)}</span>` : ''}</td><td>${esc(seviyeAdi(l[0].seviye))}</td><td class="sag">${l.length}</td>
-        <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">👀 Konular</button>
-        ${l[0].ornek ? '' : `<button type="button" class="btn small danger" data-konu-sil="${esc(l[0].ders)}|${esc(l[0].seviye)}">🗑️ Sil</button>`}</td></tr>`).join('')}
+        <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">Konular</button>
+        ${l[0].ornek ? '' : `<button type="button" class="btn small danger" data-konu-sil="${esc(l[0].ders)}|${esc(l[0].seviye)}">Sil</button>`}</td></tr>`).join('')}
     </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
 
@@ -3987,7 +4040,7 @@ function esKonuSec(inp) {
 function konuEkleDialog(ders, seviye, ad = '', tamam = null, vazgec = null) {
   const svler = [...new Set([...S.seviyeler])];
   const uniteler = [...new Set(S.konular.filter(t => norm(t.ders) === norm(ders) && t.unite).map(t => t.unite))];
-  dialogAc(`➕ ${ders} – yeni konu`, `<p class="muted small">Müfredat değişince listede olmayan konuyu buradan ekleyebilirsin.</p><div class="form-grid">
+  dialogAc(`${ders} – yeni konu`, `<p class="muted small">Müfredat değişince listede olmayan konuyu buradan ekleyebilirsin.</p><div class="form-grid">
       <label>Konu adı<input id="ykAd" value="${esc(ad)}" maxlength="120"></label>
       <label>Sınıf<select id="ykSeviye">${svler.map(v => opt(v, seviyeAdi(v), String(v) === String(seviye))).join('')}</select></label>
       <label>Ünite / tema (isteğe bağlı)<input id="ykUnite" list="ykUniteListe" maxlength="120"><datalist id="ykUniteListe">${uniteler.map(u => `<option value="${esc(u)}"></option>`).join('')}</datalist></label>
@@ -4014,8 +4067,8 @@ function konuDuzenleDialog(ders, seviye = '') {
   if (seviye === '' || !svler.includes(String(seviye))) seviye = svler[0] || '';
   const l = S.konular.filter(t => norm(t.ders) === norm(ders) && String(t.seviye) === String(seviye) && !t.ornek).sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
   let unite = null;
-  dialogAc(`📚 ${ders} konuları`, `<div class="filters"><label>Sınıf <select id="kdSeviye">${svler.map(v => opt(v, seviyeAdi(v), v === String(seviye))).join('')}</select></label>
-      <button type="button" class="btn small primary" id="kdEkle">➕ Konu ekle</button></div>
+  dialogAc(`${ders} konuları`, `<div class="filters"><label>Sınıf <select id="kdSeviye">${svler.map(v => opt(v, seviyeAdi(v), v === String(seviye))).join('')}</select></label>
+      <button type="button" class="btn small primary" id="kdEkle">Konu ekle</button></div>
     <p class="muted small">Müfredat değişirse konu ekleyip silebilirsin. Silinen konuya elle bağlanan kazanımlar yeniden otomatik eşleşir.</p>
     ${l.length ? `<ul class="konu-duzen">${l.map(t => {
       const u = t.unite && t.unite !== unite ? `<li class="group-title">${esc(t.unite)}</li>` : '';
@@ -4073,12 +4126,12 @@ function cizEtutFiltre() {
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
     ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : `<span class="chip green">Bütün sınıflar${f.tipler.length < tumTipler().length ? ` (${f.tipler.map(kurumTipAdi).join(', ')})` : ''}</span>`}
-    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', '➕ Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
+    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
     ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
   const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
   const btn = $('#btnEtutSirala');
   btn.classList.toggle('bekliyor', bekliyor);
-  btn.textContent = bekliyor ? '🔃 Etütleri sırala •' : '🔃 Etütleri sırala';
+  btn.textContent = bekliyor ? 'Etütleri sırala •' : 'Etütleri sırala';
   btn.title = bekliyor ? 'Seçimleri değiştirdin; listeyi yenilemek için bas.' : 'Etüt listesini yeniden hesapla';
   const not = $('#etBekliyor');
   if (not) not.hidden = !bekliyor;
@@ -4100,19 +4153,19 @@ function cizEtutListe() {
     <p class="muted small">${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınava (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : sonuc.sinavlar.length ? `“${esc(sonuc.sinavlar[0].ad)}” sınavına` : 'Seçili sınava'} göre
       <b>${sonuc.liste.length} konuda</b> etüt gerekiyor · ${toplamOgr} öğrenci. Bir öğrenci, aynı konudan en az <b>${sonuc.enAz}</b> soruyu ${neler} (farklı sınavlarda, farklı kazanımlarda olabilir) o konunun listesine girer. Ayrıntı ve yazdırma için konunun adına tıkla.</p>
     ${sonuc.liste.length ? `<div class="toolbar"><label class="toggle etut-kisa-tik" for="etKisa"><input type="checkbox" id="etKisa" role="switch" ${kisa ? 'checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Listeleri kısalt</span></label>
-      <button class="btn" id="btnEtutExcel">📤 Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">🖨️ Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
+      <button class="btn" id="btnEtutExcel">Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
     ${[...new Set(sonuc.liste.map(e => e.t.ders))].map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
-          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b> <span aria-hidden="true">🔍</span></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
+          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
           <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
           <ol class="etut-ogr" data-eksik="${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? 1 : 0}">${(kisa && !etutAcik.has(e.key) ? e.ogrenciler.slice(0, ETUT_KISA) : e.ogrenciler).map(x => etutOgrLi(e, x)).join('')}</ol>
           ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
           </div>
           ${e.cikarilan ? `<p class="muted small">${e.cikarilan} öğrenci listeden çıkarıldı.</p>` : ''}
           <div class="etut-arac">
-            <select data-etut-ekle="${esc(e.key)}" data-dolu="0" aria-label="Öğrenci ekle">${opt('', '➕ Öğrenci ekle…')}</select>
-            <button type="button" class="btn small" data-etut-ayrinti="${esc(e.key)}">🔍 Ayrıntı / Yazdır</button>
-            <button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>📌 Etüt ver</button>
+            <select data-etut-ekle="${esc(e.key)}" data-dolu="0" aria-label="Öğrenci ekle">${opt('', 'Öğrenci ekle…')}</select>
+            <button type="button" class="btn small" data-etut-ayrinti="${esc(e.key)}">Ayrıntı / Yazdır</button>
+            <button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>Etüt ver</button>
             ${e.duzenli ? `<button type="button" class="btn small" data-etut-sifirla="${esc(e.key)}" title="Elle yapılan değişiklikleri geri al">↺ Otomatik liste</button>` : ''}
           </div>
         </div>`).join('')}</div>`).join('')}
@@ -4177,12 +4230,12 @@ function cizVerilenEtutler() {
   const alan = $('#verilenEtutler');
   if (!alan) return;
   const l = (S.etutler || []).slice().sort((a, b) => cmpTr(b.tarih, a.tarih) || cmpTr(a.ders, b.ders));
-  alan.innerHTML = !l.length ? '<p class="muted">Henüz etüt verilmedi. Etüt listesindeki bir konu kutusunda “📌 Etüt ver”e bas.</p>'
-    : `<div class="toolbar"><button class="btn small" id="btnVerilenExcel">📤 Excel'e aktar</button></div>
+  alan.innerHTML = !l.length ? '<p class="muted">Henüz etüt verilmedi. Etüt listesindeki bir konu kutusunda “Etüt ver”e bas.</p>'
+    : `<div class="toolbar"><button class="btn small" id="btnVerilenExcel">Excel'e aktar</button></div>
       <div class="etut-izgara">${l.map(v => `<div class="etut-konu verilen">
         <div class="etut-baslik"><b>${esc(v.konu)}</b><span class="muted small">${esc(v.ders)} · ${tarihTr(v.tarih)} · ${v.ogrenciler.length} öğrenci</span></div>
         <ol class="etut-ogr">${v.ogrenciler.map(ogrenciBul).filter(Boolean).sort((a, b) => sinifSirala(sinifBul(a.sinifId), sinifBul(b.sinifId)) || cmpTr(adSoyad(a), adSoyad(b))).map(o => `<li>${esc(adSoyad(o))} <span class="etut-sinif">${esc(sinifAdi(sinifBul(o.sinifId), true))}</span></li>`).join('')}</ol>
-        <div class="etut-arac">${ARTIFACT ? '' : `<button type="button" class="btn small" data-verilen-yazdir="${v.id}">🖨️ Yazdır</button>`}<button type="button" class="btn small danger" data-verilen-sil="${v.id}">🗑️ Sil</button></div>
+        <div class="etut-arac">${ARTIFACT ? '' : `<button type="button" class="btn small" data-verilen-yazdir="${v.id}">Yazdır</button>`}<button type="button" class="btn small danger" data-verilen-sil="${v.id}">Sil</button></div>
       </div>`).join('')}</div>`;
 }
 function etutVer(key) {
@@ -4256,9 +4309,9 @@ function etutAyrinti(key) {
   const v = etutAyrintiVeri(key);
   if (!v) { toast('Bu konuda etüt listesi yok.'); return; }
   const dlg = $('#dlg');
-  dialogAc(`📌 ${v.e.t.ders} – ${v.e.t.ad}`, etutAyrintiHtml(v), [
-    ...(ARTIFACT ? [] : [{ ad: '🖨️ Yazdır', tikla: () => { etutAyrintiYazdir(key); return false; } }]),
-    { ad: '📤 Excel', tikla: () => { etutAyrintiExcel(key); return false; } },
+  dialogAc(`${v.e.t.ders} – ${v.e.t.ad}`, etutAyrintiHtml(v), [
+    ...(ARTIFACT ? [] : [{ ad: 'Yazdır', tikla: () => { etutAyrintiYazdir(key); return false; } }]),
+    { ad: 'Excel', tikla: () => { etutAyrintiExcel(key); return false; } },
     { ad: 'Kapat', primary: true },
   ]);
   dlg.classList.add('genis');
@@ -4376,7 +4429,7 @@ function etutOlaylari() {
     if (!el.matches || el.dataset.dolu !== '0') return;
     if (el.matches('[data-etut-ekle]')) {
       const kutu = etutSonListe.get(el.dataset.etutEkle);
-      if (kutu) el.innerHTML = opt('', '➕ Öğrenci ekle…') + etutEklenebilir(kutu).map(o => opt(o.id, `${adSoyad(o)} · ${sinifAdi(sinifBul(o.sinifId), true)}`)).join('');
+      if (kutu) el.innerHTML = opt('', 'Öğrenci ekle…') + etutEklenebilir(kutu).map(o => opt(o.id, `${adSoyad(o)} · ${sinifAdi(sinifBul(o.sinifId), true)}`)).join('');
       el.dataset.dolu = '1';
     } else if (el.matches('[data-kz-konu]')) {
       const k = kazanimBul(el.dataset.kzKonu);
@@ -4459,14 +4512,14 @@ function kurumAyarCiz() {
       return `<tr><td><b>${esc(k.ad)}</b></td><td>${esc(kurumTipAdi(k.tip))}</td>
         <td class="small">${k.seviyeler.map(seviyeAdi).map(esc).join(', ') || '<span class="chip orange">seviye yok</span>'}</td>
         <td class="sag">${sn.length}</td><td class="sag">${og}</td>
-        <td style="white-space:nowrap"><button type="button" class="btn small" data-kurum-duz="${k.key}">✏️ Düzenle</button>
-          <button type="button" class="btn small danger" data-kurum-sil="${k.key}">🗑️ Sil</button></td></tr>`;
+        <td style="white-space:nowrap"><button type="button" class="btn small" data-kurum-duz="${k.key}">Düzenle</button>
+          <button type="button" class="btn small danger" data-kurum-sil="${k.key}">Sil</button></td></tr>`;
     }).join('')}</table></div>`;
   const tl = $('#kurumTurListe');
   if (tl) tl.innerHTML = S.kurumTurleri.map(t => {
     const n = KURUMLAR.filter(k => k.tip === t.key).length;
     return `<span class="seviye-chip">${esc(t.ad)} <span class="muted small">(${n} kurum)</span>
-      <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">✏️</button>
+      <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
       <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
   }).join('');
   const sl = $('#seviyeListe');
@@ -4479,7 +4532,7 @@ function kurumAyarCiz() {
 function kurumDialog(k) {
   const yeni = !k;
   const v = k || { ad: '', tip: 'okul', seviyeler: [] };
-  dialogAc(yeni ? '🏫 Kurum ekle' : '🏫 Kurumu düzenle', `<div class="form-grid">
+  dialogAc(yeni ? 'Kurum ekle' : 'Kurumu düzenle', `<div class="form-grid">
       <label>Kurum adı<input id="kAd" value="${esc(v.ad)}" placeholder="ör. Etüt Merkezi – Lise" maxlength="60"></label>
       <label>Türü<select id="kTip">${S.kurumTurleri.map(t => opt(t.key, t.ad, v.tip === t.key)).join('')}</select></label>
     </div>
@@ -4518,7 +4571,7 @@ function kurumTuruEkle() {
 function kurumTuruDuzenle(key) {
   const t = S.kurumTurleri.find(x => x.key === key);
   if (!t) return;
-  dialogAc('🏷️ Kurum türünün adı', `<label>Yeni ad<input id="turAd" value="${esc(t.ad)}" maxlength="40"></label>`, [
+  dialogAc('Kurum türünün adı', `<label>Yeni ad<input id="turAd" value="${esc(t.ad)}" maxlength="40"></label>`, [
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', primary: true, tikla: () => {
       const ad = $('#turAd').value.trim().replace(/\s+/g, ' ');
@@ -4586,8 +4639,6 @@ function seviyeSil(v) {
 // program kullanıldıkça fabrika ayarları değişmez. "Fabrika ayarlarına dön": her şey silinir, bunlarla başlanır.
 // ---------------------------------------------------------------------------
 async function fabrikayaDon() {
-  miniDurdur();
-  if (ogretici.aktif) ogreticiBitir(true);
   S = bosDurum();            // kilitli fabrika ayarlarının kopyası
   kurumlariYukle();
   try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }
@@ -4600,7 +4651,7 @@ async function fabrikayaDon() {
   setTimeout(() => location.reload(), 600);
 }
 function fabrikaDialog() {
-  onayla('Program fabrika ayarlarına (ilk hâline) dönsün mü? Bütün öğrenciler, kazanımlar, sınavlar, sonuçlar, ödev planları ve ayarların silinir. Önce “💾 Yedek al” yapmanı öneririm.', () => fabrikayaDon());
+  onayla('Program fabrika ayarlarına (ilk hâline) dönsün mü? Bütün öğrenciler, kazanımlar, sınavlar, sonuçlar, ödev planları ve ayarların silinir. Önce “Yedek al” yapmanı öneririm.', () => fabrikayaDon());
 }
 /** Sıfırlamadan sonra açılışta sonucu göster. */
 function fabrikaSonrasi() {
@@ -4614,7 +4665,6 @@ function cizAyar() {
   temaUygula();
   const gk = $('#ayarGorevKutusu');
   if (gk) gk.innerHTML = gorevKutusuHtml(['eksik', 'orta', 'iyi', 'kazanim'], gorevAyar(), 'ag');
-  miniAyarCiz();
   kurumAyarCiz();
   $('#dersListesi').value = S.dersler.join(', ');
   $('#aEsikEksik').value = S.ayarlar.esikEksik;
@@ -4893,7 +4943,7 @@ function olaylar() {
   // Ayarlar
   $('#btnYedekAl').onclick = () => indir(new Blob([JSON.stringify(S)], { type: 'application/json' }), `kazanim_takip_yedek_${bugun()}.json`);
   $('#yedekDosya').addEventListener('change', async e => {
-    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle 🐾', 3000); e.target.value = ''; return; }
+    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); e.target.value = ''; return; }
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
@@ -4950,1459 +5000,545 @@ function olaylar() {
 }
 
 // ---------------------------------------------------------------------------
-// Başlat
+// BÖLÜMLER: Rehberlik (şimdiye kadarki her şey) / Analiz / Yönetim Destek
 // ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// ÖĞRETİCİ: Üzüm koşarak gelir, patisiyle gösterir, manga bulutunda anlatır
-// ---------------------------------------------------------------------------
-// Yandan görünen, koşabilen Üzüm (sağa bakıyor). viewBox 150×112.
-// Gri-mavi British Shorthair; boynunda mor tasma ve üzüm salkımı. Pati ucu: sağa (127, 68), yukarı (140, 44); yüzün yanından uzanır. Uzarken yalnız kol uzar, pati şeklini korur.
-const UZUM_KOSAN = `<svg viewBox="0 0 150 112" width="150" height="112" aria-hidden="true">
-  <defs><radialGradient id="uk-govde" cx="45%" cy="30%" r="70%"><stop offset="0" stop-color="#b9c1cf"/><stop offset=".6" stop-color="#99a3b5"/><stop offset="1" stop-color="#7b8598"/></radialGradient>
-<radialGradient id="uk-kafa" cx="55%" cy="35%" r="62%"><stop offset="0" stop-color="#bec6d3"/><stop offset=".6" stop-color="#9ca6b8"/><stop offset="1" stop-color="#7d8799"/></radialGradient>
-<linearGradient id="uk-bacak" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d97a9"/><stop offset=".5" stop-color="#a3adbe"/><stop offset="1" stop-color="#8b95a7"/></linearGradient>
-<linearGradient id="uk-bacak-arka" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#778193"/><stop offset="1" stop-color="#848ea0"/></linearGradient>
-<linearGradient id="uk-kuyruk" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8b95a8"/><stop offset="1" stop-color="#9ea8ba"/></linearGradient>
-<radialGradient id="uk-goz" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffd47a"/><stop offset=".55" stop-color="#f29a2e"/><stop offset="1" stop-color="#b8601a"/></radialGradient></defs>
-  <path class="kuyruk" d="M31 63 C 15 61, 7 49, 11 33 C 12.5 27, 18.5 26, 19.5 32 C 17.5 43, 21 52, 33 56 Z" fill="url(#uk-kuyruk)"/>
-<g class="bacak ar1"><path d="M31.5 76 A6.75 5.5 0 0 1 45 76 C45.4 86, 44.5 91, 44 98 L33 98 C32.5 91, 31.1 86, 31.5 76 Z" fill="url(#uk-bacak-arka)"/><path d="M32 100 C32 95.4, 47.2 95.2, 47.2 100.4 C47.2 104.6, 32 104.6, 32 100 Z" fill="url(#uk-bacak-arka)"/><g fill="#e2b9c4"><ellipse cx="35.8" cy="102.2" rx="1.4" ry=".9"/><ellipse cx="39.6" cy="102.7" rx="1.5" ry=".9"/><ellipse cx="43.4" cy="102.2" rx="1.4" ry=".9"/></g></g>
-<g class="bacak on1"><path d="M83.5 76 A6.75 5.5 0 0 1 97 76 C97.4 86, 96.5 91, 96 98 L85 98 C84.5 91, 83.1 86, 83.5 76 Z" fill="url(#uk-bacak-arka)"/><path d="M84 100 C84 95.4, 99.2 95.2, 99.2 100.4 C99.2 104.6, 84 104.6, 84 100 Z" fill="url(#uk-bacak-arka)"/><g fill="#e2b9c4"><ellipse cx="87.8" cy="102.2" rx="1.4" ry=".9"/><ellipse cx="91.6" cy="102.7" rx="1.5" ry=".9"/><ellipse cx="95.4" cy="102.2" rx="1.4" ry=".9"/></g></g>
-<g class="bacak ar2"><path d="M43.5 76 A6.75 5.5 0 0 1 57 76 C57.4 86, 56.5 91, 56 98 L45 98 C44.5 91, 43.1 86, 43.5 76 Z" fill="url(#uk-bacak)"/><path d="M44 100 C44 95.4, 59.2 95.2, 59.2 100.4 C59.2 104.6, 44 104.6, 44 100 Z" fill="url(#uk-bacak)"/><g fill="#e2b9c4"><ellipse cx="47.8" cy="102.2" rx="1.4" ry=".9"/><ellipse cx="51.6" cy="102.7" rx="1.5" ry=".9"/><ellipse cx="55.4" cy="102.2" rx="1.4" ry=".9"/></g></g>
-<g class="bacak on2"><path class="kol" d="M93.5 76 A6.75 5.5 0 0 1 107 76 C107.4 86, 106.5 91, 106 98 L95 98 C94.5 91, 93.1 86, 93.5 76 Z" fill="url(#uk-bacak)"/><g class="pati-g"><path class="pati-yan" d="M94 100 C94 95.4, 109.2 95.2, 109.2 100.4 C109.2 104.6, 94 104.6, 94 100 Z" fill="url(#uk-bacak)"/><g class="pati-yan" fill="#e2b9c4"><ellipse cx="97.8" cy="102.2" rx="1.4" ry=".9"/><ellipse cx="101.6" cy="102.7" rx="1.5" ry=".9"/><ellipse cx="105.4" cy="102.2" rx="1.4" ry=".9"/></g><g class="pati-iz"><ellipse cx="101.5" cy="102.2" rx="7.8" ry="7" fill="url(#uk-bacak)"/><path d="M98.3 100.8 C98.3 98.4, 104.7 98.4, 104.7 100.8 C104.7 103.2, 103 103.4, 101.5 102.7 C100 103.4, 98.3 103.2, 98.3 100.8 Z" fill="#e2b9c4" stroke="#d59fb0" stroke-width=".4"/><g fill="#e2b9c4" stroke="#d59fb0" stroke-width=".4"><ellipse cx="96.4" cy="104.6" rx="1.4" ry="1.7"/><ellipse cx="99.7" cy="106.2" rx="1.4" ry="1.7"/><ellipse cx="103.3" cy="106.2" rx="1.4" ry="1.7"/><ellipse cx="106.6" cy="104.6" rx="1.4" ry="1.7"/></g></g></g></g>
-<g class="govde">
-  <ellipse cx="66" cy="66" rx="41" ry="21" fill="url(#uk-govde)"/>
-  <g class="kafa">
-    <path d="M82 32 C 79 21, 80 12.5, 84 11 C 88 10, 94 15, 97 20 Z" fill="#8f99ac"/>
-    <path d="M126 32 C 129 21, 128 12.5, 124 11 C 120 10, 114 15, 111 20 Z" fill="#8f99ac"/>
-    <path d="M85 27 C 84 20, 84.6 15.4, 86.4 14.8 C 88.4 14.4, 91.6 17.4, 93.6 20.6 Z" fill="#e2b9c4"/>
-    <path d="M123 27 C 124 20, 123.4 15.4, 121.6 14.8 C 119.6 14.4, 116.4 17.4, 114.4 20.6 Z" fill="#e2b9c4"/>
-    <ellipse cx="104" cy="40" rx="24.5" ry="21.5" fill="url(#uk-kafa)"/>
-    <ellipse cx="104" cy="50.5" rx="7.6" ry="5" fill="#c9cfda"/>
-    <circle cx="95" cy="38.5" r="6.2" fill="#4b3c32"/><circle cx="113" cy="38.5" r="6.2" fill="#4b3c32"/>
-    <circle cx="95" cy="38.5" r="5.5" fill="url(#uk-goz)"/><circle cx="113" cy="38.5" r="5.5" fill="url(#uk-goz)"/>
-    <ellipse cx="95.3" cy="39" rx="2.8" ry="4.1" fill="#1e1a1b"/><ellipse class="goz" cx="113.3" cy="39" rx="2.8" ry="4.1" fill="#1e1a1b"/>
-    <circle cx="93.4" cy="36.4" r="1.7" fill="#fff"/><circle cx="111.4" cy="36.4" r="1.7" fill="#fff"/>
-    <circle cx="97" cy="41.4" r=".7" fill="#fff"/><circle cx="115" cy="41.4" r=".7" fill="#fff"/>
-    <ellipse cx="84" cy="46" rx="2.2" ry="3.4" fill="#f2a9be" opacity=".55"/><ellipse cx="124" cy="46" rx="2.2" ry="3.4" fill="#f2a9be" opacity=".55"/>
-    <path d="M101.6 46.4 Q104 45.4 106.4 46.4 Q105.4 48.5 104 48.9 Q102.6 48.5 101.6 46.4 Z" fill="#6c7487"/>
-    <path d="M104 48.9 v1.3 M104 50.2 q-1.5 1.7 -3.2 .6 M104 50.2 q1.5 1.7 3.2 .6" stroke="#5a6174" stroke-width="1" fill="none" stroke-linecap="round"/>
-    <g stroke="#f4f6fa" stroke-width=".6" stroke-linecap="round" fill="none" opacity=".95">
-      <path d="M97.5 49 Q88 47.4 78 47.8"/><path d="M97.5 50.6 Q88 50.6 78.5 52.6"/><path d="M98 52 Q90 53.6 81 57.4"/>
-      <path d="M110.5 49 Q120 47.4 130 47.8"/><path d="M110.5 50.6 Q120 50.6 129.5 52.6"/><path d="M110 52 Q118 53.6 127 57.4"/>
-    </g>
-    <path d="M88 58.5 Q104 65.5 120 58.5" stroke="#7c5ce6" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="102.4" cy="64.6" r="1.8" fill="#8e5bd6"/><circle cx="105.6" cy="64.6" r="1.8" fill="#8e5bd6"/><circle cx="104" cy="67.2" r="1.8" fill="#7a46c2"/>
-    <path d="M104 62.8 q.8 -1.6 2.2 -1.6" stroke="#4f9a4a" stroke-width=".9" fill="none" stroke-linecap="round"/>
-  </g>
-</g>
-</svg>`;
-const KEDI_W = 150, KEDI_H = 112;
-const PATI_SAG = { x: 127, y: 68, aci: 100 };  // sağa (hafif yukarı) işaret
-const PATI_UST = { x: 140, y: 44, aci: 125, uzat: 1.9 };  // yukarı işaret (manga gibi uzayan pati)
-const BAS_X = 104, BAS_Y = 19;                 // bulutun bağlandığı kafa tepesi
-
-// Öğretici adımları. hedef: CSS seçici; sekme: önce açılacak sekme; tikla: kullanıcı hedefe tıklayınca otomatik geç.
-const OGRETICI_ADIMLAR = [
-  { metin: 'Merhaba! Ben Üzüm 🐾 Bu programı birlikte öğreneceğiz. Hazırsan “Devam”a bas, ben de koşa koşa göstereyim!' },
-  { metin: 'Bu program ne işe yarar? 📚 Öğrencilerinin deneme sınavı sonuçlarına bakar ve her birinin hangi konularda eksiği olduğunu bulur. Sonra her öğrenciye hangi konudan kaç soru çözmesi gerektiğini söyler; istersen ödev ve çalışma planı da hazırlar. Sınıfın genelinde en zayıf konuları da gösterir. Amacımız: her öğrenci doğru konuya, doğru miktarda çalışsın! 🐾' },
-  { sekme: 'panel', hedef: '[data-tab=panel]', metin: 'Burası Ana Sayfa. Ne yapacağını unutursan buraya gel; 4 adımın hepsi burada yazıyor.' },
-  { sekme: 'panel', hedef: '#tab-panel .adim:nth-child(1) [data-ornek]', metin: 'Her adımın bir “Örnek Excel”i var. Örneği indirip kendine göre doldurursun, sonra doldurduğun Excel’i yüklersin. Gel, her sayfada nerede olduklarını göstereyim!' },
-  { hedef: '[data-tab=ogrenci]', tikla: true, metin: 'Şimdi “Öğrenciler”e tıkla.' },
-  { sekme: 'ogrenci', hedef: '#tab-ogrenci [data-ornek=ogrenci]', metin: 'Buradan örnek öğrenci Excel’ini indirebilirsin 📄 Örnek öğrencileri silip kendi öğrencilerini aynı sütunlara yaz ve kaydet.' },
-  { sekme: 'ogrenci', hedef: '#tab-ogrenci .toolbar label.btn.primary', metin: 'Sonra doldurduğun Excel’i buradan yükleyebilirsin 📥 Her şey yolundaysa yeşil ✓, bir sorun varsa kırmızı ✕ çıkar. Sınıf yoksa ben oluştururum!' },
-  { hedef: '[data-tab=kazanim]', tikla: true, metin: '“Kazanımlar”a tıkla.' },
-  { sekme: 'kazanim', hedef: '#tab-kazanim [data-ornek=kazanim]', metin: 'Buradan örnek kazanım Excel’ini indirebilirsin 📄 Kazanımlarını bu örnekteki sütunlara yazarak doldurabilirsin.' },
-  { sekme: 'kazanim', hedef: '#tab-kazanim .toolbar label.btn.primary', metin: 'Doldurduğun Excel’i ya da K12’den aldığın kazanım listesini buradan yükleyebilirsin 📥' },
-  { hedef: '[data-tab=sinav]', tikla: true, metin: '“Sınavlar”a tıkla.' },
-  { sekme: 'sinav', hedef: '#tab-sinav [data-ornek=anahtar]', metin: 'Buradan örnek cevap anahtarı Excel’ini indirebilirsin 📄 Her soru için soru numarasını, dersini, konusunu ve doğru cevabı yazarak doldur.' },
-  { sekme: 'sinav', hedef: '#btnYeniSinav', metin: 'Sonra buradan yeni sınav oluştur ve doldurduğun cevap anahtarı Excel’ini yükle 📥 Her sorunun konusu yazılı olsun ki eksik konuları bulabileyim.' },
-  { hedef: '[data-tab=sonuc]', tikla: true, metin: '“Sonuç Girişi”ne tıkla.' },
-  { sekme: 'sonuc', hedef: '#tab-sonuc [data-ornek=sonuc]', metin: 'Buradan örnek sonuç Excel’ini indirebilirsin 📄 Her öğrencinin her soruda işaretlediği şıkkı yazarak doldur.' },
-  { sekme: 'sonuc', hedef: '#tab-sonuc label.btn.primary', metin: 'Doldurduğun sonuç Excel’ini buradan yükleyebilirsin 📥 İstersen öğrencinin yanlış yaptığı soru numaralarını da yazabilirsin: 3 7 12 gibi.' },
-  { hedef: '[data-tab=analiz]', tikla: true, metin: 'Şimdi en güzel kısım! “Öğrenci Analizi”ne tıkla.' },
-  { sekme: 'analiz', hedef: '#anOgrenci', metin: 'Buradan öğrenciyi seç. Hangi konuda eksiği olduğunu ve hangi konudan kaç soru çözmesi gerektiğini aşağıda görürsün. İstersen ödev planı da hazırlarım.' },
-  { hedef: '[data-tab=sinifanaliz]', tikla: true, metin: 'Sınıfın geneline bakmak için “Sınıf Analizi”ne tıkla.' },
-  { sekme: 'sinifanaliz', hedef: '#saSinav', metin: 'Buradan tüm sınavları, son 3, 5, 10 sınavı ya da tek bir sınavı seç: sınıfın en zayıf konularını ve o konuda eksik olan öğrencileri gösteririm.' },
-  { hedef: '[data-tab=eslestirme]', tikla: true, metin: 'Kazanımları MEB konularına bağlamak için “Eşleştirme”ye tıkla.' },
-  { sekme: 'eslestirme', hedef: '#btnKonuYukle', metin: 'Program MEB 2026–2027 konu listesiyle gelir. İstersen kendi konu listeni buradan yükle; ben kazanımları konulara bağlarım. Yanlış eşleşeni aşağıdaki tablodan düzeltebilirsin. 🔗' },
-  { hedef: '[data-tab=etut]', tikla: true, metin: 'Etüt listesi için “Etüt”e tıkla.' },
-  { sekme: 'etut', hedef: '#btnEtutSirala', metin: 'Sınavı, sınıfları ve yanlış sayısını seç, sonra “Etütleri sırala”ya bas. ' + 'Her konuda, o konuda yanlış yapan öğrencilerin listesini hazırlarım; konunun adına tıklayıp yazdırabilirsin. 📌' },
-  { hedef: '[data-tab=ayar]', tikla: true, metin: 'Son olarak “Ayarlar”a tıkla.' },
-  { sekme: 'ayar', hedef: '#btnYedekAl', metin: 'Arada bir buradan yedek almayı unutma! 💾 Bilgiler bu bilgisayarda saklanıyor.' },
-  { sekme: 'panel', metin: 'Hepsi bu kadar! 🎉 Takılırsan yukarıdaki kediye ya da ana sayfadaki düğmeye bas, yine gelirim. Miyav! 🐾', son: true },
-];
-
-const ogretici = { aktif: false, adim: 0, kedi: null, balon: null, vurgu: null, noktalar: [], x: -200, y: 200, yon: 1, hedefEl: null, tiklaDinle: null, zaman: null, poz: null };
-const azHareket = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function ogreticiBaslat() {
-  if (oyun.aktif) oyunBitir(true);
-  miniDurdur();
-  if (ogretici.aktif) ogreticiBitir(true);
-  // Ekrandan çıkmakta olan önceki öğretici kedisi ya da yarım kalmış parçalar varsa hemen kaldır
-  document.querySelectorAll('.uzum-kedi:not(.mini-kedi), .uzum-balon, .uzum-vurgu, .uzum-nokta').forEach(x => x.remove());
-  clearTimeout(ogretici.cikisZaman); ogretici.cikiyor = false;
-  const dlg = $('#dlg'); if (dlg.open) dlg.close();
-  ogretici.aktif = true;
-  ogretici.adim = 0;
-  const kedi = document.createElement('div');
-  kedi.className = 'uzum-kedi';
-  kedi.innerHTML = `<div class="uzum-ic">${UZUM_KOSAN}</div>`;
-  const vurgu = document.createElement('div'); vurgu.className = 'uzum-vurgu'; vurgu.hidden = true;
-  const balon = document.createElement('div'); balon.className = 'uzum-balon'; balon.hidden = true;
-  balon.setAttribute('role', 'dialog'); balon.setAttribute('aria-live', 'polite'); balon.setAttribute('aria-label', 'Üzüm anlatıyor');
-  const noktalar = [0, 1, 2].map(i => { const d = document.createElement('div'); d.className = 'uzum-nokta n' + i; d.hidden = true; return d; });
-  document.body.append(vurgu, kedi, ...noktalar, balon);
-  Object.assign(ogretici, { kedi, balon, vurgu, noktalar });
-  // Ekranın sol kenarından, üstten biraz ortaya yakın bir yerden girer
-  ogretici.x = -KEDI_W - 20;
-  ogretici.y = Math.round(window.innerHeight * 0.3);
-  ogretici.yon = 1;
-  kediyiKoy(false);
-  ogreticiAdim(0);
-}
-function kediyiKoy(animasyon, sure = 0) {
-  const k = ogretici.kedi;
-  k.style.transition = animasyon ? `transform ${sure}ms linear` : 'none';
-  k.style.transform = `translate(${ogretici.x}px, ${ogretici.y}px)`;
-  k.querySelector('.uzum-ic').style.transform = ogretici.yon < 0 ? 'scaleX(-1)' : 'none';
-}
-/** Kediyi (x, y)'ye koşturur; varınca söz verir. */
-function kos(x, y) {
-  return new Promise(res => {
-    const k = ogretici.kedi;
-    const dx = x - ogretici.x, dy = y - ogretici.y;
-    const mesafe = Math.hypot(dx, dy);
-    if (Math.abs(dx) > 2) ogretici.yon = dx < 0 ? -1 : 1;
-    ogretici.x = x; ogretici.y = y;
-    k.classList.remove('isaret');
-    if (azHareket() || mesafe < 4) { kediyiKoy(false); res(); return; }
-    const sure = Math.max(450, Math.min(1700, mesafe / 0.55));
-    k.classList.add('kosuyor');
-    // Tarayıcının başlangıç konumunu çizmesine izin ver, sonra koştur
-    requestAnimationFrame(() => requestAnimationFrame(() => kediyiKoy(true, sure)));
-    clearTimeout(ogretici.zaman);
-    ogretici.zaman = setTimeout(() => { k.classList.remove('kosuyor'); res(); }, sure + 40);
-  });
-}
-/** Hedefe göre kedinin duracağı yer ve patisinin yönü. */
-function hedefPozu(r) {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const kenar = 6;
-  // Üst çubuktaki (sekme) hedefler: kedi altında durur, patisini yukarı kaldırır
-  if (r.top < 90 && r.bottom < 140) {
-    // Patiyi hedefin sol alt köşesine yakın uzatır; kafası hedefin yazısını kapatmaz
-    const ic = Math.min(22, r.width * 0.25);
-    let x = r.left + ic - PATI_UST.x, yon = 1;
-    if (x < kenar) { x = r.right - ic - (KEDI_W - PATI_UST.x); yon = -1; }
-    x = Math.min(Math.max(x, kenar), vw - KEDI_W - kenar);
-    return { x, y: r.bottom + 2 - PATI_UST.y, yon, pati: PATI_UST };
-  }
-  // Diğerleri: hedefin solunda durur, patisiyle sağa işaret eder; yer yoksa sağında durur
-  const hedefY = r.top + Math.min(r.height / 2, 26);
-  let y = Math.min(Math.max(hedefY - PATI_SAG.y, 70), vh - KEDI_H - kenar);
-  if (r.left - PATI_SAG.x >= kenar) return { x: r.left + 4 - PATI_SAG.x, y, yon: 1, pati: PATI_SAG };
-  if (r.right + KEDI_W <= vw - kenar) return { x: r.right - 4 - (KEDI_W - PATI_SAG.x), y, yon: -1, pati: PATI_SAG };
-  // Çok geniş hedef (telefon): altında durur ve yukarı işaret eder
-  let x = Math.min(Math.max(r.left + 30 - PATI_UST.x, kenar), vw - KEDI_W - kenar);
-  return { x, y: Math.min(r.bottom + 2 - PATI_UST.y, vh - KEDI_H - kenar), yon: 1, pati: PATI_UST };
-}
-function vurguYerlestir() {
-  const el = ogretici.hedefEl, v = ogretici.vurgu;
-  if (!el) { v.hidden = true; return; }
-  const r = el.getBoundingClientRect(), p = 6;
-  Object.assign(v.style, { left: (r.left - p) + 'px', top: (r.top - p) + 'px', width: (r.width + 2 * p) + 'px', height: (r.height + 2 * p) + 'px' });
-  v.hidden = false;
-}
-/** Düşünce bulutunu kedinin kafasının üstüne (yer yoksa altına) koyar. */
-function balonYerlestir() {
-  const b = ogretici.balon, vw = window.innerWidth, vh = window.innerHeight;
-  b.hidden = false;
-  b.style.width = Math.min(340, vw - 24) + 'px';
-  const bw = b.offsetWidth, bh = b.offsetHeight;
-  const basX = ogretici.x + (ogretici.yon < 0 ? KEDI_W - BAS_X : BAS_X), basY = ogretici.y + BAS_Y;
-  let ust = basY - 46 - bh, altta = false;
-  if (ust < 8) { ust = ogretici.y + KEDI_H + 40; altta = true; }
-  if (ust + bh > vh - 8) ust = Math.max(8, vh - 8 - bh);
-  let sol = Math.min(Math.max(basX - bw / 2, 12), vw - bw - 12);
-  b.style.left = sol + 'px'; b.style.top = ust + 'px';
-  // Manga düşünce bulutu: kafadan bulutun kenarına doğru büyüyen üç küçük daire
-  const bx = Math.min(Math.max(basX, sol + 30), sol + bw - 30), by = altta ? ust : ust + bh;
-  const kx = basX, ky = altta ? ogretici.y + KEDI_H - 4 : basY;
-  ogretici.noktalar.forEach((n, i) => {
-    const t = [0.22, 0.5, 0.78][i];
-    n.style.left = (kx + (bx - kx) * t) + 'px';
-    n.style.top = (ky + (by - ky) * t) + 'px';
-    n.hidden = false;
-  });
-}
-function balonGizle() { ogretici.balon.hidden = true; ogretici.noktalar.forEach(n => { n.hidden = true; }); }
-function tiklaDinleKaldir() {
-  if (ogretici.tiklaDinle) { ogretici.tiklaDinle.el.removeEventListener('click', ogretici.tiklaDinle.fn); ogretici.tiklaDinle = null; }
-}
-async function ogreticiAdim(i) {
-  if (!ogretici.aktif) return;
-  tiklaDinleKaldir();
-  ogretici.adim = i;
-  const a = OGRETICI_ADIMLAR[i];
-  balonGizle();
-  ogretici.vurgu.hidden = true;
-  ogretici.hedefEl = null;
-  if (a.sekme && aktifSekme !== a.sekme) sekmeAc(a.sekme);
-  let poz;
-  const el = a.hedef ? $(a.hedef) : null;
-  if (el) {
-    const r0 = el.getBoundingClientRect();
-    if (r0.top < 70 || r0.bottom > window.innerHeight - 40) {
-      el.scrollIntoView({ block: 'center', behavior: azHareket() ? 'auto' : 'smooth' });
-      await new Promise(r => setTimeout(r, 450));
-    }
-    ogretici.hedefEl = el;
-    poz = hedefPozu(el.getBoundingClientRect());
-  } else {
-    // Hedefsiz adım: ekranın ortasına yakın bir yere koşar
-    poz = { x: Math.round(window.innerWidth * 0.5 - KEDI_W / 2), y: Math.round(window.innerHeight * 0.45), yon: 1, pati: null };
-  }
-  if (!ogretici.aktif || ogretici.adim !== i) return;
-  ogretici.poz = poz;
-  await kos(poz.x, poz.y);
-  if (!ogretici.aktif || ogretici.adim !== i) return;
-  ogretici.yon = poz.yon;
-  kediyiKoy(false);
-  const k = ogretici.kedi;
-  if (poz.pati) { k.style.setProperty('--aci', `${-poz.pati.aci}deg`); k.style.setProperty('--uzat', poz.pati.uzat || 1); k.classList.add('isaret'); }
-  else k.classList.add('sallan');
-  setTimeout(() => k.classList.remove('sallan'), 900);
-  vurguYerlestir();
-  // Bulut
-  const b = ogretici.balon;
-  const son = i === OGRETICI_ADIMLAR.length - 1;
-  b.innerHTML = `<div class="uzum-adim">${i + 1} / ${OGRETICI_ADIMLAR.length}</div>
-    <p>${patili(a.metin)}</p>
-    <div class="uzum-dugmeler">
-      ${i > 0 && !son ? '<button type="button" class="btn small" data-og="geri">← Geri</button>' : ''}
-      ${son ? '' : '<button type="button" class="btn small" data-og="bitir">Bitir</button>'}
-      <button type="button" class="btn small primary" data-og="ileri">${son ? 'Teşekkürler Üzüm! ❤️' : a.tikla ? 'Benim yerime tıkla ➜' : 'Devam ➜'}</button>
-    </div>`;
-  balonYerlestir();
-  b.querySelector('[data-og=ileri]').focus({ preventScroll: true });
-  // "Şuraya tıkla" adımı: kullanıcı gerçekten tıklarsa kendiliğinden ilerle
-  if (a.tikla && el) {
-    const fn = () => setTimeout(() => ogreticiIleri(), 60);
-    el.addEventListener('click', fn);
-    ogretici.tiklaDinle = { el, fn };
-  }
-}
-function ogreticiIleri() {
-  if (!ogretici.aktif) return;
-  const a = OGRETICI_ADIMLAR[ogretici.adim];
-  if (a.son) { ogreticiBitir(); return; }
-  if (a.tikla && ogretici.hedefEl) { tiklaDinleKaldir(); ogretici.hedefEl.click(); }
-  ogreticiAdim(ogretici.adim + 1);
-}
-async function ogreticiBitir(hemen = false) {
-  if (!ogretici.aktif) return;
-  ogretici.aktif = false;
-  tiklaDinleKaldir();
-  const { kedi, balon, vurgu, noktalar } = ogretici;
-  balon.remove(); vurgu.remove(); noktalar.forEach(n => n.remove());
-  clearTimeout(ogretici.zaman);
-  if (!hemen && !azHareket()) {
-    // Geldiği yere, sola doğru koşarak çıkar (kendi zamanlayıcısıyla; yeni bir öğretici bunu bozmaz)
-    kedi.classList.remove('isaret', 'sallan');
-    kedi.classList.add('kosuyor');
-    kedi.querySelector('.uzum-ic').style.transform = 'scaleX(-1)';
-    const x0 = ogretici.x, y = Math.round(window.innerHeight * 0.3), x = -KEDI_W - 40;
-    const sure = Math.max(450, Math.min(1700, Math.hypot(x - x0, y - ogretici.y) / 0.55));
-    ogretici.cikiyor = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => { kedi.style.transition = `transform ${sure}ms linear`; kedi.style.transform = `translate(${x}px, ${y}px)`; }));
-    await new Promise(r => { ogretici.cikisZaman = setTimeout(r, sure + 60); });
-    ogretici.cikiyor = false;
-  }
-  kedi.remove();
-  miniPlanla();                       // öğretici bitti: Üzüm'ün sayacı yeniden başlar
-}
-function ogreticiYenidenYerlestir() {
-  if (!ogretici.aktif || !ogretici.poz) return;
-  if (ogretici.hedefEl) {
-    const p = hedefPozu(ogretici.hedefEl.getBoundingClientRect());
-    ogretici.poz = p;
-    Object.assign(ogretici, { x: p.x, y: p.y, yon: p.yon });
-    kediyiKoy(false);
-    vurguYerlestir();
-  }
-  if (!ogretici.balon.hidden) balonYerlestir();
-}
-function ogreticiOlaylari() {
-  $('#btnOgretici').addEventListener('click', ogreticiBaslat);
-  $('#btnLogoOgretici').addEventListener('click', ogreticiBaslat);
-  document.addEventListener('click', e => {
-    const b = e.target.closest('[data-og]');
-    if (!b) return;
-    if (b.dataset.og === 'ileri') ogreticiIleri();
-    else if (b.dataset.og === 'geri') ogreticiAdim(Math.max(0, ogretici.adim - 1));
-    else if (b.dataset.og === 'bitir') ogreticiBitir();
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ogretici.aktif && !$('#dlg').open) ogreticiBitir(); });
-  let bekle = 0;
-  const yenile = () => { cancelAnimationFrame(bekle); bekle = requestAnimationFrame(ogreticiYenidenYerlestir); };
-  window.addEventListener('resize', yenile);
-  window.addEventListener('scroll', () => { if (!ogretici.kedi?.classList.contains('kosuyor')) yenile(); }, { passive: true });
+let aktifModul = 'rehberlik';
+function modulAc(m) {
+  aktifModul = m;
+  document.body.dataset.modul = m;
+  $$('#moduller [data-modul]').forEach(b => { b.classList.toggle('active', b.dataset.modul === m); b.setAttribute('aria-pressed', b.dataset.modul === m); });
+  $$('.modul').forEach(x => x.classList.toggle('active', x.id === 'modul-' + m));
+  window.scrollTo({ top: 0 });
+  if (m === 'analiz') cizAnalizModul(true);
+  else if (m === 'rehberlik') ciz();
 }
 
 // ---------------------------------------------------------------------------
-// ÜZÜM'ÜN MİNİ ANİMASYONLARI (3–6 sn). Ayarlar'dan açılıp kapanır (varsayılan: açık).
-// Tıklamaları engellemez; öğretici, açık pencere ya da arka plandaki sekme sırasında oynamaz.
+// ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
+// Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const MINI_SVG = {
-  yumak: `<svg width="36" height="36" viewBox="0 0 36 36" overflow="visible"><circle cx="18" cy="18" r="15" fill="#e53945"/><path d="M6 14 Q18 8 30 16 M5 20 Q18 14 31 22 M8 27 Q18 20 28 28 M14 4 Q10 18 16 32 M22 4 Q26 18 20 32" stroke="#a8202f" stroke-width="1.6" fill="none"/><path d="M30 27 Q40 30 36 38" stroke="#e53945" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
-  kelebek: `<svg width="34" height="28" viewBox="0 0 34 28"><g class="kanat"><ellipse cx="10" cy="10" rx="9" ry="8" fill="#ff8fb8"/><ellipse cx="11" cy="21" rx="6" ry="5" fill="#ffc24b"/><ellipse cx="24" cy="10" rx="9" ry="8" fill="#ff8fb8"/><ellipse cx="23" cy="21" rx="6" ry="5" fill="#ffc24b"/></g><rect x="15.8" y="6" width="2.4" height="18" rx="1.2" fill="#4a3f6b"/><path d="M17 6 q-3 -5 -6 -5 M17 6 q3 -5 6 -5" stroke="#4a3f6b" fill="none"/></svg>`,
-  fare: `<svg width="42" height="24" viewBox="0 0 42 24"><path d="M8 16 Q0 18 2 9" stroke="#9aa1ad" fill="none" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="21" cy="15" rx="13" ry="8" fill="#b8bec9"/><circle cx="29" cy="7.5" r="4.2" fill="#b8bec9"/><circle cx="29" cy="7.5" r="2.3" fill="#f2a9be"/><circle cx="33.5" cy="13.5" r="1.3" fill="#2a2a33"/><circle cx="38.2" cy="16.4" r="1.5" fill="#e7849d"/></svg>`,
-  balik: `<svg width="44" height="26" viewBox="0 0 44 26"><path d="M4 13 Q16 0 30 13 Q16 26 4 13 Z" fill="#ff9f43"/><path d="M30 13 L42 4 L40 13 L42 22 Z" fill="#ff7f11"/><circle cx="11" cy="11" r="1.7" fill="#2a2a33"/><path d="M17 8 q3 5 0 10" stroke="#e8822a" fill="none" stroke-width="1.4"/></svg>`,
-  kutu: `<svg width="96" height="70" viewBox="-6 0 102 70"><path d="M4 24 L86 24 L86 68 L4 68 Z" fill="#d9a066"/><path d="M4 24 L86 24 L86 32 L4 32 Z" fill="#c48a52"/><path d="M4 24 L-5 10 L40 10 L45 24 Z" fill="#e5b07a"/><path d="M86 24 L95 10 L50 10 L45 24 Z" fill="#e5b07a"/><path d="M30 48 h30" stroke="#b07a45" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-  kalp: `<svg width="22" height="20" viewBox="0 0 22 20"><path d="M11 19 C-4 9 2 -2 11 5 C20 -2 26 9 11 19 Z" fill="#e53945"/></svg>`,
-  uzum: `<svg width="32" height="40" viewBox="0 0 32 40"><path d="M16 8 q2 -6 8 -6" stroke="#4f9a4a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M16 8 q7 -3 10 1 q-6 3 -10 -1z" fill="#6fbf5a"/><g fill="#8e5bd6"><circle cx="9" cy="14" r="4.6"/><circle cx="16" cy="13" r="4.6"/><circle cx="23" cy="14" r="4.6"/><circle cx="12.5" cy="21" r="4.6"/><circle cx="19.5" cy="21" r="4.6"/><circle cx="16" cy="28" r="4.6"/></g><g fill="#fff" opacity=".45"><circle cx="7.6" cy="12.6" r="1.2"/><circle cx="14.6" cy="11.6" r="1.2"/><circle cx="21.6" cy="12.6" r="1.2"/><circle cx="11" cy="19.6" r="1.2"/><circle cx="18" cy="19.6" r="1.2"/><circle cx="14.6" cy="26.6" r="1.2"/></g></svg>`,
-  kafa: `<svg width="72" height="72" aria-hidden="true"><use href="#kedi"/></svg>`,
-};
-const mini = { calisiyor: false, zaman: null, son: -1, sahne: null, kusak: 0, sayac: 0 };
-// Durdurulan bir animasyonun bekleyen adımı devam etmez: kuşağı değiştiyse bekleme hata ile biter.
-const beklet = ms => {
-  const k = mini.kusak;
-  return new Promise((res, rej) => setTimeout(() => (k && mini.kusak !== k ? rej(new Error('durduruldu')) : res()), ms));
-};
-/** Bir Üzüm animasyonunu tek başına çalıştırır; durdurulursa yalnızca kendi izlerini temizler. */
-async function miniCalistir(fn) {
-  const benim = ++mini.sayac;
-  mini.kusak = benim; mini.calisiyor = true;
-  try { await fn(); }
-  catch (e) { /* durduruldu */ }
-  finally {
-    if (mini.kusak === benim) {            // hâlâ sahnedeki animasyon buysa temizle
-      if (mini.sahne) mini.sahne.innerHTML = '';
-      mini.calisiyor = false; mini.kusak = 0;
-    }
-  }
-}
-function miniSahne() {
-  if (!mini.sahne) { mini.sahne = document.createElement('div'); mini.sahne.id = 'miniSahne'; mini.sahne.setAttribute('aria-hidden', 'true'); document.body.appendChild(mini.sahne); }
-  return mini.sahne;
-}
-function nesne(html, cls = '') {
-  const d = document.createElement('div');
-  d.className = 'mini-nesne ' + cls;
-  d.innerHTML = html;
-  miniSahne().appendChild(d);
-  return d;
-}
-const S_KEDI = 0.72, KW = 150 * S_KEDI, KH = 112 * S_KEDI;
-/** Küçük, koşan Üzüm. sol=true: sola bakar. */
-function miniKedi(sol = false) {
-  const d = nesne(`<div class="uzum-ic">${UZUM_KOSAN}</div>`, 'uzum-kedi mini-kedi');
-  d.yon = sol => { d.sol = sol; d.firstChild.style.transform = sol ? 'scaleX(-1)' : 'none'; };
-  d.yon(sol);
-  d.x = 0; d.y = 0;
-  return d;
-}
-const T = (x, y, ek = '') => ({ transform: `translate(${x}px, ${y}px)${ek}` });
-const TK = (x, y) => ({ transform: `translate(${x}px, ${y}px) scale(${S_KEDI})` });
-function oynat(el, kareler, ms, easing = 'linear', delay = 0) {
-  // fill 'both': gecikmeli parça, sırası gelene kadar köşede görünmez; ilk karesinde bekler
-  return el.animate(kareler, { duration: ms, easing, delay, fill: 'both' }).finished;
-}
-function miniBalon(metin, x, y, ms = 1100) {
-  const b = nesne(`<div class="mini-balon">${patili(metin)}</div>`);
-  b.style.transform = `translate(${x}px, ${y}px)`;
-  return oynat(b, [{ opacity: 0, transform: `translate(${x}px, ${y + 8}px) scale(.6)` }, { opacity: 1, transform: `translate(${x}px, ${y}px) scale(1)`, offset: .2 }, { opacity: 1, transform: `translate(${x}px, ${y}px)`, offset: .8 }, { opacity: 0, transform: `translate(${x}px, ${y - 10}px)` }], ms);
-}
-const ekran = () => ({ w: window.innerWidth, h: window.innerHeight });
+const AN = { kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', ozetGizli: false };
+function anYukle() { Object.assign(AN, S.ayarlar.analiz || {}); AN.ogr = ''; }
+function anKaydet() { const { ogr, ...k } = AN; S.ayarlar.analiz = k; kaydet(); }
 
-// ---- Gerçek kedi hızında hareket yardımcıları ----------------------------------------
-const HIZ_KOS = 300, HIZ_YURU = 135, UST_SINIR = 76;          // piksel/saniye; üst menünün altı
-const rnd = (a, b) => a + Math.random() * (b - a);
-const sec = l => l[Math.floor(Math.random() * l.length)];
-const sureHiz = (d, hiz, en = 2400) => Math.min(en, Math.max(350, d / hiz * 1000));
-/** Ekranın içinde, kedinin tamamen görüneceği rastgele bir nokta (kedinin sol üstü). */
-function icNokta(xa = 0, xb = 1) {
-  const { w, h } = ekran();
-  const x0 = 30, x1 = Math.max(x0 + 10, w - KW - 30);
-  return [rnd(x0 + (x1 - x0) * xa, x0 + (x1 - x0) * xb), rnd(UST_SINIR + 10, Math.max(UST_SINIR + 20, h - KH - 14))];
-}
-/** Ekran dışında giriş/çıkış noktaları. */
-function kenar(ad) {
-  const { w, h } = ekran();
-  return {
-    solUst: [-KW - 30, UST_SINIR + 20], sagUst: [w + 30, UST_SINIR + 20],
-    solOrta: [-KW - 30, h * .45], sagOrta: [w + 30, h * .45],
-    solAlt: [-KW - 30, h - KH - 14], sagAlt: [w + 30, h - KH - 14],
-  }[ad];
-}
-// Kedi dönüşümü: konum + kendi merkezinde dönme + küçültme
-const kTr = (x, y, r = 0) => `translate(${x}px, ${y}px) translate(${KW / 2}px, ${KH / 2}px) rotate(${r}deg) translate(${-KW / 2}px, ${-KH / 2}px) scale(${S_KEDI})`;
-function kKoy(k, x, y) { k.x = x; k.y = y; k.style.transform = kTr(x, y); }
-/** Koşar (ya da yürür); yönünü kendi çevirir. */
-async function mKos(k, x, y, hiz = HIZ_KOS, easing = 'ease-in-out', sure = 0) {
-  const d = Math.hypot(x - k.x, y - k.y);
-  if (d < 3) return;
-  if (Math.abs(x - k.x) > 4) k.yon(x < k.x);
-  k.classList.add('kosuyor');
-  k.classList.toggle('yuruyor', hiz < 150);
-  const a = k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(x, y) }], { duration: sure || sureHiz(d, hiz), easing, fill: 'both' });
-  k.x = x; k.y = y;
-  await a.finished;
-  k.classList.remove('kosuyor', 'yuruyor');
-}
-/** Bütün zıplamalar aynı sıçrayıştır: havada ön ayaklar öne, arka ayaklar geriye uzanır, gövde gerilir;
- *  yere konunca kısa bir an çömelir. */
-async function mZipla(k, x, y, yuk = 60, ms = 620) {
-  if (Math.abs(x - k.x) > 4) k.yon(x < k.x);
-  const egim = k.sol ? 16 : -16;
-  k.classList.remove('kosuyor', 'yuruyor', 'hazirlan', 'avlan');
-  k.classList.add('sicra');
-  const a = k.animate([
-    { transform: kTr(k.x, k.y) },
-    { transform: kTr(k.x + (x - k.x) * .45, Math.min(k.y, y) - yuk, egim), offset: .45 },
-    { transform: kTr(x, y, -egim * .6), offset: .88 },
-    { transform: kTr(x, y) }], { duration: ms, easing: 'ease-in-out', fill: 'both' });
-  k.x = x; k.y = y;
-  await beklet(ms * .86);
-  k.classList.remove('sicra'); k.classList.add('kondu');
-  await a.finished;
-  await beklet(220);
-  k.classList.remove('kondu');
-}
-/** Yerde yuvarlanır (bir tam tur). */
-async function mYuvarlan(k, dx, ms = 1700) {
-  const x0 = k.x, y0 = k.y, x = k.x + dx, yon = dx < 0 ? -1 : 1;
-  // Kedi kendi merkezinde döner; yan yatınca ve sırtüstüyken gövdesi yere değsin diye yüksekliği ayarlanır
-  // Her aşama kendi içinde yumuşak (yavaş başlar, yavaş biter); aşamaların süresi ayrı ayrı ayarlıdır
-  const kare = (o, f, dy, r, ek = '') => ({ offset: o, transform: kTr(x0 + dx * f, y0 + dy, yon * r) + ek, easing: 'ease-in-out' });
-  k.classList.add('yuvarlaniyor');
-  const a = k.animate([
-    kare(0, 0, 0, 0),
-    kare(.14, .02, 5, -4 * yon, ' scale(1.04, .9)'),     // çömelir
-    kare(.3, .2, 10, 90),                                  // yan yatar
-    kare(.44, .45, 24, 175),                               // sırtüstü
-    kare(.62, .55, 26, 185),                               // sırtüstü kıpırdanır (patiler havada)
-    kare(.8, .82, 10, 270),                                // öbür yanına geçer
-    kare(.92, .97, 3, 352, ' scale(1.03, .94)'),         // kalkar
-    kare(1, 1, 0, 360),
-  ], { duration: ms, easing: 'linear', fill: 'both' });
-  k.x = x;
-  await a.finished;
-  k.classList.remove('yuvarlaniyor');
-  k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(k.x, k.y) }], { duration: 1, fill: 'both' });
-}
-async function mPati(k) { k.classList.add('pati-at'); await beklet(480); k.classList.remove('pati-at'); }
-async function mHazirlan(k, ms = 750) { k.classList.add('hazirlan'); await beklet(ms); k.classList.remove('hazirlan'); }
-/** Kedinin patisi nesneye değecek şekilde yanına koşar. */
-function yanNokta(k, o, ow = 36, oh = 36, oda = false) {
-  // oda: pati atılacak; kedi nesnenin, önünde (baktığı yönde) boşluk kalan tarafına geçer
-  const solda = oda ? (o.x + ow / 2) < ekran().w / 2 : (k.x + KW / 2) < (o.x + ow / 2);
-  const x = solda ? o.x - KW * .8 : o.x + ow - KW * .2;
-  const { h } = ekran();
-  const y = Math.min(Math.max(o.y + oh / 2 - KH * .72, UST_SINIR - 10), h - KH - 6);
-  return [x, y];
-}
-async function yanina(k, o, ow, oh, hiz = HIZ_KOS, oda = false) {
-  const [x, y] = yanNokta(k, o, ow, oh, oda);
-  // Nesnenin öbür yanına geçecekse içinden geçmesin: önce nesnenin altından/üstünden dolaşır
-  const kc = k.x + KW / 2, oc = o.x + ow / 2, hc = x + KW / 2;
-  if ((kc - oc) * (hc - oc) < 0 && Math.abs(kc - oc) < KW * 1.6) {
-    const { h } = ekran();
-    const dolY = o.y + oh / 2 > h * .55 ? Math.max(UST_SINIR, o.y - KH - 10) : Math.min(h - KH - 10, o.y + oh + 10);
-    await mKos(k, oc - KW / 2, dolY, hiz);
-  }
-  await mKos(k, x, y, hiz);
-  k.yon(x > o.x);
-}
-/** Kaçış/fırlatma hedefi: (vx, vy) yönünde, ekranın içinde, en az "enAz" uzakta en uygun nokta. */
-function yondekiNokta(o, vx, vy, ow = 36, oh = 36, enAz = 200) {
-  const { w, h } = ekran();
-  const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
-  const ox = o.x + ow / 2, oy = o.y + oh / 2;
-  let en = null, enSkor = -1e9;
-  for (let t = 0; t < 60; t++) {
-    const x = rnd(30, w - ow - 30), y = rnd(UST_SINIR + 20, h - oh - 16);
-    const dx = x + ow / 2 - ox, dy = y + oh / 2 - oy, d = Math.hypot(dx, dy);
-    if (d < enAz) continue;
-    const hiza = (dx * vx + dy * vy) / d;                  // 1: tam o yönde, -1: ters yönde
-    const skor = hiza * 3 + Math.min(d, 650) / 650 + rnd(0, .4);
-    if (skor > enSkor) { enSkor = skor; en = [x, y]; }
-  }
-  return en || [Math.min(Math.max(o.x + vx * 260, 30), w - ow - 30), Math.min(Math.max(o.y + vy * 260, UST_SINIR + 20), h - oh - 16)];
-}
-/** Kaçan, kediden UZAĞA kaçar. */
-function uzaklas(o, k, ow = 36, oh = 36) {
-  return yondekiNokta(o, o.x + ow / 2 - (k.x + KW / 2), o.y + oh / 2 - (k.y + KH / 2), ow, oh);
-}
-/** Pati, kedinin BAKTIĞI yöne atılır. */
-function ileri(o, k, ow = 36, oh = 36) { return yondekiNokta(o, k.sol ? -1 : 1, rnd(-.45, .45), ow, oh); }
-/** Kediden uzak taraftaki ekran kenarı (çıkış). */
-function uzakKenar(o, k, ow = 36, oh = 36) {
-  const { w } = ekran();
-  const sag = (o.x + ow / 2) >= (k.x + KW / 2);
-  return { nesne: [sag ? w + 20 : -ow - 20, o.y], kedi: [sag ? w + 30 : -KW - 30, o.y + oh / 2 - KH * .72] };
-}
-/** Çıkış kovalamacası: oyuncak önde düz bir çizgide ekrandan çıkar; Üzüm biraz sonra arkasından koşar.
- *  Süreler, oyuncak ekranda göründüğü sürece kedinin burnu onun gerisinde kalacak şekilde hesaplanır. */
-async function cikisKovala(k, o, ow = 36, oh = 36, hiz = 480, secenek = {}) {
-  const { w } = ekran();
-  const c = uzakKenar(o, k, ow, oh);
-  const sag = c.nesne[0] > o.x;
-  k.yon(!sag);
-  const oYol = Math.max(1, Math.abs(c.nesne[0] - o.x));
-  const oSure = Math.max(400, oYol / hiz * 1000);
-  // Oyuncağın ekrandan tamamen çıktığı an
-  const oKayip = Math.abs((sag ? w : -ow) - o.x) / oYol * oSure;
-  const gecikme = 280;
-  // Kedinin burnu (öndeki ucu) ekran kenarına, oyuncak kaybolduktan en az 250 ms sonra ulaşsın.
-  // İkisi de sabit hızla gittiği için kedi yol boyunca hiç oyuncağın önüne geçmez.
-  const burun = sag ? k.x + KW * .9 : k.x + KW * .1;
-  const burunYol = Math.max(1, Math.abs((sag ? w : 0) - burun));
-  const kYol = Math.abs(c.kedi[0] - k.x);
-  const kSure = Math.max(kYol / (HIZ_KOS + 40) * 1000, (oKayip + 250 - gecikme) * kYol / burunYol);
-  const kac = oGit(o, c.nesne[0], c.nesne[1], hiz, { easing: 'linear', ...secenek, sure: oSure });
-  await beklet(gecikme);
-  await Promise.all([kac, mKos(k, c.kedi[0], c.kedi[1], HIZ_KOS, 'linear', kSure)]);
-}
-/** Kovalamaca: kaçan önce yola çıkar; kedi biraz sonra ARKASINDAN koşar ve hep ondan sonra varır. */
-async function kovala(k, o, hedef, hiz, ow = 36, oh = 36, secenek = {}, kediHedef = null) {
-  const [x, y] = hedef;
-  const kacSure = sureHiz(Math.hypot(x - o.x, y - o.y), hiz, 3000);
-  const kac = oGit(o, x, y, hiz, { easing: 'ease-out', ...secenek });
-  const gecikme = 260;
-  await beklet(gecikme);
-  const [cx, cy] = kediHedef || yanNokta(k, { x, y }, ow, oh);
-  const dogal = sureHiz(Math.hypot(cx - k.x, cy - k.y), HIZ_KOS + 60);
-  await Promise.all([kac, mKos(k, cx, cy, HIZ_KOS, 'ease-in-out', Math.max(dogal, kacSure - gecikme + 220))]);
-  if (!kediHedef) k.yon(cx > x);
-}
-// Nesne hareketi (yuvarlanan top, uçan kelebek, kaçan fare...)
-function oKoy(o, x, y, r = 0) { o.x = x; o.y = y; o.r = r; o.sx = o.sx || 1; o.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scaleX(${o.sx})`; }
-async function oGit(o, x, y, hiz, { easing = 'ease-out', don = true, ark = 0, yaricap = 18, yonlu = false, sure = 0 } = {}) {
-  const d = Math.hypot(x - o.x, y - o.y);
-  const r2 = don ? o.r + (x - o.x) / yaricap * 57.3 : o.r;
-  if (yonlu && Math.abs(x - o.x) > 3) o.sx = x < o.x ? -1 : 1;
-  const tr = (xx, yy, rr) => `translate(${xx}px, ${yy}px) rotate(${rr}deg) scaleX(${o.sx || 1})`;
-  const kf = [{ transform: tr(o.x, o.y, o.r) }];
-  if (ark) kf.push({ transform: tr((o.x + x) / 2, Math.min(o.y, y) - ark, (o.r + r2) / 2), offset: .5 });
-  kf.push({ transform: tr(x, y, r2) });
-  const a = o.animate(kf, { duration: sure || sureHiz(d, hiz, 3000), easing, fill: 'both' });
-  o.x = x; o.y = y; o.r = r2;
-  await a.finished;
-}
-async function oKaybol(o) { await o.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(${o.x}px, ${o.y}px) scale(.2)` }], { duration: 260, fill: 'both' }).finished; }
-const kBalon = (k, metin, ms = 1300) => miniBalon(metin, k.x + (k.sol ? KW * .05 : KW * .5), k.y - 26, ms);
-/** Nesneyi ekranın öbür yarısında bir noktaya gönderir. */
-function karsiNokta(o, ow = 36, oh = 36) {
-  const { w, h } = ekran();
-  const x = o.x < w / 2 ? rnd(w * .55, w - ow - 40) : rnd(40, w * .45 - ow);
-  return [x, rnd(UST_SINIR + 40, h - oh - 20)];
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const olcuAd = () => AN.olcu === 'oran' ? 'başarı %' : 'net';
+const olcuFmt = v => AN.olcu === 'oran' ? '%' + fmt(v, 0) : fmt(v, 1);
+function degisimHtml(v, d = 1) {
+  if (!Number.isFinite(v)) return '<span class="degisim flat">—</span>';
+  const yuvarlak = Math.abs(v) < (d ? 0.05 : 0.5);
+  const cls = yuvarlak ? 'flat' : v > 0 ? 'up' : 'down';
+  const ikon = yuvarlak ? '■' : v > 0 ? '▲' : '▼';
+  const ad = yuvarlak ? 'değişmedi' : v > 0 ? 'yükseldi' : 'düştü';
+  return `<span class="degisim ${cls}" title="${ad}">${ikon} ${AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), d)}</span>`;
 }
 
-// 1) İp yumağı: girer, Üzüm arkasından gelip yakalar, yuvarlanır; pati attıkça yumak İLERİ gider, Üzüm peşinden koşar; 3. patide yumak ekrandan çıkar
-async function animIpYumagi() {
-  const [g] = sec([['sagUst'], ['solAlt'], ['sagAlt'], ['solUst'], ['solOrta'], ['sagOrta']]).map(kenar);
-  const top = nesne(MINI_SVG.yumak), k = miniKedi();
-  const icerden = g[0] < 0 ? 1 : -1;
-  oKoy(top, g[0] < 0 ? -40 : g[0] + 10, g[1] + KH * .5);
-  kKoy(k, g[0] - icerden * 90, g[1]);                 // kedi yumağın arkasında, ekranın dışında
-  const [ax, ay] = icNokta(.25, .75);
-  await kovala(k, top, [ax, ay + KH * .5], 340);
-  for (let tur = 0; tur < 3; tur++) {
-    await yanina(k, top, 36, 36, HIZ_KOS, true);       // önünde boşluk olan tarafa geçer
-    if (tur === 0) {
-      await mHazirlan(k);
-      await mZipla(k, k.x + (k.sol ? -18 : 18), k.y, 40, 520);
-      const dx = k.sol ? -70 : 70;
-      await Promise.all([mYuvarlan(k, dx), oGit(top, top.x + dx, top.y, 70, { easing: 'ease-in-out' })]);
-      await beklet(150);
-      k.yon(top.x < k.x);
-    } else {
-      await beklet(150);
-    }
-    await mPati(k);
-    if (tur < 2) await kovala(k, top, ileri(top, k), 430);
-    else await cikisKovala(k, top, 36, 36, 430);
+const anOnbellek = { v: -1, m: new Map() };
+/** Öğrencinin bir sınavdaki doğru / yanlış / boş sayıları ve neti (toplam ve ders ders). */
+function sinavPuan(s, o) {
+  if (anOnbellek.v !== veriSurum) { anOnbellek.v = veriSurum; anOnbellek.m.clear(); }
+  const key = s.id + '|' + o.id;
+  if (anOnbellek.m.has(key)) return anOnbellek.m.get(key);
+  const r = S.sonuclar[s.id]?.[o.id];
+  if (!r) return null;
+  const sev = String(s.seviye || sinifBul(o.sinifId)?.seviye || '');
+  const bolen = /^[5-8]$/.test(sev) ? 3 : 4;
+  const dersler = {};
+  let D = 0, Y = 0, B = 0;
+  for (const q of s.sorular) {
+    const v = r[q.no];
+    if (v === 'X') continue;
+    const x = dersler[q.ders || 'Diğer'] ||= { d: 0, y: 0, b: 0 };
+    if (v === 'Y') { x.y++; Y++; } else if (v === 'B') { x.b++; B++; } else { x.d++; D++; }
   }
+  for (const x of Object.values(dersler)) { x.n = x.d + x.y + x.b; x.net = x.d - x.y / bolen; x.oran = x.n ? x.d / x.n * 100 : 0; }
+  const p = { d: D, y: Y, b: B, n: D + Y + B, net: D - Y / bolen, oran: D + Y + B ? D / (D + Y + B) * 100 : 0, dersler };
+  anOnbellek.m.set(key, p);
+  return p;
 }
-// 2) Lazer: ekranın farklı yerlerine tutulur; Üzüm her seferinde peşinden koşar, bazen üstüne atlar
-async function animLazer() {
-  const [g, c] = sec([['sagAlt', 'solUst'], ['solAlt', 'sagUst'], ['sagUst', 'solAlt'], ['solOrta', 'sagOrta']]).map(kenar);
-  const { w, h } = ekran();
-  const nokta = nesne('<div class="lazer"></div>'), k = miniKedi();
-  kKoy(k, g[0], g[1]);
-  oKoy(nokta, rnd(w * .3, w * .7), rnd(UST_SINIR + 40, h - 40), 0);
-  await nokta.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'both' }).finished;
-  for (let i = 0; i < 4; i++) {
-    if (i > 0) {
-      const [px, py] = karsiNokta(nokta, 12, 12);
-      await oGit(nokta, px, py, 1100, { don: false, easing: 'ease-in-out' });
-    }
-    await yanina(k, nokta, 12, 12, 340);
-    if (i % 2 === 1) { await mHazirlan(k, 450); await mZipla(k, k.x + (k.sol ? -26 : 26), k.y, 34, 480); }
-    else await beklet(120);
-    await mPati(k);
-  }
-  await oGit(nokta, c[0] < 0 ? -30 : c[0], c[1] + KH * .6, 900, { don: false, easing: 'ease-in' });
-  await mKos(k, c[0], c[1], 340);
-}
-// 3) Kelebek: konduğu yere sinsice yaklaşır, atlar; kelebek kaçar; üçüncüsünde uçup gider
-async function animKelebek() {
-  const [g, c] = sec([['solAlt', 'sagUst'], ['sagAlt', 'solUst'], ['solOrta', 'sagAlt'], ['sagUst', 'solOrta']]).map(kenar);
-  const kb = nesne(MINI_SVG.kelebek, 'kelebek'), k = miniKedi();
-  oKoy(kb, g[0] < 0 ? -40 : g[0], g[1] - 30);
-  kKoy(k, g[0], g[1]);
-  for (let i = 0; i < 2; i++) {
-    const [bx, by] = icNokta(i % 2 ? .5 : .05, i % 2 ? .95 : .5);
-    const kon = { x: bx + KW * .45, y: by + KH * .2 };
-    await oGit(kb, kon.x, kon.y, 260, { don: false, ark: 50, easing: 'ease-in-out' });   // önce kelebek konar
-    await yanina(k, kon, 34, 28, HIZ_YURU);                                                // sonra Üzüm sinsice yaklaşır
-    await mHazirlan(k, 750);
-    const kac = uzaklas(kb, k, 34, 28);
-    await Promise.all([mZipla(k, k.x + (k.sol ? -30 : 30), k.y - 6, 70, 600), beklet(200).then(() => oGit(kb, kac[0], kac[1] - 60, 420, { don: false, ark: 80 }))]);
-    kb.x = kac[0]; kb.y = kac[1] - 60;
-  }
-  await Promise.all([oGit(kb, kb.x + (kb.x > k.x ? 1 : -1) * 900, UST_SINIR - 80, 320, { don: false, ark: 40, easing: 'ease-in' }), kBalon(k, 'Hıh! 😼', 1100)]);
-  await mKos(k, c[0], c[1]);
-}
-// 4) Oyuncak fare: fare hep kediden UZAĞA kaçar, Üzüm hep ARKASINDAN kovalar; yakalayıp pati ile ileri fırlatır; fare kaçıp gider
-async function animFare() {
-  const [g] = sec([['sagAlt'], ['solAlt'], ['sagOrta'], ['solUst'], ['solOrta'], ['sagUst']]).map(kenar);
-  const f = nesne(MINI_SVG.fare), k = miniKedi();
-  const icerden = g[0] < 0 ? 1 : -1;
-  oKoy(f, g[0] < 0 ? -50 : g[0], g[1] + KH * .6);
-  kKoy(k, g[0] - icerden * 120, g[1]);                // kedi farenin arkasında
-  for (let i = 0; i < 3; i++) {
-    await kovala(k, f, uzaklas(f, k, 42, 24), 480, 42, 24, { don: false, yonlu: true, easing: 'ease-in-out' });
-    if (i === 1) {
-      await mHazirlan(k, 600);
-      await mZipla(k, k.x + (k.sol ? -20 : 20), k.y, 45, 520);
-      await kBalon(k, 'Yakaladım!', 1000);
-      await mPati(k);
-      const [fx, fy] = ileri(f, k, 42, 24);              // pati ile ileri fırlatır, yine arkasından koşar
-      await kovala(k, f, [f.x + (fx - f.x) * .45, f.y + (fy - f.y) * .45], 320, 42, 24, { don: true, yaricap: 10 });
-    } else {
-      await mPati(k);
-    }
-  }
-  await cikisKovala(k, f, 42, 24, 520, { don: false, yonlu: true });
-}
-// 5) Balık: süzülen balığa iki kez zıplar; ilkinde balık kaçar, ikincisinde "Ham!"
-async function animBalik() {
-  const [g, c] = sec([['solAlt', 'sagAlt'], ['sagAlt', 'solUst'], ['solOrta', 'sagOrta'], ['sagUst', 'solAlt']]).map(kenar);
-  const { h } = ekran();
-  const b = nesne(MINI_SVG.balik, 'suzul'), k = miniKedi();
-  kKoy(k, g[0], g[1]);
-  const [bx] = icNokta(.2, .8);
-  oKoy(b, bx, Math.max(UST_SINIR + 30, h * .4), 0);
-  b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: 'both' });
-  for (let i = 0; i < 2; i++) {
-    const altX = b.x - KW * .35, altY = Math.min(b.y + 90, h - KH - 14);
-    await mKos(k, altX, altY, i ? HIZ_KOS : HIZ_YURU);
-    k.yon(b.x < k.x + KW / 2 - 20);
-    await mHazirlan(k, 800);
-    const zip = mZipla(k, k.x + (k.sol ? -10 : 10), altY, altY - b.y + 10, 760);
-    if (i === 0) {
-      await beklet(260);
-      const [nx] = karsiNokta(b, 44, 26);
-      await oGit(b, nx, Math.max(UST_SINIR + 30, b.y + rnd(-40, 40)), 220, { don: false, ark: 50 });
-      await zip;
-      await kBalon(k, 'Hıh!', 800);
-    } else {
-      await beklet(330);
-      oKaybol(b);
-      await zip;
-      await kBalon(k, 'Ham! 🐟', 1300);
-    }
-  }
-  await mYuvarlan(k, k.sol ? -60 : 60);
-  await mKos(k, c[0], c[1]);
-}
-// 6) Karton kutu: etrafında koşar, içine atlar, kafasını çıkarır, sonra fırlayıp çıkar
-async function animKutu() {
-  const [g, c] = sec([['solAlt', 'sagAlt'], ['sagAlt', 'solAlt'], ['solUst', 'sagAlt'], ['sagUst', 'solAlt']]).map(kenar);
-  const { w, h } = ekran();
-  const bx = sec([w * .2, w * .45, w * .7]), by = h - 74;
-  const kutu = nesne(MINI_SVG.kutu), k = miniKedi();
-  oKoy(kutu, bx, h + 10);
-  kKoy(k, g[0], g[1]);
-  await oGit(kutu, bx, by, 300, { don: false });
-  const kY = h - KH - 8;
-  await mKos(k, bx + (g[0] < bx ? -KW - 20 : 120), kY);
-  await beklet(400);
-  await mHazirlan(k, 700);
-  await mZipla(k, bx + 45 - KW / 2, by - KH * .55, 70, 650);
-  await k.animate([{ transform: kTr(k.x, k.y), opacity: 1 }, { transform: kTr(k.x, k.y + 40), opacity: 0 }], { duration: 250, fill: 'both' }).finished;
-  const salla = () => kutu.animate([0, -6, 6, -4, 0].map(r => ({ transform: `translate(${bx}px, ${by}px) rotate(${r}deg)` })), { duration: 650 }).finished;
-  await salla();
-  // Kafa, kutunun ağzının üstünde kesilen bir pencerenin içinde yükselir; kutunun altından görünmez
-  const kafaX = bx + 12;
-  const pencere = nesne(`<div class="kafa-ic">${MINI_SVG.kafa}</div>`, 'arkada kutu-pencere');
-  pencere.style.transform = `translate(${kafaX}px, ${by - 50}px)`;
-  const kafa = pencere.firstChild;
-  await oynat(kafa, [T(0, 76), T(0, 4)], 450, 'ease-out');
-  await miniBalon('Miyav!', kafaX + 60, by - 74, 1200);
-  await oynat(kafa, [T(0, 4), T(0, 76)], 350, 'ease-in');
-  await salla(); await salla();
-  pencere.remove();
-  kKoy(k, bx + 45 - KW / 2, by - KH * .55);
-  k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, fill: 'both' });
-  await mZipla(k, bx + 45 - KW / 2 + (c[0] < bx ? -110 : 110), kY, 80, 700);
-  await Promise.all([mKos(k, c[0], c[1]), oGit(kutu, bx, h + 10, 200, { don: false, easing: 'ease-in' })]);
-}
-// 7) Cee: ekranın farklı kenarlarından üç kez kafasını çıkarır
-async function animCee() {
-  const { w, h } = ekran();
-  const sira = [0, 1, 2].sort(() => Math.random() - .5);
-  for (const i of sira) {
-    const kafa = nesne(MINI_SVG.kafa);
-    let gizli, acik, balonX, balonY;
-    if (i === 0) { const x = rnd(w * .15, w * .8); gizli = T(x, h + 4); acik = T(x, h - 62); balonX = x + 62; balonY = h - 104; }
-    else if (i === 1) { const y = rnd(UST_SINIR + 40, h - 140); gizli = T(-76, y, ' rotate(90deg)'); acik = T(-14, y, ' rotate(90deg)'); balonX = 64; balonY = y - 10; }
-    else { const y = rnd(UST_SINIR + 40, h - 140); gizli = T(w + 4, y, ' rotate(-90deg)'); acik = T(w - 58, y, ' rotate(-90deg)'); balonX = w - 150; balonY = y - 10; }
-    await oynat(kafa, [gizli, acik], 650, 'ease-out');
-    miniBalon('Cee! 👀', balonX, balonY, 1300);
-    const t = acik.transform;
-    await oynat(kafa, [{ transform: t }, { transform: t + ' rotate(-9deg)' }, { transform: t + ' rotate(9deg)' }, { transform: t }], 1300);
-    await oynat(kafa, [acik, gizli], 500, 'ease-in');
-    kafa.remove();
-    await beklet(500);
-  }
-}
-// 8) Uyku: yavaşça gelir, bir köşede kıvrılıp uyur, Z'ler yükselir, uyanıp gerinir, gider
-async function animUyku() {
-  const [g, c] = sec([['solAlt', 'sagAlt'], ['sagAlt', 'solOrta'], ['solOrta', 'sagUst'], ['sagUst', 'solAlt']]).map(kenar);
-  const { w, h } = ekran();
-  const k = miniKedi();
-  kKoy(k, g[0], g[1]);
-  const yer = [sec([40, w * .5 - KW / 2, w - KW - 40]), h - KH - 10];
-  await mKos(k, yer[0], yer[1], HIZ_YURU);
-  k.classList.add('uyu');
-  await beklet(500);
-  const zler = [0, 1, 2, 3, 4].map(i => {
-    const z = nesne(`<span class="zzz" style="font-size:${15 + (i % 3) * 6}px">Z</span>`);
-    const x0 = k.x + (k.sol ? KW * .1 : KW * .7), y0 = k.y + 10;
-    return oynat(z, [{ opacity: 0, transform: `translate(${x0}px, ${y0}px)` }, { opacity: 1, offset: .25 }, { opacity: 0, transform: `translate(${x0 + 40}px, ${y0 - 110}px)` }], 1800, 'ease-out', i * 650);
-  });
-  await Promise.all(zler);
-  k.classList.remove('uyu');
-  await kBalon(k, 'Miyav? 😺', 1000);
-  await k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(k.x, k.y) + ' scale(1.12, .92)', offset: .5 }, { transform: kTr(k.x, k.y) }], { duration: 800, fill: 'both' }).finished;
-  await mKos(k, c[0], c[1], HIZ_YURU + 30);
-}
-// 9) Kalpler: bir yerde durup kalpler saçar, yuvarlanır, başka yerde yine kalpler, el sallayıp gider
-async function animKalpler() {
-  const [g, c] = sec([['sagAlt', 'solAlt'], ['solAlt', 'sagUst'], ['sagOrta', 'solOrta'], ['solUst', 'sagAlt']]).map(kenar);
-  const k = miniKedi();
-  kKoy(k, g[0], g[1]);
-  const kalpSac = (n = 6) => Promise.all(Array.from({ length: n }, (_, i) => {
-    const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .35 + rnd(-20, 30);
-    return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-40, 40)}px, ${k.y - 110}px) scale(1.2)` }], 1600, 'ease-out', i * 230);
-  }));
-  const [ax, ay] = icNokta(.1, .5), [bx, by] = icNokta(.5, .9);
-  const ilk = g[0] < 0 ? [ax, ay] : [bx, by], ikinci = g[0] < 0 ? [bx, by] : [ax, ay];
-  await mKos(k, ...ilk, HIZ_YURU + 40);
-  await kalpSac();
-  await mYuvarlan(k, k.sol ? -70 : 70);
-  await mKos(k, ...ikinci);
-  await kalpSac(5);
-  await mPati(k);
-  await mKos(k, c[0], c[1]);
-}
-// 10) Üzüm salkımı: zıplayarak gelir; Üzüm iki kez pati atar, salkım sekerek kaçar; sonunda yakalar
-async function animUzum() {
-  const [g, c] = sec([['solAlt', 'sagAlt'], ['sagUst', 'solAlt'], ['solOrta', 'sagUst'], ['sagAlt', 'solOrta']]).map(kenar);
-  const u = nesne(MINI_SVG.uzum), k = miniKedi();
-  oKoy(u, g[0] < 0 ? -40 : g[0], g[1] + KH * .4);
-  kKoy(k, c[0], c[1]);   // Üzüm öbür taraftan gelir
-  const [ax, ay] = icNokta(.3, .7);
-  await oGit(u, ax, ay + KH * .4, 260, { ark: 70, yaricap: 16 });   // önce salkım zıplayarak gelip durur
-  for (let i = 0; i < 2; i++) {
-    await yanina(k, u, 32, 40, HIZ_KOS, true);
-    await mPati(k);
-    await kovala(k, u, ileri(u, k, 32, 40), 320, 32, 40, { ark: 90, yaricap: 16 });
-  }
-  await yanina(k, u, 32, 40);
-  await mHazirlan(k, 700);
-  await mZipla(k, k.x + (k.sol ? -24 : 24), k.y, 50, 560);
-  oKaybol(u);
-  await kBalon(k, 'Miyav! 🍇', 1300);
-  await mKos(k, g[0], g[1]);
+function anDeger(p, ders = AN.ders) {
+  if (!p) return null;
+  const x = ders ? p.dersler[ders] : p;
+  if (!x || !x.n) return null;
+  return AN.olcu === 'oran' ? x.oran : x.net;
 }
 
-// Sıçrayış yardımcıları (oyunlar da kullanır)
-// Ön patilerin kedinin sol üst köşesine göre yeri (piksel)
-const onPatiX = sol => (sol ? .35 : .65) * KW, ON_PATI_Y = KH * .93;
-async function mAvlan(k, ms) { k.classList.add('avlan'); await beklet(ms); k.classList.remove('avlan'); }
-/** Avına sıçrar: havada ön ayaklar öne, arka ayaklar geriye uzanır; yere konunca çömelir. */
-async function mSicra(k, x, y) {
-  const d = Math.hypot(x - k.x, y - k.y);
-  await mZipla(k, x, y, Math.min(80, 30 + d * .25), Math.min(720, Math.max(440, 360 + d * 1.1)));
-}
-const MINI_ANIMLER = [
-  { ad: 'İp yumağının peşinde', ikon: '🧶', fn: animIpYumagi },
-  { ad: 'Kelebek kovalamaca', ikon: '🦋', fn: animKelebek },
-  { ad: 'Oyuncak fare', ikon: '🐭', fn: animFare },
-  { ad: 'Lazer noktası', ikon: '🔴', fn: animLazer },
-  { ad: 'Balık avı', ikon: '🐟', fn: animBalik },
-  { ad: 'Karton kutu', ikon: '📦', fn: animKutu },
-  { ad: 'Cee!', ikon: '👀', fn: animCee },
-  { ad: 'Uykulu Üzüm', ikon: '💤', fn: animUyku },
-  { ad: 'Kalpler', ikon: '❤️', fn: animKalpler },
-  { ad: 'Üzüm salkımı', ikon: '🍇', fn: animUzum },
-];
-// ---------------------------------------------------------------------------
-// ÜZÜM'ÜN OYUNLARI: animasyonlardan ayrı, fareyle (dokunmatikte parmakla) oynanır.
-// Oyun sırasında ekranın üstüne şeffaf bir oyun katmanı gelir; üstte oyunun adı, kalan süre ve "Bitir" durur.
-// ---------------------------------------------------------------------------
-const oyun = { aktif: false, i: -1, px: null, py: null, basili: false, gecmis: [], bitis: 0, raf: 0, sayac: 0, asagi: null, yukari: null, hareket: null };
-const OYUN_SURE_EN_AZ = 10, OYUN_SURE_EN_COK = 600;
-const oyunSure = () => { const n = parseInt(S.ayarlar.oyunSure, 10); return Number.isFinite(n) ? Math.min(OYUN_SURE_EN_COK, Math.max(OYUN_SURE_EN_AZ, n)) : 60; };
-const oyunSuruyor = () => oyun.aktif && performance.now() < oyun.bitis;
-/** Kedinin ön patileri (x, y) noktasına gelecek şekilde duracağı yer. */
-function patiKonumu(x, y, sol) {
-  const { w, h } = ekran();
-  return [Math.min(Math.max(x - onPatiX(sol), -KW * .3), w - KW * .7), Math.min(Math.max(y - ON_PATI_Y, UST_SINIR - 10), h - KH - 4)];
-}
-/** Bir kovalama adımı: hedef uzaksa kısa bir koşu, yakınsa (bazen popo sallayıp) üstüne sıçrar. */
-async function kovalaAdim(k, hedefFn, { hiz = HIZ_KOS + 80, avlan = .45, uzak = 190, yuru = false } = {}) {
-  const [hx, hy] = hedefFn();
-  const sol = hx < k.x + KW / 2, [lx, ly] = patiKonumu(hx, hy, sol);
-  const d = Math.hypot(lx - k.x, ly - k.y);
-  if (d > uzak) {
-    const adim = Math.min(d - uzak * .7, 230), ux = (lx - k.x) / d, uy = (ly - k.y) / d;
-    await mKos(k, k.x + ux * adim, k.y + uy * adim, yuru ? HIZ_YURU + 30 : hiz, 'linear');
-    return 'kostu';
-  }
-  k.yon(sol);
-  if (Math.random() < avlan) await mAvlan(k, rnd(700, 1200)); else await mHazirlan(k, 240);
-  const [hx2, hy2] = hedefFn();
-  const sol2 = hx2 < k.x + KW / 2, [sx, sy] = patiKonumu(hx2, hy2, sol2);
-  if (Math.hypot(sx - k.x, sy - k.y) > 300) return 'kacti';
-  await mSicra(k, sx, sy);
-  return 'sicradi';
-}
-/** Pusu saldırısı: hedefe belli bir mesafeye kadar sinsice yürür; orada durup poposunu sallar,
- *  sonra hızla koşup hedefin üstüne atlar. hedefNokta: kedinin sıçrayacağı yeri verir. */
-async function pusuSaldiri(k, hedefFn, { pusu = 300, hedefNokta = null, sicrayis = null } = {}) {
-  const nokta = () => { const [hx, hy] = hedefFn(); const sol = hx < k.x + KW / 2; return { sol, p: hedefNokta ? hedefNokta(hx, hy, sol) : patiKonumu(hx, hy, sol) }; };
-  let { sol, p } = nokta();
-  const d = Math.hypot(p[0] - k.x, p[1] - k.y);
-  if (d > pusu + 40) {
-    // Sinsice yaklaşır (yürüyerek), pusu mesafesinde durur
-    const adim = Math.min(d - pusu, 200), ux = (p[0] - k.x) / d, uy = (p[1] - k.y) / d;
-    await mKos(k, k.x + ux * adim, k.y + uy * adim, HIZ_YURU, 'linear');
-    return 'yaklasti';
-  }
-  if (d < 170) {
-    // Hedefin dibinde: önce geri çekilip pusu mesafesine gider (pusuyu hep uzaktan kurar)
-    const { w, h } = ekran();
-    const ux = d > 1 ? (k.x - p[0]) / d : (sol ? 1 : -1), uy = d > 1 ? (k.y - p[1]) / d : 0;
-    let gx = p[0] + ux * pusu, gy = p[1] + uy * pusu * .4;
-    if (gx < 0 || gx > w - KW) gx = p[0] - ux * pusu;          // ekran kenarındaysa öbür tarafa geçer
-    await mKos(k, sinirla(gx, 0, w - KW), sinirla(gy, UST_SINIR - 10, h - KH - 4), HIZ_YURU + 40, 'ease-out');
-    return 'geri';
-  }
-  k.yon(sol);
-  await mAvlan(k, rnd(900, 1500));                         // popo sallar
-  ({ sol, p } = nokta());
-  const d2 = Math.hypot(p[0] - k.x, p[1] - k.y);
-  if (d2 > pusu + 160) return 'kacti';                       // hedef çok uzaklaştı: yeniden yaklaş
-  if (d2 > 120) {                                            // hızla koşar, üstüne atlayacak kadar yaklaşır
-    const ux = (p[0] - k.x) / d2, uy = (p[1] - k.y) / d2, kos = d2 - 110;
-    await mKos(k, k.x + ux * kos, k.y + uy * kos, HIZ_KOS + 180, 'ease-in');
-    ({ sol, p } = nokta());
-  }
-  if (sicrayis) await sicrayis(p); else await mSicra(k, p[0], p[1]);
-  return 'sicradi';
-}
-/** Patilerin hedefe uzaklığı. */
-const patiUzak = (k, x, y) => Math.hypot(k.x + onPatiX(k.sol) - x, k.y + ON_PATI_Y - y);
-/** Oyun bitince kedi en yakın yan kenardan koşarak çıkar. */
-async function oyunCikis(k) {
-  const { w, h } = ekran();
-  k.classList.remove('uyu', 'icinde');
-  const cik = kenar((k.x + KW / 2) < w / 2 ? 'solOrta' : 'sagOrta');
-  await mKos(k, cik[0], Math.min(Math.max(k.y, UST_SINIR), h - KH - 10), HIZ_KOS + 60);
-}
-const girisKedisi = () => { const g = kenar(sec(['solOrta', 'sagOrta', 'solAlt', 'sagAlt'])); const k = miniKedi(g[0] > 0); kKoy(k, g[0], g[1]); return k; };
-const ortaNokta = () => { const { w, h } = ekran(); return [w / 2, Math.max(UST_SINIR + 120, h * .55)]; };
-const imlec = () => oyun.px === null ? ortaNokta() : [oyun.px, oyun.py];
-/** Her karede çalışan döngü (oyuncakların fiziği); oyun bitince durur. */
-function kareDongusu(fn) {
-  let once = performance.now();
-  const adim = t => {
-    if (!oyun.aktif) return;
-    const dt = Math.min(.05, (t - once) / 1000); once = t;
-    try { fn(dt); } catch (e) { /* sahne temizlendi */ }
-    oyun.raf = requestAnimationFrame(adim);
-  };
-  oyun.raf = requestAnimationFrame(adim);
-}
-const sinirla = (v, a, b) => Math.min(b, Math.max(a, v));
-
-// 1) İp yumağı: yumak imleçtedir; basılı tutup sürükleyip bırakınca fırlar. Üzüm kovalar, patiyle iter.
-async function oyunIpYumagi() {
-  const { w, h } = ekran();
-  const top = nesne(MINI_SVG.yumak), k = girisKedisi();
-  const y = { x: w / 2, y: h * .6, vx: 0, vy: 0, r: 0, elde: false };
-  oyun.asagi = () => { y.elde = true; y.vx = y.vy = 0; };
-  oyun.yukari = () => {
-    if (!y.elde) return;
-    y.elde = false;
-    const g = oyun.gecmis.filter(p => performance.now() - p.t < 120);
-    if (g.length > 1) { const a = g[0], b = g[g.length - 1], dt = Math.max(.016, (b.t - a.t) / 1000); y.vx = sinirla((b.x - a.x) / dt, -1400, 1400); y.vy = sinirla((b.y - a.y) / dt, -1400, 1400); }
-  };
-  kareDongusu(dt => {
-    const { w, h } = ekran();
-    if (y.elde) { y.x = oyun.px; y.y = oyun.py; }
-    else {
-      y.x += y.vx * dt; y.y += y.vy * dt;
-      const sur = Math.pow(.35, dt); y.vx *= sur; y.vy *= sur;
-      if (y.x < 20 || y.x > w - 20) { y.vx = -y.vx * .7; y.x = sinirla(y.x, 20, w - 20); }
-      if (y.y < UST_SINIR + 20 || y.y > h - 20) { y.vy = -y.vy * .7; y.y = sinirla(y.y, UST_SINIR + 20, h - 20); }
-      y.r += y.vx * dt * 3;
-    }
-    oKoy(top, y.x - 18, y.y - 18, y.r);
-  });
-  while (oyunSuruyor()) {
-    const sonuc = await kovalaAdim(k, () => [y.x, y.y], { avlan: .35 });
-    if (sonuc === 'sicradi' && !y.elde && patiUzak(k, y.x, y.y) < 70) {
-      await mPati(k);
-      y.vx = (k.sol ? -1 : 1) * rnd(260, 520); y.vy = rnd(-160, 160);       // patiyle ileri iter
-      if (Math.random() < .3) await kBalon(k, sec(['Hap! 🧶', 'Miyav!', 'Yakaladım!']), 800);
-    } else if (sonuc === 'sicradi') await beklet(250);
-  }
-  await oyunCikis(k);
-}
-// 2) Kelebek: kelebek imlecin peşinden uçar; Üzüm sinsice yaklaşıp sıçrar, kelebek havalanıp kaçar.
-async function oyunKelebek() {
-  const { w, h } = ekran();
-  const kb = nesne(MINI_SVG.kelebek, 'kelebek'), k = girisKedisi();
-  const b = { x: w / 2, y: h * .45, ox: 0, oy: 0, t: 0 };
-  kareDongusu(dt => {
-    const [px, py] = imlec();
-    b.t += dt; b.ox *= Math.pow(.3, dt); b.oy *= Math.pow(.3, dt);
-    b.x += (px + b.ox - b.x) * Math.min(1, dt * 3); b.y += (py + b.oy - b.y) * Math.min(1, dt * 3);
-    oKoy(kb, b.x - 17 + Math.sin(b.t * 5) * 6, b.y - 14 + Math.sin(b.t * 7) * 8, Math.sin(b.t * 3) * 10);
-  });
-  while (oyunSuruyor()) {
-    const sonuc = await pusuSaldiri(k, () => [b.x, b.y], { pusu: rnd(240, 320) });
-    if (sonuc === 'sicradi') {
-      b.ox = (b.x > k.x + KW / 2 ? 1 : -1) * rnd(90, 160); b.oy = -rnd(90, 150);   // kelebek havalanır
-      if (Math.random() < .35) await kBalon(k, sec(['Hıh! 😼', 'Kaçtı!', 'Miyav?']), 800); else await beklet(300);
-    }
-  }
-  await oyunCikis(k);
-}
-// 3) Kurmalı fare: tıkladığın yere bırakılır, kurulduğu sürece rastgele koşar; Üzüm kovalar.
-async function oyunKurmaliFare() {
-  const { w, h } = ekran();
-  const f = nesne(MINI_SVG.fare), k = girisKedisi();
-  const m = { x: w / 2, y: h * .6, hx: w / 2, hy: h * .6, kurulu: 0, hiz: 0 };
-  const yeniHedef = (uzak = null) => {
-    const { w, h } = ekran();
-    if (uzak) { m.hx = sinirla(m.x + (m.x - uzak[0]) * 2 + rnd(-120, 120), 40, w - 40); m.hy = sinirla(m.y + (m.y - uzak[1]) * 2 + rnd(-120, 120), UST_SINIR + 30, h - 30); }
-    else { m.hx = rnd(40, w - 40); m.hy = rnd(UST_SINIR + 30, h - 30); }
-  };
-  oyun.asagi = () => { m.x = oyun.px; m.y = oyun.py; m.kurulu = 9; yeniHedef(); miniBalon('Tık tık tık… 🔑', m.x - 40, m.y - 46, 900).catch(() => {}); };
-  oyun.asagi();
-  kareDongusu(dt => {
-    if (m.kurulu > 0) {
-      m.kurulu -= dt;
-      m.hiz = m.kurulu > 2 ? 280 : 140 * m.kurulu;               // kurgusu biterken yavaşlar
-      const dx = m.hx - m.x, dy = m.hy - m.y, d = Math.hypot(dx, dy);
-      if (d < 12) yeniHedef();
-      else { m.x += dx / d * m.hiz * dt; m.y += dy / d * m.hiz * dt; if (Math.abs(dx) > 2) f.sx = dx < 0 ? -1 : 1; }
-    }
-    oKoy(f, m.x - 21, m.y - 12, 0);
-  });
-  while (oyunSuruyor()) {
-    const sonuc = await kovalaAdim(k, () => [m.x, m.y], { avlan: .4 });
-    if (sonuc === 'sicradi' && patiUzak(k, m.x, m.y) < 80) {
-      if (m.kurulu > 0.5) { yeniHedef([k.x + KW / 2, k.y + KH / 2]); m.kurulu = Math.max(m.kurulu, 3); }   // fare kaçar
-      else { await mPati(k); m.x = sinirla(m.x + (k.sol ? -1 : 1) * 60, 30, ekran().w - 30); await kBalon(k, sec(['Yakaladım! 🐭', 'Hap!']), 900); await beklet(600); }
-    }
-  }
-  await oyunCikis(k);
-}
-// 4) Lazer: kırmızı nokta imleçtedir; Üzüm peşinden koşup üstüne atlar.
-async function oyunLazer() {
-  const nokta = nesne('<div class="lazer"></div>'), k = girisKedisi();
-  kareDongusu(() => { const [x, y] = imlec(); oKoy(nokta, x - 6, y - 6, 0); });
-  while (oyunSuruyor()) {
-    const sonuc = await kovalaAdim(k, imlec, { avlan: .3, uzak: 160 });
-    if (sonuc === 'sicradi') { if (Math.random() < .5) await mPati(k); else await beklet(200); }
-  }
-  await oyunCikis(k);
-}
-// 5) Olta: balık iple imleçten sarkar; Üzüm altına koşup zıplar. Balığı aşağıda tutarsan yakalar.
-async function oyunOlta() {
-  const bal = nesne(MINI_SVG.balik), ip = nesne('<div class="olta-ip"></div>'), k = girisKedisi();
-  kareDongusu(() => {
-    const [x, y] = imlec();
-    oKoy(bal, x - 22, y, 0);
-    ip.style.transform = `translate(${x - 1}px, 0px)`; ip.style.height = Math.max(0, y + 4) + 'px';
-  });
-  // Balığın altındaki zıplama noktası (patiler balığın hizasında)
-  const altNokta = (fx, fy, sol) => patiKonumu(fx, Math.min(ekran().h - KH - 6, fy + 70) + ON_PATI_Y, sol);
-  while (oyunSuruyor()) {
-    let yakin = false;
-    const sonuc = await pusuSaldiri(k, imlec, {
-      pusu: rnd(240, 320), hedefNokta: altNokta,
-      sicrayis: async p => {
-        // Balığın altına son koşu, sonra yukarı zıplar
-        if (Math.hypot(p[0] - k.x, p[1] - k.y) > 8) await mKos(k, p[0], p[1], HIZ_KOS + 180, 'linear');
-        const [fx, fy] = imlec();
-        k.yon(fx < k.x + KW / 2);
-        yakin = Math.abs(fx - (k.x + onPatiX(k.sol))) < 60 && fy > k.y - 40;
-        await mZipla(k, k.x, k.y, sinirla(k.y - fy + 30, 40, 170), 640);
-      },
-    });
-    if (sonuc !== 'sicradi') continue;
-    if (yakin && Math.random() < .6) {
-      bal.style.visibility = 'hidden';
-      await kBalon(k, 'Ham! 🐟', 1100);
-      await beklet(500); bal.style.visibility = '';
-    } else if (Math.random() < .4) await kBalon(k, 'Hıh!', 700);
-    else await beklet(250);
-  }
-  await oyunCikis(k);
-}
-// 6) Karton kutu: kutuyu basılı tutup taşıyıp bırakırsın; Üzüm koşup içine girer, kafasını çıkarır, çıkıp yine girer.
-async function oyunKutu() {
-  const { w, h } = ekran();
-  const kutu = nesne(MINI_SVG.kutu, 'oyun-kutu'), k = girisKedisi();
-  const kt = { x: w / 2 - 48, y: Math.min(h - 80, h * .65), elde: false, surum: 0 };
-  const koy = () => oKoy(kutu, kt.x, kt.y, 0);
-  oyun.asagi = () => { kt.elde = true; kt.surum++; };
-  oyun.yukari = () => { kt.elde = false; kt.surum++; };
-  kareDongusu(() => {
-    if (kt.elde) { const { w, h } = ekran(); kt.x = sinirla(oyun.px - 48, 0, w - 96); kt.y = sinirla(oyun.py - 35, UST_SINIR + 30, h - 72); }
-    koy();
-  });
-  while (oyunSuruyor()) {
-    if (kt.elde) { await kovalaAdim(k, () => [kt.x + 48, kt.y + 40], { avlan: 0, uzak: 220 }); continue; }
-    const surum = kt.surum;
-    // Kutunun yanına koşar
-    const solda = k.x + KW / 2 < kt.x + 48;
-    const yan = [solda ? kt.x - KW * .75 : kt.x + 96 - KW * .25, kt.y + 70 - KH];
-    if (Math.hypot(yan[0] - k.x, yan[1] - k.y) > 20) { await mKos(k, yan[0], yan[1], HIZ_KOS + 40); continue; }
-    if (surum !== kt.surum) continue;
-    k.yon(!solda);
-    await mHazirlan(k, 500);
-    if (surum !== kt.surum || kt.elde) continue;
-    // İçine atlar: kutu kedinin önüne geçer; animasyondaki gibi yalnızca kafası görünür
-    await mZipla(k, kt.x + 48 - KW / 2, kt.y - 22, 70, 620);
-    if (surum !== kt.surum || kt.elde) { kutu.classList.remove('onde'); continue; }
-    kutu.classList.add('onde'); k.classList.add('icinde');
-    const icY = k.y, icX = k.x;
-    const yerinde = () => surum === kt.surum && !kt.elde && oyunSuruyor();
-    const bekle = async ms => { for (let t = 0; t < ms && yerinde(); t += 150) await beklet(150); };
-    await kBalon(k, sec(['Miyav! 📦', 'Burası benim!', 'Mırr…']), 1200);
-    // Kutu taşınmadıkça içinde kalır
-    while (yerinde()) {
-      await bekle(rnd(900, 1800));
-      if (!yerinde()) break;
-      const ne = Math.random();
-      if (ne < .4) {
-        // Kutunun içine saklanır, sonra "Cee!" diye kafasını çıkarır
-        await k.animate([{ transform: kTr(icX, icY) }, { transform: kTr(icX, icY + 46) }], { duration: 260, easing: 'ease-in', fill: 'both' }).finished;
-        await bekle(rnd(700, 1500));
-        await k.animate([{ transform: kTr(icX, icY + 46) }, { transform: kTr(icX, icY - 4), offset: .8 }, { transform: kTr(icX, icY) }], { duration: 380, easing: 'ease-out', fill: 'both' }).finished;
-        if (yerinde()) await kBalon(k, 'Cee! 👀', 900);
-      } else if (ne < .7) {
-        // Başını yana eğip bakar
-        const r = sec([-10, 10]);
-        await k.animate([{ transform: kTr(icX, icY, 0) }, { transform: kTr(icX, icY, r), offset: .3 }, { transform: kTr(icX, icY, r), offset: .7 }, { transform: kTr(icX, icY, 0) }], { duration: 1200, easing: 'ease-in-out', fill: 'both' }).finished;
-      } else if (ne < .85) {
-        k.yon(!k.sol);                                    // öbür tarafa döner
-      } else await kBalon(k, sec(['Miyav!', 'Mırr…', 'Burası çok rahat 📦']), 1000);
-    }
-    k.classList.remove('icinde');
-    k.animate([{ transform: kTr(icX, icY) }, { transform: kTr(icX, icY) }], { duration: 1, fill: 'both' });
-    k.x = icX; k.y = icY;
-    if (!oyunSuruyor()) break;
-    // Kutu taşındı: dışarı fırlar ve peşinden gider
-    const yon = Math.random() < .5 ? -1 : 1;
-    await mZipla(k, sinirla(k.x + yon * 130, 0, ekran().w - KW), Math.min(ekran().h - KH - 8, icY + 92 - KH + 22), 80, 640);
-    kutu.classList.remove('onde');
-  }
-  kutu.classList.remove('onde');
-  await oyunCikis(k);
-}
-// 7) Cee: ekranın bir yerine tıkla, Üzüm en yakın kenardan kafasını çıkarır; kafasına tıklarsan buldun!
-async function oyunCee() {
-  const { w, h } = ekran();
-  let istek = null, buldu = false, kafa = null;
-  oyun.asagi = () => {
-    if (kafa && kafa.isConnected) { const r = kafa.getBoundingClientRect(); if (oyun.px >= r.left - 10 && oyun.px <= r.right + 10 && oyun.py >= r.top - 10 && oyun.py <= r.bottom + 10) { buldu = true; return; } }
-    istek = [oyun.px, oyun.py];
-  };
-  let son = performance.now();
-  while (oyunSuruyor()) {
-    if (!istek && performance.now() - son < 3500) { await beklet(120); continue; }
-    const [x, y] = istek || [rnd(60, w - 60), rnd(UST_SINIR + 60, h - 60)];
-    istek = null; buldu = false;
-    // En yakın kenar: sol, sağ ya da alt
-    const uz = { sol: x, sag: w - x, alt: h - y };
-    const kenarAd = Object.entries(uz).sort((a, b) => a[1] - b[1])[0][0];
-    let gizli, acik, bx, by;
-    const yy = sinirla(y - 36, UST_SINIR + 20, h - 140), xx = sinirla(x - 36, 10, w - 82);
-    if (kenarAd === 'sol') { gizli = T(-76, yy, ' rotate(90deg)'); acik = T(-14, yy, ' rotate(90deg)'); bx = 64; by = yy - 10; }
-    else if (kenarAd === 'sag') { gizli = T(w + 4, yy, ' rotate(-90deg)'); acik = T(w - 58, yy, ' rotate(-90deg)'); bx = w - 150; by = yy - 10; }
-    else { gizli = T(xx, h + 4); acik = T(xx, h - 62); bx = xx + 62; by = h - 104; }
-    kafa = nesne(MINI_SVG.kafa);
-    await oynat(kafa, [gizli, acik], 500, 'ease-out');
-    miniBalon('Cee! 👀', bx, by, 1100).catch(() => {});
-    for (let t = 0; t < 12 && !buldu && oyunSuruyor(); t++) await beklet(120);
-    if (buldu) {
-      await miniBalon('Buldun! 😺', bx, by, 1000);
-      const r = kafa.getBoundingClientRect();
-      await Promise.all(Array.from({ length: 5 }, (_, i) => { const kp = nesne(MINI_SVG.kalp), sx = r.left + 25 + rnd(-20, 20); return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${r.top}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-40, 40)}px, ${r.top - 90}px) scale(1.2)` }], 1200, 'ease-out', i * 120); }));
-    }
-    await oynat(kafa, [acik, gizli], 400, 'ease-in');
-    kafa.remove(); kafa = null;
-    son = performance.now();
-  }
-}
-// 8) Uykulu Üzüm: Üzüm uyur; üstünde gezdirirsen mırlar (kalpler), tıklarsan uyanır, gerinir, sonra yine uyur.
-async function oyunUyku() {
-  const { w, h } = ekran();
-  const k = miniKedi();
-  kKoy(k, w / 2 - KW / 2, Math.min(h - KH - 20, h * .6));
-  k.classList.add('uyu');
-  let uyan = false, sevme = 0;
-  const ustunde = () => oyun.px !== null && Math.abs(oyun.px - (k.x + KW / 2)) < KW * .5 && Math.abs(oyun.py - (k.y + KH / 2)) < KH * .5;
-  oyun.asagi = () => { if (ustunde()) uyan = true; };
-  oyun.hareket = () => { if (ustunde()) sevme++; };
-  let zSay = 0;
-  while (oyunSuruyor()) {
-    if (uyan) {
-      uyan = false; k.classList.remove('uyu');
-      await kBalon(k, 'Miyav? 😺', 900);
-      await k.animate([{ transform: kTr(k.x, k.y) }, { transform: kTr(k.x, k.y) + ' scale(1.12, .92)', offset: .5 }, { transform: kTr(k.x, k.y) }], { duration: 800, fill: 'both' }).finished;
-      const [nx, ny] = icNokta(.25, .75);
-      await mKos(k, nx, ny, HIZ_YURU);
-      await mYuvarlan(k, k.sol ? -50 : 50);
-      k.classList.add('uyu'); sevme = 0;
-      continue;
-    }
-    if (sevme > 3) {
-      sevme = 0;
-      miniBalon('Mırr… 💤', k.x + KW * .5, k.y - 26, 900).catch(() => {});
-      const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .45 + rnd(-20, 20);
-      oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-30, 30)}px, ${k.y - 80}px) scale(1.1)` }], 1200, 'ease-out').catch(() => {});
-    }
-    if (++zSay % 6 === 0) {
-      const z = nesne(`<span class="zzz" style="font-size:${15 + rnd(0, 10)}px">Z</span>`), x0 = k.x + (k.sol ? KW * .1 : KW * .7), y0 = k.y + 10;
-      oynat(z, [{ opacity: 0, transform: `translate(${x0}px, ${y0}px)` }, { opacity: 1, offset: .25 }, { opacity: 0, transform: `translate(${x0 + 40}px, ${y0 - 100}px)` }], 1800, 'ease-out').then(() => z.remove()).catch(() => {});
-    }
-    await beklet(300);
-  }
-  k.classList.remove('uyu');
-  await oyunCikis(k);
-}
-// 9) Sevgi (kalpler): Üzüm imlecin peşinden yürür, yanına oturur; üstüne tıklarsan kalpler saçıp yuvarlanır.
-async function oyunSevgi() {
-  const k = girisKedisi();
-  let sev = false;
-  oyun.asagi = () => { if (oyun.px !== null && Math.abs(oyun.px - (k.x + KW / 2)) < KW * .6 && Math.abs(oyun.py - (k.y + KH / 2)) < KH * .6) sev = true; };
-  const kalpSac = (n = 6) => Promise.all(Array.from({ length: n }, (_, i) => {
-    const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .35 + rnd(-20, 30);
-    return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-40, 40)}px, ${k.y - 110}px) scale(1.2)` }], 1400, 'ease-out', i * 160).then(() => kp.remove());
-  }));
-  while (oyunSuruyor()) {
-    if (sev) { sev = false; await Promise.all([kalpSac(), kBalon(k, sec(['Mırr ❤️', 'Seni seviyorum!', 'Miyav ❤️']), 1200)]); await mYuvarlan(k, k.sol ? -60 : 60); continue; }
-    const [px, py] = imlec();
-    const sol = px < k.x + KW / 2;
-    const hedef = [sinirla(px + (sol ? 30 : -KW - 30), 0, ekran().w - KW), sinirla(py - KH * .6, UST_SINIR - 10, ekran().h - KH - 4)];
-    const d = Math.hypot(hedef[0] - k.x, hedef[1] - k.y);
-    if (d > 60) await mKos(k, k.x + (hedef[0] - k.x) * Math.min(1, 200 / d), k.y + (hedef[1] - k.y) * Math.min(1, 200 / d), HIZ_YURU + 20, 'linear');
-    else { k.yon(sol); if (Math.random() < .25) { k.classList.add('sallan'); await beklet(900); k.classList.remove('sallan'); } else await beklet(300); }
-  }
-  await oyunCikis(k);
-}
-// 10) Üzüm salkımı: tıkladığın yere üzüm düşer; Üzüm koşup patiler ve yer. Birden çok üzüm atabilirsin.
-async function oyunUzum() {
-  const k = girisKedisi();
-  const salkimlar = [];
-  oyun.asagi = () => {
-    const u = nesne(MINI_SVG.uzum);
-    const x = oyun.px - 16, y = oyun.py - 20;
-    oKoy(u, x, y - 80, 0);
-    oGit(u, x, y, 400, { don: false, ark: 0, easing: 'ease-in' }).catch(() => {});
-    salkimlar.push(u);
-  };
-  while (oyunSuruyor()) {
-    const u = salkimlar.filter(x => x.isConnected).sort((a, b) => Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y))[0];
-    if (!u) { const [px] = imlec(); k.yon(px < k.x + KW / 2); await beklet(250); continue; }
-    const sonuc = await kovalaAdim(k, () => [u.x + 16, u.y + 22], { avlan: .25, uzak: 150 });
-    if (sonuc === 'sicradi' && patiUzak(k, u.x + 16, u.y + 22) < 80) {
-      await mPati(k);
-      await oKaybol(u); u.remove();
-      await kBalon(k, sec(['Ham! 🍇', 'Nefis! 🍇', 'Bir tane daha! 🍇']), 1000);
-    }
-  }
-  await oyunCikis(k);
-}
-// 11) Fare yakalama: Üzüm fare imlecini (dokunmatikte parmağını) kovalar, popo sallayıp üstüne sıçrar.
-async function oyunFareYakala() {
-  const k = girisKedisi();
-  let yakalama = 0;
-  while (oyunSuruyor()) {
-    const sonuc = await kovalaAdim(k, imlec, { avlan: .5 });
-    if (sonuc === 'sicradi') {
-      yakalama++;
-      if (yakalama === 1 || Math.random() < .3) await kBalon(k, sec(['Yakaladım! 🐾', 'Hap! 😼', 'Miyav!']), 900);
-      else await beklet(rnd(200, 450));
-    }
-  }
-  await oyunCikis(k);
-}
-const UZUM_OYUNLARI = [
-  { ad: 'İp yumağı', ikon: '🧶', nasil: 'Yumağı basılı tutup sürükle ve bırakarak fırlat.', imlec: 'grab', fn: oyunIpYumagi },
-  { ad: 'Kelebek', ikon: '🦋', nasil: 'Kelebek imlecinin peşinden uçar; Üzüm onu yakalamaya çalışır.', imlec: 'none', fn: oyunKelebek },
-  { ad: 'Kurmalı fare', ikon: '🐭', nasil: 'Bir yere tıkla: fareyi kurup oraya bırakırsın.', imlec: 'crosshair', fn: oyunKurmaliFare },
-  { ad: 'Lazer', ikon: '🔴', nasil: 'Lazeri gezdir; Üzüm peşinden koşar.', imlec: 'none', fn: oyunLazer },
-  { ad: 'Olta', ikon: '🐟', nasil: 'Balığı gezdir; aşağıda tutarsan Üzüm yakalar.', imlec: 'none', fn: oyunOlta },
-  { ad: 'Karton kutu', ikon: '📦', nasil: 'Kutuyu basılı tutup taşı ve bırak; Üzüm içine girer.', imlec: 'grab', fn: oyunKutu },
-  { ad: 'Cee!', ikon: '👀', nasil: 'Ekranın bir yerine tıkla; Üzüm çıkınca kafasına tıkla.', imlec: 'pointer', fn: oyunCee },
-  { ad: 'Uykulu Üzüm', ikon: '💤', nasil: 'Üstünde gezdirerek sev; tıklarsan uyanır.', imlec: 'pointer', fn: oyunUyku },
-  { ad: 'Sevgi', ikon: '❤️', nasil: 'Üzüm peşinden gelir; üstüne tıklayınca kalpler saçar.', imlec: 'pointer', fn: oyunSevgi },
-  { ad: 'Üzüm salkımı', ikon: '🍇', nasil: 'Bir yere tıkla: oraya üzüm düşer, Üzüm koşup yer.', imlec: 'crosshair', fn: oyunUzum },
-  { ad: 'Fare yakalama', ikon: '🖱️', nasil: 'İmleci gezdir; Üzüm üstüne sıçrar.', imlec: 'default', fn: oyunFareYakala },
-];
-/** Oyun katmanı ve üst çubuk. */
-function oyunKatmaniKur(o) {
-  const kat = document.createElement('div');
-  kat.id = 'oyunKatman';
-  kat.style.cursor = o.imlec;
-  const bar = document.createElement('div');
-  bar.id = 'oyunBar';
-  bar.setAttribute('role', 'status');
-  bar.innerHTML = `<b><span aria-hidden="true">${o.ikon}</span> ${esc(o.ad)}</b><span class="oyun-nasil">${esc(o.nasil)}</span><span id="oyunKalan" class="chip"></span><button type="button" class="btn small" id="btnOyunBitir">✕ Bitir</button>`;
-  document.body.append(kat, bar);
-  const konum = e => { oyun.px = e.clientX; oyun.py = e.clientY; oyun.gecmis.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (oyun.gecmis.length > 12) oyun.gecmis.shift(); };
-  kat.addEventListener('pointerdown', e => { e.preventDefault(); konum(e); oyun.basili = true; try { kat.setPointerCapture(e.pointerId); } catch (x) { /* yok */ } oyun.asagi && oyun.asagi(); });
-  kat.addEventListener('pointermove', e => { konum(e); oyun.hareket && oyun.hareket(); });
-  kat.addEventListener('pointerup', e => { konum(e); oyun.basili = false; oyun.yukari && oyun.yukari(); });
-  kat.addEventListener('pointercancel', () => { oyun.basili = false; oyun.yukari && oyun.yukari(); });
-  bar.querySelector('#btnOyunBitir').addEventListener('click', () => oyunBitir());
-  const kalan = () => { const el = $('#oyunKalan'); if (!el || !oyun.aktif) return; const s = Math.max(0, Math.ceil((oyun.bitis - performance.now()) / 1000)); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s <= 0) oyunBitir(); };
-  kalan();
-  oyun.sayac = setInterval(kalan, 250);
-}
-function oyunKatmaniKaldir() {
-  clearInterval(oyun.sayac); cancelAnimationFrame(oyun.raf);
-  $('#oyunKatman')?.remove(); $('#oyunBar')?.remove();
-  Object.assign(oyun, { asagi: null, yukari: null, hareket: null, basili: false, gecmis: [] });
-}
-/** Oyunu başlatır. Animasyon oynuyorsa durur; oyun bitince Üzüm'ün sayacı yeniden başlar. */
-async function oyunBaslat(i) {
-  if (ogretici.aktif || ogretici.cikiyor) { toast('Üzüm şu an sana programı anlatıyor 🐾 Öğretici bitince oynar.'); return; }
-  if (oyun.aktif) oyunBitir(true);
-  miniDurdur();
-  const o = UZUM_OYUNLARI[i];
-  oyun.aktif = true; oyun.i = i; oyun.px = null; oyun.py = null;
-  oyun.bitis = performance.now() + oyunSure() * 1000;
-  oyunKatmaniKur(o);
-  const benim = mini.sayac + 1;
-  await miniCalistir(o.fn);
-  if (oyun.aktif && oyun.i === i && mini.sayac === benim) { oyun.aktif = false; oyunKatmaniKaldir(); }
-  if (!mini.calisiyor) miniPlanla();
-}
-/** Oyunu bitirir: katman hemen kalkar, Üzüm ekrandan koşarak çıkar (hemen=true: beklemeden temizlenir). */
-function oyunBitir(hemen = false) {
-  if (!oyun.aktif) return;
-  oyun.aktif = false;
-  oyunKatmaniKaldir();
-  // Üzüm o anki hareketini yarıda bırakır ve olduğu yerden hemen koşarak ekrandan çıkar
-  const eski = document.querySelector('#miniSahne .mini-kedi');
-  const poz = eski && !hemen ? [eski.x, eski.y, !!eski.sol] : null;
-  miniDurdur();
-  if (poz) miniCalistir(async () => { const k = miniKedi(poz[2]); kKoy(k, poz[0], poz[1]); await oyunCikis(k); }).then(() => { if (!mini.calisiyor) miniPlanla(); });
-  else miniPlanla();
-}
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && oyun.aktif) oyunBitir(); });
-/** "Üzüm'le oyna": oyun listesi. */
-function oyunListesiAc() {
-  if (!S.ayarlar.oyunlar) { toast('Üzüm oyunları Ayarlar\'dan kapatılmış.'); return; }
-  dialogAc('🎮 Üzüm\'le oyna', `<p class="muted small">Bir oyun seç. Oyun ${oyunSure()} saniye sürer; istediğin an “✕ Bitir”e ya da Esc'ye basarak bitirebilirsin.</p>
-    <div class="oyun-secim">${UZUM_OYUNLARI.map((o, i) => `<button type="button" class="oyun-kart" data-oyun="${i}"><span class="oyun-ikon" aria-hidden="true">${o.ikon}</span><b>${esc(o.ad)}</b><span class="muted small">${esc(o.nasil)}</span></button>`).join('')}</div>`,
-  [{ ad: 'Kapat' }]);
-  $('#dlgIcerik').querySelectorAll('[data-oyun]').forEach(b => b.addEventListener('click', () => { $('#dlg').close(); oyunBaslat(+b.dataset.oyun); }));
-}
-
-// Kendiliğinden gelen animasyonlar yalnızca bu 10 animasyondur; oyunlar ayrıdır (Üzüm'le oyna).
-const herhangiAcik = () => !!S.ayarlar.animasyon;
-function animHavuz() { return MINI_ANIMLER.map((a, i) => i); }
-// Animasyon turu: her animasyon bir turda en fazla 3 kez gelir, hiçbiri arka arkaya iki kez gelmez;
-// 10 animasyonun hepsi en az 1 kez gösterilince tur başa sarar. Tur durumu kaydedilir.
-const TUR_EN_FAZLA = 3;
-function animTuru() {
-  const n = MINI_ANIMLER.length;
-  const t = S.animTuru;
-  if (!t || !Array.isArray(t.sayac) || t.sayac.length !== n) {
-    S.animTuru = { sayac: new Array(n).fill(0), son: Number.isInteger(S.sonAnim) ? S.sonAnim : -1, tur: 1 };
-  }
-  return S.animTuru;
-}
-/** Kurallara göre rastgele bir animasyon seçer. */
-function miniRastgele() {
-  const t = animTuru();
-  const tum = animHavuz();
-  const adaylar = tum.filter(i => t.sayac[i] < TUR_EN_FAZLA && i !== t.son);
-  // Kurallar gereği aday hep vardır; yine de güvenlik için önce "arka arkaya olmasın" kuralına,
-  // tek oyun açıksa (arka arkaya gelmesi kaçınılmaz) o oyuna düşülür
-  const ikinci = tum.filter(i => i !== t.son);
-  const havuz = adaylar.length ? adaylar : ikinci.length ? ikinci : tum;
-  return havuz[Math.floor(Math.random() * havuz.length)];
-}
-/** Oynayan animasyonu tura işler; hepsi en az 1 kez gösterildiyse yeni tur başlar. */
-function turaIsle(i) {
-  const t = animTuru();
-  t.sayac[i] = (t.sayac[i] || 0) + 1;
-  t.son = i;
-  if (animHavuz().every(j => t.sayac[j] >= 1)) { t.sayac = t.sayac.map(() => 0); t.tur = (t.tur || 1) + 1; }
-  S.sonAnim = i;
-}
-async function miniOynat(i) {
-  if (mini.calisiyor || ogretici.aktif || ogretici.cikiyor) return false;
-  mini.calisiyor = true; mini.son = i;
-  turaIsle(i); kaydet();   // program kapanıp açılsa da tur kaldığı yerden devam eder
-  miniTurGoster();          // yalnızca Ayarlar'daki küçük sayaç
-  await miniCalistir(MINI_ANIMLER[i].fn);
+// --- Kapsam: tüm kurumlar / kurum türü / kurum / sınıf ---
+const sinifKisa = c => `${c.seviye}${c.sube ? '/' + c.sube : ''}`;
+function kapsamUygun(o) {
+  const k = AN.kapsam;
+  if (k === 'tum') return true;
+  const c = sinifBul(o.sinifId);
+  if (!c) return false;
+  if (k.startsWith('tip:')) return kurumTipi(c.kurum) === k.slice(4);
+  if (k.startsWith('kurum:')) return c.kurum === k.slice(6);
+  if (k.startsWith('sinif:')) return c.id === k.slice(6);
   return true;
 }
-function miniDurdur() {
-  clearTimeout(mini.zaman);
-  mini.kusak = 0;                          // bekleyen adımlar artık devam etmez
-  if (mini.sahne) { mini.sahne.getAnimations({ subtree: true }).forEach(a => a.cancel()); mini.sahne.innerHTML = ''; }
-  mini.calisiyor = false;
+function kapsamAd(kisa = false) {
+  const k = AN.kapsam;
+  if (k === 'tum') return kisa ? 'Genel' : 'Tüm kurumlar';
+  if (k.startsWith('tip:')) return kurumTipAdi(k.slice(4));
+  if (k.startsWith('kurum:')) return KURUM[k.slice(6)]?.ad || 'Kurum';
+  const c = sinifBul(k.slice(6));
+  return c ? `${kurumTipAdi(kurumTipi(c.kurum))} ${sinifKisa(c)}` : 'Sınıf';
 }
-// Seçilebilen sıklıklar (dakika)
-const MINI_ARALIKLAR = [
-  [1, 'Her 1 dakikada bir'], [5, 'Her 5 dakikada bir'], [15, 'Her 15 dakikada bir'], [30, 'Her 30 dakikada bir'],
-  [60, 'Her 1 saatte bir'], [120, 'Her 2 saatte bir'], [180, 'Her 3 saatte bir'], [300, 'Her 5 saatte bir'],
-];
-const miniAralikDk = () => MINI_ARALIKLAR.some(([d]) => d === S.ayarlar.animasyonAralik) ? S.ayarlar.animasyonAralik : 5;
-/** Seçilen sıklıkta bir sonraki animasyonu planlar (sayaç her çağrıda baştan başlar). */
-function miniPlanla() {
-  clearTimeout(mini.zaman); mini.zaman = null;
-  if (!herhangiAcik()) return;
-  if (document.body.classList.contains('kilitli')) return;   // şifre ekranındayken sayaç çalışmaz
-  mini.zaman = setTimeout(miniOtomatik, miniAralikDk() * 60000);
-}
-async function miniOtomatik() {
-  if (!herhangiAcik()) return;
-  // O an uygun değilse (öğretici, açık pencere, arka plandaki sekme) tüm aralığı beklemeden 30 sn sonra tekrar dene
-  if (document.hidden || ogretici.aktif || $('#dlg').open || azHareket() || mini.calisiyor) { clearTimeout(mini.zaman); mini.zaman = setTimeout(miniOtomatik, 30000); return; }
-  await miniOynat(miniRastgele());
-  miniPlanla();
-}
-// Hoş geldin animasyonu: yalnızca şifre doğru girilince bir kez oynar. Mini animasyonlardan bağımsızdır;
-// sıra / tur kurallarına ve açma-kapama ayarlarına girmez, sayaca işlenmez.
-async function animHosgeldin() {
-  const { w, h } = ekran();
-  const k = miniKedi();
-  const giris = sec(['solOrta', 'solAlt', 'solUst']), cikis = sec(['sagOrta', 'sagAlt', 'sagUst']);
-  const g = kenar(giris), c = kenar(cikis);
-  kKoy(k, g[0], g[1]);
-  const ox = w / 2 - KW / 2, oy = Math.min(Math.max(h * .5, UST_SINIR + 60), h - KH - 20);
-  await mKos(k, ox, oy, HIZ_KOS + 60);                       // koşa koşa gelir
-  k.yon(false);
-  k.classList.add('sevincli');
-  await kBalon(k, 'Hoş geldin! ❤️', 1500);
-  // Heyecanla sağa sola zıplar
-  const adim = Math.min(90, w * .08);
-  await mZipla(k, ox - adim, oy, 55, 560);
-  await mZipla(k, ox + adim, oy, 60, 600);
-  await mZipla(k, ox, oy, 45, 500);
-  // Çok sevinir: kalpler saçar, yerinde bir kez daha zıplar
-  const kalpler = Array.from({ length: 7 }, (_, i) => {
-    const kp = nesne(MINI_SVG.kalp), sx = k.x + KW * .45 + rnd(-30, 30);
-    return oynat(kp, [{ opacity: 0, transform: `translate(${sx}px, ${k.y + 10}px) scale(.5)` }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${sx + rnd(-50, 50)}px, ${k.y - 120}px) scale(1.2)` }], 1500, 'ease-out', i * 160);
+function kapsamSecenekleri() {
+  const siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id)).sort(sinifSirala);
+  const tipler = S.kurumTurleri.filter(t => siniflar.some(c => kurumTipi(c.kurum) === t.key));
+  const kurumlar = KURUMLAR.filter(k => siniflar.some(c => c.kurum === k.key));
+  let h = `<optgroup label="Genel">${opt('tum', 'Tüm kurumlar', AN.kapsam === 'tum')}</optgroup>`;
+  if (tipler.length) h += `<optgroup label="Kurum türü">${tipler.map(t => opt('tip:' + t.key, 'Tüm ' + t.ad, AN.kapsam === 'tip:' + t.key)).join('')}</optgroup>`;
+  if (kurumlar.length > 1) h += `<optgroup label="Kurum">${kurumlar.map(k => opt('kurum:' + k.key, k.ad, AN.kapsam === 'kurum:' + k.key)).join('')}</optgroup>`;
+  tipler.forEach(t => {
+    const l = siniflar.filter(c => kurumTipi(c.kurum) === t.key);
+    h += `<optgroup label="Sınıflar · ${esc(t.ad)}">${l.map(c => opt('sinif:' + c.id, `${t.ad} ${sinifKisa(c)}${c.ornek ? ' (örnek)' : ''}`, AN.kapsam === 'sinif:' + c.id)).join('')}</optgroup>`;
   });
-  await mZipla(k, ox, oy, 70, 620);
-  await Promise.all([...kalpler, kBalon(k, 'Hadi başlayalım! 🐾', 1300)]);
-  k.classList.remove('sevincli');
-  await mKos(k, c[0], c[1], HIZ_KOS + 60);                    // sonra koşarak gider
+  return h;
 }
-async function hosgeldinOynat() {
-  if (azHareket() || mini.calisiyor || ogretici.aktif) return;
-  mini.son = -1;
-  await miniCalistir(animHosgeldin);
+
+// --- Dönem ve gruplama ---
+function donemBaslangic() {
+  const d = new Date();
+  if (AN.donem === '0') return '';
+  if (AN.donem === 'egitim') { const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-09-01`; }
+  d.setDate(1); d.setMonth(d.getMonth() - (+AN.donem - 1));
+  return d.toISOString().slice(0, 7) + '-01';
 }
-/** Ayarlar'daki sayaç: bu turda kaç farklı animasyon görüldü (ör. 4 / 10). Başka yerde gösterilmez. */
-function miniTurGoster() {
-  const el = $('#miniTur');
-  if (!el) return;
-  const t = animTuru(), havuz = animHavuz();
-  const gorulen = havuz.filter(i => t.sayac[i] >= 1).length;
-  el.textContent = `Görülen animasyonlar: ${gorulen} / ${havuz.length}`;
+const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const AYLAR_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+function egitimYili(t) { const y = +t.slice(0, 4), m = +t.slice(5, 7); return m >= 9 ? y : y - 1; }
+function donemAnahtar(s) {
+  const t = String(s.tarih || bugun());
+  if (AN.grup === 'ay') return t.slice(0, 7);
+  if (AN.grup === 'yil') return String(egitimYili(t));
+  return t + '|' + s.id;
 }
-function miniAyarCiz() {
-  miniTurGoster();
-  const t = $('#aAnimasyon');
-  if (t) t.checked = !!S.ayarlar.animasyon;
-  const oy = $('#aOyunlar');
-  if (oy) oy.checked = !!S.ayarlar.oyunlar;
-  const os = $('#aOyunSure');
-  if (os) os.value = String(oyunSure());
-  const ol = $('#oyunListe');
-  if (ol && !ol.childElementCount) ol.innerHTML = UZUM_OYUNLARI.map((o, i) => `<button type="button" class="btn small" data-oyun-ayar="${i}"><span aria-hidden="true">${o.ikon}</span> ${esc(o.ad)} ▶</button>`).join('');
-  if (ol) ol.hidden = !S.ayarlar.oyunlar;
-  const ob = $('#btnUzumOyna');
-  if (ob) ob.hidden = !S.ayarlar.oyunlar;
-  const a = $('#aAnimAralik');
-  if (a) { if (!a.options.length) a.innerHTML = MINI_ARALIKLAR.map(([d, ad]) => opt(d, ad)).join(''); a.value = String(miniAralikDk()); }
-  const l = $('#miniListe');
-  if (l && !l.childElementCount) l.innerHTML = MINI_ANIMLER.map((a, i) => `<button type="button" class="btn small" data-mini="${i}"><span aria-hidden="true">${a.ikon}</span> ${esc(a.ad)} ▶</button>`).join('');
+function donemAd(key, s, uzun = false) {
+  if (AN.grup === 'ay') { const [y, m] = key.split('-'); return uzun ? `${AYLAR_UZUN[+m - 1]} ${y}` : `${AYLAR[+m - 1]} ${y.slice(2)}`; }
+  if (AN.grup === 'yil') { const y = +key; return `${y}–${String(y + 1).slice(2)}${uzun ? ' eğitim yılı' : ''}`; }
+  const t = String(s.tarih || '');
+  return uzun ? `${s.ad} (${tarihTr(s.tarih)})` : `${+t.slice(8, 10)} ${AYLAR[+t.slice(5, 7) - 1] || ''}`;
 }
-function miniOlaylari() {
-  $('#aAnimasyon').addEventListener('change', e => {
-    S.ayarlar.animasyon = e.target.checked;
-    kaydetHemen();
-    miniTurGoster();
-    if (e.target.checked) { toast('Üzüm ara sıra oynayacak 🐾'); miniOynat(miniRastgele()).then(() => miniPlanla()); }
-    else {
-      if (mini.calisiyor && !oyun.aktif) miniDurdur();
-      miniPlanla();
-      toast('Animasyonlar kapatıldı. Oyunlar etkilenmez.');
+const ortalama = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN;
+function yuzdelik(sirali, p) {
+  if (!sirali.length) return NaN;
+  const i = (sirali.length - 1) * p, a = Math.floor(i), b = Math.ceil(i);
+  return sirali[a] + (sirali[b] - sirali[a]) * (i - a);
+}
+
+/** Seçilen kapsam, sınav türü ve dönemdeki bütün sonuçlar. */
+function anVeri(ders = AN.ders) {
+  const bas = donemBaslangic();
+  const kayit = [];
+  const sinavlar = S.sinavlar.filter(s => (!AN.tur || sinavTuru(s) === AN.tur) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id])
+    .sort((a, b) => cmpTr(a.tarih, b.tarih) || cmpTr(a.ad, b.ad));
+  for (const s of sinavlar) for (const oid of Object.keys(S.sonuclar[s.id])) {
+    const o = ogrenciBul(oid);
+    if (!o || !kapsamUygun(o)) continue;
+    const v = anDeger(sinavPuan(s, o), ders);
+    if (v != null) kayit.push({ s, o, v });
+  }
+  return kayit;
+}
+/** Dönemler (ay / eğitim yılı / sınav): mum değerleri, ortalama, çeyrekler ve katılım. */
+function anDonemler(kayit) {
+  const map = new Map();
+  for (const k of kayit) {
+    const key = donemAnahtar(k.s);
+    let d = map.get(key);
+    if (!d) map.set(key, d = { key, s0: k.s, sinavlar: new Map(), ogr: new Map(), tum: [] });
+    let ss = d.sinavlar.get(k.s.id);
+    if (!ss) d.sinavlar.set(k.s.id, ss = { s: k.s, l: [] });
+    ss.l.push(k.v);
+    let og = d.ogr.get(k.o.id);
+    if (!og) d.ogr.set(k.o.id, og = []);
+    og.push(k.v);
+    d.tum.push(k.v);
+  }
+  const liste = [...map.values()].sort((a, b) => cmpTr(a.key, b.key));
+  liste.forEach((d, i) => {
+    const so = [...d.sinavlar.values()].sort((a, b) => cmpTr(a.s.tarih, b.s.tarih)).map(x => ortalama(x.l));
+    d.ad = donemAd(d.key, d.s0); d.uzunAd = donemAd(d.key, d.s0, true);
+    d.ort = ortalama(d.tum);
+    d.kapanis = so[so.length - 1];
+    d.acilis = i ? liste[i - 1].kapanis : so[0];     // borsadaki gibi: dönem, bir önceki dönemin kapanışından açılır
+    d.yuksek = Math.max(d.acilis, ...so); d.dusuk = Math.min(d.acilis, ...so);
+    const og = [...d.ogr.values()].map(ortalama).sort((a, b) => a - b);
+    d.q1 = yuzdelik(og, .25); d.q3 = yuzdelik(og, .75);
+    d.ogrOrt = new Map([...d.ogr].map(([id, l]) => [id, ortalama(l)]));
+    d.katilim = d.ogr.size; d.sinavSayisi = d.sinavlar.size;
+  });
+  liste.forEach((d, i) => { const l = liste.slice(Math.max(0, i - 2), i + 1); d.ho = l.length === 3 ? ortalama(l.map(x => x.kapanis)) : NaN; });
+  return liste;
+}
+/** Öğrenci başına dönem dizisi: ilk, son, değişim. */
+function anOgrenciler(donemler) {
+  const m = new Map();
+  donemler.forEach((d, i) => d.ogrOrt.forEach((v, id) => { let x = m.get(id); if (!x) m.set(id, x = { o: ogrenciBul(id), seri: [], sinav: 0 }); x.seri.push([i, v]); x.sinav += d.ogr.get(id).length; }));
+  return [...m.values()].filter(x => x.o).map(x => ({ ...x, ilk: x.seri[0][1], son: x.seri[x.seri.length - 1][1], degisim: x.seri.length > 1 ? x.seri[x.seri.length - 1][1] - x.seri[0][1] : NaN }));
+}
+function anDersler() {
+  const dersler = new Set();
+  const bas = donemBaslangic();
+  for (const s of S.sinavlar) if ((!AN.tur || sinavTuru(s) === AN.tur) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id]) s.sorular.forEach(q => q.ders && dersler.add(q.ders));
+  return [...dersler].sort(cmpTr);
+}
+
+// --- Ölçek ve SVG yardımcıları ---
+function guzelAdim(aralik, n = 5) {
+  const ham = aralik / n, us = Math.pow(10, Math.floor(Math.log10(ham || 1))), k = ham / us;
+  return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * us;
+}
+function olcek(min, max, n = 5, sifirdan = false) {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) { min = 0; max = 1; }
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * .08;
+  const adim = guzelAdim(max - min + pad * 2, n);
+  const a = sifirdan ? 0 : Math.floor((min - pad) / adim) * adim, b = Math.ceil((max + pad) / adim) * adim;
+  const ticks = [];
+  for (let v = a; v <= b + adim / 2; v += adim) ticks.push(+v.toFixed(6));
+  return { a, b, ticks };
+}
+const yol = pts => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+function cizgiUzunluk(pts) { let t = 0; for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return Math.ceil(t) + 2; }
+function spark(seri, n) {
+  if (!seri.length) return '';
+  const W = 110, H = 28, vs = seri.map(x => x[1]);
+  let a = Math.min(...vs), b = Math.max(...vs);
+  if (a === b) { a -= 1; b += 1; }
+  const px = i => n > 1 ? 4 + i / (n - 1) * (W - 8) : W / 2, py = v => H - 4 - (v - a) / (b - a) * (H - 8);
+  const pts = seri.map(([i, v]) => [px(i), py(v)]);
+  const son = pts[pts.length - 1];
+  const yon = seri.length > 1 ? (vs[vs.length - 1] >= vs[0] ? 'var(--g-up)' : 'var(--g-down)') : 'var(--g-1)';
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${yol(pts)}" fill="none" stroke="var(--g-1)" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="${son[0]}" cy="${son[1]}" r="3" fill="${yon}" stroke="var(--g-surface)" stroke-width="1.5"/></svg>`;
+}
+
+// --- Çizim ---
+let anSon = null;           // son hesaplanan veri (üzerine gelince ipucu için)
+let anAnimasyon = true;
+function cizAnalizModul(animasyon = false) {
+  anAnimasyon = animasyon && !azHareket();
+  const k = $('#anKapsam');
+  k.innerHTML = kapsamSecenekleri();
+  if (k.value !== AN.kapsam) { AN.kapsam = 'tum'; k.value = 'tum'; }
+  const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
+  if (AN.tur && !turler.includes(AN.tur)) AN.tur = null;
+  if (AN.tur == null) {   // ilk açılış: en çok sonucu olan sınav türü (farklı türlerin netleri karışmasın)
+    const say = t => S.sinavlar.filter(s => sinavTuru(s) === t).reduce((n, s) => n + Object.keys(S.sonuclar[s.id] || {}).length, 0);
+    AN.tur = turler.slice().sort((a, b) => say(b) - say(a))[0] || '';
+  }
+  $('#anTur').innerHTML = opt('', 'Tümü', !AN.tur) + turler.map(t => opt(t, t, AN.tur === t)).join('');
+  const dersler = anDersler();
+  if (AN.ders && !dersler.includes(AN.ders)) AN.ders = '';
+  $('#anDers').innerHTML = opt('', 'Toplam (bütün dersler)', !AN.ders) + dersler.map(d => opt(d, d, AN.ders === d)).join('');
+  $('#anDonem').value = AN.donem;
+  $$('#anGrup [data-grup]').forEach(b => b.classList.toggle('active', b.dataset.grup === AN.grup));
+  $$('#anGrafik [data-grafik]').forEach(b => b.classList.toggle('active', b.dataset.grafik === AN.grafik));
+
+  const kayit = anVeri();
+  const el = $('#anIcerik');
+  if (!kayit.length) {
+    const hicSonuc = !Object.keys(S.sonuclar).length;
+    el.innerHTML = `<div class="card bos-durum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>
+      <h2>${hicSonuc ? 'Henüz sınav sonucu yok' : 'Bu seçimde sonuç bulunamadı'}</h2>
+      <p>${hicSonuc ? 'Rehberlik bölümünden sınav sonuçlarını yükleyince gelişim grafikleri burada oluşur.' : 'Kapsamı, sınav türünü ya da dönemi değiştirmeyi deneyin.'}</p>
+      ${hicSonuc && !S.ornek ? '<button type="button" class="btn primary" id="anOrnek">Örnek verilerle göster</button>' : ''}</div>`;
+    anSon = null;
+    return;
+  }
+  const donemler = anDonemler(kayit);
+  const ogrenciler = anOgrenciler(donemler);
+  if (AN.ogr && !ogrenciler.some(x => x.o.id === AN.ogr)) AN.ogr = '';
+  anSon = { donemler, ogrenciler };
+  const ilk = donemler[0], son = donemler[donemler.length - 1];
+  const yukselen = ogrenciler.filter(x => x.degisim > (AN.olcu === 'oran' ? 0.5 : 0.05)).length;
+  const dusen = ogrenciler.filter(x => x.degisim < -(AN.olcu === 'oran' ? 0.5 : 0.05)).length;
+  const sinavSayisi = new Set(kayit.map(x => x.s.id)).size;
+  const kpi = (ad, deger, alt, sayi) => `<div class="an-kpi"><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div>`;
+  const dersAdi = AN.ders || 'Toplam';
+  el.innerHTML = `
+    <div class="an-kpiler">
+      ${kpi(`Son dönem ortalaması (${dersAdi} ${olcuAd()})`, olcuFmt(son.ort), `${esc(son.uzunAd)}`, son.ort)}
+      ${kpi('Dönem başına göre', degisimHtml(son.ort - ilk.ort), donemler.length > 1 ? `${esc(ilk.uzunAd)} → ${esc(son.uzunAd)}` : 'Karşılaştırma için en az iki dönem gerekir')}
+      ${kpi('Yükselen / düşen öğrenci', `<span class="degisim up">▲ ${yukselen}</span> <span class="degisim down">▼ ${dusen}</span>`, `${ogrenciler.length} öğrenci izleniyor`)}
+      ${kpi('Sınav sayısı', String(sinavSayisi), `${donemler.length} dönemde`, sinavSayisi)}
+    </div>
+    <div class="card grafik-kart${AN.ozetGizli ? ' ozet-gizli' : ''}" id="anAnaKart">
+      <div class="grafik-bas"><div><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${olcuAd()} gelişimi</h2>
+        <div class="grafik-alt">${AN.grafik === 'mum' ? 'Mum: önceki dönemin kapanışından bu dönemin son sınav ortalamasına; fitil: dönemdeki en yüksek ve en düşük sınav ortalaması. Yeşil yükseliş, kırmızı düşüş.' : 'Çizgi: dönem ortalaması; gölgeli alan: öğrencilerin ortadaki yarısı (%25–%75).'}</div></div>
+        <div class="toolbar" style="margin:0"><span class="seg" role="group" aria-label="Ölçü"><button type="button" data-olcu="net" class="${AN.olcu === 'net' ? 'active' : ''}">Net</button><button type="button" data-olcu="oran" class="${AN.olcu === 'oran' ? 'active' : ''}">Başarı %</button></span>
+        <button type="button" class="btn small ozet-ac" data-ozet="ac">Durum özetini göster</button></div></div>
+      ${ozetHtml(donemler, ogrenciler)}
+      ${!AN.tur && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? '<p class="ornek-uyari" style="margin:6px 0">Farklı sınav türleri (ör. TYT ve diğer denemeler) birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; doğru karşılaştırma için sınav türü seçin.</p>' : ''}
+      <div class="grafik" id="anAnaGrafik"></div>
+      <div class="lejant" id="anLejant"></div>
+    </div>
+    <div class="an-izgara">
+      ${AN.ders ? '' : `<div class="card"><div class="grafik-bas"><h2>Derslere göre</h2><span class="grafik-alt">Bir derse tıklayınca grafik o derse geçer</span></div>${dersTablo()}</div>`}
+      <div class="card grafik-kart"><div class="grafik-bas"><h2>Dağılım · ${esc(son.uzunAd)}</h2><span class="grafik-alt">Öğrencilerin ${olcuAd()} ortalamaları</span></div><div class="grafik" id="anDagilim"></div></div>
+    </div>
+    <div class="card"><div class="grafik-bas"><h2>Öğrenci izleme</h2>
+      <span class="grafik-alt">Satıra tıklayınca öğrencinin gelişimi ana grafikte sınıf ortalamasıyla birlikte görünür</span></div>
+      ${izlemeTablo(ogrenciler, donemler.length)}</div>`;
+  anaGrafikCiz();
+  dagilimCiz(son);
+  if (anAnimasyon) sayacOynat(el);
+}
+/** Grafiğin sağ üst köşesindeki kısa durum özeti. */
+function ozetHtml(donemler, ogrenciler) {
+  const ilk = donemler[0], son = donemler[donemler.length - 1];
+  const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
+  const baslik = sec ? `${adSoyad(sec.o)} durum özeti` : `${kapsamAd(true)} durum özeti`;
+  const fark = v => AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), 1) + ' net';
+  const yon = v => Math.abs(v) < (AN.olcu === 'oran' ? 0.5 : 0.05) ? 'değişmedi' : v > 0 ? `<b class="degisim up">▲ ${fark(v)}</b> yükseldi` : `<b class="degisim down">▼ ${fark(v)}</b> düştü`;
+  const m = [];
+  if (sec) {
+    const sOrt = son.ogrOrt.get(sec.o.id);
+    m.push(`Son ${olcuAd()}: <b>${olcuFmt(sec.son)}</b>${sec.seri.length > 1 ? `; ilk döneme göre ${yon(sec.degisim)}.` : '.'}`);
+    if (Number.isFinite(sOrt)) m.push(`${esc(kapsamAd(true))} ortalaması ${olcuFmt(son.ort)}; öğrenci ortalamanın ${sOrt >= son.ort ? '<b>üstünde</b>' : '<b>altında</b>'}.`);
+    const sira = [...son.ogrOrt.values()].filter(v => v > sOrt).length + 1;
+    if (Number.isFinite(sOrt)) m.push(`Son dönemde ${son.katilim} öğrenci içinde <b>${sira}.</b> sırada.`);
+  } else {
+    m.push(`Ortalama ${olcuAd()} <b>${olcuFmt(son.ort)}</b>${donemler.length > 1 ? `; dönem başına göre ${yon(son.ort - ilk.ort)}.` : '.'}`);
+    if (!AN.ders && donemler.length > 1) {
+      const dl = dersDegisimleri().filter(x => Number.isFinite(x.degisim));
+      const iyi = dl.slice().sort((a, b) => b.degisim - a.degisim)[0], kotu = dl.slice().sort((a, b) => a.degisim - b.degisim)[0];
+      if (iyi && iyi.degisim > 0) m.push(`En çok yükselen ders: <b>${esc(iyi.ders)}</b> (${yon(iyi.degisim).replace(/ yükseldi$/, '')}).`);
+      if (kotu && kotu.degisim < 0) m.push(`En çok düşen ders: <b>${esc(kotu.ders)}</b> (${yon(kotu.degisim).replace(/ düştü$/, '')}).`);
+      else m.push('Düşüşte olan ders yok.');
     }
-  });
-  // Üzüm oyunları: açılıp kapanır; kapalıyken "Üzüm'le oyna" düğmesi görünmez. Animasyonları etkilemez.
-  $('#aOyunlar').addEventListener('change', e => {
-    S.ayarlar.oyunlar = e.target.checked;
-    kaydetHemen();
-    if (!e.target.checked && oyun.aktif) oyunBitir(true);
-    miniAyarCiz();
-    toast(e.target.checked ? 'Üzüm oyunları açıldı 🎮 Ana sayfadaki “Üzüm\'le oyna”ya bas.' : 'Üzüm oyunları kapatıldı. Animasyonlar etkilenmez.');
-  });
-  $('#aOyunSure').addEventListener('change', e => {
-    const n = parseInt(e.target.value, 10);
-    S.ayarlar.oyunSure = Number.isFinite(n) ? Math.min(OYUN_SURE_EN_COK, Math.max(OYUN_SURE_EN_AZ, n)) : 60;
-    e.target.value = String(S.ayarlar.oyunSure);
-    kaydetHemen();
-    toast(`Bir oyun en fazla ${S.ayarlar.oyunSure} saniye sürecek.`);
-  });
-  $('#oyunListe').addEventListener('click', e => { const b = e.target.closest('[data-oyun-ayar]'); if (b) oyunBaslat(+b.dataset.oyunAyar); });
-  $('#aAnimAralik').addEventListener('change', e => {
-    S.ayarlar.animasyonAralik = parseInt(e.target.value, 10);
-    kaydetHemen();
-    const ad = MINI_ARALIKLAR.find(([d]) => d === S.ayarlar.animasyonAralik)[1].toLocaleLowerCase('tr-TR');
-    if (herhangiAcik()) { miniPlanla(); toast(`Üzüm artık ${ad} oynayacak 🐾`); }
-    else toast(`Sıklık kaydedildi: ${ad}. Animasyonları açınca bu sıklıkta oynar.`);
-  });
-  // Ana sayfadaki "Üzüm'le oyna": oyun listesi açılır
-  $('#btnUzumOyna').addEventListener('click', () => {
-    if (ogretici.aktif || ogretici.cikiyor) { toast('Üzüm şu an sana programı anlatıyor 🐾 Öğretici bitince oynar.'); return; }
-    oyunListesiAc();
-  });
-  $('#miniListe').addEventListener('click', e => { const b = e.target.closest('[data-mini]'); if (b) miniOynat(+b.dataset.mini); });
+    const yuk = ogrenciler.filter(x => x.degisim > 0.05).length, dus = ogrenciler.filter(x => x.degisim < -0.05).length;
+    if (yuk + dus) m.push(`${yuk} öğrenci yükseliyor, ${dus} öğrenci düşüyor.`);
+  }
+  return `<aside class="ozet-kutu" aria-label="${esc(baslik)}"><button type="button" class="ozet-kapat" data-ozet="kapat" aria-label="Özeti gizle" title="Özeti gizle">×</button>
+    <h3>${esc(baslik)}</h3><ul>${m.slice(0, 4).map(x => `<li>${x}</li>`).join('')}</ul></aside>`;
 }
+function dersDegisimleri() {
+  return anDersler().map(ders => {
+    const d = anDonemler(anVeri(ders));
+    if (!d.length) return null;
+    return { ders, d, son: d[d.length - 1].ort, degisim: d.length > 1 ? d[d.length - 1].ort - d[0].ort : NaN };
+  }).filter(Boolean);
+}
+function dersTablo() {
+  const l = dersDegisimleri();
+  if (!l.length) return '<p class="muted">Ders bilgisi olan soru yok.</p>';
+  const n = Math.max(...l.map(x => x.d.length));
+  return `<div class="tablewrap"><table class="ders-tablo izleme"><thead><tr><th>Ders</th><th class="sag">Son ${olcuAd()}</th><th class="sag">Değişim</th><th>Gidiş</th></tr></thead><tbody>
+    ${l.map(x => `<tr data-an-ders="${esc(x.ders)}" tabindex="0"><td><b>${esc(x.ders)}</b></td><td class="sag">${olcuFmt(x.son)}</td><td class="sag">${degisimHtml(x.degisim)}</td>
+      <td>${spark(x.d.map((d, i) => [i + (n - x.d.length), d.ort]), n)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function izlemeTablo(ogrenciler, n) {
+  const sirala = {
+    degisim: (a, b) => (Number.isFinite(b.degisim) ? b.degisim : -1e9) - (Number.isFinite(a.degisim) ? a.degisim : -1e9),
+    son: (a, b) => b.son - a.son,
+    ad: (a, b) => cmpTr(adSoyad(a.o), adSoyad(b.o)),
+  }[AN.sira] || ((a, b) => b.son - a.son);
+  const l = ogrenciler.slice().sort(sirala);
+  const th = (k, ad, cls = '') => `<th class="${cls}"><button type="button" class="btn small" data-an-sira="${k}" style="border:0;box-shadow:none;padding:2px 4px;background:none;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit">${ad}${AN.sira === k ? ' ↓' : ''}</button></th>`;
+  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}<th>Sınıf</th><th class="sag">Sınav</th><th class="sag">İlk</th>${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>Gidiş</th><th></th></tr></thead><tbody>
+    ${l.map(x => `<tr data-an-ogr="${x.o.id}" tabindex="0" class="${AN.ogr === x.o.id ? 'secili' : ''}"><td><b>${esc(adSoyad(x.o))}</b>${x.o.no ? ` <span class="muted small">${esc(x.o.no)}</span>` : ''}</td>
+      <td class="small">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td><td class="sag">${x.sinav}</td><td class="sag">${olcuFmt(x.ilk)}</td><td class="sag"><b>${olcuFmt(x.son)}</b></td>
+      <td class="sag">${degisimHtml(x.degisim)}</td><td>${spark(x.seri, n)}</td>
+      <td class="sag"><button type="button" class="btn small" data-an-rehber="${x.o.id}" title="Rehberlik bölümünde öğrenci analizini aç">Analize git</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/** Ana grafik: mum (borsa) ya da çizgi; altında katılım çubukları. */
+function anaGrafikCiz() {
+  const kap = $('#anAnaGrafik');
+  if (!kap || !anSon) return;
+  const { donemler, ogrenciler } = anSon;
+  const kart = $('#anAnaKart');
+  const genis = kap.clientWidth || 900;
+  const ozetYer = !AN.ozetGizli && genis > 760 ? Math.min(290, genis * .42 + 20) : 0;
+  const W = Math.max(320, genis);
+  const m = { l: 46, r: 14 + ozetYer, t: 14 };
+  const ph = 270, volH = 44, volTop = m.t + ph + 50, H = volTop + volH + 6;
+  const pw = W - m.l - m.r;
+  const n = donemler.length, adim = pw / n;
+  const cx = i => m.l + adim * (i + .5);
+  const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
+  const mum = AN.grafik === 'mum';
+  const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
+  const ol = olcek(Math.min(...degerler), Math.max(...degerler));
+  const y = v => m.t + ph - (v - ol.a) / (ol.b - ol.a) * ph;
+  const anim = anAnimasyon;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kapsamAd())} ${olcuAd()} gelişim grafiği">`;
+  // ızgara ve eksen
+  s += ol.ticks.map(t => `<line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${y(t)}" y2="${y(t)}"/><text class="g-tick" x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${AN.olcu === 'oran' ? fmt(t, 0) : fmt(t, Math.abs(t) < 10 && t % 1 ? 1 : 0)}</text>`).join('');
+  s += `<line class="g-axis" x1="${m.l}" x2="${m.l + pw}" y1="${m.t + ph}" y2="${m.t + ph}"/>`;
+  // x etiketleri (çakışmasın)
+  const her = Math.max(1, Math.ceil(n * 74 / pw));
+  const goster = new Set();
+  for (let i = 0; i < n; i += her) goster.add(i);
+  const sonEt = Math.max(...goster);
+  if (sonEt !== n - 1) { if ((n - 1 - sonEt) * adim < 74 && sonEt > 0) goster.delete(sonEt); goster.add(n - 1); }
+  s += donemler.map((d, i) => goster.has(i) ? `<text class="g-tick" x="${cx(i)}" y="${m.t + ph + 16}" text-anchor="middle">${esc(d.ad)}</text>` : '').join('');
+  // katılım (ayrı küçük bölme)
+  const kmax = Math.max(...donemler.map(d => d.katilim));
+  const bw = Math.max(3, Math.min(26, adim * .5));
+  s += `<text class="g-tick" x="${m.l}" y="${volTop - 4}">Katılım (öğrenci, en çok ${kmax})</text><line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${volTop + volH}" y2="${volTop + volH}"/>`;
+  s += donemler.map((d, i) => { const h = Math.max(2, d.katilim / kmax * volH); return `<rect class="${anim ? 'g-buyu' : ''}" style="animation-delay:${(i * 0.03).toFixed(2)}s" x="${cx(i) - bw / 2}" y="${volTop + volH - h}" width="${bw}" height="${h}" rx="2" fill="var(--g-1)" fill-opacity=".3"/>`; }).join('');
+  if (mum) {
+    s += donemler.map((d, i) => {
+      const up = d.kapanis >= d.acilis, renk = up ? 'var(--g-up)' : 'var(--g-down)';
+      const y1 = y(Math.max(d.acilis, d.kapanis)), y2 = y(Math.min(d.acilis, d.kapanis));
+      return `<g class="${anim ? 'g-belir' : ''}" style="animation-delay:${(i * 0.04).toFixed(2)}s"><line x1="${cx(i)}" x2="${cx(i)}" y1="${y(d.yuksek)}" y2="${y(d.dusuk)}" stroke="${renk}" stroke-width="1.5"/>
+        <rect x="${cx(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${renk}"/></g>`;
+    }).join('');
+    const ho = donemler.map((d, i) => [cx(i), d.ho]).filter(p => Number.isFinite(p[1])).map(([x, v]) => [x, y(v)]);
+    if (ho.length > 1) s += `<path d="${yol(ho)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(ho)}" stroke="var(--g-ink2)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+  } else {
+    const ust = donemler.map((d, i) => [cx(i), y(d.q3)]), alt = donemler.map((d, i) => [cx(i), y(d.q1)]).reverse();
+    s += `<path class="${anim ? 'g-belir' : ''}" d="${yol(ust)}${yol(alt).replace(/^M/, 'L')}Z" fill="var(--g-1)" fill-opacity=".16"/>`;
+    const pts = donemler.map((d, i) => [cx(i), y(d.ort)]);
+    s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-1)"/>`;
+    s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2" class="${anim ? 'g-belir' : ''}"/>`).join('');
+  }
+  if (sec) {
+    const pts = sec.seri.map(([i, v]) => [cx(i), y(v)]);
+    if (pts.length > 1) s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-2)"/>`;
+    s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"/>`).join('');
+    const son = pts[pts.length - 1];
+    s += `<text x="${son[0] + 7}" y="${son[1] - 7}" font-size="11.5" font-weight="600" fill="var(--g-ink)">${esc(sec.o.ad)}</text>`;
+  }
+  // üzerine gelme katmanı
+  s += `<line class="g-hover-line" id="anHoverCizgi" x1="0" x2="0" y1="${m.t}" y2="${volTop + volH}" visibility="hidden"/>`;
+  s += donemler.map((d, i) => `<rect data-an-i="${i}" x="${m.l + adim * i}" y="${m.t}" width="${adim}" height="${volTop + volH - m.t}" fill="transparent"/>`).join('');
+  s += '</svg><div class="ipucu" id="anIpucu" hidden></div>';
+  kap.innerHTML = s;
+  kap.dataset.cx = JSON.stringify(donemler.map((_, i) => cx(i)));
+  kap.dataset.w = W;
+  const lj = [];
+  if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Düşüş</span>', '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 5px,transparent 5px 9px)"></i>3 dönemlik hareketli ortalama</span>');
+  else lj.push('<span><i style="background:var(--g-1)"></i>Dönem ortalaması</span>', '<span><i class="kutu" style="background:var(--g-1);opacity:.25"></i>Öğrencilerin ortadaki yarısı</span>');
+  if (sec) lj.push(`<span><i style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
+  lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
+  $('#anLejant').innerHTML = lj.join('');
+  if (kart) kart.classList.toggle('ozet-gizli', !!AN.ozetGizli);
+}
+function anIpucuGoster(i, olay) {
+  const kap = $('#anAnaGrafik'), ip = $('#anIpucu');
+  if (!kap || !ip || !anSon) return;
+  const d = anSon.donemler[i];
+  if (!d) return;
+  const cxs = JSON.parse(kap.dataset.cx || '[]'), W = +kap.dataset.w || kap.clientWidth;
+  const olc = kap.clientWidth / W;
+  const cizgi = $('#anHoverCizgi');
+  cizgi.setAttribute('x1', cxs[i]); cizgi.setAttribute('x2', cxs[i]); cizgi.setAttribute('visibility', 'visible');
+  const sec = AN.ogr ? anSon.ogrenciler.find(x => x.o.id === AN.ogr) : null;
+  const sat = (a, b) => `<div class="sat"><span>${a}</span><span>${b}</span></div>`;
+  let h = `<b>${esc(d.uzunAd)}</b>`;
+  if (AN.grafik === 'mum') h += sat('Açılış', olcuFmt(d.acilis)) + sat('Kapanış', olcuFmt(d.kapanis)) + sat('En yüksek', olcuFmt(d.yuksek)) + sat('En düşük', olcuFmt(d.dusuk));
+  h += sat('Ortalama', olcuFmt(d.ort));
+  if (AN.grafik !== 'mum') h += sat('%25 – %75', `${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}`);
+  if (sec && d.ogrOrt.has(sec.o.id)) h += sat(esc(sec.o.ad), olcuFmt(d.ogrOrt.get(sec.o.id)));
+  h += sat('Sınav / öğrenci', `${d.sinavSayisi} / ${d.katilim}`);
+  ip.innerHTML = h; ip.hidden = false;
+  const x = cxs[i] * olc, gen = ip.offsetWidth;
+  ip.style.left = Math.max(4, Math.min(kap.clientWidth - gen - 4, x + (x > kap.clientWidth / 2 ? -gen - 14 : 14))) + 'px';
+  ip.style.top = '20px';
+}
+function anIpucuGizle() {
+  const ip = $('#anIpucu'), c = $('#anHoverCizgi');
+  if (ip) ip.hidden = true;
+  if (c) c.setAttribute('visibility', 'hidden');
+}
+/** Son dönemde öğrenci ortalamalarının dağılımı (sütun grafik). */
+function dagilimCiz(d) {
+  const kap = $('#anDagilim');
+  if (!kap) return;
+  const vs = [...d.ogrOrt.values()];
+  const W = Math.max(300, kap.clientWidth || 520), H = 240, m = { l: 34, r: 10, t: 12, b: 34 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const a0 = Math.min(...vs), b0 = Math.max(...vs);
+  const gen = guzelAdim(Math.max(1, b0 - a0), 7);
+  const a = Math.floor(a0 / gen) * gen, bins = Math.max(1, Math.ceil((b0 - a) / gen + 1e-9) || 1);
+  const say = Array(bins).fill(0);
+  vs.forEach(v => { say[Math.min(bins - 1, Math.floor((v - a) / gen))]++; });
+  const ol = olcek(0, Math.max(...say), 4, true);
+  const y = v => m.t + ph - v / ol.b * ph;
+  const bw = pw / bins;
+  const fx = v => AN.olcu === 'oran' ? fmt(v, 0) : fmt(v, gen < 1 ? 1 : 0);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dağılım grafiği">`;
+  s += ol.ticks.filter(t => t % 1 === 0).map(t => `<line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${y(t)}" y2="${y(t)}"/><text class="g-tick" x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('');
+  const her = Math.max(1, Math.ceil(bins * 46 / pw));
+  s += say.map((c, i) => {
+    const x = m.l + i * bw + 1, h = Math.max(c ? 2 : 0, y(0) - y(c));
+    const ad = `${fx(a + i * gen)} – ${fx(a + (i + 1) * gen)} ${olcuAd()}: ${c} öğrenci`;
+    return `<g><title>${esc(ad)}</title><rect class="${anAnimasyon ? 'g-buyu' : ''}" style="animation-delay:${(i * 0.04).toFixed(2)}s" x="${x}" y="${y(0) - h}" width="${Math.max(1, bw - 2)}" height="${h}" rx="3" fill="var(--g-1)"/>
+      ${c ? `<text class="g-tick" x="${x + (bw - 2) / 2}" y="${y(0) - h - 4}" text-anchor="middle">${c}</text>` : ''}
+      ${i % her === 0 ? `<text class="g-tick" x="${m.l + i * bw}" y="${H - m.b + 15}" text-anchor="middle">${fx(a + i * gen)}</text>` : ''}</g>`;
+  }).join('');
+  s += `<line class="g-axis" x1="${m.l}" x2="${m.l + pw}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<text class="g-tick" x="${m.l + pw}" y="${H - 4}" text-anchor="end">${olcuAd()}</text></svg>`;
+  kap.innerHTML = s;
+}
+/** Sayıların sıfırdan yukarı sayarak gelmesi. */
+function sayacOynat(kok) {
+  $$('[data-sayac]', kok).forEach(el => {
+    const hedef = +el.dataset.sayac, metin = el.innerHTML;
+    if (!Number.isFinite(hedef) || el.querySelector('*')) return;
+    const bas = performance.now(), sure = 700;
+    const adim = t => {
+      const k = Math.min(1, (t - bas) / sure), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Number.isInteger(hedef) && !/[,%]/.test(metin) ? String(Math.round(hedef * e)) : (AN.olcu === 'oran' && /%/.test(metin) ? '%' + fmt(hedef * e, 0) : fmt(hedef * e, 1));
+      if (k < 1) requestAnimationFrame(adim); else el.innerHTML = metin;
+    };
+    requestAnimationFrame(adim);
+  });
+}
+function analizOlaylari() {
+  $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) modulAc(b.dataset.modul); });
+  const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
+  $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
+  $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
+  $('#anDers').addEventListener('change', e => degis('ders', e.target.value));
+  $('#anDonem').addEventListener('change', e => degis('donem', e.target.value));
+  $('#anGrup').addEventListener('click', e => { const b = e.target.closest('[data-grup]'); if (b) degis('grup', b.dataset.grup); });
+  $('#anGrafik').addEventListener('click', e => { const b = e.target.closest('[data-grafik]'); if (b) degis('grafik', b.dataset.grafik); });
+  const ic = $('#anIcerik');
+  ic.addEventListener('click', e => {
+    const t = e.target;
+    const olcu = t.closest('[data-olcu]'); if (olcu) return degis('olcu', olcu.dataset.olcu);
+    const oz = t.closest('[data-ozet]');
+    if (oz) { AN.ozetGizli = oz.dataset.ozet === 'kapat'; anKaydet(); $('#anAnaKart').classList.toggle('ozet-gizli', AN.ozetGizli); anAnimasyon = false; anaGrafikCiz(); return; }
+    if (t.closest('#anOrnek')) { ornekVeriYukle(true); return; }
+    const sr = t.closest('[data-an-sira]'); if (sr) { AN.sira = sr.dataset.anSira; anKaydet(); cizAnalizModul(false); return; }
+    const rb = t.closest('[data-an-rehber]');
+    if (rb) { const o = ogrenciBul(rb.dataset.anRehber); if (o) { filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id; aktifSekme = 'analiz'; modulAc('rehberlik'); sekmeAc('analiz'); } return; }
+    const dr = t.closest('[data-an-ders]'); if (dr) return degis('ders', dr.dataset.anDers);
+    const og = t.closest('[data-an-ogr]'); if (og) { AN.ogr = AN.ogr === og.dataset.anOgr ? '' : og.dataset.anOgr; cizAnalizModul(true); $('#anAnaKart')?.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }); }
+  });
+  ic.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[tabindex]')) { e.preventDefault(); e.target.click(); } });
+  ic.addEventListener('pointermove', e => { const r = e.target.closest('[data-an-i]'); if (r) anIpucuGoster(+r.dataset.anI, e); else if (!e.target.closest('#anAnaGrafik')) anIpucuGizle(); });
+  ic.addEventListener('pointerleave', anIpucuGizle);
+  ic.addEventListener('pointerout', e => { if (e.target.closest('#anAnaGrafik') && !e.relatedTarget?.closest?.('#anAnaGrafik')) anIpucuGizle(); });
+  let zaman = null;
+  window.addEventListener('resize', () => { clearTimeout(zaman); zaman = setTimeout(() => { if (aktifModul === 'analiz' && anSon) { anAnimasyon = false; anaGrafikCiz(); const d = anSon.donemler; dagilimCiz(d[d.length - 1]); } }, 150); });
+}
+
+// ---------------------------------------------------------------------------
+// Giriş animasyonu: perde açılır, kartlar sırayla yukarı kayarak gelir
+// ---------------------------------------------------------------------------
+function hosgeldinOynat() {
+  if (azHareket()) return;
+  const p = document.createElement('div');
+  p.className = 'giris-perde';
+  document.body.appendChild(p);
+  const ana = $('main');
+  ana.classList.add('giris-anim');
+  setTimeout(() => { p.remove(); ana.classList.remove('giris-anim'); }, 1200);
+  if (aktifModul === 'analiz') cizAnalizModul(true);
+}
+
+// ---------------------------------------------------------------------------
+// Başlat
+// ---------------------------------------------------------------------------
+// Hareket azaltma tercihi (işletim sistemi ayarı)
+const azHareket = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------------------
 // Şifre (açılışta sorulur; varsayılan "uzum", Ayarlar'dan değiştirilir)
@@ -6443,19 +5579,12 @@ function kilitAc() {
     $('#kilitSifre').focus();
   });
 }
-/** Programdan çıkış: Üzüm'ün animasyonları durur, şifre ekranına dönülür. Bilgiler kayıtlı kalır. */
+/** Programdan çıkış: şifre ekranına dönülür. Bilgiler kayıtlı kalır. */
 async function cikisYap() {
-  document.body.classList.add('kilitli');   // en başta: bundan sonra Üzüm'ün sayacı kurulmaz
-  if (oyun.aktif) oyunBitir(true);
-  if (ogretici.aktif) await ogreticiBitir(true);
-  clearTimeout(ogretici.cikisZaman);
-  document.querySelectorAll('.uzum-kedi:not(.mini-kedi), .uzum-balon, .uzum-vurgu, .uzum-nokta').forEach(x => x.remove());
-  ogretici.cikiyor = false;
-  miniDurdur();
-  clearTimeout(mini.zaman); mini.zaman = null;
+  document.body.classList.add('kilitli');
   const dlg = $('#dlg'); if (dlg.open) dlg.close();
   await kaydetHemen();
-  $('#kilitMesaj').textContent = 'Çıkış yaptın. Tekrar girmek için şifreni yaz.';
+  $('#kilitMesaj').textContent = 'Oturum kapatıldı. Tekrar giriş için şifrenizi girin.';
   $('#kilitHata').hidden = true;
   await kilitAc();
   girisSonrasi();
@@ -6478,12 +5607,11 @@ function temaOlaylari() {
   $('#aKoyuMod').addEventListener('change', e => {
     S.ayarlar.koyuMod = e.target.checked;
     kaydetHemen(); temaUygula();
-    toast(e.target.checked ? 'Koyu mod açıldı 🌙' : 'Açık mod açıldı ☀️');
+    toast(e.target.checked ? 'Koyu mod açıldı ' : 'Açık mod açıldı ');
   });
 }
 function girisSonrasi() {
-  $('#kilitMesaj').textContent = 'Merhaba! Programı açmak için şifreni yaz.';
-  miniPlanla();
+  $('#kilitMesaj').textContent = 'Devam etmek için şifrenizi girin.';
   hosgeldinOynat();
 }
 function sifreOlaylari() {
@@ -6784,7 +5912,7 @@ function cizHaftalik(o) {
   const paletGrup = (g, baslik) => `<div class="hafta-palet-grup"><span class="muted small">${baslik}</span>${ETKINLIKLER.filter(e => (e.grup || 'hayat') === g).map(e => `<button type="button" class="hp-chip${e.bos ? ' bos' : ''}" data-hp-tur="${e.tur}" style="--r:${e.renk}" title="Sürükleyip güne bırak ya da tıkla">${e.ikon} ${esc(e.ad)}</button>`).join('')}</div>`;
   const oranT = Math.max(1, v.oran.soru + v.oran.konu + v.oran.tekrar);
   alan.innerHTML = `<details class="card haftalik" id="haftaKart" ${haftaAcik ? 'open' : ''}>
-    <summary><span class="hafta-baslik">📅 Haftalık program</span>
+    <summary><span class="hafta-baslik">Haftalık program</span>
       <span class="muted small">${v.bloklar.length ? `${v.haftaSayisi} haftalık · ${v.bloklar.length} etkinlik · haftalık çalışma ${sureYazi(calismaT + bosDk)}${soruToplam ? ` · ${hs + 1}. hafta ${soruToplam} soru` : ''}` : 'Henüz program yok — açmak için tıkla'}</span></summary>
     <div class="hafta-ayar">
       <div class="hafta-oranlar"><b class="small">Çalışma oranları</b>
@@ -6793,7 +5921,7 @@ function cizHaftalik(o) {
           <b data-hp-oran-yazi="${t}">%${Math.round(100 * (v.oran[t] || 0) / oranT)}</b>
           <span class="muted small">gerçekleşen %${yuzde(t)} · ${sureYazi(tur[t])}</span></label>`).join('')}
       </div>
-      <div class="hafta-dersler"><b class="small">📚 Derslere göre haftalık soru</b>
+      <div class="hafta-dersler"><b class="small">Derslere göre haftalık soru</b>
         ${(() => {
           const h = haftaDersHedef(o, v), gercek = {};
           v.bloklar.forEach(b => otH(b, hs).forEach(ot => (ot.icerik || []).forEach(c => { if (c.ders && c.soru) gercek[c.ders] = (gercek[c.ders] || 0) + c.soru; })));
@@ -6803,8 +5931,8 @@ function cizHaftalik(o) {
               <input type="number" min="0" max="2000" step="5" data-hp-ders="${esc(d)}" value="${n}" aria-label="${esc(d)} haftalık soru"> <span class="muted small">soru · ${hs + 1}. haftada ${gercek[d] || 0}</span>
               <button type="button" class="sk-kapat" data-hp-ders-sil="${esc(d)}" aria-label="${esc(d)} dersini çıkar" title="Çıkar">×</button></div>`).join('')
             : '<p class="muted small">Bu öğrencinin analizinde ders yok. Aşağıdan ders ekle.</p>'}
-          <div class="hafta-ders-arac"><select id="hpDersEkle" aria-label="Ders ekle">${opt('', '➕ Ders ekle…')}${tumDers.map(d => opt(d, d)).join('')}</select>
-            <button type="button" class="btn small" id="hpDersOto" title="Eksiği çok olan derse daha çok soru">⚡ Analize göre dağıt</button></div>
+          <div class="hafta-ders-arac"><select id="hpDersEkle" aria-label="Ders ekle">${opt('', 'Ders ekle…')}${tumDers.map(d => opt(d, d)).join('')}</select>
+            <button type="button" class="btn small" id="hpDersOto" title="Eksiği çok olan derse daha çok soru">Analize göre dağıt</button></div>
           <p class="muted small">${v.dersOto !== false ? 'Şu an analize göre otomatik. Bir sayıyı değiştirirsen senin yazdığın kullanılır.' : 'Senin yazdığın sayılar kullanılıyor.'} Toplam ${top} soru · soru oturumlarının kapasitesi yaklaşık ${kap} soru${top && kap && top !== kap ? ' (fark derslere oranına göre paylaştırılır)' : ''}.</p>`;
         })()}
       </div>
@@ -6820,12 +5948,12 @@ function cizHaftalik(o) {
       </div>
     </div>
     ${v.haftaSayisi > 1 ? `<div class="hafta-sekmeler" role="tablist" aria-label="Haftalar">${Array.from({ length: v.haftaSayisi }, (_, i) => `<button type="button" role="tab" class="btn small${i === hs ? ' primary' : ''}" aria-selected="${i === hs}" data-hp-hafta="${i}">${i + 1}. hafta</button>`).join('')}</div>` : ''}
-    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>⚡ Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (📚 Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>✍️ Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
+    <p class="muted small">Etkinliği sürükleyip istediğin güne ve saate bırak (tablette parmakla da olur) ya da üstüne tıklayıp saatini yaz. Bloğu tutup taşıyabilir, alt kenarından çekip uzatıp kısaltabilirsin; tıklayınca düzenlenir. <b>Otomatik</b> çalışmalar öğrencinin konu analizinden dolar (Çalışma blokları aşağıdaki oranlara göre soru çözümü, konu çalışması ve tekrara bölünür). <b>Boş</b> çalışmaların içi boş kalır; öğrenci kendisi yazar. Saat düzeni her hafta aynıdır; otomatik içerik haftadan haftaya ilerler.</p>
     ${haftaSecimCubugu(v)}
     <div class="hafta-palet" aria-label="Etkinlikler">
       ${paletGrup('hayat', 'Günlük hayat')}
-      ${paletGrup('oto', '⚡ Otomatik dolan çalışma (analize göre ders, konu, soru sayısı yazılır)')}
-      ${paletGrup('bos', '✍️ Boş çalışma (öğrenci kendisi yazar)')}
+      ${paletGrup('oto', 'Otomatik dolan çalışma (analize göre ders, konu, soru sayısı yazılır)')}
+      ${paletGrup('bos', 'Boş çalışma (öğrenci kendisi yazar)')}
     </div>
     <div class="hafta-kap"><div class="hafta-izgara">
       <div class="hafta-saat-sutun"><div class="hg-baslik">&nbsp;</div><div class="hafta-saatler" style="height:${yuk}px">${Array.from({ length: v.bit - v.bas + 1 }, (_, i) => `<span style="top:${i * 36}px">${String(v.bas + i).padStart(2, '0')}:00</span>`).join('')}</div></div>
@@ -6833,7 +5961,7 @@ function cizHaftalik(o) {
         const l = v.bloklar.filter(b => b.gun === gi && b.bit > bas && b.bas < bit);
         const ser = haftaSeritler(l);
         const cdk = calismaDk(gi);
-        return `<div class="hafta-gun"><div class="hg-baslik" data-hg-gun="${gi}" title="Ctrl ile tıkla: bu günün bütün etkinliklerini seç"><b>${g}</b>${cdk ? `<span class="muted small">📚 ${sureYazi(cdk)}</span>` : ''}</div>
+        return `<div class="hafta-gun"><div class="hg-baslik" data-hg-gun="${gi}" title="Ctrl ile tıkla: bu günün bütün etkinliklerini seç"><b>${g}</b>${cdk ? `<span class="muted small">${sureYazi(cdk)}</span>` : ''}</div>
           <div class="hg-alan" data-gun="${gi}" style="height:${yuk}px;--saat-px:36px">
           ${l.map(b => {
             const e = ETK[b.tur] || ETK.ozel, s = ser.get(b.id) || { serit: 0, n: 1 };
@@ -6851,13 +5979,13 @@ function cizHaftalik(o) {
       }).join('')}
     </div></div>
     <div class="toolbar hafta-arac">
-      <button type="button" class="btn" id="hpAralik">➕ Zaman aralığı ekle</button>
-      <button type="button" class="btn primary" id="hpDoldur">⚡ Yeniden doldur</button>
-      <button type="button" class="btn" id="hpSablon">🗂️ Şablonlar${(S.haftaSablonlar || []).length ? ` (${S.haftaSablonlar.length})` : ''}</button>
-      <button type="button" class="btn" id="hpKopyala">📋 Başka öğrencilere kopyala</button>
-      ${ARTIFACT ? '' : '<button type="button" class="btn" id="hpYazdir">🖨️ Yazdır</button>'}
-      <button type="button" class="btn" id="hpExcel">📤 Excel</button>
-      <button type="button" class="btn danger" id="hpTemizle">🗑️ Programı temizle</button>
+      <button type="button" class="btn" id="hpAralik">Zaman aralığı ekle</button>
+      <button type="button" class="btn primary" id="hpDoldur">Yeniden doldur</button>
+      <button type="button" class="btn" id="hpSablon">Şablonlar${(S.haftaSablonlar || []).length ? ` (${S.haftaSablonlar.length})` : ''}</button>
+      <button type="button" class="btn" id="hpKopyala">Başka öğrencilere kopyala</button>
+      ${ARTIFACT ? '' : '<button type="button" class="btn" id="hpYazdir">Yazdır</button>'}
+      <button type="button" class="btn" id="hpExcel">Excel</button>
+      <button type="button" class="btn danger" id="hpTemizle">Programı temizle</button>
     </div>
   </details>`;
   haftaSigdir();
@@ -6869,13 +5997,13 @@ function haftaSecimCubugu(v) {
   const n = haftaSecim.size;
   const gunBtn = HAFTA_GUNLER.map((g, i) => `<button type="button" class="btn small" data-hp-yapistir="${i}">${g}</button>`).join('');
   return `<div class="hafta-secim${n || haftaPano ? ' dolu' : ''}">
-      <button type="button" class="btn small${haftaSecMod ? ' primary' : ''}" data-hp-sec="mod" aria-pressed="${haftaSecMod}">☑️ Seçme modu${haftaSecMod ? ' açık' : ''}</button>
+      <button type="button" class="btn small${haftaSecMod ? ' primary' : ''}" data-hp-sec="mod" aria-pressed="${haftaSecMod}">Seçme modu${haftaSecMod ? ' açık' : ''}</button>
       ${n ? `<b>${n} etkinlik seçildi</b>
-        <button type="button" class="btn small primary" data-hp-sec="kopyala">📋 Kopyala</button>
-        <button type="button" class="btn small danger" data-hp-sec="sil">🗑️ Sil</button>
+        <button type="button" class="btn small primary" data-hp-sec="kopyala">Kopyala</button>
+        <button type="button" class="btn small danger" data-hp-sec="sil">Sil</button>
         <button type="button" class="btn small" data-hp-sec="kaldir">✖ Seçimi kaldır</button>`
         : `<span class="muted small">Ctrl'ye basılı tutup etkinliklere tıklayarak seç (tablette "Seçme modu"). Gün adına Ctrl ile tıklarsan o günün hepsi seçilir; Ctrl+A hepsini seçer.</span>`}
-      ${haftaPano ? `<span class="hafta-pano"><b>📋 Panoda ${haftaPano.length} etkinlik</b> → yapıştır: ${gunBtn}
+      ${haftaPano ? `<span class="hafta-pano"><b>Panoda ${haftaPano.length} etkinlik</b> → yapıştır: ${gunBtn}
         <button type="button" class="btn small" data-hp-yapistir="0,1,2,3,4">Hafta içi</button>
         <button type="button" class="btn small" data-hp-yapistir="5,6">Hafta sonu</button>
         <button type="button" class="btn small" data-hp-sec="pano-bosalt" title="Panoyu boşalt">✖</button></span>` : ''}
@@ -6930,7 +6058,7 @@ function haftaAralikDialog(tur = 'okul', gunler = [0, 1, 2, 3, 4], basT = null) 
   const o = haftaOgr(); if (!o) return;
   const e = ETK[tur] || ETK.okul;
   const b0 = basT ?? (tur === 'uyku' ? 23 * 60 : tur === 'okul' ? 9 * 60 : 18 * 60);
-  dialogAc('➕ Zaman aralığı ekle', `<div class="form-grid">
+  dialogAc('Zaman aralığı ekle', `<div class="form-grid">
       <label>Etkinlik<select id="haEtk">${ETKINLIKLER.map(x => opt(x.tur, `${x.ikon} ${x.ad}`, x.tur === tur)).join('')}</select></label>
       <label>Başlangıç<input type="time" id="haBas" step="300" value="${dkYazi(b0)}"></label>
       <label>Bitiş<input type="time" id="haBit" step="300" value="${dkYazi(b0 + e.sure)}"></label>
@@ -6955,7 +6083,7 @@ function haftaBlokDialog(id) {
   const v = haftaVeri(o.id), b = v.bloklar.find(x => x.id === id);
   if (!b) return;
   const ots = otH(b, haftaSecili).filter(ot => ot.dk > 0);
-  dialogAc('✏️ Etkinliği düzenle', `<div class="form-grid">
+  dialogAc('Etkinliği düzenle', `<div class="form-grid">
       <label>Etkinlik<select id="hbEtk">${ETKINLIKLER.map(x => opt(x.tur, `${x.ikon} ${x.ad}`, x.tur === b.tur)).join('')}</select></label>
       <label>Gün<select id="hbGun">${HAFTA_GUNLER.map((g, i) => opt(String(i), g, i === b.gun)).join('')}</select></label>
       <label>Başlangıç<input type="time" id="hbBas" step="300" value="${dkYazi(b.bas)}"></label>
@@ -6967,7 +6095,7 @@ function haftaBlokDialog(id) {
         ? ` <span class="ot-soru" data-ot-grup><input type="number" min="1" max="300" data-ot-soru="${i}" value="${ot.elleN ?? ''}" placeholder="${ot.icerik[0].soru}" aria-label="Bu konudan kaç soru"> soru · her <input type="number" min="0.5" max="15" step="0.5" data-ot-dk="${i}" value="${ot.elleB ?? ''}" placeholder="${ot.birim || v.soruDk}" aria-label="Kaç dakikada 1 soru"> dakikada 1 → <b data-ot-sonuc>${ot.dk} dk</b>${ot.elle ? ' <span class="chip">özel</span>' : ''}</span>`
         : (ot.icerik || []).some(c => c.soru) ? ` (${(ot.icerik || []).reduce((a, c) => a + (c.soru || 0), 0)} soru)` : ''}</li>` : '').join('')}</ul>` : ''}
     <p class="muted small" style="margin:10px 0 4px">Bu etkinliği şu günlere de ekle:</p>${haftaGunSecimi([])}`, [
-    { ad: '🗑️ Sil', danger: true, tikla: () => { v.bloklar = v.bloklar.filter(x => x !== b); haftaKaydet(o); } },
+    { ad: 'Sil', danger: true, tikla: () => { v.bloklar = v.bloklar.filter(x => x !== b); haftaKaydet(o); } },
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', primary: true, tikla: () => {
       const bs = yaziDk($('#hbBas').value), bt = yaziDk($('#hbBit').value);
@@ -7013,10 +6141,10 @@ function ogrSeciciHtml(liste, { secili = new Set(), acik = '', not = () => '' } 
   return `<div class="ogr-secici">
     <div class="os-ust">
       ${tipler.length > 1 ? `<span class="os-tipler"><span class="muted small">Kurum:</span>${tipler.map(t => `<label class="tur-tik"><input type="checkbox" data-os-tip="${esc(t.key)}" checked> ${esc(t.ad)}</label>`).join('')}</span>` : ''}
-      <input type="search" class="os-ara" placeholder="🔍 Öğrenci adı ya da numarası…" aria-label="Öğrenci ara">
+      <input type="search" class="os-ara" placeholder="Öğrenci adı ya da numarası…" aria-label="Öğrenci ara">
     </div>
     <div class="os-ust">
-      <button type="button" class="btn small" data-os-hepsi="1">☑️ Görünenlerin hepsini seç</button>
+      <button type="button" class="btn small" data-os-hepsi="1">Görünenlerin hepsini seç</button>
       <button type="button" class="btn small" data-os-hepsi="0">⬜ Hepsini boşalt</button>
       <b class="os-sayi small"></b>
     </div>
@@ -7072,7 +6200,7 @@ function haftaKopyalaDialog() {
   const o = haftaOgr(); if (!o) return;
   const digerleri = S.ogrenciler.filter(x => x.id !== o.id && !!x.ornek === !!o.ornek);
   let secilen = () => [];
-  dialogAc('📋 Programı başka öğrencilere kopyala', `<p class="small">${esc(adSoyad(o))} öğrencisinin haftalık programındaki saatler ve oranlar seçtiğin öğrencilere kopyalanır. Çalışma içerikleri her öğrencinin kendi konu analizine göre dolar. Seçilen öğrencilerin eski programı değişir.</p>
+  dialogAc('Programı başka öğrencilere kopyala', `<p class="small">${esc(adSoyad(o))} öğrencisinin haftalık programındaki saatler ve oranlar seçtiğin öğrencilere kopyalanır. Çalışma içerikleri her öğrencinin kendi konu analizine göre dolar. Seçilen öğrencilerin eski programı değişir.</p>
     ${ogrSeciciHtml(digerleri, { acik: o.sinifId, not: x => S.haftalik?.[x.id]?.bloklar?.length ? '· programı var' : '' })}`, [
     { ad: 'Vazgeç' },
     { ad: 'Kopyala', primary: true, tikla: () => {
@@ -7133,20 +6261,20 @@ function haftaSablonDialog() {
   const o = haftaOgr(); if (!o) return;
   const v = haftaVeri(o.id), l = haftaSablonlari();
   const varsAd = `Şablon ${l.length + 1}`;
-  dialogAc('🗂️ Haftalık program şablonları', `
+  dialogAc('Haftalık program şablonları', `
     <p class="small">Şablon yalnız <b>düzeni</b> saklar: günler, saatler, etkinlikler ve ayarlar. Konular ve soru sayıları şablona girmez; şablonu bir öğrenciye uyguladığında soru çözümü, konu çalışması ve tekrar <b>o öğrencinin kendi analizine göre</b> kendiliğinden dolar.</p>
     <div class="hafta-sablon-kaydet">
       <label>Bu programı şablon olarak kaydet<input id="hsAd" maxlength="60" value="${esc(varsAd)}"></label>
-      <button type="button" class="btn primary" data-hs="kaydet" ${v.bloklar.length ? '' : 'disabled title="Program boş"'}>💾 Şablon olarak kaydet</button>
+      <button type="button" class="btn primary" data-hs="kaydet" ${v.bloklar.length ? '' : 'disabled title="Program boş"'}>Şablon olarak kaydet</button>
     </div>
     <div class="hafta-sablonlar">${l.length ? l.map(sb => `<div class="hafta-sablon" data-hs-id="${esc(sb.id)}">
         <div><b>${esc(sb.ad || 'Adsız şablon')}</b><br><span class="muted small">${esc(sablonOzet(sb))}</span></div>
         <div class="hafta-sablon-btn">
-          <button type="button" class="btn primary" data-hs="uygula">✅ ${esc(o.ad)} için uygula</button>
-          <button type="button" class="btn" data-hs="cok">👥 Öğrencilere uygula</button>
-          <button type="button" class="btn" data-hs="kopya">📄 Kopyala</button>
-          <button type="button" class="btn" data-hs="ad">✏️ Adı</button>
-          <button type="button" class="btn danger" data-hs="sil">🗑️ Sil</button>
+          <button type="button" class="btn primary" data-hs="uygula">${esc(o.ad)} için uygula</button>
+          <button type="button" class="btn" data-hs="cok">Öğrencilere uygula</button>
+          <button type="button" class="btn" data-hs="kopya">Kopyala</button>
+          <button type="button" class="btn" data-hs="ad">Adı</button>
+          <button type="button" class="btn danger" data-hs="sil">Sil</button>
         </div></div>`).join('') : '<p class="muted">Henüz şablon yok. Yukarıdan bu öğrencinin programını şablon olarak kaydedebilirsin.</p>'}</div>`, [{ ad: 'Kapat' }]);
   $('#dlgIcerik').onclick = e => {
     const btn = e.target.closest('[data-hs]'); if (!btn) return;
@@ -7166,7 +6294,7 @@ function haftaSablonDialog() {
       const kopya = JSON.parse(JSON.stringify(sb)); kopya.id = uid(); kopya.ad = `${sb.ad} (kopya)`; kopya.tarih = bugun();
       l.splice(l.indexOf(sb) + 1, 0, kopya); kaydet(); toast('Şablonun kopyası oluşturuldu.'); haftaSablonDialog(); cizHaftalikYerinde(o);
     } else if (is === 'ad') {
-      dialogAc('✏️ Şablonun adı', `<label>Ad<input id="hsYeniAd" maxlength="60" value="${esc(sb.ad || '')}"></label>`, [
+      dialogAc('Şablonun adı', `<label>Ad<input id="hsYeniAd" maxlength="60" value="${esc(sb.ad || '')}"></label>`, [
         { ad: 'Vazgeç', tikla: () => { setTimeout(haftaSablonDialog); } },
         { ad: 'Kaydet', primary: true, tikla: () => { const ad = $('#hsYeniAd').value.trim(); if (!ad) { toast('Ad yaz.'); return false; } sb.ad = ad; kaydet(); setTimeout(haftaSablonDialog); } },
       ]);
@@ -7180,7 +6308,7 @@ function haftaSablonOgrencilerDialog(sb) {
   const o = haftaOgr(); if (!o) return;
   const liste = S.ogrenciler.filter(x => !!x.ornek === !!o.ornek);
   let secilen = () => [];
-  dialogAc(`👥 "${sb.ad}" şablonunu öğrencilere uygula`, `<p class="small">Seçtiğin öğrencilerin haftalık programı bu şablonla değişir; her öğrencinin soru çözümü, konu çalışması ve tekrarı kendi analizine göre dolar.</p>
+  dialogAc(`"${sb.ad}" şablonunu öğrencilere uygula`, `<p class="small">Seçtiğin öğrencilerin haftalık programı bu şablonla değişir; her öğrencinin soru çözümü, konu çalışması ve tekrarı kendi analizine göre dolar.</p>
     ${ogrSeciciHtml(liste, { secili: new Set([o.id]), acik: o.sinifId, not: x => S.haftalik?.[x.id]?.bloklar?.length ? '· programı var' : '' })}`, [
     { ad: 'Geri', tikla: () => { setTimeout(haftaSablonDialog); } },
     { ad: 'Uygula', primary: true, tikla: () => {
@@ -7216,15 +6344,15 @@ function haftaExcel() {
 function haftaYazdir() {
   const o = haftaOgr(); if (!o) return;
   const v = haftaVeri(o.id);
-  dialogAc('🖨️ Haftalık programı yazdır', `<p>Nasıl yazdırılsın?</p>
+  dialogAc('Haftalık programı yazdır', `<p>Nasıl yazdırılsın?</p>
     <div class="hafta-yazdir-sec">
-      <label class="cb"><input type="radio" name="hyTur" value="tablo" checked> <b>📊 Tablo olarak</b> <span class="muted small">— ekrandaki gibi saat çizelgesi (günler sütunlarda, renkli bloklar)</span></label>
-      <label class="cb"><input type="radio" name="hyTur" value="yazi"> <b>📝 Yazı olarak</b> <span class="muted small">— her günün etkinlikleri ve çalışma içeriği alt alta</span></label>
-      <label class="cb"><input type="radio" name="hyTur" value="ikisi"> <b>📊+📝 İkisi birden</b></label>
+      <label class="cb"><input type="radio" name="hyTur" value="tablo" checked> <b>Tablo olarak</b> <span class="muted small">— ekrandaki gibi saat çizelgesi (günler sütunlarda, renkli bloklar)</span></label>
+      <label class="cb"><input type="radio" name="hyTur" value="yazi"> <b>Yazı olarak</b> <span class="muted small">— her günün etkinlikleri ve çalışma içeriği alt alta</span></label>
+      <label class="cb"><input type="radio" name="hyTur" value="ikisi"> <b>+İkisi birden</b></label>
     </div>
     ${v.haftaSayisi > 1 ? `<p class="small" style="margin-top:10px">Hangi haftalar? <select id="hyHafta">${opt('hepsi', `Bütün haftalar (${v.haftaSayisi})`)}${Array.from({ length: v.haftaSayisi }, (_, i) => opt(String(i), `Yalnız ${i + 1}. hafta`, false)).join('')}</select></p>` : ''}`, [
     { ad: 'Vazgeç' },
-    { ad: '🖨️ Yazdır', primary: true, tikla: () => {
+    { ad: 'Yazdır', primary: true, tikla: () => {
       const tur = $('#dlgIcerik input[name=hyTur]:checked')?.value || 'tablo';
       const hs = $('#hyHafta')?.value ?? 'hepsi';
       const haftalar = hs === 'hepsi' ? Array.from({ length: v.haftaSayisi }, (_, i) => i) : [+hs];
@@ -7503,14 +6631,14 @@ function haftaOlaylari() {
   await kilitAc();
   olaylar();
   etutOlaylari();
-  ogreticiOlaylari();
-  miniOlaylari();
   sifreOlaylari();
   temaOlaylari();
   gorevKutusuOlaylari();
   haftaOlaylari();
+  anYukle();
+  analizOlaylari();
+  document.body.dataset.modul = aktifModul;
   ciz();
-  miniAyarCiz();
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
   $('#btnCikis').addEventListener('click', cikisYap);
   fabrikaSonrasi();
