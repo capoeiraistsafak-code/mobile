@@ -7862,7 +7862,7 @@ function ppGrafik(satirlar, buyuk = false) {
   const nokta = k => satirlar.map((s, i) => `<circle cx="${x(i)}" cy="${y(s[k])}" r="5" class="pp-n-${k}"><title>${esc(s.s.ad)} (${tarihTr(s.s.tarih)})
 ${k === 'kendi' ? 'Sınıflarının ortalaması' : 'Kurum ortalaması'}: ${ppFmt(s[k])}</title></circle>`).join('');
   return `<div class="pp-lejant"><span><i class="pp-k"></i>Sınıflarının ortalaması</span><span><i class="pp-g"></i>Kurum ortalaması</span></div>
-    <svg class="pp-buyuk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sınav sınav sınıflarının ortalaması ve kurum ortalaması">${izgara}${etiket}
+    <svg class="pp-buyuk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sınavlara göre sınıflarının ortalaması ve kurum ortalaması">${izgara}${etiket}
     <path d="${yol('genel')}" class="pp-genel"/><path d="${yol('kendi')}" class="pp-kendi"/>${nokta('genel')}${nokta('kendi')}</svg>`;
 }
 /** Branşın (dersin) kurum genelindeki sınav sınav ortalaması. */
@@ -8073,7 +8073,7 @@ function cizPersonel() {
       <td class="sag">${crmSay(p.id) || '—'}</td>
       <td class="pp-eylem"><button type="button" class="btn small" data-pp-duz="${p.id}">Düzenle</button><button type="button" class="sil-x" data-pp-sil="${p.id}" title="Sil" aria-label="${esc(p.ad)} kaydını sil">×</button></td></tr>`;
     }).join('')}</table></div>
-    <p class="muted small">Bir satıra tıklayınca öğretmenin sınav sınav sonuçları açılır. “Kuruma göre”: öğretmenin sınıflarındaki öğrencilerin ortalaması ile aynı sınava giren bütün öğrencilerin ortalaması arasındaki fark. “Gelişim”: bu farkın ilk sınavdan son sınava değişimi (sınavların zorluğu farklı olsa da karşılaştırılabilir).</p></div>`;
+    <p class="muted small">Bir satıra tıklayınca öğretmenin sınavlara göre sonuçları açılır. “Kuruma göre”: öğretmenin sınıflarındaki öğrencilerin ortalaması ile aynı sınava giren bütün öğrencilerin ortalaması arasındaki fark. “Gelişim”: bu farkın ilk sınavdan son sınava değişimi (sınavların zorluğu farklı olsa da karşılaştırılabilir).</p></div>`;
   ppDetayCiz();
 }
 function ppDetayCiz() {
