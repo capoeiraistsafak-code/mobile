@@ -609,17 +609,25 @@ function ayrintiRaporuUygula(satirlar, dosya, hedefSinav = null) {
   return { s, yeni, soru: veri.length, kzYeni, bagli };
 }
 
+/** PDF'i açar, fn(doc) ile okur ve sonunda kapatır (açık kalan PDF'ler belleği doldurup bilgisayarı yavaşlatır). */
+async function pdfIle(file, fn) {
+  const lib = await pdfKutuphanesi();
+  const gorev = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+  try { return await fn(await gorev.promise); }
+  finally { gorev.destroy().catch(() => {}); }
+}
 // --- Sınav Karnesi (PDF) ---
 /** Karne PDF'ini okur. Karne değilse null döner. */
-async function karneOku(file) {
-  const lib = await pdfKutuphanesi();
-  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+const karneOku = file => pdfIle(file, doc => karneBelgeOku(doc, file));
+async function karneBelgeOku(doc, file) {
   const ogrenciler = [];
   const meta = { sinavAdi: '', tarih: '', anahtar: null };
   for (let n = 1; n <= doc.numPages; n++) {
     if (n % 4 === 0) await bekle();   // uzun karnelerde ekran donmasın
-    const tum = (await (await doc.getPage(n)).getTextContent()).items.filter(i => i.str && i.str.trim())
+    const sayfa = await doc.getPage(n);
+    const tum = (await sayfa.getTextContent()).items.filter(i => i.str && i.str.trim())
       .map(i => ({ x: i.transform[4], y: i.transform[5], w: i.width, s: i.str.replace(/\s+/g, ' ').trim(), r: i.str }));
+    sayfa.cleanup();
     // Bir sayfada birden çok öğrenci olabilir: her "Öğrenci Adı" etiketi bir öğrencinin başlangıcıdır
     const adlar = tum.filter(o => o.s === 'Öğrenci Adı').sort((a, b) => b.y - a.y);
     if (!adlar.length) { if (n === 1) return null; continue; }
@@ -972,9 +980,7 @@ async function karneSinaviBul(k, oncekiler) {
 async function karneMi(file) {
   if (!PDF_UZANTI.test(file.name)) return false;
   try {
-    const lib = await pdfKutuphanesi();
-    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
-    const l = (await (await doc.getPage(1)).getTextContent()).items.map(i => String(i.str || '').trim());
+    const l = await pdfIle(file, async doc => (await (await doc.getPage(1)).getTextContent()).items.map(i => String(i.str || '').trim()));
     return l.includes('Öğrenci Adı') && (l.includes('DERSLER') || l.includes('Konu Adı'));
   } catch (e) { return false; }
 }
@@ -982,10 +988,11 @@ async function karneMi(file) {
 async function karneleriAyir(girdiler) {
   const karne = [], diger = [], l = girdiListesi(girdiler);
   const pdfVar = l.some(g => PDF_UZANTI.test(g.file.name));
-  if (pdfVar) await YK.ac('Dosyalar inceleniyor', l.length);
-  for (const g of l) {
-    if (pdfVar) await YK.dosya(g.file.name);
+  if (pdfVar) await YK.ac('Dosyalar inceleniyor', l.length, 'Hangi dosyanın sınav karnesi olduğuna bakılıyor, lütfen bekleyiniz…');
+  for (const [i, g] of l.entries()) {
+    if (pdfVar) { await YK.dosya(g.file.name); YK.el.querySelector('.yk-sayi').textContent = `${i + 1} / ${l.length}`; YK.el.querySelector('.yk-dolu').style.width = `${Math.round(i / l.length * 100)}%`; }
     (await karneMi(g.file) ? karne : diger).push(g);
+    if (pdfVar) YK.birak(g.file.name);
   }
   if (pdfVar) YK.kapat();
   if (karne.length) {
@@ -1031,9 +1038,10 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
     } catch (e) { console.error(e); hata(f); }
   }
   // 3) Karneler işlenir
+  if (karneler.length) await YK.isleme(karneler.length);
   for (const { f, k, hedef, not: eNot } of karneler) {
     try {
-      await bekle();
+      await YK.dosya(f.name);
       const r = karneUygula(k, hedef);
       const not = [];
       if (eNot) not.push(eNot);
@@ -1206,6 +1214,20 @@ function k12SinavlaraBagla() {
 // PDF okuma (pdf.js). Tablo satırları, başlık satırındaki sütun yerlerine göre hücrelere ayrılır.
 // ---------------------------------------------------------------------------
 let pdfYukleniyor = null;
+/** pdf.js'i arka planda (Web Worker) çalıştırır; çalışmazsa false döner. */
+async function pdfIsciKur(lib, kod) {
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })));
+    const hazir = await new Promise(res => {   // işçi açılınca "ready" mesajı gönderir (bazı ortamlarda engellenir)
+      const t = setTimeout(() => res(false), 4000);
+      w.addEventListener('error', () => { clearTimeout(t); res(false); }, { once: true });
+      w.addEventListener('message', () => { clearTimeout(t); res(true); }, { once: true });
+    });
+    if (!hazir) { w.terminate(); return false; }
+    lib.GlobalWorkerOptions.workerPort = w;
+    return true;
+  } catch (e) { return false; }
+}
 function pdfKutuphanesi() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if (pdfYukleniyor) return pdfYukleniyor;
@@ -1217,21 +1239,25 @@ function pdfKutuphanesi() {
   });
   pdfYukleniyor = (async () => {
     const gw = document.getElementById('pdfjsWorkerGom'), gl = document.getElementById('pdfjsGom');
-    if (gw && gl) { await ekle(null, gw.textContent); await ekle(null, gl.textContent); }   // tek dosya sürüm: program içinde
+    // PDF'ler ayrı bir iş parçacığında (Web Worker) okunur: tarayıcı donmaz. Olmazsa sayfanın içinde okunur.
+    let isci = null;
+    if (gw && gl) { isci = gw.textContent; await ekle(null, gl.textContent); }   // tek dosya sürüm: program içinde
     else {
       const kok = ARTIFACT ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/' : 'vendor/';
-      await ekle(kok + 'pdf.worker.min.js'); await ekle(kok + 'pdf.min.js');
+      try { const r = await fetch(kok + 'pdf.worker.min.js'); if (r.ok) isci = await r.text(); } catch (e) { /* dosyadan açılınca fetch olmaz */ }
+      if (!isci) await ekle(kok + 'pdf.worker.min.js');
+      await ekle(kok + 'pdf.min.js');
     }
     if (!window.pdfjsLib) throw new Error('PDF okuyucu yüklenemedi');
+    if (isci && !(await pdfIsciKur(window.pdfjsLib, isci))) await ekle(null, isci);
     return window.pdfjsLib;
   })().catch(e => { pdfYukleniyor = null; throw e; });
   return pdfYukleniyor;
 }
 const ANAHTAR_SUTUN = new Set(['sira', 'sirano', 'no', 'ogrencino', 'okulno', 'numara', 'soruno', 'soru', 'ogrnumara']);
 const KOD_SUTUN = new Set(['kazanimkodu', 'kod', 'kazanimkod']);
-async function pdfOku(file) {
-  const lib = await pdfKutuphanesi();
-  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+const pdfOku = file => pdfIle(file, pdfBelgeOku);
+async function pdfBelgeOku(doc) {
   const sayfalar = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
@@ -1991,7 +2017,8 @@ function otoHata(tur, p, ayar) {
 // Dosya yükleme göstergesi: çubuk ve son 3 dosya (yükleniyor: mavi + dönen daire, yüklendi: yeşil ✓, yüklenemedi: kırmızı ✕)
 const YK = {
   el: null, toplam: 0, satirlar: new Map(),
-  ac(baslik, toplam) {
+  ac(baslik, toplam, alt = 'Dosyalar yükleniyor, lütfen bekleyiniz…', yeniAsama = false) {
+    if (this.el && yeniAsama) { this.el.querySelector('.yk-liste').innerHTML = ''; this.satirlar = new Map(); }
     if (!this.el) {
       this.el = document.createElement('div');
       this.el.className = 'yukle-panel'; this.el.setAttribute('role', 'status'); this.el.setAttribute('aria-live', 'polite');
@@ -2002,9 +2029,12 @@ const YK = {
     }
     this.toplam = toplam;
     this.el.querySelector('h3').textContent = baslik;
+    this.el.querySelector('.yk-alt').textContent = alt;
     this.ciz();
     return bekle();
   },
+  /** İkinci aşama: okunan dosyalar programa işlenir (aynı pencerede, liste baştan). */
+  isleme(toplam) { return this.ac(toplam > 1 ? `${toplam} dosya programa işleniyor` : 'Dosya programa işleniyor', toplam, 'Yüklenen dosyalar programa işleniyor, lütfen bekleyiniz…', true); },
   dosya(ad) {   // şu an yüklenen (uzun adlarda ayırt edici son kısım görünür)
     if (!this.el) return bekle();
     let li = this.satirlar.get(ad);
@@ -2029,6 +2059,7 @@ const YK = {
     this.el.querySelector('.yk-sayi').textContent = top ? `${Math.min(biten, top)} / ${top}` : '';
     this.el.querySelector('.yk-dolu').style.width = top ? `${Math.round(Math.min(biten, top) / top * 100)}%` : '0';
   },
+  birak(ad) { const li = this.satirlar.get(ad); if (li) { li.remove(); this.satirlar.delete(ad); if (this.el) this.ciz(); } },   // satırı listeden çıkar
   kapat() { if (this.el) { this.el.remove(); this.el = null; this.satirlar = new Map(); } },
 };
 /** Rapor kartları eklendikçe göstergede dosyanın satırı yeşil ✓ ya da kırmızı ✕ olur. */
@@ -2064,8 +2095,10 @@ async function hizliAktar(tur, girdiler, klasor) {
   const oncekiDersler = new Set(S.kazanimlar.map(k => norm(k.ders)));
   const dosyalar = new Map();
   kaynaklar.forEach(k => { if (!dosyalar.has(k.yol)) dosyalar.set(k.yol, []); dosyalar.get(k.yol).push(k); });
-  const kartlar = [], cikanlar = [];
+  const kartlar = izliKartlar(), cikanlar = [];
+  await YK.isleme(dosyalar.size);
   for (const [yol, sayfalar] of dosyalar) {
+    await YK.dosya(sayfalar[0].dosya);
     const denemeler = sayfalar.map(k => { const p = otomatikParca(k, alanlar); const ayar = otoAyar(tur, p); return { p, ayar, hata: otoHata(tur, p, ayar) }; });
     const iyiler = denemeler.filter(d => !d.hata);
     const girdi = sayfalar[0].girdi;
@@ -2158,9 +2191,11 @@ async function sonucIceAktarIc(fileList) {
   if (!s) { sonucGoster([{ ok: false, baslik: 'Önce sınav seçin', detay: 'Sonuçlar hangi sınava ait? Yukarıdan sınavı seçip tekrar deneyin.' }]); return; }
   const kaynaklar = await dosyalariOku(fileList);
   if (!kaynaklar.length) return;
-  const kartlar = [];
+  const kartlar = izliKartlar();
   let toplam = 0;
+  await YK.isleme(new Set(kaynaklar.map(k => k.dosya)).size);
   for (const k of kaynaklar) {
+    await YK.dosya(k.dosya);
     const p = otomatikParca(k, ALANLAR_SONUC);
     if (p.es.no === undefined && p.es.adsoyad === undefined) {
       if (kaynaklar.length === 1) kartlar.push({ ok: false, baslik: `${k.dosya} aktarılamadı`, detay: '“Öğrenci No” ya da “Ad Soyad” sütunu bulunamadı.', ornek: 'sonuc', elle: () => sonucIceAktarElle([k.girdi]) });
@@ -3018,14 +3053,16 @@ function cizSinav() {
   const liste = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
   sinavSecim.forEach(id => { if (!sinavBul(id)) sinavSecim.delete(id); });
   const secSay = liste.filter(s => sinavSecim.has(s.id)).length;
+  const kaydirma = $('#sinavListe .sinav-kaydir')?.scrollTop || 0;   // liste yenilenince yeri kaybolmasın
   $('#sinavListe').innerHTML = (liste.length ? `<div class="toplu-sil">
       <label class="toplu-tik"><input type="checkbox" id="sinavHepsi" ${secSay && secSay === liste.length ? 'checked' : ''} aria-label="Hepsini seç"> Hepsini seç</label>
       <button type="button" class="btn small danger" id="btnSinavTopluSil" ${secSay ? '' : 'disabled'}>Seçilenleri sil${secSay ? ` (${secSay})` : ''}</button></div>` : '')
-    + liste.map(s => `<div class="list-item sinav-satir ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
+    + (liste.length ? '<div class="sinav-kaydir" tabindex="0" aria-label="Sınav listesi">' : '') + liste.map(s => `<div class="list-item sinav-satir ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
       <input type="checkbox" class="sinav-tik" data-sinav-tik="${s.id}" ${sinavSecim.has(s.id) ? 'checked' : ''} aria-label="${esc(s.ad)} seç">
       <span class="sinav-bilgi"><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru</span></span>
-      <button type="button" class="sil-x" data-sinav-sil="${s.id}" title="Sınavı sil" aria-label="${esc(s.ad)} sınavını sil">×</button></div>`).join('')
+      <button type="button" class="sil-x" data-sinav-sil="${s.id}" title="Sınavı sil" aria-label="${esc(s.ad)} sınavını sil">×</button></div>`).join('') + (liste.length ? '</div>' : '')
     || `<p class="muted">${S.sinavlar.length ? 'Seçili türde sınav yok. Yukarıdaki sınav türü tiklerini değiştir.' : 'Henüz sınav yok.'}</p>`;
+  if ($('#sinavListe .sinav-kaydir')) $('#sinavListe .sinav-kaydir').scrollTop = kaydirma;
   const s = sinavBul(filtre.seciliSinav);
   if (!s) { $('#sinavDetay').innerHTML = '<p class="muted">Soldan bir sınav seçin veya yeni sınav oluşturun.</p>'; return; }
   const kzSecenekleri = sinavKazanimlari(s);
