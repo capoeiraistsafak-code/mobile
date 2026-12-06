@@ -3088,7 +3088,7 @@ function cizPanel() {
 // ---------------------------------------------------------------------------
 // ÖĞRENCİLER
 // ---------------------------------------------------------------------------
-const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', oaDers: '', saDers: '' };
+const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', esrEslesen: true, esrEslesmeyen: true, esrSinif: '', esrDers: '', esrSira: 'ders', oaDers: '', saDers: '' };
 
 function cizOgrenci() {
   const kurumlar = KURUMLAR;
@@ -4691,6 +4691,7 @@ function cizEslestirme() {
   const dersKonulari = S.konular.some(t => norm(t.ders) === norm(filtre.etEsDers));
   // Konu kutusu: yazınca öneriler çıkar ("çem" → Çembersel Hareket). Listede olmayan ad yazılırsa yeni konu olarak eklenebilir.
   esEtiketKur(filtre.etEsDers, filtre.esSinif);
+  cizEsRapor();
   $('#esTablo').innerHTML = !kzl.length ? '' : !dersKonulari
     ? `<p class="muted">“${esc(filtre.etEsDers)}” dersi için konu listesi yüklenmemiş. Önce yukarıdan bu dersin konu listesini yükle.</p>`
     : `<datalist id="esKonuListe">${[...esEtiket.keys()].map(e => `<option value="${esc(e)}"></option>`).join('')}<option value="${ES_BAGLAMA}"></option><option value="${ES_OTO}"></option></datalist>
@@ -4706,6 +4707,149 @@ function cizEslestirme() {
             value="${esc(v === '-' ? ES_BAGLAMA : v ? esEtiketBul(kazanimKonusu(k)) : '')}" placeholder="${esc(oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu adı yaz')}" autocomplete="off">
             <select data-kz-konu="${k.id}" data-dolu="0" class="kz-liste" aria-label="Konu (listeden seç)">${opt(v, `▾ Listeden seç: ${yazi}`, true)}</select></td></tr>`;
       }).join('')}</table></div>`;
+}
+// --- Eşleştirme raporu (öğretmene gönderilir, doldurulup geri yüklenir) ---
+const ESR_SIRALAR = [['ders', 'Sırala: derse, sonra sınıfa göre'], ['sinif', 'Sırala: sınıfa, sonra derse göre']];
+const ESR_DURUM = { oto: 'Otomatik eşleşti', elle: 'Elle seçildi', yok: 'Eşleşmedi', bagla: 'Konuya bağlanmasın denildi' };
+const esrMetin = k => String(k.metin || '').replace(/^\S*\d\S*\s+/, '');
+/** Rapor satırları: seçili sınıf / ders, eşleşen / eşleşmeyen; aynı adlı kazanım bir kez. */
+function esRaporSatirlari() {
+  const f = filtre;
+  const gercek = S.kazanimlar.some(k => !k.ornek);
+  const gor = new Set(), satir = [];
+  for (const k of S.kazanimlar) {
+    if (!k.ders || (gercek && k.ornek)) continue;
+    if (f.esrSinif && String(k.seviye || '') !== f.esrSinif) continue;
+    if (f.esrDers && k.ders !== f.esrDers) continue;
+    const a = kzAdAnahtari(k);
+    if (gor.has(a)) continue;
+    gor.add(a);
+    const v = kzElle(k);
+    const t = v === '-' ? null : kazanimKonusu(k);
+    const durum = v === '-' ? 'bagla' : !t ? 'yok' : v ? 'elle' : 'oto';
+    if (t ? !f.esrEslesen : !f.esrEslesmeyen) continue;
+    satir.push({ k, t, durum });
+  }
+  const sev = (a, b) => esSevCmp(a.k.seviye, b.k.seviye), ders = (a, b) => cmpTr(a.k.ders, b.k.ders);
+  const kod = (a, b) => cmpTr(kazanimKodu(a.k), kazanimKodu(b.k));
+  satir.sort(f.esrSira === 'sinif' ? (a, b) => sev(a, b) || ders(a, b) || kod(a, b) : (a, b) => ders(a, b) || sev(a, b) || kod(a, b));
+  return satir;
+}
+const esrGrupAdi = x => filtre.esrSira === 'sinif' ? `${seviyeAdi(x.k.seviye || '') || 'Sınıfı yok'} – ${x.k.ders}` : `${x.k.ders} – ${seviyeAdi(x.k.seviye || '') || 'Sınıfı yok'}`;
+const esrSecimAdi = () => [filtre.esrSinif ? seviyeAdi(filtre.esrSinif) : 'Bütün sınıflar', filtre.esrDers || 'Bütün dersler',
+  filtre.esrEslesen && filtre.esrEslesmeyen ? 'eşleşen ve eşleşmeyenler' : filtre.esrEslesen ? 'yalnız eşleşenler' : 'yalnız eşleşmeyenler'].join(' · ');
+function cizEsRapor() {
+  if (!$('#esRaporKart')) return;
+  const gercek = S.kazanimlar.some(k => !k.ornek);
+  const kz = S.kazanimlar.filter(k => k.ders && !(gercek && k.ornek));
+  const siniflar = [...new Set(kz.map(k => String(k.seviye || '')).filter(Boolean))].sort(esSevCmp);
+  if (filtre.esrSinif && !siniflar.includes(filtre.esrSinif)) filtre.esrSinif = '';
+  const dersler = [...new Set(kz.filter(k => !filtre.esrSinif || String(k.seviye || '') === filtre.esrSinif).map(k => k.ders))].sort(cmpTr);
+  if (filtre.esrDers && !dersler.includes(filtre.esrDers)) filtre.esrDers = '';
+  if (!ESR_SIRALAR.some(([v]) => v === filtre.esrSira)) filtre.esrSira = 'ders';
+  $('#esrSinif').innerHTML = opt('', 'Bütün sınıflar') + siniflar.map(v => opt(v, seviyeAdi(v), v === filtre.esrSinif)).join('');
+  $('#esrDers').innerHTML = opt('', 'Bütün dersler') + dersler.map(d => opt(d, d, d === filtre.esrDers)).join('');
+  $('#esrSira').innerHTML = ESR_SIRALAR.map(([v, ad]) => opt(v, ad, v === filtre.esrSira)).join('');
+  $('#esrEslesen').checked = filtre.esrEslesen; $('#esrEslesmeyen').checked = filtre.esrEslesmeyen;
+  $('#btnEsrYazdir').hidden = ARTIFACT;
+  const l = esRaporSatirlari();
+  const yok = l.filter(x => !x.t).length;
+  $('#esrOzet').innerHTML = !kz.length ? '<span class="muted">Önce Kazanımlar sekmesinden kazanım listesini yükle.</span>'
+    : !filtre.esrEslesen && !filtre.esrEslesmeyen ? '<span class="chip orange">“Eşleşenler” ya da “Eşleşmeyenler” tiklerinden en az birini seç.</span>'
+    : `<b>${l.length}</b> kazanım raporda · <span class="chip green">${l.length - yok} eşleşmiş</span> <span class="chip${yok ? ' orange' : ''}">${yok} eşleşmemiş</span> <span class="muted small">(${esc(esrSecimAdi())})</span>`;
+  ['#btnEsrExcel', '#btnEsrYazdir'].forEach(id => { $(id).disabled = !l.length; });
+  const on = $('#esrOnizleme');
+  if (on.open) esrOnizlemeCiz(l); else $('#esrTablo').innerHTML = '';
+}
+const ESR_ONIZLEME = 300;
+function esrOnizlemeCiz(l = esRaporSatirlari()) {
+  let grup = null, i = 0;
+  const g = l.slice(0, ESR_ONIZLEME);
+  $('#esrTablo').innerHTML = !l.length ? '<p class="muted">Bu seçimde kazanım yok.</p>'
+    : `<div class="tablewrap"><table class="esr-tablo"><tr><th>#</th><th>Kazanım</th><th>Eşleştiği konu</th></tr>
+      ${g.map(x => { const ga = esrGrupAdi(x); const bas = ga !== grup ? `<tr><td colspan="3" class="group-title">${esc(ga)}</td></tr>` : ''; grup = ga; i++;
+        return `${bas}<tr><td>${i}</td><td class="small"><b>${esc(kazanimKodu(x.k))}</b> ${esc(esrMetin(x.k))}</td>
+          <td class="small">${x.t ? `${esc(x.t.ad)}${x.t.unite && x.t.unite !== x.t.ad ? `<div class="kz-meta">${esc(x.t.unite)} · ${esc(seviyeAdi(x.t.seviye))}</div>` : `<div class="kz-meta">${esc(seviyeAdi(x.t.seviye))}</div>`}` : '<span class="esr-bos" aria-label="Boş: konu yazılacak"></span>'}</td></tr>`; }).join('')}
+      </table></div>${l.length > ESR_ONIZLEME ? `<p class="muted small">İlk ${ESR_ONIZLEME} satır gösteriliyor; tamamı Excel'de ve yazdırmada var.</p>` : ''}`;
+}
+function esRaporExcel() {
+  const l = esRaporSatirlari();
+  if (!l.length) { toast('Raporda kazanım yok.'); return; }
+  const satirlar = l.map((x, i) => ({
+    'No': i + 1, 'Ders': x.k.ders, 'Sınıf': seviyeAdi(x.k.seviye || ''), 'Kazanım kodu': kazanimKodu(x.k), 'Kazanım': esrMetin(x.k),
+    'Eşleştiği konu': x.t ? x.t.ad : '', 'Konunun sınıfı': x.t ? seviyeAdi(x.t.seviye) : '', 'Ünite / tema': x.t?.unite || '',
+    'Durum': ESR_DURUM[x.durum], 'Doğru konu (öğretmen yazacak)': '', 'Not': '',
+  }));
+  const ws = XLSX.utils.aoa_to_sheet([['Kazanım – konu eşleştirme raporu: ' + esrSecimAdi()],
+    ['Eşleşmeyenlerin ya da yanlış eşleşenlerin doğru konusunu “Doğru konu” sütununa yazın. Konu adları “Konu listesi” sayfasındadır. Konu yanlış değilse boş bırakın.'], []]);
+  XLSX.utils.sheet_add_json(ws, satirlar, { origin: 'A4' });
+  ws['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 9 }, { wch: 16 }, { wch: 70 }, { wch: 36 }, { wch: 10 }, { wch: 26 }, { wch: 18 }, { wch: 36 }, { wch: 20 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Eşleştirme raporu');
+  // Konu listesi: rapordaki derslerin konuları (öğretmen doğru adı buradan seçer)
+  const dersSet = new Set(l.map(x => norm(x.k.ders)));
+  const konular = S.konular.filter(t => dersSet.has(norm(t.ders)) && !t.ornek)
+    .sort((a, b) => cmpTr(a.ders, b.ders) || esSevOnce(a.seviye, b.seviye, filtre.esrSinif) || (a.sira ?? 0) - (b.sira ?? 0));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(konular.length ? konular.map(t => ({ 'Ders': t.ders, 'Sınıf': seviyeAdi(t.seviye), 'Ünite / tema': t.unite || '', 'Konu': t.ad }))
+    : [{ 'Ders': '', 'Sınıf': '', 'Ünite / tema': '', 'Konu': 'Bu dersler için konu listesi yüklenmemiş' }]), 'Konu listesi');
+  const ad = [filtre.esrSinif ? seviyeAdi(filtre.esrSinif) : '', filtre.esrDers, filtre.esrEslesen && !filtre.esrEslesmeyen ? 'eslesenler' : !filtre.esrEslesen ? 'eslesmeyenler' : ''].filter(Boolean).map(dosyaAdi).join('_');
+  excelIndir(wb, `Eslestirme_Raporu${ad ? '_' + ad : ''}.xlsx`);
+}
+function esRaporYazdir() {
+  const l = esRaporSatirlari();
+  if (!l.length) { toast('Raporda kazanım yok.'); return; }
+  const gruplar = [];
+  l.forEach(x => { const g = esrGrupAdi(x); if (!gruplar.length || gruplar[gruplar.length - 1].ad !== g) gruplar.push({ ad: g, l: [] }); gruplar[gruplar.length - 1].l.push(x); });
+  let i = 0;
+  yazdir(`<h2>Kazanım – konu eşleştirme raporu</h2>
+    <p><b>Seçim:</b> ${esc(esrSecimAdi())} · <b>Kazanım:</b> ${l.length} · <b>Tarih:</b> ${tarihTr(bugun())}</p>
+    <p class="small">Boş kutulara kazanımın konusunu yazın. Yanlış eşleşen varsa “Doğru konu” sütununa doğrusunu yazın.</p>
+    ${gruplar.map(g => `<h3>${esc(g.ad)}</h3><table class="esr-yazdir"><tr><th style="width:4%">#</th><th style="width:46%">Kazanım</th><th style="width:25%">Eşleştiği konu</th><th style="width:25%">Doğru konu</th></tr>
+      ${g.l.map(x => `<tr><td>${++i}</td><td><b>${esc(kazanimKodu(x.k))}</b> ${esc(esrMetin(x.k))}</td>
+        <td>${x.t ? `${esc(x.t.ad)}${x.t.unite && x.t.unite !== x.t.ad ? `<br><small>${esc(x.t.unite)}</small>` : ''}` : '<span class="esr-bos"></span>'}</td><td></td></tr>`).join('')}</table>`).join('')}
+    <p style="margin-top:24px">Dolduran öğretmen: ____________________ &nbsp;&nbsp; İmza: ____________</p>`);
+}
+/** Öğretmenin doldurduğu raporu okur, "Doğru konu" (ya da boş kutuya yazılan konu) ile eşleştirmeyi günceller. */
+async function esRaporYukle(file) {
+  let sayfalar;
+  try { sayfalar = await excelOku(file); } catch (e) { toast('Dosya okunamadı.'); return; }
+  const sayfa = sayfalar.find(x => x.satirlar.some(r => r.some(c => norm(c) === 'kazanim'))) || sayfalar[0];
+  if (!sayfa) { toast('Dosyada satır yok.'); return; }
+  const bi = sayfa.satirlar.findIndex(r => r.some(c => norm(c) === 'kazanim') && r.some(c => norm(c) === 'ders'));
+  if (bi < 0) { toast('Bu dosya eşleştirme raporuna benzemiyor: “Ders” ve “Kazanım” sütunları bulunamadı.', 5000); return; }
+  const b = sayfa.satirlar[bi].map(norm);
+  const sut = (...adlar) => b.findIndex(c => adlar.some(a => c === a || c.startsWith(a)));
+  const cDers = sut('ders'), cKz = b.indexOf('kazanim'), cKod = sut('kazanimkodu'), cSinif = b.indexOf('sinif');
+  const cEs = sut('eslestigikonu'), cDogru = sut('dogrukonu');
+  const adMap = new Map(), kodMap = new Map();
+  S.kazanimlar.forEach(k => { if (!adMap.has(kzAdAnahtari(k))) adMap.set(kzAdAnahtari(k), k); const kk = norm(k.ders) + '|' + norm(kazanimKodu(k)); if (!kodMap.has(kk)) kodMap.set(kk, k); });
+  let degisen = 0, ayni = 0, bos = 0;
+  const bulunamayan = [], kzYok = [];
+  for (const r of sayfa.satirlar.slice(bi + 1)) {
+    const ders = r[cDers] || '', metin = r[cKz] || '', kod = cKod >= 0 ? r[cKod] || '' : '';
+    if (!ders && !metin) continue;
+    const k = adMap.get(`${norm(ders)}|${norm(metin) || norm(kod)}`) || (kod && kodMap.get(norm(ders) + '|' + norm(kod)));
+    const dogru = (cDogru >= 0 ? r[cDogru] : '').trim(), yazili = (cEs >= 0 ? r[cEs] : '').trim();
+    if (!k) { if (dogru || yazili) kzYok.push(kod || metin.slice(0, 60)); continue; }
+    const mevcut = kzElle(k) === '-' ? null : kazanimKonusu(k);
+    // Önce "Doğru konu"; boşsa ve kazanım eşleşmemişse boş kutuya yazılan konu
+    const hedef = dogru || (!mevcut && yazili ? yazili : '');
+    if (!hedef) { bos++; continue; }
+    if (/^(-|yok|baglama|konuyabaglama|bukazanimikonuyabaglama)$/.test(norm(hedef))) { if (kzElle(k) !== '-') { kzElleAyarla(k, '-'); degisen++; } else ayni++; continue; }
+    // "Konu adı · 8. Sınıf" biçimi de olur
+    const m = /^(.*?)\s*[·|-]\s*(\d{1,2})\s*\.?\s*s[ıi]n[ıi]f\s*$/i.exec(hedef);
+    const ad = m ? m[1] : hedef, sv = m ? m[2] : (String(r[cSinif] || '').match(/\d{1,2}/) || [])[0] || String(k.seviye || '');
+    const l = S.konular.filter(t => norm(t.ders) === norm(k.ders) && norm(t.ad) === norm(ad));
+    const t = l.find(x => String(x.seviye) === String(sv) && !x.ornek) || l.find(x => String(x.seviye) === String(k.seviye) && !x.ornek) || l.find(x => !x.ornek) || l[0];
+    if (!t) { bulunamayan.push(`${k.ders}: “${hedef}” (${kazanimKodu(k)})`); continue; }
+    if (mevcut && konuAnahtari(mevcut) === konuAnahtari(t)) { ayni++; continue; }
+    kzElleAyarla(k, konuAnahtari(t)); degisen++;
+  }
+  if (degisen) { eslesmeDegisti(); kaydet(); ciz(); }
+  dialogAc('📥 Eşleştirme raporu yüklendi', `<p><span class="chip green">${degisen} kazanımın konusu güncellendi</span> <span class="chip">${ayni} zaten doğruydu</span> <span class="chip">${bos} satır boş bırakılmış</span></p>
+    ${bulunamayan.length ? `<p><b>${bulunamayan.length} konu adı listede bulunamadı</b> (adı “Konu listesi” sayfasındaki gibi yazılmalı ya da Eşleştirme tablosunda yeni konu olarak eklenmeli):</p><ul class="small">${bulunamayan.slice(0, 60).map(x => `<li>${esc(x)}</li>`).join('')}${bulunamayan.length > 60 ? `<li>… ${bulunamayan.length - 60} tane daha</li>` : ''}</ul>` : ''}
+    ${kzYok.length ? `<p><b>${kzYok.length} kazanım programda bulunamadı</b> (kazanım listesi silinmiş ya da değişmiş olabilir): <span class="small">${esc(kzYok.slice(0, 20).join(', '))}${kzYok.length > 20 ? ' …' : ''}</span></p>` : ''}`,
+  [{ ad: 'Tamam', primary: true }]);
 }
 // Konu kutusu etiketleri: "Konu adı · 9. Sınıf" → konu anahtarı
 const ES_BAGLAMA = 'Bu kazanımı konuya bağlama', ES_OTO = 'Otomatik (program bulsun)';
@@ -5159,6 +5303,16 @@ function etutOlaylari() {
   $('#esDers').onchange = e => { filtre.etEsDers = e.target.value; cizEslestirme(); };
   $('#esSinif').onchange = e => { filtre.esSinif = e.target.value; cizEslestirme(); };
   $('#esSira').onchange = e => { filtre.esSira = e.target.value; cizEslestirme(); };
+  // Eşleştirme raporu
+  $('#esrEslesen').onchange = e => { filtre.esrEslesen = e.target.checked; cizEsRapor(); };
+  $('#esrEslesmeyen').onchange = e => { filtre.esrEslesmeyen = e.target.checked; cizEsRapor(); };
+  $('#esrSinif').onchange = e => { filtre.esrSinif = e.target.value; cizEsRapor(); };
+  $('#esrDers').onchange = e => { filtre.esrDers = e.target.value; cizEsRapor(); };
+  $('#esrSira').onchange = e => { filtre.esrSira = e.target.value; cizEsRapor(); };
+  $('#esrOnizleme').addEventListener('toggle', () => { if ($('#esrOnizleme').open) esrOnizlemeCiz(); });
+  $('#btnEsrExcel').onclick = () => esRaporExcel();
+  $('#btnEsrYazdir').onclick = () => esRaporYazdir();
+  $('#esrDosya').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) esRaporYukle(f); });
   $('#esTablo').addEventListener('change', e => { if (e.target.matches('[data-kz-ara]')) esKonuSec(e.target); });
   $('#esTablo').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-kz-ara]')) { e.preventDefault(); e.target.blur(); } });
   $('#esTablo').addEventListener('focusin', e => { if (e.target.matches('[data-kz-ara]')) e.target.select(); });

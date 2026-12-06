@@ -279,6 +279,24 @@ it unless the requester is the copyright owner working on their own program.
       <p id="esSecimOzet" class="muted small"></p>
       <div id="esTablo"></div>
     </div>
+    <div class="card" id="esRaporKart">
+      <h2>Eşleştirme raporu (öğretmene göndermek için)</h2>
+      <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen “Doğru konu” sütununu doldurup geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>
+      <div class="filters">
+        <label class="tur-tik"><input type="checkbox" id="esrEslesen"> Eşleşenler</label>
+        <label class="tur-tik"><input type="checkbox" id="esrEslesmeyen"> Eşleşmeyenler</label>
+        <select id="esrSinif" aria-label="Rapor: sınıf" title="Rapor: sınıf"></select>
+        <select id="esrDers" aria-label="Rapor: ders" title="Rapor: ders"></select>
+        <select id="esrSira" aria-label="Rapor: sıralama" title="Rapor: sıralama"></select>
+      </div>
+      <p id="esrOzet"></p>
+      <div class="toolbar">
+        <button type="button" class="btn primary" id="btnEsrExcel">Raporu Excel'e aktar</button>
+        <button type="button" class="btn" id="btnEsrYazdir">Raporu yazdır</button>
+        <label class="btn" id="btnEsrYukle">Doldurulmuş raporu yükle<input type="file" id="esrDosya" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="dosya-input"></label>
+      </div>
+      <details id="esrOnizleme"><summary>Raporu ekranda gör</summary><div id="esrTablo"></div></details>
+    </div>
   </section>
 
   <!-- ETÜT -->
