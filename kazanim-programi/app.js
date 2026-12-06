@@ -2090,8 +2090,51 @@ async function sonucIceAktarIc(fileList) {
 // Sonuç kartları (yeşil ✓ / kırmızı ✗) ve kutlama
 // ---------------------------------------------------------------------------
 let kartSayac = 0;
+/** Dosya yüklemelerinin tek sayfalık raporu: önce okunanlar (yeşil), sonra okunamayanlar (kırmızı). PDF olarak kaydedilebilir. */
+const DOSYA_KARTI = /(aktarıldı|aktarılamadı|tanınmadı|okunamadı|açılamadı|atlandı)$/;
+function raporGoster(kartlar) {
+  document.getElementById('raporPanel')?.remove();
+  const okunan = kartlar.filter(k => k.ok), okunamayan = kartlar.filter(k => !k.ok);
+  const dosyaSay = l => l.filter(k => DOSYA_KARTI.test(k.baslik)).length;
+  const zaman = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const kutu = (k, i) => `<div class="rp-kutu ${k.ok ? 'rp-ok' : 'rp-hata'}">
+      <div class="rp-ikon" aria-hidden="true">${k.ok ? '✓' : '✕'}</div>
+      <div class="rp-govde"><b>${esc(k.baslik)}</b>
+        ${k.detay ? `<div>${esc(k.detay)}</div>` : ''}${k.html || ''}
+        ${k.not ? `<div class="rp-not">${esc(k.not)}</div>` : ''}
+        ${!k.ok && (k.ornek || k.elle) ? `<div class="rp-eylem no-print">
+          ${k.ornek ? `<button type="button" class="btn small" data-rp-ornek="${i}">Örnek Excel indir</button>` : ''}
+          ${k.elle ? `<button type="button" class="btn small" data-rp-elle="${i}">Sütunları elle eşleştir</button>` : ''}</div>` : ''}
+      </div></div>`;
+  const icerik = `
+    <div class="rp-bas"><div><h2>Dosya yükleme raporu</h2><p class="rp-zaman">${zaman}</p></div>
+      <div class="rp-sayac"><span class="rp-rozet ok">${dosyaSay(okunan)} dosya okundu</span>${okunamayan.length ? `<span class="rp-rozet hata">${dosyaSay(okunamayan) || okunamayan.length} dosya okunamadı</span>` : ''}</div></div>
+    ${okunan.length ? `<h3 class="rp-bolum ok">Okunan dosyalar</h3>${okunan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}
+    ${okunamayan.length ? `<h3 class="rp-bolum hata">Okunamayan dosyalar</h3>${okunamayan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}`;
+  const p = document.createElement('div');
+  p.id = 'raporPanel';
+  p.className = 'rapor-panel no-print';
+  p.setAttribute('role', 'dialog');
+  p.setAttribute('aria-modal', 'true');
+  p.setAttribute('aria-label', 'Dosya yükleme raporu');
+  p.innerHTML = `<div class="rapor-kart">${icerik}
+    <div class="rp-dugmeler"><button type="button" class="btn" data-rp-pdf>PDF olarak kaydet</button><button type="button" class="btn primary" data-rp-kapat>Kapat</button></div></div>`;
+  const kapat = () => { p.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if (e.key === 'Escape') kapat(); };
+  document.addEventListener('keydown', esc_);
+  p.addEventListener('click', e => {
+    if (e.target === p || e.target.closest('[data-rp-kapat]')) return kapat();
+    if (e.target.closest('[data-rp-pdf]')) return yazdir(`<div class="rapor-yazdir">${icerik}</div>`);
+    const o = e.target.closest('[data-rp-ornek]'); if (o) return ornekExcelIndir(kartlar[+o.dataset.rpOrnek].ornek);
+    const el = e.target.closest('[data-rp-elle]'); if (el) { kapat(); kartlar[+el.dataset.rpElle].elle(); }
+  });
+  document.body.appendChild(p);
+  p.querySelector('[data-rp-kapat]').focus();
+  if (okunan.length && !okunamayan.length) kutla();
+}
 function sonucGoster(kartlar) {
   if (!kartlar.length) return;
+  if (kartlar.some(k => DOSYA_KARTI.test(k.baslik))) { raporGoster(kartlar); return; }
   const alan = $('#sonucKartlar');
   kartlar.forEach(k => {
     const id = 'sk' + (++kartSayac);
@@ -2855,10 +2898,28 @@ function kazanimDialog(kz) {
 // ---------------------------------------------------------------------------
 // SINAVLAR
 // ---------------------------------------------------------------------------
+/** Sınav listesinde toplu silme için seçilenler */
+const sinavSecim = new Set();
+/** Sınavları ve girilmiş sonuçlarını siler. */
+function sinavlariSil(ids) {
+  const set = new Set(ids);
+  S.sinavlar = S.sinavlar.filter(x => !set.has(x.id));
+  ids.forEach(id => { delete S.sonuclar[id]; sinavSecim.delete(id); });
+  if (set.has(filtre.seciliSinav)) filtre.seciliSinav = null;
+  if (set.has(filtre.snSinav)) filtre.snSinav = null;
+  kaydet(); ciz();
+}
 function cizSinav() {
   const liste = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  $('#sinavListe').innerHTML = liste.map(s => `<div class="list-item ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
-      <span><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru</span></span></div>`).join('')
+  sinavSecim.forEach(id => { if (!sinavBul(id)) sinavSecim.delete(id); });
+  const secSay = liste.filter(s => sinavSecim.has(s.id)).length;
+  $('#sinavListe').innerHTML = (liste.length ? `<div class="toplu-sil">
+      <label class="toplu-tik"><input type="checkbox" id="sinavHepsi" ${secSay && secSay === liste.length ? 'checked' : ''} aria-label="Hepsini seç"> Hepsini seç</label>
+      <button type="button" class="btn small danger" id="btnSinavTopluSil" ${secSay ? '' : 'disabled'}>Seçilenleri sil${secSay ? ` (${secSay})` : ''}</button></div>` : '')
+    + liste.map(s => `<div class="list-item sinav-satir ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
+      <input type="checkbox" class="sinav-tik" data-sinav-tik="${s.id}" ${sinavSecim.has(s.id) ? 'checked' : ''} aria-label="${esc(s.ad)} seç">
+      <span class="sinav-bilgi"><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru</span></span>
+      <button type="button" class="sil-x" data-sinav-sil="${s.id}" title="Sınavı sil" aria-label="${esc(s.ad)} sınavını sil">×</button></div>`).join('')
     || `<p class="muted">${S.sinavlar.length ? 'Seçili türde sınav yok. Yukarıdaki sınav türü tiklerini değiştir.' : 'Henüz sınav yok.'}</p>`;
   const s = sinavBul(filtre.seciliSinav);
   if (!s) { $('#sinavDetay').innerHTML = '<p class="muted">Soldan bir sınav seçin veya yeni sınav oluşturun.</p>'; return; }
@@ -5032,7 +5093,22 @@ function olaylar() {
 
   // Sınavlar
   $('#btnYeniSinav').onclick = yeniSinav;
-  $('#sinavListe').addEventListener('click', e => { const b = e.target.closest('[data-sinav]'); if (b) { filtre.seciliSinav = b.dataset.sinav; cizSinav(); } });
+  $('#sinavListe').addEventListener('click', e => {
+    const x = e.target.closest('[data-sinav-sil]');
+    if (x) { const s = sinavBul(x.dataset.sinavSil); if (s) onayla(`“${s.ad}” ve girilmiş tüm sonuçları silinsin mi?`, () => sinavlariSil([s.id])); return; }
+    if (e.target.closest('#btnSinavTopluSil')) {
+      const ids = [...sinavSecim].filter(id => sinavBul(id));
+      if (ids.length) onayla(`Seçilen ${ids.length} sınav ve girilmiş tüm sonuçları silinsin mi?`, () => sinavlariSil(ids));
+      return;
+    }
+    if (e.target.closest('.toplu-tik, .sinav-tik')) return;   // tikler change ile işlenir
+    const b = e.target.closest('[data-sinav]'); if (b) { filtre.seciliSinav = b.dataset.sinav; cizSinav(); }
+  });
+  $('#sinavListe').addEventListener('change', e => {
+    if (e.target.id === 'sinavHepsi') { const liste = S.sinavlar.filter(turUygun); liste.forEach(s => e.target.checked ? sinavSecim.add(s.id) : sinavSecim.delete(s.id)); cizSinav(); return; }
+    const t = e.target.dataset.sinavTik;
+    if (t) { e.target.checked ? sinavSecim.add(t) : sinavSecim.delete(t); cizSinav(); }
+  });
   // Kazanım kutusuna tanımlı bir kazanımın kodu yazılıp BOŞLUK bırakılınca kazanım kendiliğinden tanımlanır
   $('#sinavDetay').addEventListener('input', e => {
     const t = e.target;
@@ -5089,9 +5165,7 @@ function olaylar() {
       kaydet(); cizSinav();
     } else if (e.target.id === 'btnTopluSoru') topluSoruDialog(s);
     else if (e.target.id === 'btnTopluKonu') topluKonuDialog(s);
-    else if (e.target.id === 'btnSinavSil') onayla(`“${s.ad}” ve girilmiş tüm sonuçları silinsin mi?`, () => {
-      S.sinavlar = S.sinavlar.filter(x => x.id !== s.id); delete S.sonuclar[s.id]; filtre.seciliSinav = null; kaydet(); ciz();
-    });
+    else if (e.target.id === 'btnSinavSil') onayla(`“${s.ad}” ve girilmiş tüm sonuçları silinsin mi?`, () => sinavlariSil([s.id]));
     else if (e.target.dataset.qSil !== undefined) {
       const q = s.sorular[+e.target.dataset.qSil];
       s.sorular.splice(+e.target.dataset.qSil, 1);
