@@ -6189,6 +6189,10 @@ function cizAnalizModul(animasyon = false) {
   const k = $('#anKapsam');
   k.innerHTML = kapsamSecenekleri();
   if (k.value !== AN.kapsam) { AN.kapsam = 'tum'; k.value = 'tum'; }
+  // Sınıf kutusu: seçilen kurumdaki sınıflar (ör. 12/A, Mezun/MFC); seçilince "Kimin sonuçları?" o sınıfa geçer
+  const snf = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip)).sort(sinifSirala);
+  const secSinif = AN.kapsam.startsWith('sinif:') ? AN.kapsam.slice(6) : '';
+  $('#anGSinif').innerHTML = opt('', 'Bütün sınıflar', !secSinif) + snf.map(c => opt(c.id, `${seviyeAdi(c.seviye)}${c.sube ? ' / ' + c.sube : ''}${AN.kurumTip ? '' : ' · ' + kurumTipAdi(kurumTipi(c.kurum))}${c.ornek ? ' (örnek)' : ''}`, secSinif === c.id)).join('');
   const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
   if (AN.tur && !turler.includes(AN.tur)) AN.tur = null;
   if (AN.tur == null) {   // ilk açılış: en çok sonucu olan sınav türü (farklı türlerin netleri karışmasın)
@@ -6667,6 +6671,7 @@ function analizOlaylari() {
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
   $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
+  $('#anGSinif').addEventListener('change', e => degis('kapsam', e.target.value ? 'sinif:' + e.target.value : 'tum'));
   $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
   $('#anDers').addEventListener('change', e => degis('ders', e.target.value));
   $('#anDonem').addEventListener('change', e => degis('donem', e.target.value));
