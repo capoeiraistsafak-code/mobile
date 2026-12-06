@@ -1047,3 +1047,16 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .sinav-kaydir::-webkit-scrollbar-track { background: var(--line); border-radius: 999px; }
 .sinav-kaydir::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; border: 2px solid var(--line); }
 .sinav-kaydir::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* Rapor özeti: Toplam (mavi), Yüklenen (yeşil ✓), Yüklenemeyen (kırmızı ✕) */
+.rp-ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 4px; }
+.rp-say { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid; break-inside: avoid; }
+.rp-say b { display: block; font-size: 26px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.rp-say > span:last-child { font-weight: 800; font-size: 14px; }
+.rp-say-ikon { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 17px; }
+.rp-say.toplam { background: #e8f0ff; border-color: #b9cffb; color: #1d4ed8; } .rp-say.toplam .rp-say-ikon { background: #2563eb; }
+.rp-say.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); } .rp-say.ok .rp-say-ikon { background: #12805c; }
+.rp-say.hata { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); } .rp-say.hata .rp-say-ikon { background: #c4323f; }
+:root[data-tema="koyu"] .rp-say.toplam { background: #1c2b4a; border-color: #2f4f8a; color: #a9c6ff; }
+@media (max-width: 520px) { .rp-ozet { gap: 6px; } .rp-say { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; } .rp-say b { font-size: 22px; } }
+@media print { #printArea .rp-say, #printArea .rp-say-ikon { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
