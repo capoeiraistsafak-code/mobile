@@ -169,6 +169,7 @@ function kurumlariYukle() {
   KURUMLAR = S.kurumlar;
   KURUM = Object.fromEntries(KURUMLAR.map(k => [k.key, k]));
   sinavTurleriYukle();
+  yayinlariYukle();
   personelYukle();
 }
 /** Seviyeler: sayılar küçükten büyüğe, sonra adlı seviyeler (ör. Hazırlık, Mezun) eklendiği sırayla. */
@@ -537,6 +538,104 @@ function sinavTuruTahmin(ad, n = 0) {
   const sayidan = { 120: 'TYT', 125: 'TYT', 160: 'AYT', 166: 'AYT', 90: 'LGS' }[n];
   if (sayidan && SINAV_TURLERI.includes(sayidan)) return sayidan;
   return DIGER_TUR;
+}
+// ---------------------------------------------------------------------------
+// YAYINLAR: sınavın hangi yayına ait olduğu, sınav adındaki yayın adından bulunur.
+// Karşılaştırma büyük/küçük harf ve Türkçe karakter (ı/i, ş/s …) farkı gözetmez. Ad, sınav adındaki aynı uzunluktaki
+// kelime öbekleriyle karşılaştırılır; en az %80 benzerse (ör. "Bilgi Sarmalı" ~ "Bilgi Sarmal", "Apotemı" ~ "Apotemi")
+// sınav o yayına sayılır. 4 harf ve kısa adlar (3D, 345, Çap) yanlış eşleşmesin diye ancak birebir kelime olarak geçerse sayılır.
+// ---------------------------------------------------------------------------
+const YAYIN_BENZERLIK = 0.8;
+const VARSAYILAN_YAYINLAR = ['3D', '345', 'Apotemi', 'Bilgi Sarmal', 'Limit', 'Karekök', 'Endemik', 'Paraf', 'Özdebir', 'Töder', 'Hız ve Renk', 'Yayın Denizi', 'Orijinal', 'Palme', 'Çap', 'Okyanus', 'Kafa Dengi', 'Tonguç', 'Nartest', 'Kurmay', 'Acil', 'Bilfen', 'Hiper Zeka', 'Miray', 'Toprak', 'Benim Hocam', 'Doktrin'];
+const yayinKelimeler = s => trLower(String(s || '')).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+  .replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u').split(/[^a-z0-9]+/).filter(Boolean);
+function benzerlik(a, b) {
+  if (a === b) return 1;
+  const m = a.length, n = b.length;
+  if (!m || !n) return 0;
+  let onceki = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const su = [i];
+    for (let j = 1; j <= n; j++) su[j] = Math.min(onceki[j] + 1, su[j - 1] + 1, onceki[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    onceki = su;
+  }
+  return 1 - onceki[n] / Math.max(m, n);
+}
+function yayinlariYukle() {
+  if (!Array.isArray(S.yayinlar)) S.yayinlar = VARSAYILAN_YAYINLAR.slice();
+  S.yayinlar = [...new Set(S.yayinlar.map(x => String(x).trim().replace(/\s+/g, ' ')).filter(Boolean))];
+  yayinOnbellek.clear();
+}
+const yayinOnbellek = new Map();
+/** Sınav adına en çok benzeyen yayın (yoksa ''). */
+function yayinTahmin(ad) {
+  const key = String(ad || '');
+  if (yayinOnbellek.has(key)) return yayinOnbellek.get(key);
+  const k = yayinKelimeler(key);
+  let en = '', enPuan = 0;
+  for (const y of S.yayinlar || []) {
+    const yk = yayinKelimeler(y), yt = yk.join('');
+    if (!yt) continue;
+    let puan = 0;
+    if (yt.length <= 4) puan = (k.includes(yt) || (yk.length > 1 && k.join(' ').includes(yk.join(' ')))) ? 1 : 0;
+    else for (let w = Math.max(1, yk.length - 1); w <= yk.length + 1; w++)
+      for (let i = 0; i + w <= k.length; i++) { const p = benzerlik(yt, k.slice(i, i + w).join('')); if (p > puan) puan = p; }
+    if (puan >= YAYIN_BENZERLIK && (puan > enPuan || (puan === enPuan && yt.length > yayinKelimeler(en).join('').length))) { en = y; enPuan = puan; }
+  }
+  yayinOnbellek.set(key, en);
+  return en;
+}
+/** Sınavın yayını: elle seçildiyse o ('-' = yayın yok), yoksa addan bulunan. */
+function sinavYayini(s) {
+  if (s.yayin === '-') return '';
+  if (s.yayin && (S.yayinlar || []).includes(s.yayin)) return s.yayin;
+  return yayinTahmin(s.ad);
+}
+/** Grafik etiketi: önce tür (TYT/AYT/LGS…), sonra yayın; yayın bulunamazsa sınavın adı. */
+function sinavKisaAd(s) {
+  const tur = sinavTuru(s), y = sinavYayini(s);
+  const ad = String(s.ad || '').replace(/\s+/g, ' ').trim();
+  if (y) return tur && tur !== DIGER_TUR ? `${tur} · ${y}` : y;
+  return tur && tur !== DIGER_TUR && !trUpper(ad).includes(trUpper(tur)) ? `${tur} · ${ad}` : ad;
+}
+function yayinEkle() {
+  const inp = $('#yeniYayin'), ad = inp.value.trim().replace(/\s+/g, ' ');
+  if (!ad) { toast('Yayın adını yazın (ör. Apotemi).'); return; }
+  if (S.yayinlar.some(y => yayinKelimeler(y).join('') === yayinKelimeler(ad).join(''))) { toast('Bu yayın zaten var.'); return; }
+  S.yayinlar.push(ad); yayinOnbellek.clear();
+  const n = S.sinavlar.filter(s => !s.ornek && sinavYayini(s) === ad).length;
+  inp.value = ''; kaydet(); kurumAyarCiz();
+  toast(`“${ad}” eklendi.${n ? ` Adı bu yayına benzeyen ${n} sınav bu yayına sayıldı.` : ''}`, 4000);
+}
+function yayinDuzenle(eski) {
+  dialogAc('Yayının adı', `<label>Yeni ad<input id="yayinAd" value="${esc(eski)}" maxlength="40"></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#yayinAd').value.trim().replace(/\s+/g, ' ');
+      if (!ad) { toast('Ad boş olamaz.'); return false; }
+      if (S.yayinlar.some(y => y !== eski && yayinKelimeler(y).join('') === yayinKelimeler(ad).join(''))) { toast('Bu adda bir yayın zaten var.'); return false; }
+      S.yayinlar = S.yayinlar.map(y => (y === eski ? ad : y));
+      S.sinavlar.forEach(s => { if (s.yayin === eski) s.yayin = ad; });
+      yayinOnbellek.clear(); kaydet(); kurumAyarCiz(); toast('Yayının adı değiştirildi.');
+    } },
+  ]);
+}
+function yayinSil(ad) {
+  onayla(`“${ad}” yayını listeden silinsin mi? Sınavlar silinmez.`, () => {
+    S.yayinlar = S.yayinlar.filter(y => y !== ad);
+    S.sinavlar.forEach(s => { if (s.yayin === ad) delete s.yayin; });
+    yayinOnbellek.clear(); kaydet(); kurumAyarCiz(); toast('Yayın silindi.');
+  });
+}
+function yayinListesiCiz() {
+  const el = $('#yayinListe');
+  if (!el) return;
+  el.innerHTML = S.yayinlar.map(y => {
+    const n = S.sinavlar.filter(s => !s.ornek && sinavYayini(s) === y).length;
+    return `<span class="seviye-chip">${esc(y)} <span class="muted small">(${n} sınav)</span>
+      <button type="button" class="sk-kapat" data-yayin-duz="${esc(y)}" aria-label="${esc(y)} adını değiştir" title="Adını değiştir">Düzenle</button>
+      <button type="button" class="sk-kapat" data-yayin-sil="${esc(y)}" aria-label="${esc(y)} yayınını sil" title="Sil">×</button></span>`;
+  }).join('') || '<span class="muted small">Henüz yayın yok.</span>';
 }
 function sinavTuru(s) {
   if (!SINAV_TURLERI.includes(s.tur)) s.tur = sinavTuruTahmin(s.ad, s.sorular?.length || 0);
@@ -3181,6 +3280,7 @@ function cizSinav() {
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
       <label>Kurum türü<select id="sKurum">${KURUMLAR.map(k => opt(k.key, k.ad, k.key === kurumAl(s.kurum).key)).join('')}</select></label>
       <label>Sınav türü<select id="sTur">${SINAV_TURLERI.map(t => opt(t, t, t === sinavTuru(s))).join('')}</select></label>
+      <label>Yayın<select id="sYayin">${opt('', `Adından bul${yayinTahmin(s.ad) ? ` (${yayinTahmin(s.ad)})` : ' (bulunamadı)'}`, !s.yayin)}${S.yayinlar.map(y => opt(y, y, s.yayin === y)).join('')}${opt('-', 'Yayın yok', s.yayin === '-')}</select></label>
       <label>Sınıf seviyesi<select id="sSeviye">${opt('', 'Karışık')}${kurumAl(s.kurum).seviyeler.map(v => opt(v, seviyeAdi(v), v === s.seviye)).join('')}</select></label>
     </div>
     <div class="toolbar" style="margin-top:12px">
@@ -5097,6 +5197,7 @@ function kurumAyarCiz() {
       <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
       <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
   }).join('');
+  yayinListesiCiz();
   const stl = $('#sinavTurListe');
   if (stl) stl.innerHTML = SINAV_TURLERI.map(t => {
     const n = S.sinavlar.filter(x => !x.ornek && sinavTuru(x) === t).length;
@@ -5454,6 +5555,7 @@ function olaylar() {
     if (!s) return;
     const t = e.target;
     if (t.id === 'sTur') { s.tur = t.value; s.turElle = true; }
+    else if (t.id === 'sYayin') { if (t.value) s.yayin = t.value; else delete s.yayin; }
     else if (t.id === 'sAd') { s.ad = t.value.trim() || 'Sınav'; if (!s.turElle) s.tur = sinavTuruTahmin(s.ad, s.sorular.length); if (k12SinavlaraBagla()) toast('Sınavın adı K12 kazanım listesiyle aynı: sorular kazanımlara bağlandı.', 4000); }
     else if (t.id === 'sTarih') s.tarih = t.value;
     else if (t.id === 'sKurum') { s.kurum = t.value; if (!kurumAl(s.kurum).seviyeler.includes(s.seviye)) s.seviye = ''; }
@@ -5623,6 +5725,8 @@ function olaylar() {
   $('#btnKurumEkle').onclick = () => kurumDialog(null);
   $('#btnKurumTuruEkle').onclick = kurumTuruEkle;
   $('#btnSinavTuruEkle').onclick = sinavTuruEkle;
+  $('#btnYayinEkle').onclick = yayinEkle;
+  $('#yeniYayin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); yayinEkle(); } });
   $('#yeniSinavTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sinavTuruEkle(); } });
   $('#yeniKurumTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kurumTuruEkle(); } });
   $('#btnSeviyeEkle').onclick = seviyeEkle;
@@ -5634,6 +5738,8 @@ function olaylar() {
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
     const sd = e.target.closest('[data-stur-duz]'); if (sd) { sinavTuruDuzenle(sd.dataset.sturDuz); return; }
     const ss = e.target.closest('[data-stur-sil]'); if (ss) { sinavTuruSil(ss.dataset.sturSil); return; }
+    const yd = e.target.closest('[data-yayin-duz]'); if (yd) { yayinDuzenle(yd.dataset.yayinDuz); return; }
+    const ys = e.target.closest('[data-yayin-sil]'); if (ys) { yayinSil(ys.dataset.yayinSil); return; }
     const sv = e.target.closest('[data-seviye-sil]'); if (sv) { seviyeSil(sv.dataset.seviyeSil); return; }
     if (e.target.closest('[data-kurum-duzenle]')) { modulAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
   });
@@ -6033,17 +6139,24 @@ function anaGrafikCiz() {
   const genis = kap.clientWidth || 900;
   const ozetYer = 0;
   const W = Math.max(320, genis);
-  const m = { l: 46, r: 14 + ozetYer, t: 14 };
-  const katilimVar = AN.katilim !== false, hoVar = AN.ho !== false;
-  const ph = 270, volH = katilimVar ? 44 : 0, volTop = m.t + ph + 50, H = katilimVar ? volTop + volH + 6 : m.t + ph + 28;
-  const altSinir = katilimVar ? volTop + volH : m.t + ph;
-  const pw = W - m.l - m.r;
-  const n = donemler.length, adim = pw / n;
-  const cx = i => m.l + adim * (i + .5);
+  // Sınav sınav gösterimde her noktanın üstüne sınavın adı dikey yazılır; adlar için üstte yer açılır.
+  const adYaz = AN.grup === 'sinav';
+  const adlar = adYaz ? donemler.map(d => sinavKisaAd(d.s0)) : [];
   const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
   const mum = AN.grafik === 'mum';
   const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
   const ol = olcek(Math.min(...degerler), Math.max(...degerler));
+  const ph = 270, KH = 6.3;
+  // noktanın grafiğin tepesine uzaklığı (px); ad bundan uzunsa üstte o kadar yer açılır
+  const tepeUzak = i => { const d = donemler[i]; const l = mum ? [d.yuksek] : [d.q3, d.ort]; if (sec) sec.seri.forEach(([j, v]) => { if (j === i) l.push(v); }); return Math.min(...l.filter(Number.isFinite).map(v => ph - (v - ol.a) / (ol.b - ol.a) * ph)); };
+  const adBant = adYaz ? Math.min(240, Math.max(0, ...adlar.map((x, i) => x.length * KH + 14 - tepeUzak(i)))) : 0;
+  const m = { l: 46, r: 14 + ozetYer, t: 14 + adBant };
+  const katilimVar = AN.katilim !== false, hoVar = AN.ho !== false;
+  const volH = katilimVar ? 44 : 0, volTop = m.t + ph + 50, H = katilimVar ? volTop + volH + 6 : m.t + ph + 28;
+  const altSinir = katilimVar ? volTop + volH : m.t + ph;
+  const pw = W - m.l - m.r;
+  const n = donemler.length, adim = pw / n;
+  const cx = i => m.l + adim * (i + .5);
   const y = v => m.t + ph - (v - ol.a) / (ol.b - ol.a) * ph;
   const anim = anAnimasyon;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kapsamAd())} ${olcuAd()} gelişim grafiği">`;
@@ -6084,6 +6197,15 @@ function anaGrafikCiz() {
     s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"/>`).join('');
     const son = pts[pts.length - 1];
     s += `<text x="${son[0] + 7}" y="${son[1] - 7}" font-size="11.5" font-weight="600" fill="var(--g-ink)">${esc(sec.o.ad)}</text>`;
+  }
+  if (adYaz) {
+    const hepsi = adim >= 13;
+    s += donemler.map((d, i) => {
+      if (!hepsi && !goster.has(i)) return '';
+      const x = cx(i) + 4, yy = m.t + tepeUzak(i) - 9, sigar = Math.floor((yy - 2) / KH);
+      const ad = adlar[i], kisa = ad.length > sigar ? ad.slice(0, Math.max(1, sigar - 1)).trimEnd() + '…' : ad;
+      return `<text class="g-sinav-ad" x="${x}" y="${yy}" transform="rotate(-90 ${x} ${yy})"><title>${esc(ad)}</title>${esc(kisa)}</text>`;
+    }).join('');
   }
   // üzerine gelme katmanı
   s += `<line class="g-hover-line" id="anHoverCizgi" x1="0" x2="0" y1="${m.t}" y2="${altSinir}" visibility="hidden"/>`;

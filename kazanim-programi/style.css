@@ -1135,3 +1135,4 @@ label.crm-tam textarea, label.crm-tam input { width: 100%; }
 .pp-olcu > span { font-size: 13.5px; font-weight: 800; color: var(--muted); }
 .pp-filtre label { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; font-weight: 800; color: var(--muted); }
 label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
+.g-sinav-ad { fill: var(--g-ink2); font: 600 11px var(--font-govde); pointer-events: none; }

@@ -388,6 +388,15 @@ it unless the requester is the copyright owner working on their own program.
         <button type="button" class="btn" id="btnSinavTuruEkle">Tür ekle</button>
       </div>
     </div>
+    <div class="card" id="yayinKart">
+      <h3>Yayınlar</h3>
+      <p class="muted">Deneme yayınları. Sınavın adı bir yayının adına en az %80 benziyorsa (büyük/küçük harf ve ı/i, ş/s gibi farklar önemsenmez) sınav o yayına sayılır; “Bilgi Sarmalı”, “bilgi sarmal” ya da “Apotemı” yazılsa da bulunur. 4 harf ve kısa adlar (3D, 345) yalnız ayrı bir kelime olarak geçerse sayılır. Öğrenci Gelişim Analizi’nde “Sınav sınav” gösterimde noktaların üstünde tür ve yayın yazar (ör. “TYT · Apotemi”). Sınavlar sekmesinden her sınavın yayınını elle de seçebilirsin.</p>
+      <div class="seviye-liste" id="yayinListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniYayin" placeholder="Yeni yayın (ör. Apotemi)" maxlength="40" aria-label="Yeni yayın">
+        <button type="button" class="btn" id="btnYayinEkle">Yayın ekle</button>
+      </div>
+    </div>
     <div class="card">
       <h3>Sınıf seviyeleri</h3>
       <p class="muted">Filtrelerde ve sınıf seçerken çıkan seviyeler. Ör. “4” ya da “Hazırlık” ekleyebilirsin; kullanılmayan seviyeyi × ile silebilirsin.</p>
