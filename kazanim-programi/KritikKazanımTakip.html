@@ -2868,7 +2868,10 @@ function karneUygula(k, hedef = null) {
   if (k.tarih) delete s.tarihBelirsiz;
   // Karnedeki ders tablosuna göre soru → ders (özet karnede alt dersler bilinmediği için tablo esas alınır)
   const karneDers = i => { let t = 0; for (const d of k.dersler || []) { t += d.n; if (i <= t) return altTestDers(d.ad) || d.ad; } return ''; };
-  const dersBul = i => (k.ozet || !duzen) && k.dersler ? karneDers(i) : duzen ? duzenDers(duzen, i) : '';
+  // LGS (90 soru): karnenin ders tablosu sözel önce yazılır; asıl sıra (sözel önce / sayısal önce) soruların konularından bulunur
+  const lgsDers = !duzen && n === 90 && konular && konular.length >= 90 && /^[5-8]?$/.test(cokSeviye || '')
+    ? (o => /^LGS_/.test(o.duzen) ? o.dersler : null)(ortaokulDersleri(konular.slice(0, 90).map(m => ({ metin: m || '' })), konular.slice(0, 90).map((_, i) => i + 1), cokSeviye || '8')) : null;
+  const dersBul = i => lgsDers?.[i - 1] || ((k.ozet || !duzen) && k.dersler ? karneDers(i) : duzen ? duzenDers(duzen, i) : '');
   if (k.ozet) { s.ozetKarne = true; rapor.ozet = true; }
   for (let i = 1; i <= n; i++) {
     let q = s.sorular.find(x => String(x.no) === String(i));
@@ -3307,7 +3310,26 @@ function k12SinavlaraBagla() {
       if (k) { q.kazanimId = k.id; if (!q.ders) q.ders = k.ders; n++; }
     }
   }
+  n += k12SoruDersUyumla();
   if (n) kaydet();
+  return n;
+}
+/** Sınav sorusu, adı sınavla aynı K12 listesindeki kazanıma bağlıysa sorunun dersi kazanımın dersi olur.
+ *  (Karnenin ders tablosu LGS'de hep "sözel önce" sırasındadır; ATA, Okyanus gibi yayınlarda sorular "sayısal önce" gelir.
+ *  Ders yanlış kalınca Sözel'de Fen konusu, Sayısal'da Din konusu görünüyordu.) Düzeltilen soru sayısını döndürür. */
+function k12SoruDersUyumla() {
+  let n = 0;
+  for (const s of S.sinavlar) {
+    const ad = norm(s.ad);
+    for (const q of s.sorular) {
+      if (!q.kazanimId) continue;
+      const k = kazanimBul(q.kazanimId);
+      if (!k || !k.ders || norm(q.ders || '') === norm(k.ders)) continue;
+      const m = K12_KOD.exec((k.kod || '').trim());
+      if (!m || norm(m[1]) !== ad) continue;               // yalnız bu sınavın kendi K12 listesi
+      q.ders = k.ders; n++;
+    }
+  }
   return n;
 }
 
@@ -10630,6 +10652,7 @@ document.addEventListener('click', e => {
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   kurumlariYukle();
   if (!S.lgsDersDuzeltildi) { if (k12OrtaokulDuzelt()) { if (typeof eslesmeDegisti === 'function') eslesmeDegisti(); } S.lgsDersDuzeltildi = true; kaydet(); }   // LGS / ortaokul listelerinin dersleri (bir kez)
+  if (!S.soruDersK12Uyumlandi) { k12SoruDersUyumla(); S.soruDersK12Uyumlandi = true; kaydet(); }   // soru dersi = K12 kazanımının dersi (bir kez)
   if (!S.dkEklendi) { denemeKulubuEkle(); S.dkEklendi = true; kaydet(); }   // Okul, Kurs'un yanına Deneme Kulübü (bir kez)
   // MEB 2026–2027 konu listesi bir kez kendiliğinden yüklenir (silinirse geri gelmez; Etüt sekmesinden yeniden yüklenebilir)
   if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; S.mebKonuSurum = 2; kaydet(); }
