@@ -334,6 +334,7 @@ it unless the requester is the copyright owner working on their own program.
   <div class="modul-bas">
     <div><h1>Öğrenci Gelişim Analizi</h1>
       <p>Bir sınıf ya da kurum seçin, dönemi ayarlayın; gelişim grafiği ve kısa özet hemen oluşur.</p></div>
+    <div class="toolbar"><button type="button" class="btn" id="btnAnRapor">Çıktı al (PDF)</button></div>
   </div>
   <div class="an-filtre" id="anFiltre">
     <div class="filtre-satir">
@@ -341,7 +342,7 @@ it unless the requester is the copyright owner working on their own program.
       <label>Sınıf<select id="anGSinif" aria-label="Sınıf"></select></label>
       <label class="genis">Kimin sonuçları?<select id="anKapsam" aria-label="Kapsam"></select></label>
       <label>Hangi dönem?<select id="anDonem" aria-label="Dönem">
-        <option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
+        <option value="1">Son 1 ay</option><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
         <option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
       <label>Sınav türü<select id="anTur" aria-label="Sınav türü"></select></label>
       <label>Ders<select id="anDers" aria-label="Ders"></select></label>
@@ -485,7 +486,7 @@ it unless the requester is the copyright owner working on their own program.
         <label>Grafik türü<select id="aAnGrafik"><option value="mum">Mum grafik</option><option value="cizgi">Çizgi grafik</option><option value="sutun">Sütun grafik</option><option value="dagilim">Dağılım grafik</option><option value="pasta">Pasta grafik</option></select></label>
         <label>Gruplama<select id="aAnGrup"><option value="sinav">Sınav sınav</option><option value="ay">Ay ay</option><option value="yil">Yıl yıl</option></select></label>
         <label>Ölçü<select id="aAnOlcu"><option value="net">Net</option><option value="oran">Başarı %</option></select></label>
-        <label>Dönem<select id="aAnDonem"><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12">Son 1 yıl</option><option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
+        <label>Dönem<select id="aAnDonem"><option value="1">Son 1 ay</option><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12">Son 1 yıl</option><option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
       </div>
       <label class="toggle" for="aAnHo"><input type="checkbox" id="aAnHo" role="switch"><span class="toggle-bar" aria-hidden="true"></span><span>Mum grafikte 3 dönemlik ortalama çizgisini göster</span></label>
       <label class="toggle" for="aAnKatilim"><input type="checkbox" id="aAnKatilim" role="switch"><span class="toggle-bar" aria-hidden="true"></span><span>Grafiğin altında katılım çubuklarını göster</span></label>
@@ -550,7 +551,7 @@ it unless the requester is the copyright owner working on their own program.
   <div class="modul-bas">
     <div><h1>Personel Performans Analizi (PMS)</h1>
       <p>Her öğretmenin derse girdiği sınıfların, kendi branşındaki deneme sonuçları kurum ortalamasıyla karşılaştırılır.</p></div>
-    <div class="toolbar"><button type="button" class="btn primary" id="btnPersonelEkle">+ Personel ekle</button><button type="button" class="btn" id="btnPersonelExcel">Excel’e aktar</button></div>
+    <div class="toolbar"><button type="button" class="btn primary" id="btnPersonelEkle">+ Personel ekle</button><button type="button" class="btn" id="btnPersonelExcel">Excel’e aktar</button><button type="button" class="btn" id="btnPpRapor">Çıktı al (PDF)</button></div>
   </div>
   <div class="card filtre-satir pp-filtre">
     <label>Branş<select id="ppBrans" aria-label="Branş"></select></label>
