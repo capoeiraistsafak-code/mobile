@@ -1176,6 +1176,52 @@ function dersKelimedenTahmin(metin) {
   return bulunan ? bulunan[0] : '';
 }
 const K12_KOD = /^(.+?)\s*\.\s*(\d{1,3})\s*$/;
+// --- Ortaokul (LGS, 5–8. sınıf) denemeleri ---
+// 90 soruluk denemelerde iki sıra kullanılıyor:
+//   SOZEL_ONCE: Türkçe 20, İnkılap/Sosyal 10, Din 10, İngilizce 10, Matematik 20, Fen 20 (LGS'nin kendi sırası)
+//   SAYISAL_ONCE: Türkçe 20, Matematik 20, Fen 20, İnkılap/Sosyal 10, Din 10, İngilizce 10
+// Hangisi olduğu kazanımların kelimelerinden anlaşılır; ikisi de tutmazsa her soru kendi kelimelerinden tahmin edilir.
+const ORTA_INK = 'T.C. İnkılap Tarihi ve Atatürkçülük', ORTA_SOS = 'Sosyal Bilgiler';
+const ORTA_DUZEN = {
+  SOZEL_ONCE: [[1, 20, 'Türkçe'], [21, 30, 'SOS'], [31, 40, DIN], [41, 50, 'İngilizce'], [51, 70, 'Matematik'], [71, 90, 'Fen Bilimleri']],
+  SAYISAL_ONCE: [[1, 20, 'Türkçe'], [21, 40, 'Matematik'], [41, 60, 'Fen Bilimleri'], [61, 70, 'SOS'], [71, 80, DIN], [81, 90, 'İngilizce']],
+};
+const ORTA_KELIME = [   // sıra önemli: önce en belirgin olanlar
+  ['İngilizce', /students will be able|\b(the|and|about|someone|daily|routines?|invitation|friendship|people|simple|texts?|sports?|talking|describ\w*|express\w*|accept\w*|refus\w*)\b/],
+  [DIN, /allah|ayet|hadis|kader|kaza inanc|kaza ve kader|hz\.|peygamber|kur.an|sure(si)?\b|ibadet|namaz|oruç|zek[aâ]t|sadaka|hac\b|umre|ahiret|melek|islam|din\b|dinî|dini/],
+  ['SOS', /osmanlı|kuv[aâ].?y?ı.?mill|mustafa kemal|atatürk|savaş|mondros|cemiyet|kongre|inkılap|cumhuriyet|tbmm|misak|lozan|mudanya|sevr|cephe|işgal|millî mücadele|milli mücadele|sosyal hayat|toplum|iletişim|özel gereksinim|fırsat eşitliğ|demokra|vatandaş|kültürel miras|ekonomik faaliyet|harita/],
+  ['Fen Bilimleri', /dna|nükleotid|kalıtım|gen\b|genetik|mutasyon|modifikasyon|adaptasyon|çaprazlama|mevsim|iklim|hava olay|rüzgar|basınç|madde|asit|baz\b|periyodik|element|kimyasal|enerji|kuvvet(?!ler)|elektrik|güneş|dünya.n|dolanım|canlı|hücre|fotosentez|uzay|ışık|ses\b|besin|ekosistem|basit makine|sürtünme|yoğunluk|ısı|sıcaklık farkı|gelme açısı|biyoteknoloji|solunum|kas\b|iskelet|sindirim|dolaşım|üreme|mıknatıs/],
+  ['Matematik', /sayı|çarpan|kare|kök|üslü|kuvvet(ler)?ini|ebob|ekok|asal|denklem|eşitsizlik|olasılık|üçgen|eğim|cebirsel|özdeşlik|prizma|silindir|koni|piramit|ondalık|rasyonel|kesir|oran|yüzde|doğrusal|veri analiz|tam sayı|çokgen|dönüşüm geometri|öteleme|yansıma|alan\b|hacim|çember/],
+  ['Türkçe', /sözcük|kelime|cümle|metin|paragraf|anlam|yazım|noktalama|fiilimsi|fiil|deyim|atasöz|özdeyiş|söz sanat|görsel|grafik|tablo|okudu|ana fikir|ana duygu|anlatım|yazdık|söz varlığı|dil bilgisi|ek\b|ekler|cümlenin öge|fiil çatı|söz öbe/],
+];
+function ortaKelime(metin) {
+  const t = trLower(metin || '');
+  return (ORTA_KELIME.find(([, re]) => re.test(t)) || [])[0] || '';
+}
+/** 5–8. sınıf deneme listesinin derslerini bulur: { duzen, dersler[] } (satır sırasıyla). */
+function ortaokulDersleri(kayitlar, nolar, seviye) {
+  const sos = seviye === '8' || !seviye ? ORTA_INK : ORTA_SOS;
+  const ad = d => d === 'SOS' ? sos : d;
+  const tahmin = kayitlar.map(r => ortaKelime(r.metin));
+  const enBuyuk = Math.max(0, ...nolar.filter(Boolean));
+  let duzen = null;
+  if (enBuyuk === 90) {
+    const puan = Object.fromEntries(Object.entries(ORTA_DUZEN).map(([k, l]) => [k,
+      kayitlar.reduce((a, r, i) => { const n = nolar[i]; if (!n || !tahmin[i]) return a; const d = (l.find(([x, y]) => n >= x && n <= y) || [])[2]; return a + (d === tahmin[i] ? 1 : 0); }, 0)]));
+    const bilinen = tahmin.filter(Boolean).length;
+    const [en, p] = Object.entries(puan).sort((a, b) => b[1] - a[1])[0];
+    if (bilinen && p >= bilinen * 0.6) duzen = en;
+  }
+  let onceki = '';
+  const dersler = kayitlar.map((r, i) => {
+    const n = nolar[i];
+    let d = duzen && n ? (ORTA_DUZEN[duzen].find(([x, y]) => n >= x && n <= y) || [])[2] : tahmin[i];
+    if (!d) d = onceki;   // bir dersin soruları art arda gelir
+    onceki = d || onceki;
+    return d ? ad(d) : '';
+  });
+  return { duzen: duzen ? 'LGS_' + duzen : 'ortaokul', dersler };
+}
 /** Satırlar K12 sınav kazanım listesiyse {ad, duzen, dersler[]} döndürür; değilse null. */
 function k12SinavListesi(kayitlar, ekMetin = '') {
   const kodlu = kayitlar.filter(r => (r.kod || '').trim());
@@ -1190,6 +1236,16 @@ function k12SinavListesi(kayitlar, ekMetin = '') {
   const enBuyuk = Math.max(...nolar);
   const metin = trUpper(ad + ' ' + ekMetin);
   const tyt = /\bTYT\b/.test(metin), ayt = /\bAYT\b/.test(metin);
+  // Ortaokul / LGS: dersler (Fen Bilimleri, İnkılap, İngilizce…) lisedekinden farklı
+  // Sınıf: önce sınavın adı ("7.SINIF", "LGS"), yoksa satırlarda en çok yazan seviye
+  const sevSay = new Map(); kodlu.forEach(r => { const v = seviyeCoz(r.seviye || ''); if (v) sevSay.set(v, (sevSay.get(v) || 0) + 1); });
+  const sev = seviyeCoz((/(?:^|[^\d])([5-9]|1[0-2])\s*\.?\s*S[Iİ]N[Iİ]F/.exec(metin) || [])[1] || '') || (/\bLGS\b/.test(metin) ? '8' : '')
+    || ([...sevSay.entries()].sort((x, y) => y[1] - x[1])[0] || [''])[0];
+  if (!tyt && !ayt && (/^[5-8]$/.test(sev) || /\bLGS\b/.test(metin))) {
+    const nolarHepsi = kayitlar.map(r => { const m = K12_KOD.exec((r.kod || '').trim()); return m && norm(m[1]) === enGovde ? +m[2] : null; });
+    const o = ortaokulDersleri(kayitlar, nolarHepsi, /^[5-8]$/.test(sev) ? sev : '8');
+    return { ad, duzen: o.duzen, dersler: o.dersler, enBuyuk };
+  }
   let duzen = null, kayma = 0;
   if (tyt && ayt && enBuyuk > 125 && enBuyuk <= 291) duzen = 'birlesik';
   else if (ayt || (!tyt && enBuyuk > 125 && enBuyuk <= 166)) duzen = enBuyuk <= 160 ? 'AYT160' : 'AYT166';
@@ -1209,11 +1265,35 @@ function k12DersDoldur(kayitlar, ekMetin = '') {
   if (kayitlar.some(r => (r.ders || '').trim())) return null;   // Excel'de ders varsa ona dokunulmaz
   const bilgi = k12SinavListesi(kayitlar, ekMetin);
   if (!bilgi) return null;
+  // Sınav adı sınıfı açıkça söylüyorsa ("7.SINIF …", "… LGS") o esas alınır: Excel'deki seviye sütunu bazen yanlış ("05")
+  const adSev = (/(?:^|[^\d])([5-9]|1[0-2])\s*\.?\s*S[Iİ]N[Iİ]F/.exec(trUpper(bilgi.ad + ' ' + ekMetin)) || [])[1] || (/\bLGS\b/.test(trUpper(bilgi.ad)) ? '8' : '');
   kayitlar.forEach((r, i) => {
+    if (adSev && S.seviyeler.includes(adSev) && seviyeCoz(r.seviye || '') !== adSev) r.seviye = adSev;
     if (bilgi.dersler[i]) r.ders = bilgi.dersler[i];
     if (!r.konu && r.metin) r.konu = r.metin.trim().replace(/\.$/, '');
   });
   return bilgi;
+}
+/** Daha önce yüklenmiş 5–8. sınıf / LGS K12 listelerinin derslerini (bir kez) yeniden bulur; bağlı soruların dersini de düzeltir. */
+function k12OrtaokulDuzelt() {
+  const gruplar = new Map();
+  S.kazanimlar.forEach(k => { const m = K12_KOD.exec((k.kod || '').trim()); if (!m) return; const g = norm(m[1]) + '|' + (k.ornek ? 1 : 0); if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(k); });
+  let n = 0;
+  const eski = new Map();
+  for (const l of gruplar.values()) {
+    if (l.length < 3) continue;
+    const kayitlar = l.map(k => ({ kod: k.kod, metin: k.metin, seviye: k.seviye }));
+    const bilgi = k12SinavListesi(kayitlar);
+    if (!bilgi || !/^(LGS_|ortaokul)/.test(bilgi.duzen || '')) continue;
+    const adSev = (/(?:^|[^\d])([5-9])\s*\.?\s*S[Iİ]N[Iİ]F/.exec(trUpper(bilgi.ad)) || [])[1] || (/\bLGS\b/.test(trUpper(bilgi.ad)) ? '8' : '');
+    l.forEach((k, i) => {
+      const d = bilgi.dersler[i];
+      if (d && d !== k.ders) { eski.set(k.id, k.ders); k.ders = d; n++; }
+      if (adSev && S.seviyeler.includes(adSev) && k.seviye !== adSev) { k.seviye = adSev; n++; }
+    });
+  }
+  if (eski.size) S.sinavlar.forEach(s => s.sorular.forEach(q => { if (q.kazanimId && eski.has(q.kazanimId) && (!q.ders || q.ders === eski.get(q.kazanimId))) q.ders = kazanimBul(q.kazanimId).ders; }));
+  return n;
 }
 /** Adı K12 listesinin sınav adıyla aynı olan sınavların sorularını, aynı numaralı kazanıma bağlar. */
 function k12SinavlaraBagla() {
@@ -7552,6 +7632,7 @@ function yeniModulAyarOlaylari() {
   if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   kurumlariYukle();
+  if (!S.lgsDersDuzeltildi) { if (k12OrtaokulDuzelt()) { if (typeof eslesmeDegisti === 'function') eslesmeDegisti(); } S.lgsDersDuzeltildi = true; kaydet(); }   // LGS / ortaokul listelerinin dersleri (bir kez)
   if (!S.dkEklendi) { denemeKulubuEkle(); S.dkEklendi = true; kaydet(); }   // Okul, Kurs'un yanına Deneme Kulübü (bir kez)
   // MEB 2026–2027 konu listesi bir kez kendiliğinden yüklenir (silinirse geri gelmez; Etüt sekmesinden yeniden yüklenebilir)
   if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; S.mebKonuSurum = 2; kaydet(); }
