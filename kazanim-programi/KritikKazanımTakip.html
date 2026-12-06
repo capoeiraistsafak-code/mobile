@@ -6722,7 +6722,7 @@ function sinavTuruDuzenle(eski) {
       S.sinavTurleri = S.sinavTurleri.map(x => (x === eski ? ad : x));
       S.sinavlar.forEach(x => { if (x.tur === eski) x.tur = ad; });
       if (Array.isArray(S.ayarlar.sinavTurleri)) S.ayarlar.sinavTurleri = S.ayarlar.sinavTurleri.map(x => (x === eski ? ad : x));
-      if (AN.tur === eski) AN.tur = ad;
+      if (typeof AN !== 'undefined' && AN.tur === eski) AN.tur = ad;
       sinavTurleriYukle(); kaydet(); ciz(); toast('Sınav türünün adı değiştirildi.');
     } },
   ]);
@@ -6735,7 +6735,7 @@ function sinavTuruSil(ad) {
     sinavTurleriYukle();
     sinavlar.forEach(x => { delete x.turElle; x.tur = sinavTuruTahmin(x.ad, x.sorular.length); });
     if (Array.isArray(S.ayarlar.sinavTurleri)) S.ayarlar.sinavTurleri = S.ayarlar.sinavTurleri.filter(x => x !== ad);
-    if (AN.tur === ad) AN.tur = null;
+    if (typeof AN !== 'undefined' && AN.tur === ad) AN.tur = null;
     kaydet(); ciz(); toast('Sınav türü silindi.');
   });
 }
