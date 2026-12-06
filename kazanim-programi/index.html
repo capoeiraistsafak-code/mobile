@@ -550,9 +550,12 @@ it unless the requester is the copyright owner working on their own program.
     <div class="toolbar"><button type="button" class="btn primary" id="btnPersonelEkle">+ Personel ekle</button><button type="button" class="btn" id="btnPersonelExcel">Excel’e aktar</button></div>
   </div>
   <div class="card filtre-satir pp-filtre">
+    <label>Branş<select id="ppBrans" aria-label="Branş"></select></label>
+    <label>Öğretmen<select id="ppOgretmen" aria-label="Öğretmen"></select></label>
     <label>Sınav türü<select id="ppTur" aria-label="Sınav türü"></select></label>
     <div class="pp-olcu"><span>Ölçü</span><div class="seg" id="ppOlcu" role="group" aria-label="Ölçü"><button type="button" data-olcu="oran">Başarı %</button><button type="button" data-olcu="net">Net</button></div></div>
   </div>
+  <div id="ppBransKart"></div>
   <div class="an-kpiler" id="ppKpi"></div>
   <div id="ppListe"></div>
   <div id="ppDetay"></div>

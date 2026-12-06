@@ -1173,6 +1173,9 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
   #printArea .esr-yazdir td { vertical-align: top; }
   #printArea .esr-bos { display: block; width: 100%; height: 18px; border: 1px solid #555; border-radius: 0; opacity: 1; }
 }
+#ppBransKart > .card { margin-bottom: 14px; } #ppBransKart .an-kpiler { margin: 10px 0 14px; } .pp-filtre select { min-width: 200px; }
+.pp-kaydir { overflow-x: auto; }
+.pp-brans-svg { max-height: none; min-width: 600px; }
 
 </style>
 </head>
@@ -1699,9 +1702,12 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
     <div class="toolbar"><button type="button" class="btn primary" id="btnPersonelEkle">+ Personel ekle</button><button type="button" class="btn" id="btnPersonelExcel">Excel’e aktar</button></div>
   </div>
   <div class="card filtre-satir pp-filtre">
+    <label>Branş<select id="ppBrans" aria-label="Branş"></select></label>
+    <label>Öğretmen<select id="ppOgretmen" aria-label="Öğretmen"></select></label>
     <label>Sınav türü<select id="ppTur" aria-label="Sınav türü"></select></label>
     <div class="pp-olcu"><span>Ölçü</span><div class="seg" id="ppOlcu" role="group" aria-label="Ölçü"><button type="button" data-olcu="oran">Başarı %</button><button type="button" data-olcu="net">Net</button></div></div>
   </div>
+  <div id="ppBransKart"></div>
   <div class="an-kpiler" id="ppKpi"></div>
   <div id="ppListe"></div>
   <div id="ppDetay"></div>
@@ -9491,7 +9497,7 @@ function haftaOlaylari() {
 // Sınavlar farklı zorlukta olduğu için gelişim, "kurum ortalamasına göre fark"ın değişimiyle ölçülür.
 // ---------------------------------------------------------------------------
 const PP_GOREVLER = ['Öğretmen', 'Rehber Öğretmen', 'Müdür / Müdür Yardımcısı', 'Koordinatör', 'Eğitim Danışmanı', 'İdari Personel', 'Diğer'];
-const PP = { tur: '', olcu: 'oran', sec: '' };
+const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '' };
 /** Personel ve CRM kayıtları için boş listeler (eski yedeklerde yoktur). */
 function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
@@ -9555,22 +9561,92 @@ ${k === 'kendi' ? 'Sınıflarının ortalaması' : 'Kurum ortalaması'}: ${ppFmt
     <svg class="pp-buyuk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sınav sınav sınıflarının ortalaması ve kurum ortalaması">${izgara}${etiket}
     <path d="${yol('genel')}" class="pp-genel"/><path d="${yol('kendi')}" class="pp-kendi"/>${nokta('genel')}${nokta('kendi')}</svg>`;
 }
+/** Branşın (dersin) kurum genelindeki sınav sınav ortalaması. */
+function ppBransHesap(brans) {
+  const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
+  return S.sinavlar.filter(s => !s.ornek && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === brans))
+    .sort((x, y) => cmpTr(x.tarih || '', y.tarih || ''))
+    .map(s => { const l = Object.keys(S.sonuclar[s.id]).map(ogrenciBul).filter(Boolean).map(o => deger(s, o)).filter(v => v != null); return l.length ? { s, genel: l.reduce((t, v) => t + v, 0) / l.length, n: l.length } : null; })
+    .filter(Boolean);
+}
+const PP_RENKLER = ['--g-1', '--g-2', '--g-3', '--g-4', '--g-5', '--g-6', '--g-7', '--g-8'];
+/** Branş grafiği: kurum ortalaması (kesikli) ve branşın her öğretmeninin sınıflarının ortalaması. Renk öğretmene bağlıdır, sıraya değil. */
+function ppBransGrafik(kurum, ogretmenler) {
+  if (!kurum.length) return '<p class="muted">Bu branşta henüz sınav sonucu yok.</p>';
+  const W = Math.max(600, ($('#ppBransKart')?.clientWidth || 800) - 44), H = 260, pl = 44, pr = 14, pt = 12, pb = 34;
+  const idx = new Map(kurum.map((k, i) => [k.s.id, i]));
+  const tum = [...kurum.map(k => k.genel), ...ogretmenler.flatMap(o => o.h.sinavlar.map(x => x.kendi))];
+  let min = Math.min(...tum), max = Math.max(...tum);
+  if (PP.olcu === 'oran') { min = Math.max(0, Math.floor(min / 10) * 10); max = Math.min(100, Math.ceil(max / 10) * 10); }
+  if (max - min < 1e-6) { max += 1; min -= 1; }
+  const x = i => pl + (W - pl - pr) * (kurum.length === 1 ? .5 : i / (kurum.length - 1));
+  const y = v => pt + (H - pt - pb) * (1 - (v - min) / (max - min));
+  const yol = pts => pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const izgara = [0, .25, .5, .75, 1].map(t => { const v = min + (max - min) * t; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="pp-izgara"/><text x="${pl - 6}" y="${y(v) + 4}" class="pp-eksen" text-anchor="end">${PP.olcu === 'oran' ? Math.round(v) : v.toFixed(1)}</text>`; }).join('');
+  const her = Math.max(1, Math.ceil(kurum.length / 10));
+  const etiket = kurum.map((k, i) => i % her && i !== kurum.length - 1 ? '' : `<text x="${x(i)}" y="${H - 12}" class="pp-eksen" text-anchor="middle">${esc(tarihTr(k.s.tarih).slice(0, 5))}</text>`).join('');
+  const kPts = kurum.map((k, i) => [i, k.genel]);
+  let s = `<div class="pp-kaydir"><svg class="pp-buyuk pp-brans-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Branşın kurum ortalaması ve öğretmenlerin sınıflarının ortalaması">${izgara}${etiket}`;
+  s += `<path d="${yol(kPts)}" class="pp-genel"/>` + kPts.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" class="pp-n-genel"><title>${esc(kurum[i].s.ad)} (${tarihTr(kurum[i].s.tarih)})
+Kurum ortalaması: ${ppFmt(v)}</title></circle>`).join('');
+  ogretmenler.forEach(o => {
+    const pts = o.h.sinavlar.filter(z => idx.has(z.s.id)).map(z => [idx.get(z.s.id), z.kendi, z]);
+    if (!pts.length) return;
+    s += `<path d="${yol(pts)}" fill="none" stroke="var(${o.renk})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += pts.map(([i, v, z]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(${o.renk})" stroke="var(--g-surface)" stroke-width="2"><title>${esc(o.p.ad)} · ${esc(z.s.ad)} (${tarihTr(z.s.tarih)})
+Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}</title></circle>`).join('');
+  });
+  s += '</svg></div>';
+  const lejant = `<div class="pp-lejant"><span><i class="pp-g"></i>Kurum ortalaması</span>${ogretmenler.map(o => `<span><i style="border-top-color:var(${o.renk})"></i>${esc(o.p.ad)}</span>`).join('')}</div>`;
+  return lejant + s;
+}
+function ppBransCiz(veri) {
+  const el = $('#ppBransKart');
+  if (!PP.brans) { el.innerHTML = ''; return; }
+  const kurum = ppBransHesap(PP.brans);
+  const tumOgr = S.personel.filter(p => p.brans === PP.brans).sort((x, y) => cmpTr(x.ad, y.ad));
+  const renk = new Map(tumOgr.map((p, i) => [p.id, PP_RENKLER[i % PP_RENKLER.length]]));
+  const ogretmenler = veri.filter(v => v.p.brans === PP.brans && v.h.sinavlar.length && (!PP.ogretmen || v.p.id === PP.ogretmen)).map(v => ({ ...v, renk: renk.get(v.p.id) }));
+  const ilk = kurum[0], son = kurum[kurum.length - 1];
+  const deg = kurum.length > 1 ? son.genel - ilk.genel : null;
+  const enIyi = veri.filter(v => v.p.brans === PP.brans && v.son).sort((x, y) => y.son.fark - x.son.fark)[0];
+  const kpi = (r, ad, v, alt) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${ad}</span><b>${v}</b><small>${alt}</small></div></div>`;
+  el.innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(PP.brans)} · branş performansı</h2></div>
+    <div class="an-kpiler">
+      ${kpi('--m-personel', 'Kurum ortalaması', son ? ppFmt(son.genel) : '—', son ? `son sınav: ${esc(son.s.ad)}` : 'sonuç yok')}
+      ${kpi(deg == null ? '--g-1' : deg >= 0 ? '--g-up' : '--g-down', 'İlk sınavdan bu yana', deg == null ? '—' : ppFarkFmt(deg), deg == null ? 'en az iki sınav gerekir' : `${kurum.length} sınavda kurumun değişimi`)}
+      ${kpi('--g-1', 'Branşın öğretmenleri', tumOgr.length, tumOgr.length ? `${veri.filter(v => v.p.brans === PP.brans && v.son).length} öğretmenin sonucu var` : '“Personel ekle” ile ekleyin')}
+      ${kpi('--g-up', 'Kuruma göre en yüksek', enIyi ? esc(enIyi.p.ad) : '—', enIyi ? `son sınavda ${ppFarkFmt(enIyi.son.fark)}` : 'sonuç yok')}
+    </div>
+    ${ppBransGrafik(kurum, ogretmenler)}
+    <p class="muted small">Kesikli çizgi: ${esc(PP.brans)} dersinde sınava giren bütün öğrencilerin ortalaması. Renkli çizgiler: her öğretmenin derse girdiği sınıfların ortalaması. Noktaların üstüne gelince sınav ve değer yazar.</p></div>`;
+}
 function cizPersonel() {
   personelYukle();
+  const branslar = [...new Set([...ppDersler(), ...S.personel.map(p => p.brans).filter(Boolean)])].sort(cmpTr);
+  if (PP.brans && !branslar.includes(PP.brans)) PP.brans = '';
+  $('#ppBrans').innerHTML = opt('', 'Bütün branşlar', !PP.brans) + branslar.map(b => opt(b, `${b}${S.personel.some(p => p.brans === b) ? ` (${S.personel.filter(p => p.brans === b).length} öğretmen)` : ''}`, PP.brans === b)).join('');
+  const ogrListe = S.personel.filter(p => !PP.brans || p.brans === PP.brans).sort((x, y) => cmpTr(x.ad, y.ad));
+  if (PP.ogretmen && !ogrListe.some(p => p.id === PP.ogretmen)) PP.ogretmen = '';
+  $('#ppOgretmen').innerHTML = opt('', PP.brans ? `Bütün ${PP.brans} öğretmenleri` : 'Bütün öğretmenler', !PP.ogretmen) + ogrListe.map(p => opt(p.id, p.ad + (PP.brans || !p.brans ? '' : ` (${p.brans})`), PP.ogretmen === p.id)).join('');
+  if (PP.ogretmen) PP.sec = PP.ogretmen;
   const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
   if (PP.tur && !turler.includes(PP.tur)) PP.tur = '';
   $('#ppTur').innerHTML = opt('', 'Bütün türler', !PP.tur) + turler.map(t => opt(t, t, PP.tur === t)).join('');
   $$('#ppOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === PP.olcu));
-  const veri = S.personel.map(p => { const h = ppHesap(p); const son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0]; return { p, h, son, gelisim: h.sinavlar.length > 1 ? son.fark - ilk.fark : null }; });
+  const veriTum = S.personel.map(p => { const h = ppHesap(p); const son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0]; return { p, h, son, gelisim: h.sinavlar.length > 1 ? son.fark - ilk.fark : null }; });
+  const veri = veriTum.filter(v => (!PP.brans || v.p.brans === PP.brans) && (!PP.ogretmen || v.p.id === PP.ogretmen));
+  ppBransCiz(veriTum);
   const analizli = veri.filter(v => v.son);
   const ust = analizli.filter(v => ppDurum(v.son.fark).k === 'ust').length, alt = analizli.filter(v => ppDurum(v.son.fark).k === 'alt').length;
   const crmSay = id => S.crm.filter(c => c.sorumlu === id && c.durum !== 'Çözüldü').length;
   $('#ppKpi').innerHTML = [
-    ['--m-personel', 'Personel', S.personel.length, 'kayıtlı personel'],
+    ['--m-personel', PP.brans ? `${PP.brans} öğretmeni` : 'Personel', veri.length, PP.brans || PP.ogretmen ? 'seçime uyan personel' : 'kayıtlı personel'],
     ['--g-1', 'Analize giren', analizli.length, 'branşı ve sınıfı olan, sonucu bulunan öğretmen'],
     ['--g-up', 'Ortalamanın üstünde', ust, `kurum ortalamasından en az ${ppFarkFmt(ppEsik()).replace('+', '')} yüksek`],
     ['--g-down', 'Ortalamanın altında', alt, `kurum ortalamasından en az ${ppFarkFmt(ppEsik()).replace('+', '')} düşük`],
   ].map(([r, a, v, s]) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${v}</b><small>${s}</small></div></div>`).join('');
+  if (S.personel.length && !veri.length) { $('#ppListe').innerHTML = `<div class="card"><p class="muted">${PP.brans ? `${esc(PP.brans)} branşında personel yok. “Personel ekle” ile ekleyebilirsiniz; branş kendiliğinden seçili gelir.` : 'Seçime uyan personel yok.'}</p></div>`; $('#ppDetay').innerHTML = ''; return; }
   if (!S.personel.length) {
     $('#ppListe').innerHTML = `<div class="card bos-durum"><h3>Henüz personel yok</h3><p class="muted">“Personel ekle” ile öğretmenlerinizi ekleyin; branşını ve girdiği sınıfları seçin. Program, deneme sonuçlarından her öğretmenin sınıflarını kurum ortalamasıyla karşılaştırır.</p></div>`;
     $('#ppDetay').innerHTML = ''; return;
@@ -9609,7 +9685,7 @@ function ppDetayCiz() {
 }
 function personelDialog(p) {
   const yeni = !p;
-  const v = p || { ad: '', gorev: 'Öğretmen', brans: '', tel: '', eposta: '', siniflar: [] };
+  const v = p || { ad: '', gorev: 'Öğretmen', brans: PP.brans || '', tel: '', eposta: '', siniflar: [] };
   const siniflar = S.siniflar.filter(c => !c.ornek).sort(sinifSirala);
   const gorevler = [...new Set([...(S.ayarlar.ppGorevler || PP_GOREVLER), v.gorev].filter(Boolean))];
   dialogAc(yeni ? 'Personel ekle' : 'Personeli düzenle', `<div class="form-grid">
@@ -9644,13 +9720,15 @@ function personelOlaylari() {
   $('#btnPersonelEkle').onclick = () => personelDialog(null);
   $('#btnPersonelExcel').onclick = personelExcel;
   $('#ppTur').onchange = e => { PP.tur = e.target.value; cizPersonel(); };
+  $('#ppBrans').onchange = e => { PP.brans = e.target.value; PP.ogretmen = ''; PP.sec = ''; cizPersonel(); };
+  $('#ppOgretmen').onchange = e => { PP.ogretmen = e.target.value; PP.sec = PP.ogretmen; cizPersonel(); };
   $('#ppOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) { PP.olcu = b.dataset.olcu; cizPersonel(); } });
   const ac = id => { PP.sec = PP.sec === id ? '' : id; cizPersonel(); if (PP.sec) $('#ppDetay').scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' }); };
   $('#modul-personel').addEventListener('click', e => {
     const d = e.target.closest('[data-pp-duz]'); if (d) { personelDialog(personelBul(d.dataset.ppDuz)); return; }
     const s = e.target.closest('[data-pp-sil]');
     if (s) { const p = personelBul(s.dataset.ppSil); onayla(`“${p.ad}” silinsin mi? Destek kayıtlarındaki sorumluluğu boşalır.`, () => { S.personel = S.personel.filter(x => x !== p); S.crm.forEach(c => { if (c.sorumlu === p.id) c.sorumlu = ''; }); if (PP.sec === p.id) PP.sec = ''; kaydet(); cizPersonel(); }); return; }
-    if (e.target.closest('[data-pp-kapat]')) { PP.sec = ''; ppDetayCiz(); cizPersonel(); return; }
+    if (e.target.closest('[data-pp-kapat]')) { PP.sec = ''; PP.ogretmen = ''; ppDetayCiz(); cizPersonel(); return; }
     const r = e.target.closest('[data-pp]'); if (r) ac(r.dataset.pp);
   });
   $('#modul-personel').addEventListener('keydown', e => { const r = e.target.closest?.('[data-pp]'); if (r && (e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); ac(r.dataset.pp); } });

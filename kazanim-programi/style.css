@@ -1145,3 +1145,6 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
   #printArea .esr-yazdir td { vertical-align: top; }
   #printArea .esr-bos { display: block; width: 100%; height: 18px; border: 1px solid #555; border-radius: 0; opacity: 1; }
 }
+#ppBransKart > .card { margin-bottom: 14px; } #ppBransKart .an-kpiler { margin: 10px 0 14px; } .pp-filtre select { min-width: 200px; }
+.pp-kaydir { overflow-x: auto; }
+.pp-brans-svg { max-height: none; min-width: 600px; }
