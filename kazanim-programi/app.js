@@ -8332,7 +8332,15 @@ function raporIstatistik(degerler) {
   return { n: l.length, ort, min: l[0], max: l[l.length - 1], medyan: yuzdelik(l, .5), ss: Math.sqrt(l.reduce((t, v) => t + (v - ort) ** 2, 0) / l.length) };
 }
 const raporIstHtml = (baslik, l) => `<section class="rapor-ist-kutu"><h2>${baslik}</h2><div class="rapor-ist">${l.filter(Boolean).map(([ad, v, alt]) => `<div><span>${ad}</span><b>${v}</b>${alt ? `<small>${alt}</small>` : ''}</div>`).join('')}</div></section>`;
-const raporBas = (bolum, baslik, alt) => `<header class="rapor-bas"><div><small>${esc(bolum)}</small><h1>${esc(baslik)}</h1><p>${alt}</p></div><div class="rapor-tarih">Kritik Kazanım Takip<br>${tarihTr(bugun())}</div></header>`;
+const raporBas = (bolum, baslik, alt, donem) => `${donem ? `<div class="rapor-donem"><b>${esc(donem.ad)}</b><span>Tarih aralığı: <b>${donem.aralik}</b></span></div>` : ''}<header class="rapor-bas"><div><small>${esc(bolum)}</small><h1>${esc(baslik)}</h1><p>${alt}</p></div><div class="rapor-tarih">Kritik Kazanım Takip<br>Rapor tarihi: ${tarihTr(bugun())}</div></header>`;
+/** "Son 3 ay" → "Son 3 ayın istatistikleri" */
+const RAPOR_DONEM_AD = { '1': 'Son 1 ayın', '3': 'Son 3 ayın', '6': 'Son 6 ayın', '12': 'Son 1 yılın', egitim: 'Bu eğitim yılının', '24': 'Son 2 yılın', '0': 'Bütün dönemlerin' };
+/** Sınavların ilk ve son tarihinden tarih aralığı yazısı. */
+function raporAralik(sinavlar, bas) {
+  const t = sinavlar.map(s => String(s.tarih || '')).filter(Boolean).sort();
+  const ilk = bas || t[0], son = bas ? bugun() : t[t.length - 1];
+  return ilk && son ? `${tarihTr(ilk)} – ${tarihTr(son)}` : '—';
+}
 const raporYon = yon => `<style>@page { size: A4 ${yon === 'yatay' ? 'landscape' : 'portrait'}; margin: 12mm 12mm 14mm; @bottom-center { content: "Sayfa " counter(page) " / " counter(pages); font: 9px sans-serif; color: #5d6b82; } }</style>`;
 /** Raporu yazdırma penceresine gönderir; önizlemede pencerenin içinde gösterir. */
 function raporGoster(baslik, html, yon, geri) {
@@ -8502,7 +8510,9 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const ilk = donemler[0], son = donemler[donemler.length - 1];
   const sinavSay = new Set(kayit.map(k => k.s.id)).size;
   const altYazi = `${kimler} · ${esc(v.tur || 'Bütün sınav türleri')} · ${esc(RAPOR_DONEM.find(x => x[0] === v.donem)?.[1] || '')} · ${esc({ sinav: 'Sınava göre', ay: 'Aya göre', yil: 'Yıla göre' }[v.grup])} · Ölçü: ${olcuAd()}`;
-  let h = raporBas('Öğrenci Gelişim Analizi', dersAd, altYazi);
+  const olcuBaslik = AN.olcu === 'oran' ? 'Başarı yüzdesi' : 'Net';
+  const donemBilgi = { ad: `${RAPOR_DONEM_AD[v.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) };
+  let h = raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', `${dersAd} · ${olcuBaslik} istatistik raporu`, altYazi, donemBilgi);
   if (v.grafik) h += `<section class="rapor-blok"><h2>${esc(dersAd)} · ${v.grafik === 'pasta' ? `dağılım (${esc(son.uzunAd)})` : olcuAd() + ' gelişimi'}</h2>${anRaporGrafik()}</section>`;
   if (v.donemTablo) {
     h += `<section class="rapor-blok"><h2>Dönem tablosu</h2><table class="rapor-tablo"><thead><tr><th>Dönem</th><th class="sag">Sınav</th><th class="sag">Katılım</th><th class="sag">Ortalama</th><th class="sag">En yüksek</th><th class="sag">En düşük</th><th class="sag">Ortadaki yarı</th><th class="sag">Önceki döneme göre</th></tr></thead><tbody>
@@ -8522,7 +8532,7 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
     if (dOran) dOran.ogrOrt.forEach(x => { sv[x < A.esikEksik ? 'eksik' : x < A.esikIyi ? 'orta' : 'iyi']++; });
     const ilkUc = [...son.ogrOrt].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, x]) => `${esc(adSoyad(ogrenciBul(id)))} (${olcuFmt(x)})`);
     const yukUc = gl.filter(x => x.degisim > esik).sort((a, b) => b.degisim - a.degisim).slice(0, 3).map(x => `${esc(adSoyad(x.o))} (${degisimHtml(x.degisim)})`);
-    h += raporIstHtml('İstatistikler', [
+    h += raporIstHtml(`${esc(dersAd)} · ${olcuBaslik.toLocaleLowerCase('tr')} istatistikleri <small class="rapor-ist-donem">${esc(donemBilgi.ad.replace(/ istatistik raporu$/, ''))} · ${donemBilgi.aralik}</small>`, [
       ['Genel ortalama', olcuFmt(ist.ort), `${ist.n} sonucun ortalaması`],
       ['Son dönem ortalaması', olcuFmt(son.ort), esc(son.uzunAd)],
       ['İlk dönemden son döneme', donemler.length > 1 ? degisimHtml(son.ort - ilk.ort) : '—', donemler.length > 1 ? `${esc(ilk.uzunAd)} → ${esc(son.uzunAd)}` : 'en az iki dönem gerekir'],
@@ -8641,7 +8651,8 @@ const ppAltYazi = v => `${esc(v.tur || 'Bütün sınav türleri')} · Ölçü: $
 function ppRaporBransSayfa(v, brans, kurum, veri) {
   const sonucVar = veri.filter(x => x.son);
   const ilk = kurum[0], son = kurum[kurum.length - 1];
-  let h = raporBas('Personel Performans Analizi', `${brans} · branş performansı`, `${ppAltYazi(v)} · ${veri.length} öğretmen · ${kurum.length} sınav`);
+  const donemBilgi = { ad: `${kurum.length} sınavın istatistik raporu`, aralik: raporAralik(kurum.map(k => k.s)) };
+  let h = raporBas('Personel Performans Analizi · İstatistik raporu', `${brans} · branş performansı istatistik raporu`, `${ppAltYazi(v)} · ${veri.length} öğretmen · ${kurum.length} sınav`, donemBilgi);
   if (v.grafik) h += `<section class="rapor-blok"><h2>Sınavlara göre ${esc(brans)} sonuçları</h2>${ppRaporGrafik(kurum, sonucVar.map(x => ({ p: x.p, h: x.h, renk: x.renk })))}</section>`;
   if (v.ogretmenTablo) {
     const l = sonucVar.slice().sort((a, b) => b.son.fark - a.son.fark).concat(veri.filter(x => !x.son));
@@ -8663,7 +8674,7 @@ function ppRaporBransSayfa(v, brans, kurum, veri) {
     const enGel = sonucVar.filter(x => x.gelisim != null).sort((a, b) => b.gelisim - a.gelisim)[0];
     const ist = raporIstatistik(son.liste.map(q => q.v));
     const ogrSay = new Set(kurum.flatMap(k => k.liste.map(q => q.o.id))).size;
-    h += raporIstHtml('İstatistikler', [
+    h += raporIstHtml(`${esc(brans)} branşı istatistikleri <small class="rapor-ist-donem">${donemBilgi.aralik}</small>`, [
       ['Kurum ortalaması (son sınav)', ppFmt(son.genel), esc(son.s.ad)],
       ['İlk sınavdan bu yana', kurum.length > 1 ? ppFarkFmt(son.genel - ilk.genel) : '—', kurum.length > 1 ? `${kurum.length} sınavda kurumun değişimi` : 'en az iki sınav gerekir'],
       ['Ortanca (son sınav)', ist ? ppFmt(ist.medyan) : '—', 'öğrenci sonuçlarının tam ortası'],
@@ -8681,7 +8692,8 @@ function ppRaporKisiSayfa(v, x, kurum) {
   const { p, h: hh, son, gelisim } = x;
   const ilk = hh.sinavlar[0];
   const sn = (p.siniflar || []).map(sinifBul).filter(Boolean).sort(sinifSirala).map(c => sinifAdi(c, true).split(' · ')[0]);
-  let h = raporBas('Personel Performans Analizi', p.ad, `${esc(p.gorev || 'Öğretmen')} · ${esc(p.brans)} · Sınıfları: ${esc(sn.join(', ') || '—')} · ${ppAltYazi(v)}`);
+  const donemBilgi = { ad: `${hh.sinavlar.length} sınavın istatistik raporu`, aralik: raporAralik(hh.sinavlar.map(z => z.s)) };
+  let h = raporBas('Personel Performans Analizi · İstatistik raporu', `${p.ad} · öğretmen performansı istatistik raporu`, `${esc(p.gorev || 'Öğretmen')} · ${esc(p.brans)} · Sınıfları: ${esc(sn.join(', ') || '—')} · ${ppAltYazi(v)}`, donemBilgi);
   if (v.grafik) h += `<section class="rapor-blok"><h2>Sınıflarının ortalaması ve kurum ortalaması</h2>${ppRaporGrafik(kurum, [{ p, h: hh, renk: '--m-personel' }])}</section>`;
   if (v.sinavTablo || v.ogretmenTablo) {
     h += `<section class="rapor-blok"><h2>Sınav tablosu</h2><table class="rapor-tablo"><thead><tr><th>Sınav</th><th>Tarih</th><th class="sag">Öğrenci</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th><th class="sag">En düşük sınıf</th><th class="sag">En yüksek sınıf</th></tr></thead><tbody>
@@ -8693,7 +8705,7 @@ function ppRaporKisiSayfa(v, x, kurum) {
     const iyi = hh.sinavlar.reduce((a, z) => (z.fark > a.fark ? z : a)), kotu = hh.sinavlar.reduce((a, z) => (z.fark < a.fark ? z : a));
     const ust = hh.sinavlar.filter(z => ppDurum(z.fark).k === 'ust').length, alt = hh.sinavlar.filter(z => ppDurum(z.fark).k === 'alt').length;
     const d = ppDurum(son.fark);
-    h += raporIstHtml('İstatistikler', [
+    h += raporIstHtml(`${esc(p.ad)} · ${esc(p.brans)} istatistikleri <small class="rapor-ist-donem">${donemBilgi.aralik}</small>`, [
       ['Son sınav', ppFmt(son.kendi), `kurum ${ppFmt(son.genel)} · ${esc(son.s.ad)}`],
       ['Kuruma göre (son sınav)', ppFarkFmt(son.fark), d.ad],
       ['Ortalama fark (bütün sınavlar)', ppFarkFmt(ortalama(farklar)), `${hh.sinavlar.length} sınavın ortalaması`],
