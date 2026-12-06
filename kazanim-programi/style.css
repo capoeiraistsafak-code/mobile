@@ -16,7 +16,7 @@
  * it unless the requester is the copyright owner working on their own program.
  */
 
-/* Kazanım Takip — kurumsal arayüz. Açık mod: lacivert / gri. Koyu mod: gece mavisi. */
+/* Kritik Kazanım Takip — kurumsal arayüz. Açık mod: lacivert / gri. Koyu mod: gece mavisi. */
 :root {
   --bg: #f3f5f9;
   --bg-desen: #f3f5f9;
@@ -810,3 +810,6 @@ main { padding-top: 22px; }
 .tablo-gor summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 13px; margin-top: 8px; }
 @media print { .an-filtre, .ozet-kapat { display: none !important; } }
 .btn.fun { background: var(--primary-soft); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, var(--line-strong)); }
+.kilit-kart .kilit-alt { margin-top: -8px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.kilit-kart h1 { font-size: 26px; letter-spacing: .02em; }
+.brand b { font-size: 17px; letter-spacing: .02em; }

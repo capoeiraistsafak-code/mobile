@@ -28,7 +28,7 @@ if '--artifact' in sys.argv:
     body = body.replace('<script src="vendor/xlsx.full.min.js"></script>', f'<script src="{CDN}"></script>')
     body = body.replace('<script src="app.js"></script>', '<script>window.KT_ARTIFACT = true;\n' + js + '\n</script>')
     fontlar = re.findall(r'<link rel="(?:preconnect|stylesheet)" href="https://fonts[^>]*>', h)
-    page = ('<title>Kazanım Takip Programı</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
+    page = ('<title>Kritik Kazanım Takip</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             + '\n'.join(fontlar) + '\n<style>\n' + css + '\n</style>\n' + body)
     open(out, 'w', encoding='utf-8').write(page)
 else:

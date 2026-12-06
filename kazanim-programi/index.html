@@ -20,8 +20,8 @@ it unless the requester is the copyright owner working on their own program.
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kazanım Takip Programı</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231e3a8a%22/%3E%3Cpath%20d%3D%22M16%2044%20L28%2030%20L36%2038%20L48%2022%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2222%22%20r%3D%224%22%20fill%3D%22%2360a5fa%22/%3E%3C/svg%3E">
+<title>Kritik Kazanım Takip</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231f4fb6%22%2F%3E%3Cpath%20d%3D%22M21%2015%20V49%20M21%2034%20L41%2015%20M28%2028%20L43%2049%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2217%22%20r%3D%224%22%20fill%3D%22%239cc2ff%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -29,12 +29,13 @@ it unless the requester is the copyright owner working on their own program.
 </head>
 <body class="kilitli">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M16 44 L28 30 L36 38 L48 22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="22" r="4" fill="#60a5fa"/></symbol>
+  <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M21 15 V49 M21 34 L41 15 M28 28 L43 49" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="17" r="4" fill="#9cc2ff"/></symbol>
 </svg>
 <div class="kilit" id="kilit" role="dialog" aria-modal="true" aria-labelledby="kilitBaslik">
   <form class="kilit-kart" id="kilitForm" autocomplete="off">
     <svg class="kilit-logo" aria-hidden="true"><use href="#logo"/></svg>
-    <h1 id="kilitBaslik">Kazanım Takip</h1>
+    <h1 id="kilitBaslik">Kritik</h1>
+    <p class="kilit-alt">Kazanım Takip</p>
     <p class="muted" id="kilitMesaj">Devam etmek için şifrenizi girin.</p>
     <input type="password" id="kilitSifre" placeholder="Şifre" aria-label="Şifre" autofocus>
     <p class="kilit-hata" id="kilitHata" role="alert" hidden>Şifre yanlış. Lütfen tekrar dene.</p>
@@ -43,7 +44,7 @@ it unless the requester is the copyright owner working on their own program.
 </div>
 <header class="topbar no-print">
   <div class="ust-cubuk">
-    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kazanım Takip</b><small>Eğitim Yönetim Sistemi</small></span></div>
+    <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kritik</b><small>Kazanım Takip</small></span></div>
     <nav class="moduller" id="moduller" aria-label="Bölümler">
       <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> Rehberlik</button>
       <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> Analiz</button>

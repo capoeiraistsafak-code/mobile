@@ -1,4 +1,4 @@
-# Kazanım Takip Programı
+# Kritik Kazanım Takip
 
 Öğrenci bazlı kazanım takibi: sınavda çözülemeyen sorulardan öğrencinin eksik kazanımlarını bulur, isterseniz bu kazanımlara göre ödev / çalışma planı hazırlar.
 
