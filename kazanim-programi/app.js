@@ -5956,7 +5956,7 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { nokta: 'ogrenci', kurumTip: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
+const AN_VARSAYILAN = { nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
 const AN = { ...AN_VARSAYILAN };
 /** Ayarlar > Analiz kartı */
 function anAyarCiz() {
@@ -6028,6 +6028,7 @@ function anDeger(p, ders = AN.ders) {
 const sinifKisa = c => `${c.seviye}${c.sube ? '/' + c.sube : ''}`;
 function kapsamUygun(o) {
   if (AN.siniflar) return AN.siniflar.has(o.sinifId);   // çıktı (PDF) raporunda seçilen sınıflar
+  if (AN.ogretmen && !anOgretmenSiniflari().has(o.sinifId)) return false;   // öğretmen seçiliyse yalnız derse girdiği sınıflar
   const k = AN.kapsam;
   if (k === 'tum' && !AN.kurumTip) return true;
   const c = sinifBul(o.sinifId);
@@ -6039,8 +6040,14 @@ function kapsamUygun(o) {
   if (k.startsWith('sinif:')) return c.id === k.slice(6);
   return true;
 }
+/** Seçili öğretmenin derse girdiği sınıflar (Personel kaydından). */
+function anOgretmenSiniflari(id = AN.ogretmen) {
+  const p = Array.isArray(S.personel) ? S.personel.find(x => x.id === id) : null;
+  return new Set(p?.siniflar || []);
+}
 function kapsamAd(kisa = false) {
   const k = AN.kapsam;
+  if (AN.ogretmen && k === 'tum') { const p = S.personel?.find(x => x.id === AN.ogretmen); if (p) return `${p.ad} sınıfları`; }
   if (k === 'tum') return AN.kurumTip ? `Tüm ${kurumTipAdi(AN.kurumTip)}` : kisa ? 'Genel' : 'Tüm kurumlar';
   if (k.startsWith('tip:')) return kurumTipAdi(k.slice(4));
   if (k.startsWith('kurum:')) return KURUM[k.slice(6)]?.ad || 'Kurum';
@@ -6048,10 +6055,11 @@ function kapsamAd(kisa = false) {
   return c ? `${kurumTipAdi(kurumTipi(c.kurum))} ${sinifKisa(c)}` : 'Sınıf';
 }
 function kapsamSecenekleri() {
-  const siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip)).sort(sinifSirala);
+  const ogs = AN.ogretmen ? anOgretmenSiniflari() : null;
+  const siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip) && (!ogs || ogs.has(c.id))).sort(sinifSirala);
   const tipler = S.kurumTurleri.filter(t => siniflar.some(c => kurumTipi(c.kurum) === t.key));
   const kurumlar = KURUMLAR.filter(k => siniflar.some(c => c.kurum === k.key));
-  let h = `<optgroup label="Genel">${opt('tum', AN.kurumTip ? `Tüm ${kurumTipAdi(AN.kurumTip)} öğrencileri` : 'Tüm kurumlar', AN.kapsam === 'tum')}</optgroup>`;
+  let h = `<optgroup label="Genel">${opt('tum', AN.ogretmen ? kapsamAd() : AN.kurumTip ? `Tüm ${kurumTipAdi(AN.kurumTip)} öğrencileri` : 'Tüm kurumlar', AN.kapsam === 'tum')}</optgroup>`;
   if (tipler.length > 1) h += `<optgroup label="Kurum türü">${tipler.map(t => opt('tip:' + t.key, 'Tüm ' + t.ad, AN.kapsam === 'tip:' + t.key)).join('')}</optgroup>`;
   if (kurumlar.length > 1) h += `<optgroup label="Kurum">${kurumlar.map(k => opt('kurum:' + k.key, k.ad, AN.kapsam === 'kurum:' + k.key)).join('')}</optgroup>`;
   tipler.forEach(t => {
@@ -6187,12 +6195,18 @@ function cizAnalizModul(animasyon = false) {
   anAnimasyon = animasyon && !azHareket();
   const varTipler = S.kurumTurleri.filter(t => S.siniflar.some(c => kurumTipi(c.kurum) === t.key && S.ogrenciler.some(o => o.sinifId === c.id)));
   if (AN.kurumTip && !varTipler.some(t => t.key === AN.kurumTip)) AN.kurumTip = '';
+  // Öğretmen kutusu: Personel'de sınıfı seçili öğretmenler (kurum seçiliyse o kurumda sınıfı olanlar)
+  personelYukle();
+  const ogrtler = S.personel.filter(p => (p.siniflar || []).some(id => { const c = sinifBul(id); return c && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip); })).sort((x, y) => cmpTr(x.ad, y.ad));
+  if (AN.ogretmen && !ogrtler.some(p => p.id === AN.ogretmen)) AN.ogretmen = '';
+  $('#anOgretmen').innerHTML = opt('', ogrtler.length ? 'Bütün öğretmenler' : 'Öğretmen yok (Personel’den ekleyin)', !AN.ogretmen) + ogrtler.map(p => opt(p.id, `${p.ad}${p.brans ? ' · ' + p.brans : ''}`, AN.ogretmen === p.id)).join('');
   $('#anKurum').innerHTML = opt('', 'Bütün kurumlar', !AN.kurumTip) + varTipler.map(t => opt(t.key, t.ad, AN.kurumTip === t.key)).join('');
   const k = $('#anKapsam');
   k.innerHTML = kapsamSecenekleri();
   if (k.value !== AN.kapsam) { AN.kapsam = 'tum'; k.value = 'tum'; }
   // Sınıf kutusu: seçilen kurumdaki sınıflar (ör. 12/A, Mezun/MFC); seçilince "Kimin sonuçları?" o sınıfa geçer
-  const snf = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip)).sort(sinifSirala);
+  const ogs = AN.ogretmen ? anOgretmenSiniflari() : null;
+  const snf = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) && (!AN.kurumTip || kurumTipi(c.kurum) === AN.kurumTip) && (!ogs || ogs.has(c.id))).sort(sinifSirala);
   const secSinif = AN.kapsam.startsWith('sinif:') ? AN.kapsam.slice(6) : '';
   $('#anGSinif').innerHTML = opt('', 'Bütün sınıflar', !secSinif) + snf.map(c => opt(c.id, `${seviyeAdi(c.seviye)}${c.sube ? ' / ' + c.sube : ''}${AN.kurumTip ? '' : ' · ' + kurumTipAdi(kurumTipi(c.kurum))}${c.ornek ? ' (örnek)' : ''}`, secSinif === c.id)).join('');
   const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
@@ -6673,6 +6687,20 @@ function analizOlaylari() {
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
   $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
+  $('#anOgretmen').addEventListener('change', e => {
+    AN.ogretmen = e.target.value;
+    const p = S.personel.find(x => x.id === AN.ogretmen);
+    if (AN.kapsam !== 'tum' && p) AN.kapsam = 'tum';
+    if (p) {   // seçili sınav türünde öğretmenin sınıflarının sonucu yoksa, en çok sonucu olan türe geç
+      const ids = anOgretmenSiniflari(), say = new Map();
+      S.sinavlar.forEach(s => { const r = S.sonuclar[s.id]; if (r) { const n = Object.keys(r).filter(id => ids.has(ogrenciBul(id)?.sinifId)).length; if (n) say.set(sinavTuru(s), (say.get(sinavTuru(s)) || 0) + n); } });
+      if (AN.tur && !say.has(AN.tur)) AN.tur = [...say].sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+    }
+    // ders kendiliğinden öğretmenin branşına geçer (o derste sonuç varsa); öğretmen kaldırılınca bütün derslere döner
+    if (p?.brans && anDersler().some(d => norm(d) === norm(p.brans))) AN.ders = anDersler().find(d => norm(d) === norm(p.brans));
+    else if (!p) AN.ders = '';
+    degis('ogr', '');
+  });
   $('#anGSinif').addEventListener('change', e => degis('kapsam', e.target.value ? 'sinif:' + e.target.value : 'tum'));
   $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
   $('#anDers').addEventListener('change', e => degis('ders', e.target.value));
@@ -8305,13 +8333,13 @@ function raporIstatistik(degerler) {
 }
 const raporIstHtml = (baslik, l) => `<section class="rapor-ist-kutu"><h2>${baslik}</h2><div class="rapor-ist">${l.filter(Boolean).map(([ad, v, alt]) => `<div><span>${ad}</span><b>${v}</b>${alt ? `<small>${alt}</small>` : ''}</div>`).join('')}</div></section>`;
 const raporBas = (bolum, baslik, alt) => `<header class="rapor-bas"><div><small>${esc(bolum)}</small><h1>${esc(baslik)}</h1><p>${alt}</p></div><div class="rapor-tarih">Kritik Kazanım Takip<br>${tarihTr(bugun())}</div></header>`;
-const raporYon = yon => `<style>@page { size: A4 ${yon === 'yatay' ? 'landscape' : 'portrait'}; margin: 12mm; }</style>`;
+const raporYon = yon => `<style>@page { size: A4 ${yon === 'yatay' ? 'landscape' : 'portrait'}; margin: 12mm 12mm 14mm; @bottom-center { content: "Sayfa " counter(page) " / " counter(pages); font: 9px sans-serif; color: #5d6b82; } }</style>`;
 /** Raporu yazdırma penceresine gönderir; önizlemede pencerenin içinde gösterir. */
 function raporGoster(baslik, html, yon, geri) {
   const tam = `${raporYon(yon)}<div class="rapor">${html}</div>`;
   const dlg = $('#dlg');
   const yazdirBtn = ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { setTimeout(() => yazdir(tam), 0); } }];
-  dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Her ders ayrı sayfaya basılır.</p><div class="rapor rapor-onizle">${html}</div>`, [
+  dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Sayfalar A4 boyutundadır; her ders ayrı sayfaya basılır.</p><div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${yon === 'yatay' ? 'yatay' : ''}">${html}</div></div>`, [
     { ad: '← Ölçütlere dön', tikla: () => { geri(); return false; } },
     ...yazdirBtn,
     { ad: 'Kapat' },
@@ -8354,7 +8382,7 @@ function anRaporAc() {
   const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
   const secSinif = AN.kapsam.startsWith('sinif:') ? AN.kapsam.slice(6) : '';
   const v = raporSecim.an || {
-    kurum: AN.kurumTip || '', siniflar: secSinif ? [secSinif] : siniflar.map(c => c.id), sinifDuzen: 'birlikte',
+    kurum: AN.kurumTip || '', ogretmen: AN.ogretmen || '', siniflar: secSinif ? [secSinif] : AN.ogretmen ? [...anOgretmenSiniflari()] : siniflar.map(c => c.id), sinifDuzen: 'birlikte',
     dersler: ['@toplam', ...dersler], tur: AN.tur || '', donem: AN.donem, grup: AN.grup, olcu: AN.olcu,
     grafik: AN.grafik, nokta: AN.nokta || 'ogrenci', donemTablo: true, istatistik: true, ogrenciListe: false, yon: 'dikey',
   };
@@ -8365,6 +8393,7 @@ function anRaporAc() {
     <fieldset><legend>1. Kurum ve sınıflar</legend>
       <div class="rapor-satir">
         ${raporSecenek('kurum', 'Kurum', [['', 'Hepsi birden (okul ve kurs)'], ...tipler.map(t => [t.key, t.ad])], v.kurum)}
+        ${raporSecenek('ogretmen', 'Öğretmen', [['', 'Bütün öğretmenler'], ...S.personel.filter(p => (p.siniflar || []).length).sort((x, y) => cmpTr(x.ad, y.ad)).map(p => [p.id, `${p.ad}${p.brans ? ' · ' + p.brans : ''}`])], v.ogretmen || '')}
         ${raporSecenek('sinifDuzen', 'Sınıflar nasıl basılsın?', [['birlikte', 'Seçilen sınıflar birlikte'], ['ayri', 'Her sınıf ayrı ayrı']], v.sinifDuzen)}
       </div>
       ${hepsiDugmeleri('[name="sinif"]')}
@@ -8413,6 +8442,13 @@ function anRaporAc() {
     nokta.hidden = f.querySelector('[name="grafik"]').value !== 'dagilim';
   };
   f.querySelector('[name="kurum"]').addEventListener('change', suz);
+  // öğretmen seçilince yalnız onun sınıfları ve branş dersi işaretlenir (sonra elle değiştirilebilir)
+  f.querySelector('[name="ogretmen"]').addEventListener('change', e => {
+    const p = S.personel.find(x => x.id === e.target.value);
+    const ogs = p ? new Set(p.siniflar || []) : null;
+    f.querySelectorAll('[name="sinif"]').forEach(k => { k.checked = !ogs || ogs.has(k.value); });
+    if (p?.brans && f.querySelector(`[name="ders"][value="${CSS.escape(p.brans)}"]`)) f.querySelectorAll('[name="ders"]').forEach(k => { k.checked = k.value === p.brans; });
+  });
   f.querySelector('[name="grafik"]').addEventListener('change', suz);
   suz();
 }
@@ -8420,7 +8456,7 @@ function anRaporAc() {
 function anRaporHazirla(onizle) {
   const r = raporOku();
   const v = {
-    kurum: r.deger('kurum'), siniflar: r.kutular('sinif'), sinifDuzen: r.deger('sinifDuzen'), dersler: r.kutular('ders'),
+    kurum: r.deger('kurum'), ogretmen: r.deger('ogretmen'), siniflar: r.kutular('sinif'), sinifDuzen: r.deger('sinifDuzen'), dersler: r.kutular('ders'),
     tur: r.deger('tur'), donem: r.deger('donem'), grup: r.deger('grup'), olcu: r.deger('olcu'), grafik: r.deger('grafik'), nokta: r.deger('nokta'),
     donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), ogrenciListe: r.isaret('ogrenciListe'), yon: r.deger('yon'),
   };
@@ -8437,7 +8473,7 @@ function anRaporHtml(v) {
   const yedekAN = { ...AN }, yedekSon = anSon;
   const sayfalar = [];
   try {
-    Object.assign(AN, { kurumTip: '', kapsam: 'tum', tur: v.tur, donem: v.donem, grup: v.grup, olcu: v.olcu, grafik: v.grafik || 'cizgi', nokta: v.nokta, ogr: '', pastaDonem: '' });
+    Object.assign(AN, { ogretmen: '', kurumTip: '', kapsam: 'tum', tur: v.tur, donem: v.donem, grup: v.grup, olcu: v.olcu, grafik: v.grafik || 'cizgi', nokta: v.nokta, ogr: '', pastaDonem: '' });
     for (const g of gruplar) {
       AN.siniflar = new Set(g);
       const cl = g.map(sinifBul).filter(Boolean).sort(sinifSirala);
@@ -8450,7 +8486,8 @@ function anRaporHtml(v) {
         if (!kayit.length) continue;
         const donemler = anDonemler(kayit), ogrenciler = anOgrenciler(donemler);
         anSon = { donemler, ogrenciler };
-        sayfalar.push(anRaporSayfa(v, ders, kayit, donemler, ogrenciler, `${esc(tipAd)} · ${esc(sinifYazi)}`));
+        const ogrt = v.ogretmen ? S.personel.find(x => x.id === v.ogretmen) : null;
+        sayfalar.push(anRaporSayfa(v, ders, kayit, donemler, ogrenciler, `${ogrt ? `Öğretmen: ${esc(ogrt.ad)} · ` : ''}${esc(tipAd)} · ${esc(sinifYazi)}`));
       }
     }
   } finally {
