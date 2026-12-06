@@ -851,3 +851,11 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 /* Dönen yükleme halkası mavi */
 .suruyor .yk-ikon { border: 3px solid #2563eb; border-right-color: transparent; }
 :root[data-tema="koyu"] .suruyor .yk-ikon { border-color: #8db4ff; border-right-color: transparent; }
+
+/* Sınav listesi uzayınca kendi içinde kayar; kaydırma çubuğu hep görünür */
+.sinav-kaydir { max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; scrollbar-width: auto; scrollbar-color: var(--muted) var(--line); border-radius: 12px; }
+.sinav-kaydir:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sinav-kaydir::-webkit-scrollbar { width: 12px; }
+.sinav-kaydir::-webkit-scrollbar-track { background: var(--line); border-radius: 999px; }
+.sinav-kaydir::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; border: 2px solid var(--line); }
+.sinav-kaydir::-webkit-scrollbar-thumb:hover { background: var(--primary); }
