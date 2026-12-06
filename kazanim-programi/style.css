@@ -872,3 +872,12 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 :root[data-tema="koyu"] .rp-say.toplam { background: #1c2b4a; border-color: #2f4f8a; color: #a9c6ff; }
 @media (max-width: 520px) { .rp-ozet { gap: 6px; } .rp-say { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; } .rp-say b { font-size: 22px; } }
 @media print { #printArea .rp-say, #printArea .rp-say-ikon { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Eşleştirme raporu: eşleşmeyen kazanımın boş kutusu */
+.esr-bos { display: inline-block; width: 100%; min-width: 110px; height: 22px; border: 1.5px dashed currentColor; border-radius: 6px; opacity: .45; vertical-align: middle; }
+.esr-tablo td.group-title { padding-top: 10px; }
+@media print {
+  #printArea .esr-yazdir { width: 100%; table-layout: fixed; }
+  #printArea .esr-yazdir td { vertical-align: top; }
+  #printArea .esr-bos { display: block; width: 100%; height: 18px; border: 1px solid #555; border-radius: 0; opacity: 1; }
+}
