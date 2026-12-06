@@ -1346,9 +1346,13 @@ const VARSAYILAN_KURUMLAR = [
   { key: 'kurs_orta', ad: 'Kurs – Ortaokul', tip: 'kurs', seviyeler: ['5', '6', '7', '8'] },
   { key: 'kurs_lise', ad: 'Kurs – Lise', tip: 'kurs', seviyeler: ['9', '10', '11', '12'] },
   { key: 'kurs_mezun', ad: 'Kurs – Mezun', tip: 'kurs', seviyeler: ['Mezun'] },
+  { key: 'dk', ad: 'Deneme Kulübü', tip: 'dk', seviyeler: ['5', '6', '7', '8', '9', '10', '11', '12', 'Mezun'] },
 ];
 // Kurum türleri (Okul, Kurs…): Ayarlar'dan yenisi eklenebilir (ör. Kütüphane, 2. Kurs), adı değiştirilebilir.
-const VARSAYILAN_KURUM_TURLERI = [{ key: 'okul', ad: 'Okul' }, { key: 'kurs', ad: 'Kurs' }];
+const VARSAYILAN_KURUM_TURLERI = [{ key: 'okul', ad: 'Okul' }, { key: 'kurs', ad: 'Kurs' }, { key: 'dk', ad: 'Deneme Kulübü' }];
+// "DK" ya da "Deneme Kulübü" yazısı → Deneme Kulübü türü
+const DK_RE = /(?:^|[\s\/\-_.,;()])(DK|DENEME\s+KUL[ÜU]B[ÜU]|DENEME\s+KULUBU)(?=$|[\s\/\-_.,;()])/i;
+const dkMi = metin => DK_RE.test(trUpper(String(metin || '')));
 /** Fabrika ayarlarını kilitler: programda hiçbir işlem bu listeleri değiştiremez. */
 function derinDondur(o) { Object.values(o).forEach(v => { if (v && typeof v === 'object') derinDondur(v); }); return Object.freeze(o); }
 derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
@@ -1490,8 +1494,32 @@ const seviyeAdi = v => /^\d+$/.test(String(v)) ? `${v}. Sınıf` : String(v);
 const kurumAl = key => KURUM[key] || KURUMLAR[0];
 const kurumTipAdi = tip => S.kurumTurleri?.find(t => t.key === tip)?.ad || trBas(String(tip || ''));
 const tumTipler = () => (S.kurumTurleri || VARSAYILAN_KURUM_TURLERI).map(t => t.key);
-const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : 'okul');
+const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : String(key).startsWith('dk') ? 'dk' : 'okul');
+/** Deneme Kulübü türünü ve kurumunu ekler (yoksa); şubesinde "DK" yazan eski sınıfları Deneme Kulübü'ne taşır. */
+function denemeKulubuEkle() {
+  let tur = S.kurumTurleri.find(t => t.key === 'dk') || S.kurumTurleri.find(t => norm(t.ad) === norm('Deneme Kulübü'));
+  if (!tur) { tur = { key: 'dk', ad: 'Deneme Kulübü' }; S.kurumTurleri.push(tur); }
+  if (!S.kurumlar.some(k => k.tip === tur.key)) {
+    S.kurumlar.push({ key: S.kurumlar.some(k => k.key === 'dk') ? 'dk_' + uid() : 'dk', ad: 'Deneme Kulübü', tip: tur.key, seviyeler: S.seviyeler.slice() });
+  }
+  kurumlariYukle();
+  let tasinan = 0;
+  for (const c of S.siniflar.slice()) {
+    if (c.ornek || kurumTipi(c.kurum) === tur.key || !dkMi(c.sube)) continue;
+    const sube = trUpper(String(c.sube).split(/[\s\-\/]+/).filter(x => !/^DK$/i.test(x)).join('-'));
+    const kurum = seviyeliKurum(c.seviye, tur.key);
+    const var_ = S.siniflar.find(x => x !== c && !x.ornek && x.kurum === kurum && x.seviye === c.seviye && trUpper(x.sube) === sube);
+    if (var_) {   // aynı sınıf zaten açılmışsa öğrenciler oraya geçer
+      S.ogrenciler.forEach(o => { if (o.sinifId === c.id) o.sinifId = var_.id; });
+      S.siniflar = S.siniflar.filter(x => x !== c);
+    } else { c.kurum = kurum; c.sube = sube; }
+    tasinan++;
+  }
+  return tasinan;
+}
 /** Okul/kurs belirtilmemişse: mevcut sınıfların çoğunun türündeki ilk kurum. */
+/** Deneme Kulübü türünün anahtarı (adı değiştirilmiş olsa da bulunur). */
+function dkTip() { return (S.kurumTurleri.find(t => t.key === 'dk') || S.kurumTurleri.find(t => norm(t.ad).includes('deneme')) || { key: 'dk' }).key; }
 function varsayilanKurum() { const tip = varsayilanTip(); return (KURUMLAR.find(k => k.tip === tip) || KURUMLAR[0]).key; }
 /** Belirli seviyeyi kapsayan (tercihen o türdeki) kurum. */
 function seviyeliKurum(seviye, tip) { return (KURUMLAR.find(k => k.tip === tip && k.seviyeler.includes(seviye)) || KURUMLAR.find(k => k.seviyeler.includes(seviye)) || KURUMLAR[0]).key; }
@@ -1769,9 +1797,10 @@ function karneSubeCoz(metin) {
   let t = String(metin || '').trim();
   if (!t) return null;
   let tip = null;
-  const son = /\s+(OKUL|KURS|DERSHANE|ETÜT)$/i.exec(t);
-  if (son) { tip = /okul/i.test(son[1]) ? 'okul' : 'kurs'; t = t.slice(0, son.index).trim(); }
-  const parca = t.split(/[\/\s]+/).filter(Boolean);
+  const son = /\s+(OKUL|KURS|DERSHANE|ETÜT|DENEME\s+KUL[ÜU]B[ÜU])$/i.exec(t);
+  if (son) { tip = /okul/i.test(son[1]) ? 'okul' : /deneme/i.test(son[1]) ? dkTip() : 'kurs'; t = t.slice(0, son.index).trim(); }
+  let parca = t.split(/[\/\s]+/).filter(Boolean);
+  if (parca.some(x => /^DK$/i.test(x))) { tip = dkTip(); parca = parca.filter(x => !/^DK$/i.test(x)); t = parca.join('/'); }
   const seviye = seviyeCoz(parca[0]);
   if (!seviye || !S.seviyeler.includes(seviye)) { const c = sinifCoz(t); return c ? { ...c, tip } : null; }
   const sube = trUpper(parca.slice(1).filter(x => norm(x) !== norm(parca[0])).join('-')) || '';
@@ -2405,6 +2434,13 @@ function otomatikEsle(basliklar, alanlar) {
 function kurumTahmin(metin) {
   const n = norm(metin);
   if (!n) return null;
+  if (dkMi(metin)) {   // "DK" / "Deneme Kulübü"
+    const tip = dkTip(), l = KURUMLAR.filter(k => k.tip === tip);
+    if (l.length) {
+      const kademe = n.includes('mezun') ? 'Mezun' : n.includes('ortaokul') ? '5' : n.includes('lise') ? '9' : null;
+      return (kademe && l.find(k => k.seviyeler.includes(kademe)) || l[0]).key;
+    }
+  }
   // 1) Ayarlardaki kurum adlarıyla eşleştir (en uzun ad önce): "Kurs Lise", "Etüt Merkezi"...
   const adlar = KURUMLAR.slice().sort((a, b) => norm(b.ad).length - norm(a.ad).length);
   const tam = adlar.find(k => norm(k.ad) && n.includes(norm(k.ad)));
@@ -2688,7 +2724,7 @@ function cikanlariSor(tur, liste, ozet, ekHtml = '') {
 function sinifCozumle(r, ayar) {
   // K12 öğrenci listesi / karne yazımı: "12/MF-A OKUL", "8/B KURS", "Mezun/MEZUN TM/B", "12/12/DK".
   // Karnedeki gibi çözülür: aynı sınıf iki kez açılmaz, okul/kurs şubenin sonundaki yazıdan anlaşılır.
-  if (r.sinif && !r.seviye && !r.sube && (/\//.test(r.sinif) || /\s(OKUL|KURS)\s*$/i.test(r.sinif))) {
+  if (r.sinif && !r.seviye && !r.sube && (/\//.test(r.sinif) || /\s(OKUL|KURS)\s*$/i.test(r.sinif) || dkMi(r.sinif))) {
     const sb = karneSubeCoz(r.sinif);
     if (sb && sb.seviye && S.seviyeler.includes(sb.seviye)) {
       const tip = sb.tip || (r.kurum && kurumTahmin(r.kurum) ? kurumTipi(kurumTahmin(r.kurum)) : null);
@@ -8765,6 +8801,7 @@ function haftaOlaylari() {
   S = v ? { ...bosDurum(), ...v } : bosDurum();
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   kurumlariYukle();
+  if (!S.dkEklendi) { denemeKulubuEkle(); S.dkEklendi = true; kaydet(); }   // Okul, Kurs'un yanına Deneme Kulübü (bir kez)
   // MEB 2026–2027 konu listesi bir kez kendiliğinden yüklenir (silinirse geri gelmez; Etüt sekmesinden yeniden yüklenebilir)
   if (!S.mebKonu2026) { mebKonuYukle(true); S.mebKonu2026 = true; S.mebKonuSurum = 2; kaydet(); }
   else if ((S.mebKonuSurum || 1) < 2) { mebKonuEksikleriEkle(); S.mebKonuSurum = 2; kaydet(); }   // ortaokul ve eksik konular
