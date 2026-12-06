@@ -24,7 +24,7 @@ it unless the requester is the copyright owner working on their own program.
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231f4fb6%22%2F%3E%3Cpath%20d%3D%22M21%2015%20V49%20M21%2034%20L41%2015%20M28%2028%20L43%2049%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2217%22%20r%3D%224%22%20fill%3D%22%239cc2ff%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="kilitli">
@@ -50,19 +50,21 @@ it unless the requester is the copyright owner working on their own program.
       <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> Analiz</button>
       <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> Yönetim Destek</button>
     </nav>
-    <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg> Çıkış</button>
+    <div class="ust-sag">
+    <button type="button" id="btnAyarlar" class="ust-btn" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
+    <button type="button" id="btnCikis" class="ust-btn cikis-btn" title="Şifre ekranına dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg> <span>Çıkış</span></button>
+    </div>
   </div>
   <nav id="tabs" class="alt-menu" aria-label="Rehberlik sekmeleri">
-    <button data-tab="panel" class="active">Ana Sayfa</button>
-    <button data-tab="ogrenci">Öğrenciler</button>
-    <button data-tab="kazanim">Kazanımlar</button>
-    <button data-tab="sinav">Sınavlar</button>
-    <button data-tab="sonuc">Sonuç Girişi</button>
-    <button data-tab="analiz">Öğrenci Analizi</button>
-    <button data-tab="sinifanaliz">Sınıf Analizi</button>
-    <button data-tab="eslestirme">Eşleştirme</button>
-    <button data-tab="etut">Etüt</button>
-    <button data-tab="ayar">Ayarlar</button>
+    <button data-tab="panel" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Ana Sayfa</button>
+    <button data-tab="ogrenci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>Öğrenciler</button>
+    <button data-tab="kazanim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Kazanımlar</button>
+    <button data-tab="sinav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 6H5v14h14V6h-1M9 12l2 2 4-4"/></svg>Sınavlar</button>
+    <button data-tab="sonuc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Sonuç Girişi</button>
+    <button data-tab="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Öğrenci Analizi</button>
+    <button data-tab="sinifanaliz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V5M15 20v-8M20 20v-5"/></svg>Sınıf Analizi</button>
+    <button data-tab="eslestirme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Eşleştirme</button>
+    <button data-tab="etut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>Etüt</button>
   </nav>
 </header>
 
@@ -302,19 +304,88 @@ it unless the requester is the copyright owner working on their own program.
   </section>
 
   <!-- AYARLAR -->
-  <section id="tab-ayar" class="tab">
-    <h1>Ayarlar</h1>
+</div>
+
+<!-- ANALİZ -->
+<div id="modul-analiz" class="modul">
+  <div class="modul-bas">
+    <div><h1>Deneme gelişimi</h1>
+      <p>Bir sınıf ya da kurum seçin, dönemi ayarlayın; gelişim grafiği ve kısa özet hemen oluşur.</p></div>
+  </div>
+  <div class="an-filtre" id="anFiltre">
+    <div class="filtre-satir">
+      <label class="genis">Kimin sonuçları?<select id="anKapsam" aria-label="Kapsam"></select></label>
+      <label>Hangi dönem?<select id="anDonem" aria-label="Dönem">
+        <option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
+        <option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
+      <label>Sınav türü<select id="anTur" aria-label="Sınav türü"></select></label>
+      <label>Ders<select id="anDers" aria-label="Ders"></select></label>
+    </div>
+    <div class="filtre-satir gosterim">
+      <span class="gos-ad">Göster:</span>
+      <span class="seg" id="anGrup" role="group" aria-label="Gruplama">
+        <button type="button" data-grup="sinav">Sınav sınav</button><button type="button" data-grup="ay" class="active">Ay ay</button><button type="button" data-grup="yil">Yıl yıl</button></span>
+      <span class="seg" id="anGrafik" role="group" aria-label="Grafik türü">
+        <button type="button" data-grafik="mum" class="active">Mum grafik</button><button type="button" data-grafik="cizgi">Çizgi grafik</button><button type="button" data-grafik="pasta">Pasta grafik</button></span>
+      <span class="seg" id="anOlcu" role="group" aria-label="Ölçü">
+        <button type="button" data-olcu="net" class="active">Net</button><button type="button" data-olcu="oran">Başarı %</button></span>
+    </div>
+  </div>
+  <div id="anIcerik"></div>
+</div>
+
+<!-- AYARLAR (üst çubuktaki düğmeyle açılır) -->
+<div id="modul-ayar" class="modul">
+  <div class="modul-bas"><div><h1>Ayarlar</h1><p>Her ayar ait olduğu bölümün başlığı altında durur.</p></div></div>
+  <nav class="ayar-git" aria-label="Ayar bölümleri">
+    <a href="#ayar-genel" style="--b:var(--m-genel)">Genel</a><a href="#ayar-rehberlik" style="--b:var(--m-rehberlik)">Rehberlik</a><a href="#ayar-analiz" style="--b:var(--m-analiz)">Analiz</a><a href="#ayar-yonetim" style="--b:var(--m-yonetim)">Yönetim Destek</a><a href="#ayar-dikkat" style="--b:var(--danger)">Veri silme</a>
+  </nav>
+  <section class="ayar-bolum" id="ayar-genel" style="--b:var(--m-genel)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></i><div><h2>Genel</h2><p>Bütün bölümler için geçerli: görünüm, şifre, kurumlar, sınıf seviyeleri ve yedek.</p></div></header>
+    <div class="ayar-kartlar">
     <div class="card">
-      <h2>Görünüm</h2>
+      <h3>Görünüm</h3>
       <label class="toggle" for="aKoyuMod">
         <input type="checkbox" id="aKoyuMod" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
         <span>Koyu mod</span>
       </label>
-      <p class="muted small">Kapalıyken açık tema (beyaz ve lacivert), açıkken koyu tema (gece mavisi) kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
+      <p class="muted small">Kapalıyken açık tema, açıkken koyu tema kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
     </div>
     <div class="card">
-      <h2>Yedekleme</h2>
+      <h3>Şifre</h3>
+      <p class="muted">Program her açıldığında bu şifreyi sorar. Yeni şifre en az 4 karakter olmalı.</p>
+      <form class="form-grid" id="sifreForm" autocomplete="off">
+        <label>Şu anki şifre<input type="password" id="sifreEski"></label>
+        <label>Yeni şifre<input type="password" id="sifreYeni"></label>
+        <label>Yeni şifre (tekrar)<input type="password" id="sifreTekrar"></label>
+      </form>
+      <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">Şifreyi değiştir</button>
+      <p class="sifre-mesaj" id="sifreMesaj" role="status" hidden></p>
+    </div>
+    <div class="card" id="kurumKart">
+      <div class="kaynak-baslik"><h3>Kurumlar</h3><button type="button" class="btn small primary" id="btnKurumEkle">Kurum ekle</button></div>
+      <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
+      <div id="kurumListe"></div>
+      <h4 style="margin-top:16px">Kurum türleri</h4>
+      <p class="muted small">Kurumların türleri (ör. Okul, Kurs). İstersen yenisini ekle (ör. Kütüphane, 2. Kurs); sınıf adlarının yanında ve Etüt, Öğrenci Analizi, Sınıf Analizi’ndeki tiklerde bu adlar görünür. Türü kullanılmayanları × ile silebilirsin.</p>
+      <div class="seviye-liste" id="kurumTurListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniKurumTuru" placeholder="Yeni tür (ör. Kütüphane)" maxlength="40" aria-label="Yeni kurum türü">
+        <button type="button" class="btn" id="btnKurumTuruEkle">Tür ekle</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Sınıf seviyeleri</h3>
+      <p class="muted">Filtrelerde ve sınıf seçerken çıkan seviyeler. Ör. “4” ya da “Hazırlık” ekleyebilirsin; kullanılmayan seviyeyi × ile silebilirsin.</p>
+      <div class="seviye-liste" id="seviyeListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniSeviye" placeholder="Yeni seviye (ör. 4 ya da Hazırlık)" maxlength="20" aria-label="Yeni seviye">
+        <button type="button" class="btn" id="btnSeviyeEkle">Seviye ekle</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Yedekleme</h3>
       <p>Bilgiler bu bilgisayardaki tarayıcıda saklanır. Arada bir yedek almak iyi olur.</p>
       <div class="toolbar">
         <button class="btn primary" id="btnYedekAl">Yedek al</button>
@@ -324,8 +395,13 @@ it unless the requester is the copyright owner working on their own program.
         <button class="btn" id="btnTumExcel">Her şeyi Excel'e aktar</button>
       </div>
     </div>
+    </div>
+  </section>
+  <section class="ayar-bolum" id="ayar-rehberlik" style="--b:var(--m-rehberlik)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg></i><div><h2>Rehberlik</h2><p>Öğrenci analizi, soru önerileri, çalışma planı ve sınav dersleri.</p></div></header>
+    <div class="ayar-kartlar">
     <div class="card">
-      <h2>Konu analizi ve soru önerisi</h2>
+      <h3>Konu analizi ve soru önerisi</h3>
       <p class="muted">Kutucuklardaki sayıları değiştir, sonra “Kaydet”e bas. Cümleler öğrencinin önerisinde ve çalışma planında bu sayılarla yazılır.</p>
       <div class="cumle-ayarlar">
         <div class="cumle-ayar"><b>“Eksik” sınırı</b>
@@ -348,74 +424,54 @@ it unless the requester is the copyright owner working on their own program.
       <p class="muted small">Görev kutusundaki tikler değişince hemen kaydedilir. Öğrenci analizindeki “Ne yapmalı?” yazısı ve hazırlanan çalışma planları bu tiklere göre oluşur; plan hazırlarken de değiştirebilirsin.</p>
     </div>
     <div class="card">
-      <h2>Dersler</h2>
+      <h3>Dersler</h3>
       <p class="muted">Sınav sorusu girerken çıkan ders listesi. Virgülle ayır.</p>
       <textarea id="dersListesi" rows="3" aria-label="Ders listesi"></textarea>
       <button class="btn" id="btnDersKaydet">Kaydet</button>
     </div>
-    <div class="card" id="kurumKart">
-      <div class="kaynak-baslik"><h2>Kurumlar</h2><button type="button" class="btn small primary" id="btnKurumEkle">Kurum ekle</button></div>
-      <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
-      <div id="kurumListe"></div>
-      <h3 style="margin-top:16px">Kurum türleri</h3>
-      <p class="muted small">Kurumların türleri (ör. Okul, Kurs). İstersen yenisini ekle (ör. Kütüphane, 2. Kurs); sınıf adlarının yanında ve Etüt, Öğrenci Analizi, Sınıf Analizi’ndeki tiklerde bu adlar görünür. Türü kullanılmayanları × ile silebilirsin.</p>
-      <div class="seviye-liste" id="kurumTurListe"></div>
-      <div class="toolbar" style="margin-top:10px">
-        <input id="yeniKurumTuru" placeholder="Yeni tür (ör. Kütüphane)" maxlength="40" aria-label="Yeni kurum türü">
-        <button type="button" class="btn" id="btnKurumTuruEkle">Tür ekle</button>
+    </div>
+  </section>
+  <section class="ayar-bolum" id="ayar-analiz" style="--b:var(--m-analiz)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg></i><div><h2>Analiz</h2><p>Deneme gelişimi grafiklerinin başlangıç görünümü.</p></div></header>
+    <div class="ayar-kartlar">
+    <div class="card" id="anAyarKart">
+      <h3>Analiz grafiği</h3>
+      <p class="muted">Analiz bölümü açılınca bu seçimlerle başlar. Analiz sayfasında değiştirdikleriniz de buraya kaydedilir.</p>
+      <div class="ayar-form">
+        <label>Grafik türü<select id="aAnGrafik"><option value="mum">Mum grafik</option><option value="cizgi">Çizgi grafik</option><option value="pasta">Pasta grafik</option></select></label>
+        <label>Gruplama<select id="aAnGrup"><option value="sinav">Sınav sınav</option><option value="ay">Ay ay</option><option value="yil">Yıl yıl</option></select></label>
+        <label>Ölçü<select id="aAnOlcu"><option value="net">Net</option><option value="oran">Başarı %</option></select></label>
+        <label>Dönem<select id="aAnDonem"><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12">Son 1 yıl</option><option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
       </div>
+      <label class="toggle" for="aAnHo"><input type="checkbox" id="aAnHo" role="switch"><span class="toggle-bar" aria-hidden="true"></span><span>Mum grafikte 3 dönemlik ortalama çizgisini göster</span></label>
+      <label class="toggle" for="aAnKatilim"><input type="checkbox" id="aAnKatilim" role="switch"><span class="toggle-bar" aria-hidden="true"></span><span>Grafiğin altında katılım çubuklarını göster</span></label>
+      <p class="muted small">Pasta grafikteki “Eksik / Geliştirilmeli / İyi” dilimleri, Rehberlik ayarlarındaki başarı sınırlarıyla hesaplanır.</p>
+      <button type="button" class="btn small" id="btnAnSifirla" style="margin-top:6px">Analiz seçimlerini sıfırla</button>
     </div>
-    <div class="card">
-      <h2>Sınıf seviyeleri</h2>
-      <p class="muted">Filtrelerde ve sınıf seçerken çıkan seviyeler. Ör. “4” ya da “Hazırlık” ekleyebilirsin; kullanılmayan seviyeyi × ile silebilirsin.</p>
-      <div class="seviye-liste" id="seviyeListe"></div>
-      <div class="toolbar" style="margin-top:10px">
-        <input id="yeniSeviye" placeholder="Yeni seviye (ör. 4 ya da Hazırlık)" maxlength="20" aria-label="Yeni seviye">
-        <button type="button" class="btn" id="btnSeviyeEkle">Seviye ekle</button>
-      </div>
     </div>
-    <div class="card">
-      <h2>Şifre</h2>
-      <p class="muted">Program her açıldığında bu şifreyi sorar. Yeni şifre en az 4 karakter olmalı.</p>
-      <form class="form-grid" id="sifreForm" autocomplete="off">
-        <label>Şu anki şifre<input type="password" id="sifreEski"></label>
-        <label>Yeni şifre<input type="password" id="sifreYeni"></label>
-        <label>Yeni şifre (tekrar)<input type="password" id="sifreTekrar"></label>
-      </form>
-      <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">Şifreyi değiştir</button>
-      <p class="sifre-mesaj" id="sifreMesaj" role="status" hidden></p>
+  </section>
+  <section class="ayar-bolum" id="ayar-yonetim" style="--b:var(--m-yonetim)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg></i><div><h2>Yönetim Destek</h2><p>Bu bölüm henüz hazırlanıyor.</p></div></header>
+    <div class="ayar-kartlar">
+    <div class="card ayar-bos">
+      <p>Yönetim Destek bölümü hazırlanınca ayarları burada yer alacak.</p>
     </div>
+    </div>
+  </section>
+  <section class="ayar-bolum" id="ayar-dikkat" style="--b:var(--danger)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17.5v.5"/></svg></i><div><h2>Veri silme</h2><p>Geri alınamayan işlemler. Önce yedek almanız önerilir.</p></div></header>
+    <div class="ayar-kartlar">
     <div class="card">
-      <h2>Dikkat</h2>
+      <h3>Dikkat</h3>
       <div class="toolbar">
         <button class="btn danger" id="btnHepsiniSil">Tüm bilgileri sil</button>
         <button class="btn danger" id="btnFabrika">Fabrika ayarlarına dön</button>
       </div>
       <p class="muted small">“Fabrika ayarlarına dön” bütün bilgileri silip programı ilk hâline getirir. Fabrika ayarları programın içinde kilitli durur; programda yaptığın değişiklikler onları etkilemez.</p>
     </div>
-    <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
+    </div>
   </section>
-</div>
-
-<!-- ANALİZ -->
-<div id="modul-analiz" class="modul">
-  <div class="modul-bas">
-    <div><p class="ust-baslik">Analiz</p><h1>Deneme sonuçları ve gelişim</h1>
-      <p>Kurum, kurum türü ya da sınıf seçin; dönemi ay ya da yıl olarak ayarlayın.</p></div>
-  </div>
-  <div class="an-filtre" id="anFiltre">
-    <label>Kapsam<select id="anKapsam" aria-label="Kapsam"></select></label>
-    <label>Sınav türü<select id="anTur" aria-label="Sınav türü"></select></label>
-    <label>Ders<select id="anDers" aria-label="Ders"></select></label>
-    <label>Dönem<select id="anDonem" aria-label="Dönem">
-      <option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12" selected>Son 1 yıl</option>
-      <option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
-    <label>Gruplama<span class="seg" id="anGrup" role="group" aria-label="Gruplama">
-      <button type="button" data-grup="sinav">Sınav</button><button type="button" data-grup="ay" class="active">Ay</button><button type="button" data-grup="yil">Yıl</button></span></label>
-    <label>Grafik<span class="seg" id="anGrafik" role="group" aria-label="Grafik türü">
-      <button type="button" data-grafik="mum" class="active">Mum</button><button type="button" data-grafik="cizgi">Çizgi</button></span></label>
-  </div>
-  <div id="anIcerik"></div>
+  <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
 </div>
 
 <!-- YÖNETİM DESTEK -->

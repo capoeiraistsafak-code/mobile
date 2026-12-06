@@ -788,6 +788,7 @@ const k12SinavDosyasiYukle = tekIslem(async fileList => {
 // ---------------------------------------------------------------------------
 let aktifSekme = 'panel';
 function sekmeAc(ad) {
+  if (aktifModul !== 'rehberlik') modulAc('rehberlik', false);
   aktifSekme = ad;
   if (ad === 'etut') etutUygula();     // sekmeye girince etüt listesi bir kez hesaplanır
   $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ad));
@@ -800,6 +801,7 @@ function ciz() {
   $$('[data-tip-yer]').forEach(el => { el.innerHTML = kurumTipTikleri(); });
   if (S.kazanimlar.length) bekleyenKazanimlariBagla();
   if (aktifModul === 'analiz') { cizAnalizModul(); return; }
+  if (aktifModul === 'ayar') { cizAyar(); return; }
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
     sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, eslestirme: cizEslestirme, etut: cizEtut, ayar: cizAyar,
@@ -4677,6 +4679,7 @@ function cizAyar() {
   $('#aTekrarEnAz').value = S.ayarlar.tekrarEnAz;
   $('#aGenelKonuBasi').value = S.ayarlar.genelKonuBasi;
   $('#aGenelEnAz').value = S.ayarlar.genelEnAz;
+  anAyarCiz();
 }
 function tumExcel() {
   const wb = XLSX.utils.book_new();
@@ -4992,7 +4995,7 @@ function olaylar() {
     const td = e.target.closest('[data-tur-duz]'); if (td) { kurumTuruDuzenle(td.dataset.turDuz); return; }
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
     const sv = e.target.closest('[data-seviye-sil]'); if (sv) { seviyeSil(sv.dataset.seviyeSil); return; }
-    if (e.target.closest('[data-kurum-duzenle]')) { sekmeAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
+    if (e.target.closest('[data-kurum-duzenle]')) { modulAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
   });
   $('#btnFabrika').onclick = fabrikaDialog;
   $('#btnHepsiniSil').onclick = () => onayla('TÜM veriler (öğrenciler, kazanımlar, sınavlar, sonuçlar, planlar) silinsin mi? Önce yedek almanız önerilir.', () => {
@@ -5004,13 +5007,16 @@ function olaylar() {
 // BÖLÜMLER: Rehberlik (şimdiye kadarki her şey) / Analiz / Yönetim Destek
 // ---------------------------------------------------------------------------
 let aktifModul = 'rehberlik';
-function modulAc(m) {
+function modulAc(m, cizilsin = true) {
   aktifModul = m;
   document.body.dataset.modul = m;
   $$('#moduller [data-modul]').forEach(b => { b.classList.toggle('active', b.dataset.modul === m); b.setAttribute('aria-pressed', b.dataset.modul === m); });
+  $('#btnAyarlar')?.classList.toggle('active', m === 'ayar');
   $$('.modul').forEach(x => x.classList.toggle('active', x.id === 'modul-' + m));
   window.scrollTo({ top: 0 });
+  if (!cizilsin) return;
   if (m === 'analiz') cizAnalizModul(true);
+  else if (m === 'ayar') cizAyar();
   else if (m === 'rehberlik') ciz();
 }
 
@@ -5018,7 +5024,21 @@ function modulAc(m) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN = { kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', ozetGizli: false };
+const AN_VARSAYILAN = { kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
+const AN = { ...AN_VARSAYILAN };
+/** Ayarlar > Analiz kartı */
+function anAyarCiz() {
+  if (!$('#aAnGrafik')) return;
+  $('#aAnGrafik').value = AN.grafik; $('#aAnGrup').value = AN.grup; $('#aAnOlcu').value = AN.olcu; $('#aAnDonem').value = AN.donem;
+  $('#aAnHo').checked = AN.ho !== false; $('#aAnKatilim').checked = AN.katilim !== false;
+}
+function anAyarOlaylari() {
+  const bag = (id, alan) => $(id).addEventListener('change', e => { AN[alan] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; anKaydet(); toast('Analiz ayarı kaydedildi.'); });
+  bag('#aAnGrafik', 'grafik'); bag('#aAnGrup', 'grup'); bag('#aAnOlcu', 'olcu'); bag('#aAnDonem', 'donem'); bag('#aAnHo', 'ho'); bag('#aAnKatilim', 'katilim');
+  $('#btnAnSifirla').addEventListener('click', () => { Object.assign(AN, AN_VARSAYILAN); anKaydet(); anAyarCiz(); toast('Analiz seçimleri ilk hâline döndü.'); });
+  $('#btnAyarlar').addEventListener('click', () => { if (aktifModul !== 'ayar') modulAc('ayar'); });
+  $$('.ayar-git a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $(a.getAttribute('href'))?.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }); }));
+}
 function anYukle() { Object.assign(AN, S.ayarlar.analiz || {}); AN.ogr = ''; }
 function anKaydet() { const { ogr, ...k } = AN; S.ayarlar.analiz = k; kaydet(); }
 
@@ -5228,7 +5248,7 @@ function cizAnalizModul(animasyon = false) {
   if (AN.tur && !turler.includes(AN.tur)) AN.tur = null;
   if (AN.tur == null) {   // ilk açılış: en çok sonucu olan sınav türü (farklı türlerin netleri karışmasın)
     const say = t => S.sinavlar.filter(s => sinavTuru(s) === t).reduce((n, s) => n + Object.keys(S.sonuclar[s.id] || {}).length, 0);
-    AN.tur = turler.slice().sort((a, b) => say(b) - say(a))[0] || '';
+    AN.tur = turler.slice().sort((a, b) => say(b) - say(a))[0] || null;
   }
   $('#anTur').innerHTML = opt('', 'Tümü', !AN.tur) + turler.map(t => opt(t, t, AN.tur === t)).join('');
   const dersler = anDersler();
@@ -5237,6 +5257,7 @@ function cizAnalizModul(animasyon = false) {
   $('#anDonem').value = AN.donem;
   $$('#anGrup [data-grup]').forEach(b => b.classList.toggle('active', b.dataset.grup === AN.grup));
   $$('#anGrafik [data-grafik]').forEach(b => b.classList.toggle('active', b.dataset.grafik === AN.grafik));
+  $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
 
   const kayit = anVeri();
   const el = $('#anIcerik');
@@ -5257,37 +5278,44 @@ function cizAnalizModul(animasyon = false) {
   const yukselen = ogrenciler.filter(x => x.degisim > (AN.olcu === 'oran' ? 0.5 : 0.05)).length;
   const dusen = ogrenciler.filter(x => x.degisim < -(AN.olcu === 'oran' ? 0.5 : 0.05)).length;
   const sinavSayisi = new Set(kayit.map(x => x.s.id)).size;
-  const kpi = (ad, deger, alt, sayi) => `<div class="an-kpi"><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div>`;
+  const ikonlar = {
+    ort: '<path d="M4 19h16M7 15l3-4 3 2 4-6"/>', deg: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    ogr: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 14c2 .5 3 2 3 5"/>', sinav: '<path d="M7 4h10v16H7zM10 8h4M10 12h4M10 16h2"/>',
+  };
+  const kpi = (renk, ikon, ad, deger, alt, sayi) => `<div class="an-kpi kutu-hover" style="--k:var(${renk})"><i class="kpi-ikon"><svg viewBox="0 0 24 24" aria-hidden="true">${ikonlar[ikon]}</svg></i>
+    <div><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div></div>`;
   const dersAdi = AN.ders || 'Toplam';
+  const alt = AN.altSekme || 'ogrenci';
+  const sekme = (k, ad) => `<button type="button" role="tab" data-an-alt="${k}" aria-selected="${alt === k}" class="${alt === k ? 'active' : ''}">${ad}</button>`;
   el.innerHTML = `
     <div class="an-kpiler">
-      ${kpi(`Son dönem ortalaması (${dersAdi} ${olcuAd()})`, olcuFmt(son.ort), `${esc(son.uzunAd)}`, son.ort)}
-      ${kpi('Dönem başına göre', degisimHtml(son.ort - ilk.ort), donemler.length > 1 ? `${esc(ilk.uzunAd)} → ${esc(son.uzunAd)}` : 'Karşılaştırma için en az iki dönem gerekir')}
-      ${kpi('Yükselen / düşen öğrenci', `<span class="degisim up">▲ ${yukselen}</span> <span class="degisim down">▼ ${dusen}</span>`, `${ogrenciler.length} öğrenci izleniyor`)}
-      ${kpi('Sınav sayısı', String(sinavSayisi), `${donemler.length} dönemde`, sinavSayisi)}
+      ${kpi('--g-1', 'ort', `Ortalama ${olcuAd()}`, olcuFmt(son.ort), `${esc(son.uzunAd)} · ${esc(dersAdi)}`, son.ort)}
+      ${kpi('--g-3', 'deg', 'Dönem başına göre', degisimHtml(son.ort - ilk.ort), donemler.length > 1 ? `${esc(ilk.uzunAd)} ile karşılaştırma` : 'En az iki dönem gerekir')}
+      ${kpi('--g-7', 'ogr', 'Yükselen / düşen', `<span class="degisim up">▲ ${yukselen}</span> <span class="degisim down">▼ ${dusen}</span>`, `${ogrenciler.length} öğrenci`)}
+      ${kpi('--g-2', 'sinav', 'Sınav', String(sinavSayisi), `${donemler.length} dönemde`, sinavSayisi)}
     </div>
-    <div class="card grafik-kart${AN.ozetGizli ? ' ozet-gizli' : ''}" id="anAnaKart">
-      <div class="grafik-bas"><div><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${olcuAd()} gelişimi</h2>
-        <div class="grafik-alt">${AN.grafik === 'mum' ? 'Mum: önceki dönemin kapanışından bu dönemin son sınav ortalamasına; fitil: dönemdeki en yüksek ve en düşük sınav ortalaması. Yeşil yükseliş, kırmızı düşüş.' : 'Çizgi: dönem ortalaması; gölgeli alan: öğrencilerin ortadaki yarısı (%25–%75).'}</div></div>
-        <div class="toolbar" style="margin:0"><span class="seg" role="group" aria-label="Ölçü"><button type="button" data-olcu="net" class="${AN.olcu === 'net' ? 'active' : ''}">Net</button><button type="button" data-olcu="oran" class="${AN.olcu === 'oran' ? 'active' : ''}">Başarı %</button></span>
-        <button type="button" class="btn small ozet-ac" data-ozet="ac">Durum özetini göster</button></div></div>
+    ${!AN.tur && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? '<p class="ornek-uyari">Farklı sınav türleri birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; sınav türü seçmeniz önerilir.</p>' : ''}
+    <div class="an-ana">
+      <div class="card grafik-kart" id="anAnaKart">
+        <div class="grafik-bas"><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${AN.grafik === 'pasta' ? 'dağılımı' : olcuAd() + ' gelişimi'}</h2>
+          ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
+        <div class="grafik" id="anAnaGrafik"></div>
+        <div class="lejant" id="anLejant"></div>
+        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+      </div>
       ${ozetHtml(donemler, ogrenciler)}
-      ${!AN.tur && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? '<p class="ornek-uyari" style="margin:6px 0">Farklı sınav türleri (ör. TYT ve diğer denemeler) birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; doğru karşılaştırma için sınav türü seçin.</p>' : ''}
-      <div class="grafik" id="anAnaGrafik"></div>
-      <div class="lejant" id="anLejant"></div>
     </div>
-    <div class="an-izgara">
-      ${AN.ders ? '' : `<div class="card"><div class="grafik-bas"><h2>Derslere göre</h2><span class="grafik-alt">Bir derse tıklayınca grafik o derse geçer</span></div>${dersTablo()}</div>`}
-      <div class="card grafik-kart"><div class="grafik-bas"><h2>Dağılım · ${esc(son.uzunAd)}</h2><span class="grafik-alt">Öğrencilerin ${olcuAd()} ortalamaları</span></div><div class="grafik" id="anDagilim"></div></div>
-    </div>
-    <div class="card"><div class="grafik-bas"><h2>Öğrenci izleme</h2>
-      <span class="grafik-alt">Satıra tıklayınca öğrencinin gelişimi ana grafikte sınıf ortalamasıyla birlikte görünür</span></div>
-      ${izlemeTablo(ogrenciler, donemler.length)}</div>`;
+    <div class="card an-sekmeli">
+      <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}${sekme('dagilim', 'Dağılım')}</div>
+      <div class="sekme-icerik">${alt === 'ders' && !AN.ders ? `<p class="grafik-alt">Bir derse tıklayınca grafik o derse geçer.</p>${dersTablo()}`
+        : alt === 'dagilim' ? `<p class="grafik-alt">${esc(son.uzunAd)}: öğrencilerin ${olcuAd()} ortalamalarına göre dağılımı.</p><div class="grafik" id="anDagilim"></div>`
+        : `<p class="grafik-alt">Bir öğrenciye tıklayınca gelişimi yukarıdaki grafikte sınıf ortalamasıyla birlikte görünür.</p>${izlemeTablo(ogrenciler, donemler.length)}`}</div>
+    </div>`;
   anaGrafikCiz();
-  dagilimCiz(son);
+  if (alt === 'dagilim') dagilimCiz(son);
   if (anAnimasyon) sayacOynat(el);
 }
-/** Grafiğin sağ üst köşesindeki kısa durum özeti. */
+/** Grafiğin yanındaki kısa durum özeti. */
 function ozetHtml(donemler, ogrenciler) {
   const ilk = donemler[0], son = donemler[donemler.length - 1];
   const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
@@ -5313,8 +5341,7 @@ function ozetHtml(donemler, ogrenciler) {
     const yuk = ogrenciler.filter(x => x.degisim > 0.05).length, dus = ogrenciler.filter(x => x.degisim < -0.05).length;
     if (yuk + dus) m.push(`${yuk} öğrenci yükseliyor, ${dus} öğrenci düşüyor.`);
   }
-  return `<aside class="ozet-kutu" aria-label="${esc(baslik)}"><button type="button" class="ozet-kapat" data-ozet="kapat" aria-label="Özeti gizle" title="Özeti gizle">×</button>
-    <h3>${esc(baslik)}</h3><ul>${m.slice(0, 4).map(x => `<li>${x}</li>`).join('')}</ul></aside>`;
+  return `<aside class="card ozet-kart" aria-label="${esc(baslik)}"><h2>${esc(baslik)}</h2><ul>${m.slice(0, 4).map(x => `<li>${x}</li>`).join('')}</ul></aside>`;
 }
 function dersDegisimleri() {
   return anDersler().map(ders => {
@@ -5338,25 +5365,28 @@ function izlemeTablo(ogrenciler, n) {
     ad: (a, b) => cmpTr(adSoyad(a.o), adSoyad(b.o)),
   }[AN.sira] || ((a, b) => b.son - a.son);
   const l = ogrenciler.slice().sort(sirala);
-  const th = (k, ad, cls = '') => `<th class="${cls}"><button type="button" class="btn small" data-an-sira="${k}" style="border:0;box-shadow:none;padding:2px 4px;background:none;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit">${ad}${AN.sira === k ? ' ↓' : ''}</button></th>`;
-  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}<th>Sınıf</th><th class="sag">Sınav</th><th class="sag">İlk</th>${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>Gidiş</th><th></th></tr></thead><tbody>
+  const tekSinif = AN.kapsam.startsWith('sinif:');
+  const th = (k, ad, cls = '') => `<th class="${cls}"><button type="button" class="sira-btn" data-an-sira="${k}">${ad}${AN.sira === k ? ' ↓' : ''}</button></th>`;
+  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>Gidiş</th><th></th></tr></thead><tbody>
     ${l.map(x => `<tr data-an-ogr="${x.o.id}" tabindex="0" class="${AN.ogr === x.o.id ? 'secili' : ''}"><td><b>${esc(adSoyad(x.o))}</b>${x.o.no ? ` <span class="muted small">${esc(x.o.no)}</span>` : ''}</td>
-      <td class="small">${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td><td class="sag">${x.sinav}</td><td class="sag">${olcuFmt(x.ilk)}</td><td class="sag"><b>${olcuFmt(x.son)}</b></td>
+      ${tekSinif ? '' : `<td class="small muted">${esc(sinifKisa(sinifBul(x.o.sinifId) || {}))}</td>`}<td class="sag"><b>${olcuFmt(x.son)}</b></td>
       <td class="sag">${degisimHtml(x.degisim)}</td><td>${spark(x.seri, n)}</td>
-      <td class="sag"><button type="button" class="btn small" data-an-rehber="${x.o.id}" title="Rehberlik bölümünde öğrenci analizini aç">Analize git</button></td></tr>`).join('')}</tbody></table></div>`;
+      <td class="sag"><button type="button" class="btn small" data-an-rehber="${x.o.id}" title="Rehberlik bölümünde öğrenci analizini aç">Analiz →</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /** Ana grafik: mum (borsa) ya da çizgi; altında katılım çubukları. */
 function anaGrafikCiz() {
   const kap = $('#anAnaGrafik');
   if (!kap || !anSon) return;
+  if (AN.grafik === 'pasta') { pastaCiz(kap); return; }
   const { donemler, ogrenciler } = anSon;
-  const kart = $('#anAnaKart');
   const genis = kap.clientWidth || 900;
-  const ozetYer = !AN.ozetGizli && genis > 760 ? Math.min(290, genis * .42 + 20) : 0;
+  const ozetYer = 0;
   const W = Math.max(320, genis);
   const m = { l: 46, r: 14 + ozetYer, t: 14 };
-  const ph = 270, volH = 44, volTop = m.t + ph + 50, H = volTop + volH + 6;
+  const katilimVar = AN.katilim !== false, hoVar = AN.ho !== false;
+  const ph = 270, volH = katilimVar ? 44 : 0, volTop = m.t + ph + 50, H = katilimVar ? volTop + volH + 6 : m.t + ph + 28;
+  const altSinir = katilimVar ? volTop + volH : m.t + ph;
   const pw = W - m.l - m.r;
   const n = donemler.length, adim = pw / n;
   const cx = i => m.l + adim * (i + .5);
@@ -5380,8 +5410,8 @@ function anaGrafikCiz() {
   // katılım (ayrı küçük bölme)
   const kmax = Math.max(...donemler.map(d => d.katilim));
   const bw = Math.max(3, Math.min(26, adim * .5));
-  s += `<text class="g-tick" x="${m.l}" y="${volTop - 4}">Katılım (öğrenci, en çok ${kmax})</text><line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${volTop + volH}" y2="${volTop + volH}"/>`;
-  s += donemler.map((d, i) => { const h = Math.max(2, d.katilim / kmax * volH); return `<rect class="${anim ? 'g-buyu' : ''}" style="animation-delay:${(i * 0.03).toFixed(2)}s" x="${cx(i) - bw / 2}" y="${volTop + volH - h}" width="${bw}" height="${h}" rx="2" fill="var(--g-1)" fill-opacity=".3"/>`; }).join('');
+  if (katilimVar) s += `<text class="g-tick" x="${m.l}" y="${volTop - 4}">Katılım (öğrenci, en çok ${kmax})</text><line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${volTop + volH}" y2="${volTop + volH}"/>`;
+  if (katilimVar) s += donemler.map((d, i) => { const h = Math.max(2, d.katilim / kmax * volH); return `<rect class="${anim ? 'g-buyu' : ''}" style="animation-delay:${(i * 0.03).toFixed(2)}s" x="${cx(i) - bw / 2}" y="${volTop + volH - h}" width="${bw}" height="${h}" rx="2" fill="var(--g-1)" fill-opacity=".3"/>`; }).join('');
   if (mum) {
     s += donemler.map((d, i) => {
       const up = d.kapanis >= d.acilis, renk = up ? 'var(--g-up)' : 'var(--g-down)';
@@ -5390,7 +5420,7 @@ function anaGrafikCiz() {
         <rect x="${cx(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${renk}"/></g>`;
     }).join('');
     const ho = donemler.map((d, i) => [cx(i), d.ho]).filter(p => Number.isFinite(p[1])).map(([x, v]) => [x, y(v)]);
-    if (ho.length > 1) s += `<path d="${yol(ho)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(ho)}" stroke="var(--g-ink2)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+    if (hoVar && ho.length > 1) s += `<path d="${yol(ho)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(ho)}" stroke="var(--g-ink2)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
   } else {
     const ust = donemler.map((d, i) => [cx(i), y(d.q3)]), alt = donemler.map((d, i) => [cx(i), y(d.q1)]).reverse();
     s += `<path class="${anim ? 'g-belir' : ''}" d="${yol(ust)}${yol(alt).replace(/^M/, 'L')}Z" fill="var(--g-1)" fill-opacity=".16"/>`;
@@ -5406,19 +5436,83 @@ function anaGrafikCiz() {
     s += `<text x="${son[0] + 7}" y="${son[1] - 7}" font-size="11.5" font-weight="600" fill="var(--g-ink)">${esc(sec.o.ad)}</text>`;
   }
   // üzerine gelme katmanı
-  s += `<line class="g-hover-line" id="anHoverCizgi" x1="0" x2="0" y1="${m.t}" y2="${volTop + volH}" visibility="hidden"/>`;
-  s += donemler.map((d, i) => `<rect data-an-i="${i}" x="${m.l + adim * i}" y="${m.t}" width="${adim}" height="${volTop + volH - m.t}" fill="transparent"/>`).join('');
+  s += `<line class="g-hover-line" id="anHoverCizgi" x1="0" x2="0" y1="${m.t}" y2="${altSinir}" visibility="hidden"/>`;
+  s += donemler.map((d, i) => `<rect data-an-i="${i}" x="${m.l + adim * i}" y="${m.t}" width="${adim}" height="${altSinir - m.t}" fill="transparent"/>`).join('');
   s += '</svg><div class="ipucu" id="anIpucu" hidden></div>';
   kap.innerHTML = s;
   kap.dataset.cx = JSON.stringify(donemler.map((_, i) => cx(i)));
   kap.dataset.w = W;
   const lj = [];
-  if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Düşüş</span>', '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 5px,transparent 5px 9px)"></i>3 dönemlik hareketli ortalama</span>');
+  if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Düşüş</span>');
+  if (mum && hoVar) lj.push('<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 5px,transparent 5px 9px)"></i>3 dönemlik hareketli ortalama</span>');
   else lj.push('<span><i style="background:var(--g-1)"></i>Dönem ortalaması</span>', '<span><i class="kutu" style="background:var(--g-1);opacity:.25"></i>Öğrencilerin ortadaki yarısı</span>');
   if (sec) lj.push(`<span><i style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
-  lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
+  if (katilimVar) lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
   $('#anLejant').innerHTML = lj.join('');
-  if (kart) kart.classList.toggle('ozet-gizli', !!AN.ozetGizli);
+}
+// --- Pasta grafik: seçilen dönemde seviye dağılımı, gidiş ve derslere dağılım ---
+function pastaDonemi(donemler) { return donemler.find(d => d.key === AN.pastaDonem) || donemler[donemler.length - 1]; }
+function dilimYolu(cx, cy, r1, r2, a1, a2) {
+  if (a2 - a1 >= Math.PI * 2 - 1e-6) a2 = a1 + Math.PI * 2 - 1e-4;
+  const p = (r, a) => `${(cx + r * Math.sin(a)).toFixed(2)},${(cy - r * Math.cos(a)).toFixed(2)}`;
+  const b = a2 - a1 > Math.PI ? 1 : 0;
+  return `M${p(r2, a1)}A${r2},${r2} 0 ${b} 1 ${p(r2, a2)}L${p(r1, a2)}A${r1},${r1} 0 ${b} 0 ${p(r1, a1)}Z`;
+}
+function pastaHtml(baslik, dilimler, birim, ortaAlt) {
+  const top = dilimler.reduce((t, x) => t + x.v, 0);
+  if (!top) return `<div class="pasta kutu-hover"><h3>${baslik}</h3><p class="muted small">Bu dönemde gösterilecek veri yok.</p></div>`;
+  const R = 92, r = 58, c = 100;
+  let a = 0, svg = '';
+  const gecerli = dilimler.filter(x => x.v > 0);
+  gecerli.forEach((x, i) => {
+    const a2 = a + x.v / top * Math.PI * 2;
+    const yuzde = fmt(x.v / top * 100, 0);
+    svg += `<path class="dilim" data-dilim data-ad="${esc(x.ad)}" data-deger="${esc(x.etiket || fmt(x.v, birim === 'net' ? 1 : 0))}" data-yuzde="%${yuzde}" d="${dilimYolu(c, c, r, R, a, a2)}" fill="${x.renk}" style="--gec:${(i * .08).toFixed(2)}s"><title>${esc(x.ad)}: ${esc(x.etiket || fmt(x.v, birim === 'net' ? 1 : 0))} (%${yuzde})</title></path>`;
+    a = a2;
+  });
+  const ortaDeger = birim === 'net' ? fmt(top, 1) : String(top);
+  return `<div class="pasta kutu-hover"><h3>${baslik}</h3>
+    <div class="pasta-gov"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(baslik)}" data-orta-deger="${ortaDeger}" data-orta-alt="${esc(ortaAlt)}">${svg}
+      <text class="pasta-orta" x="100" y="98" text-anchor="middle">${ortaDeger}</text><text class="pasta-orta-alt" x="100" y="118" text-anchor="middle">${esc(ortaAlt)}</text></svg>
+    <ul class="pasta-lejant">${dilimler.map(x => `<li class="${x.v ? '' : 'bos'}"><i style="background:${x.renk}"></i><span>${esc(x.ad)}</span><b>${esc(x.etiket || fmt(x.v, birim === 'net' ? 1 : 0))}</b><small>${top ? '%' + fmt(x.v / top * 100, 0) : ''}</small></li>`).join('')}</ul></div></div>`;
+}
+function pastaCiz(kap) {
+  const { donemler, ogrenciler } = anSon;
+  const d = pastaDonemi(donemler);
+  // Seviyeler her zaman başarı yüzdesiyle hesaplanır (Ayarlar'daki sınırlar yüzdedir)
+  const eski = AN.olcu; AN.olcu = 'oran';
+  let dOran; try { dOran = anDonemler(anVeri()).find(x => x.key === d.key); } finally { AN.olcu = eski; }
+  const A = S.ayarlar, sv = { eksik: 0, orta: 0, iyi: 0 };
+  if (dOran) dOran.ogrOrt.forEach(v => { sv[v < A.esikEksik ? 'eksik' : v < A.esikIyi ? 'orta' : 'iyi']++; });
+  const p1 = pastaHtml('Başarı seviyeleri', [
+    { ad: `İyi (%${A.esikIyi} ve üstü)`, v: sv.iyi, renk: 'var(--g-up)' },
+    { ad: 'Geliştirilmeli', v: sv.orta, renk: 'var(--g-4)' },
+    { ad: `Eksik (%${A.esikEksik} altı)`, v: sv.eksik, renk: 'var(--g-down)' },
+  ], 'adet', 'öğrenci');
+  const esik = AN.olcu === 'oran' ? 0.5 : 0.05;
+  const gl = ogrenciler.filter(x => Number.isFinite(x.degisim));
+  const p2 = pastaHtml('Gidiş (ilk döneme göre)', [
+    { ad: 'Yükselen', v: gl.filter(x => x.degisim > esik).length, renk: 'var(--g-up)' },
+    { ad: 'Değişmeyen', v: gl.filter(x => Math.abs(x.degisim) <= esik).length, renk: 'var(--g-axis)' },
+    { ad: 'Düşen', v: gl.filter(x => x.degisim < -esik).length, renk: 'var(--g-down)' },
+  ], 'adet', 'öğrenci');
+  let p3 = '';
+  if (!AN.ders) {
+    const eskiO = AN.olcu; AN.olcu = 'net';
+    let l;
+    try { l = anDersler().map(ders => ({ ders, d: anDonemler(anVeri(ders)).find(x => x.key === d.key) })).filter(x => x.d).map(x => ({ ad: x.ders, v: Math.max(0, x.d.ort) })); } finally { AN.olcu = eskiO; }
+    l.sort((a, b) => cmpTr(a.ad, b.ad));
+    if (l.length > 8) { const fazla = l.splice(7); l.push({ ad: 'Diğer dersler', v: fazla.reduce((t, x) => t + x.v, 0) }); }
+    l.forEach((x, i) => { x.renk = `var(--g-${i + 1})`; });
+    p3 = pastaHtml('Ortalama netin derslere dağılımı', l, 'net', 'toplam net');
+  }
+  kap.innerHTML = `<div class="pasta-izgara ${anAnimasyon ? 'anim' : ''}">${p1}${p2}${p3}</div>`;
+  $('#anLejant').innerHTML = '';
+}
+function pastaOrta(svg, dilim) {
+  const [t1, t2] = svg.querySelectorAll('text');
+  if (dilim) { t1.textContent = dilim.dataset.yuzde; t2.textContent = dilim.dataset.ad.replace(/ \(.*\)$/, ''); }
+  else { t1.textContent = svg.dataset.ortaDeger; t2.textContent = svg.dataset.ortaAlt; }
 }
 function anIpucuGoster(i, olay) {
   const kap = $('#anAnaGrafik'), ip = $('#anIpucu');
@@ -5493,6 +5587,7 @@ function sayacOynat(kok) {
 }
 function analizOlaylari() {
   $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) modulAc(b.dataset.modul); });
+  anAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
   $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
@@ -5500,12 +5595,12 @@ function analizOlaylari() {
   $('#anDonem').addEventListener('change', e => degis('donem', e.target.value));
   $('#anGrup').addEventListener('click', e => { const b = e.target.closest('[data-grup]'); if (b) degis('grup', b.dataset.grup); });
   $('#anGrafik').addEventListener('click', e => { const b = e.target.closest('[data-grafik]'); if (b) degis('grafik', b.dataset.grafik); });
+  $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
   const ic = $('#anIcerik');
   ic.addEventListener('click', e => {
     const t = e.target;
     const olcu = t.closest('[data-olcu]'); if (olcu) return degis('olcu', olcu.dataset.olcu);
-    const oz = t.closest('[data-ozet]');
-    if (oz) { AN.ozetGizli = oz.dataset.ozet === 'kapat'; anKaydet(); $('#anAnaKart').classList.toggle('ozet-gizli', AN.ozetGizli); anAnimasyon = false; anaGrafikCiz(); return; }
+    const as = t.closest('[data-an-alt]'); if (as) { AN.altSekme = as.dataset.anAlt; anKaydet(); cizAnalizModul(false); return; }
     if (t.closest('#anOrnek')) { ornekVeriYukle(true); return; }
     const sr = t.closest('[data-an-sira]'); if (sr) { AN.sira = sr.dataset.anSira; anKaydet(); cizAnalizModul(false); return; }
     const rb = t.closest('[data-an-rehber]');
@@ -5513,12 +5608,15 @@ function analizOlaylari() {
     const dr = t.closest('[data-an-ders]'); if (dr) return degis('ders', dr.dataset.anDers);
     const og = t.closest('[data-an-ogr]'); if (og) { AN.ogr = AN.ogr === og.dataset.anOgr ? '' : og.dataset.anOgr; cizAnalizModul(true); $('#anAnaKart')?.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }); }
   });
+  ic.addEventListener('change', e => { if (e.target.id === 'anPastaDonem') { AN.pastaDonem = e.target.value; anKaydet(); anAnimasyon = !azHareket(); anaGrafikCiz(); } });
+  ic.addEventListener('pointerover', e => { const dl = e.target.closest('[data-dilim]'); if (dl) pastaOrta(dl.ownerSVGElement, dl); });
+  ic.addEventListener('pointerout', e => { const dl = e.target.closest('[data-dilim]'); if (dl && !e.relatedTarget?.closest?.('[data-dilim]')) pastaOrta(dl.ownerSVGElement, null); });
   ic.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[tabindex]')) { e.preventDefault(); e.target.click(); } });
   ic.addEventListener('pointermove', e => { const r = e.target.closest('[data-an-i]'); if (r) anIpucuGoster(+r.dataset.anI, e); else if (!e.target.closest('#anAnaGrafik')) anIpucuGizle(); });
   ic.addEventListener('pointerleave', anIpucuGizle);
   ic.addEventListener('pointerout', e => { if (e.target.closest('#anAnaGrafik') && !e.relatedTarget?.closest?.('#anAnaGrafik')) anIpucuGizle(); });
   let zaman = null;
-  window.addEventListener('resize', () => { clearTimeout(zaman); zaman = setTimeout(() => { if (aktifModul === 'analiz' && anSon) { anAnimasyon = false; anaGrafikCiz(); const d = anSon.donemler; dagilimCiz(d[d.length - 1]); } }, 150); });
+  window.addEventListener('resize', () => { clearTimeout(zaman); zaman = setTimeout(() => { if (aktifModul === 'analiz' && anSon) { anAnimasyon = false; anaGrafikCiz(); const d = anSon.donemler; if ($('#anDagilim')) dagilimCiz(d[d.length - 1]); } }, 150); });
 }
 
 // ---------------------------------------------------------------------------
