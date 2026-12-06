@@ -1155,3 +1155,4 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
 #anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { #anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { #anFiltre .filtre-satir:not(.gosterim) { grid-template-columns: 1fr; } }
+.pp-olcu[hidden], #anNokta[hidden] { display: none; }
