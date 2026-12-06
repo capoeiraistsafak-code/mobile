@@ -169,6 +169,7 @@ function kurumlariYukle() {
   KURUMLAR = S.kurumlar;
   KURUM = Object.fromEntries(KURUMLAR.map(k => [k.key, k]));
   sinavTurleriYukle();
+  personelYukle();
 }
 /** Seviyeler: sayılar küçükten büyüğe, sonra adlı seviyeler (ör. Hazırlık, Mezun) eklendiği sırayla. */
 function seviyeleriSirala() {
@@ -1100,6 +1101,8 @@ function ciz() {
   if (S.kazanimlar.length) bekleyenKazanimlariBagla();
   if (aktifModul === 'analiz') { cizAnalizModul(); return; }
   if (aktifModul === 'ayar') { cizAyar(); return; }
+  if (aktifModul === 'personel') { cizPersonel(); return; }
+  if (aktifModul === 'crm') { cizCrm(); return; }
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
     sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, eslestirme: cizEslestirme, etut: cizEtut, ayar: cizAyar,
@@ -5187,6 +5190,7 @@ function cizAyar() {
   $('#aGenelKonuBasi').value = S.ayarlar.genelKonuBasi;
   $('#aGenelEnAz').value = S.ayarlar.genelEnAz;
   anAyarCiz();
+  yeniModulAyarCiz();
 }
 function tumExcel() {
   const wb = XLSX.utils.book_new();
@@ -5541,6 +5545,8 @@ function modulAc(m, cizilsin = true) {
   if (!cizilsin) return;
   if (m === 'analiz') cizAnalizModul(true);
   else if (m === 'ayar') cizAyar();
+  else if (m === 'personel') cizPersonel();
+  else if (m === 'crm') cizCrm();
   else if (m === 'rehberlik') ciz();
 }
 
@@ -6112,6 +6118,7 @@ function sayacOynat(kok) {
 function analizOlaylari() {
   $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) modulAc(b.dataset.modul); });
   anAyarOlaylari();
+  personelOlaylari(); crmOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
   $('#anTur').addEventListener('change', e => degis('tur', e.target.value));
@@ -7231,6 +7238,312 @@ function haftaOlaylari() {
     else return;
     haftaKaydet(o);
   });
+}
+
+// ---------------------------------------------------------------------------
+// PERSONEL PERFORMANS ANALİZİ
+// Personel kaydı: ad, görev, branş (ders) ve girdiği sınıflar. Öğretmenin branş dersinde, girdiği sınıfların deneme
+// sonuçları kurumun aynı sınavdaki ortalamasıyla karşılaştırılır; ilk sınavdan son sınava gelişim gösterilir.
+// Sınavlar farklı zorlukta olduğu için gelişim, "kurum ortalamasına göre fark"ın değişimiyle ölçülür.
+// ---------------------------------------------------------------------------
+const PP_GOREVLER = ['Öğretmen', 'Rehber Öğretmen', 'Müdür / Müdür Yardımcısı', 'Koordinatör', 'Eğitim Danışmanı', 'İdari Personel', 'Diğer'];
+const PP = { tur: '', olcu: 'oran', sec: '' };
+/** Personel ve CRM kayıtları için boş listeler (eski yedeklerde yoktur). */
+function personelYukle() {
+  if (!Array.isArray(S.personel)) S.personel = [];
+  if (!Array.isArray(S.crm)) S.crm = [];
+}
+const personelBul = id => (S.personel || []).find(p => p.id === id);
+const ppEsik = () => (PP.olcu === 'oran' ? +(S.ayarlar.ppEsikOran ?? 5) : +(S.ayarlar.ppEsikNet ?? 1));
+const ppFmt = v => (v == null ? '—' : PP.olcu === 'oran' ? `%${v.toFixed(1).replace('.', ',')}` : v.toFixed(2).replace('.', ','));
+const ppFarkFmt = v => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + (PP.olcu === 'oran' ? Math.abs(v).toFixed(1).replace('.', ',') + ' puan' : Math.abs(v).toFixed(2).replace('.', ',') + ' net'));
+/** Sınavlarda geçen dersler (branş seçimi için). */
+function ppDersler() {
+  const l = new Set(S.dersler || []);
+  S.sinavlar.forEach(s => s.sorular.forEach(q => { if (q.ders) l.add(q.ders); }));
+  return [...l].sort(cmpTr);
+}
+/** Personelin sınav sınav sonuçları: sınıflarının ortalaması ve kurumun ortalaması (branş dersinde). */
+function ppHesap(p) {
+  const siniflar = new Set(p.siniflar || []);
+  const ogr = S.ogrenciler.filter(o => siniflar.has(o.sinifId));
+  const bos = { ogr: ogr.length, sinavlar: [] };
+  if (!p.brans || !ogr.length) return bos;
+  const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[p.brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
+  const ort = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
+  const sinavlar = S.sinavlar.filter(s => !s.ornek && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === p.brans))
+    .sort((a, b) => cmpTr(a.tarih || '', b.tarih || ''));
+  bos.sinavlar = sinavlar.map(s => {
+    const r = S.sonuclar[s.id];
+    const kendi = ogr.filter(o => r[o.id]).map(o => deger(s, o)).filter(v => v != null);
+    if (!kendi.length) return null;
+    const genel = Object.keys(r).map(ogrenciBul).filter(Boolean).map(o => deger(s, o)).filter(v => v != null);
+    const k = ort(kendi), g = ort(genel);
+    return { s, kendi: k, genel: g, fark: k - g, n: kendi.length };
+  }).filter(Boolean);
+  return bos;
+}
+function ppDurum(fark) {
+  if (fark == null) return { k: 'yok', ad: 'Veri yok', ikon: '–' };
+  const e = ppEsik();
+  if (fark >= e) return { k: 'ust', ad: 'Ortalamanın üstünde', ikon: '▲' };
+  if (fark <= -e) return { k: 'alt', ad: 'Ortalamanın altında', ikon: '▼' };
+  return { k: 'orta', ad: 'Ortalama düzeyinde', ikon: '●' };
+}
+/** Küçük iki çizgili grafik: sınıflarının ortalaması ve kurum ortalaması. */
+function ppGrafik(satirlar, buyuk = false) {
+  if (satirlar.length < 2) return buyuk ? '<p class="muted">Grafik için bu derste en az iki sınav sonucu gerekir.</p>' : '<span class="muted small">—</span>';
+  const W = buyuk ? 760 : 120, H = buyuk ? 240 : 34, pl = buyuk ? 44 : 2, pr = buyuk ? 12 : 2, pt = buyuk ? 12 : 3, pb = buyuk ? 34 : 3;
+  const tum = satirlar.flatMap(x => [x.kendi, x.genel]);
+  let min = Math.min(...tum), max = Math.max(...tum);
+  if (PP.olcu === 'oran') { min = Math.max(0, Math.floor(min / 10) * 10); max = Math.min(100, Math.ceil(max / 10) * 10); }
+  if (max - min < 1e-6) { max += 1; min -= 1; }
+  const x = i => pl + (W - pl - pr) * (satirlar.length === 1 ? .5 : i / (satirlar.length - 1));
+  const y = v => pt + (H - pt - pb) * (1 - (v - min) / (max - min));
+  const yol = k => satirlar.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(s[k]).toFixed(1)}`).join('');
+  if (!buyuk) return `<svg class="pp-mini" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Sınıflarının ortalaması ve kurum ortalaması">
+    <path d="${yol('genel')}" class="pp-genel"/><path d="${yol('kendi')}" class="pp-kendi"/></svg>`;
+  const izgara = [0, .25, .5, .75, 1].map(t => { const v = min + (max - min) * t; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="pp-izgara"/><text x="${pl - 6}" y="${y(v) + 4}" class="pp-eksen" text-anchor="end">${PP.olcu === 'oran' ? Math.round(v) : v.toFixed(1)}</text>`; }).join('');
+  const etiket = satirlar.map((s, i) => `<text x="${x(i)}" y="${H - 12}" class="pp-eksen" text-anchor="middle">${esc(tarihTr(s.s.tarih).slice(0, 5))}</text>`).join('');
+  const nokta = k => satirlar.map((s, i) => `<circle cx="${x(i)}" cy="${y(s[k])}" r="5" class="pp-n-${k}"><title>${esc(s.s.ad)} (${tarihTr(s.s.tarih)})
+${k === 'kendi' ? 'Sınıflarının ortalaması' : 'Kurum ortalaması'}: ${ppFmt(s[k])}</title></circle>`).join('');
+  return `<div class="pp-lejant"><span><i class="pp-k"></i>Sınıflarının ortalaması</span><span><i class="pp-g"></i>Kurum ortalaması</span></div>
+    <svg class="pp-buyuk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sınav sınav sınıflarının ortalaması ve kurum ortalaması">${izgara}${etiket}
+    <path d="${yol('genel')}" class="pp-genel"/><path d="${yol('kendi')}" class="pp-kendi"/>${nokta('genel')}${nokta('kendi')}</svg>`;
+}
+function cizPersonel() {
+  personelYukle();
+  const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
+  if (PP.tur && !turler.includes(PP.tur)) PP.tur = '';
+  $('#ppTur').innerHTML = opt('', 'Bütün türler', !PP.tur) + turler.map(t => opt(t, t, PP.tur === t)).join('');
+  $$('#ppOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === PP.olcu));
+  const veri = S.personel.map(p => { const h = ppHesap(p); const son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0]; return { p, h, son, gelisim: h.sinavlar.length > 1 ? son.fark - ilk.fark : null }; });
+  const analizli = veri.filter(v => v.son);
+  const ust = analizli.filter(v => ppDurum(v.son.fark).k === 'ust').length, alt = analizli.filter(v => ppDurum(v.son.fark).k === 'alt').length;
+  const crmSay = id => S.crm.filter(c => c.sorumlu === id && c.durum !== 'Çözüldü').length;
+  $('#ppKpi').innerHTML = [
+    ['--m-personel', 'Personel', S.personel.length, 'kayıtlı personel'],
+    ['--g-1', 'Analize giren', analizli.length, 'branşı ve sınıfı olan, sonucu bulunan öğretmen'],
+    ['--g-up', 'Ortalamanın üstünde', ust, `kurum ortalamasından en az ${ppFarkFmt(ppEsik()).replace('+', '')} yüksek`],
+    ['--g-down', 'Ortalamanın altında', alt, `kurum ortalamasından en az ${ppFarkFmt(ppEsik()).replace('+', '')} düşük`],
+  ].map(([r, a, v, s]) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${v}</b><small>${s}</small></div></div>`).join('');
+  if (!S.personel.length) {
+    $('#ppListe').innerHTML = `<div class="card bos-durum"><h3>Henüz personel yok</h3><p class="muted">“Personel ekle” ile öğretmenlerinizi ekleyin; branşını ve girdiği sınıfları seçin. Program, deneme sonuçlarından her öğretmenin sınıflarını kurum ortalamasıyla karşılaştırır.</p></div>`;
+    $('#ppDetay').innerHTML = ''; return;
+  }
+  const sinifYazi = p => { const l = (p.siniflar || []).map(sinifBul).filter(Boolean).sort(sinifSirala).map(c => sinifAdi(c, true).split(' · ')[0]); return l.length ? esc(l.slice(0, 4).join(', ')) + (l.length > 4 ? ` +${l.length - 4}` : '') : '<span class="muted">—</span>'; };
+  veri.sort((a, b) => (b.son ? b.son.fark : -1e9) - (a.son ? a.son.fark : -1e9) || cmpTr(a.p.ad, b.p.ad));
+  $('#ppListe').innerHTML = `<div class="card"><div class="tablewrap"><table class="pp-tablo">
+    <tr><th>Personel</th><th>Görev / branş</th><th>Sınıfları</th><th class="sag">Öğrenci</th><th>Son sınav</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th><th>Gelişim</th><th>Seyir</th><th class="sag">Açık talep</th><th></th></tr>
+    ${veri.map(({ p, h, son, gelisim }) => {
+      const d = ppDurum(son?.fark);
+      const neden = !p.brans ? 'Branş seçilmemiş' : !(p.siniflar || []).length ? 'Sınıf seçilmemiş' : !h.ogr ? 'Sınıflarında öğrenci yok' : 'Bu derste sonuç yok';
+      return `<tr class="pp-satir ${PP.sec === p.id ? 'sel' : ''}" data-pp="${p.id}" tabindex="0">
+      <td><b>${esc(p.ad)}</b>${p.tel ? `<br><span class="small muted">${esc(p.tel)}</span>` : ''}</td>
+      <td>${esc(p.gorev || '')}${p.brans ? `<br><span class="small muted">${esc(p.brans)}</span>` : ''}</td>
+      <td class="small">${sinifYazi(p)}</td><td class="sag">${h.ogr || '—'}</td>
+      ${son ? `<td class="small">${esc(son.s.ad)}<br><span class="muted">${tarihTr(son.s.tarih)}</span></td><td class="sag"><b>${ppFmt(son.kendi)}</b></td><td class="sag">${ppFmt(son.genel)}</td>
+      <td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(son.fark)}</span><br><span class="small muted">${d.ad}</span></td>
+      <td>${gelisim == null ? '<span class="muted small">En az iki sınav gerekir</span>' : `<span class="pp-gel ${gelisim > 0 ? 'ust' : gelisim < 0 ? 'alt' : ''}">${gelisim > 0 ? '↑' : gelisim < 0 ? '↓' : '→'} ${ppFarkFmt(gelisim)}</span>`}</td>
+      <td>${ppGrafik(h.sinavlar.slice(-8))}</td>`
+      : `<td colspan="6" class="muted small">${neden}</td>`}
+      <td class="sag">${crmSay(p.id) || '—'}</td>
+      <td class="pp-eylem"><button type="button" class="btn small" data-pp-duz="${p.id}">Düzenle</button><button type="button" class="sil-x" data-pp-sil="${p.id}" title="Sil" aria-label="${esc(p.ad)} kaydını sil">×</button></td></tr>`;
+    }).join('')}</table></div>
+    <p class="muted small">Bir satıra tıklayınca öğretmenin sınav sınav sonuçları açılır. “Kuruma göre”: öğretmenin sınıflarındaki öğrencilerin ortalaması ile aynı sınava giren bütün öğrencilerin ortalaması arasındaki fark. “Gelişim”: bu farkın ilk sınavdan son sınava değişimi (sınavların zorluğu farklı olsa da karşılaştırılabilir).</p></div>`;
+  ppDetayCiz();
+}
+function ppDetayCiz() {
+  const p = personelBul(PP.sec);
+  if (!p) { $('#ppDetay').innerHTML = ''; return; }
+  const h = ppHesap(p);
+  $('#ppDetay').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(p.ad)} · ${esc(p.brans || 'Branş yok')}</h2><button type="button" class="btn small" data-pp-kapat>Kapat</button></div>
+    ${h.sinavlar.length ? `${ppGrafik(h.sinavlar, true)}
+    <div class="tablewrap"><table><tr><th>Sınav</th><th>Tarih</th><th class="sag">Öğrenci</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th></tr>
+    ${h.sinavlar.slice().reverse().map(x => { const d = ppDurum(x.fark); return `<tr><td>${esc(x.s.ad)}</td><td>${tarihTr(x.s.tarih)}</td><td class="sag">${x.n}</td><td class="sag"><b>${ppFmt(x.kendi)}</b></td><td class="sag">${ppFmt(x.genel)}</td><td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(x.fark)}</span></td></tr>`; }).join('')}</table></div>`
+    : '<p class="muted">Bu öğretmenin branşında ve sınıflarında henüz sınav sonucu yok.</p>'}</div>`;
+}
+function personelDialog(p) {
+  const yeni = !p;
+  const v = p || { ad: '', gorev: 'Öğretmen', brans: '', tel: '', eposta: '', siniflar: [] };
+  const siniflar = S.siniflar.filter(c => !c.ornek).sort(sinifSirala);
+  const gorevler = [...new Set([...(S.ayarlar.ppGorevler || PP_GOREVLER), v.gorev].filter(Boolean))];
+  dialogAc(yeni ? 'Personel ekle' : 'Personeli düzenle', `<div class="form-grid">
+      <label>Ad soyad<input id="ppAd" value="${esc(v.ad)}" maxlength="60"></label>
+      <label>Görev<select id="ppGorev">${gorevler.map(g => opt(g, g, g === v.gorev)).join('')}</select></label>
+      <label>Branş (ders)<select id="ppBrans">${opt('', '— (branşı yok)', !v.brans)}${ppDersler().map(d => opt(d, d, d === v.brans)).join('')}</select></label>
+      <label>Telefon<input id="ppTel" value="${esc(v.tel || '')}" maxlength="30"></label>
+      <label>E-posta<input id="ppEposta" value="${esc(v.eposta || '')}" maxlength="80"></label>
+    </div>
+    <p class="muted small" style="margin:12px 0 6px">Derse girdiği sınıflar</p>
+    ${siniflar.length ? hepsiDugmeleri('.pp-sinif input[type=checkbox]') + `<div class="seviye-sec pp-sinif">${siniflar.map(c => `<label class="cb"><input type="checkbox" value="${c.id}" ${(v.siniflar || []).includes(c.id) ? 'checked' : ''}> ${esc(sinifAdi(c, true))}</label>`).join('')}</div>` : '<p class="muted small">Henüz sınıf yok. Önce Rehberlik → Öğrenciler’den öğrenci listesi yükleyin.</p>'}`, [
+    { ad: 'Vazgeç' },
+    { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#ppAd').value.trim().replace(/\s+/g, ' ');
+      if (!ad) { toast('Ad soyad yazın.'); return false; }
+      const yeniV = { ad, gorev: $('#ppGorev').value, brans: $('#ppBrans').value, tel: $('#ppTel').value.trim(), eposta: $('#ppEposta').value.trim(), siniflar: $$('.pp-sinif input:checked').map(x => x.value) };
+      if (yeni) S.personel.push({ id: uid(), ...yeniV }); else Object.assign(p, yeniV);
+      kaydet(); cizPersonel(); toast(yeni ? `“${ad}” eklendi.` : `“${ad}” kaydedildi.`);
+    } },
+  ]);
+}
+function personelExcel() {
+  const wb = XLSX.utils.book_new();
+  const satir = S.personel.map(p => { const h = ppHesap(p), son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0];
+    return { 'Ad Soyad': p.ad, 'Görev': p.gorev, 'Branş': p.brans, 'Sınıfları': (p.siniflar || []).map(sinifBul).filter(Boolean).map(c => sinifAdi(c)).join(', '), 'Öğrenci': h.ogr,
+      'Son sınav': son ? son.s.ad : '', 'Tarih': son ? son.s.tarih : '', [`Sınıflarının ort. (${PP.olcu === 'oran' ? 'başarı %' : 'net'})`]: son ? +son.kendi.toFixed(2) : '', 'Kurum ort.': son ? +son.genel.toFixed(2) : '',
+      'Kuruma göre fark': son ? +son.fark.toFixed(2) : '', 'Durum': son ? ppDurum(son.fark).ad : 'Veri yok', 'Gelişim': h.sinavlar.length > 1 ? +(son.fark - ilk.fark).toFixed(2) : '' }; });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Personel Performans');
+  excelIndir(wb, `Personel_Performans_${bugun()}.xlsx`);
+}
+function personelOlaylari() {
+  $('#btnPersonelEkle').onclick = () => personelDialog(null);
+  $('#btnPersonelExcel').onclick = personelExcel;
+  $('#ppTur').onchange = e => { PP.tur = e.target.value; cizPersonel(); };
+  $('#ppOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) { PP.olcu = b.dataset.olcu; cizPersonel(); } });
+  const ac = id => { PP.sec = PP.sec === id ? '' : id; cizPersonel(); if (PP.sec) $('#ppDetay').scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' }); };
+  $('#modul-personel').addEventListener('click', e => {
+    const d = e.target.closest('[data-pp-duz]'); if (d) { personelDialog(personelBul(d.dataset.ppDuz)); return; }
+    const s = e.target.closest('[data-pp-sil]');
+    if (s) { const p = personelBul(s.dataset.ppSil); onayla(`“${p.ad}” silinsin mi? Destek kayıtlarındaki sorumluluğu boşalır.`, () => { S.personel = S.personel.filter(x => x !== p); S.crm.forEach(c => { if (c.sorumlu === p.id) c.sorumlu = ''; }); if (PP.sec === p.id) PP.sec = ''; kaydet(); cizPersonel(); }); return; }
+    if (e.target.closest('[data-pp-kapat]')) { PP.sec = ''; ppDetayCiz(); cizPersonel(); return; }
+    const r = e.target.closest('[data-pp]'); if (r) ac(r.dataset.pp);
+  });
+  $('#modul-personel').addEventListener('keydown', e => { const r = e.target.closest?.('[data-pp]'); if (r && (e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); ac(r.dataset.pp); } });
+}
+
+// ---------------------------------------------------------------------------
+// MÜŞTERİ DESTEK (CRM): veli, öğrenci ve aday görüşmeleri; talepler, şikâyetler, takip tarihleri
+// Kayıt: {id, tarih, kisiTur, ad, tel, ogrId, konu, kanal, oncelik, durum, sorumlu, takip, aciklama, gecmis:[{tarih, metin}]}
+// ---------------------------------------------------------------------------
+const CRM_DURUMLAR = ['Açık', 'Takipte', 'Çözüldü'];
+const CRM_KISI = ['Veli', 'Öğrenci', 'Aday öğrenci', 'Aday veli', 'Diğer'];
+const CRM_ONCELIK = ['Düşük', 'Normal', 'Yüksek'];
+const CRM_VARSAYILAN_KONULAR = ['Bilgi talebi', 'Kayıt', 'Ödeme', 'Şikâyet', 'Öneri', 'Rehberlik görüşmesi', 'Diğer'];
+const CRM_VARSAYILAN_KANALLAR = ['Telefon', 'Yüz yüze', 'WhatsApp', 'E-posta'];
+const crmKonular = () => (Array.isArray(S.ayarlar.crmKonular) && S.ayarlar.crmKonular.length ? S.ayarlar.crmKonular : CRM_VARSAYILAN_KONULAR);
+const crmKanallar = () => (Array.isArray(S.ayarlar.crmKanallar) && S.ayarlar.crmKanallar.length ? S.ayarlar.crmKanallar : CRM_VARSAYILAN_KANALLAR);
+const CRM = { durum: 'acik', konu: '', sorumlu: '', ara: '' };
+const crmBul = id => S.crm.find(c => c.id === id);
+const crmGecikti = c => c.durum !== 'Çözüldü' && c.takip && c.takip <= bugun();
+function crmFiltreli() {
+  const a = norm(CRM.ara);
+  return S.crm.filter(c => (CRM.durum === 'tum' || (CRM.durum === 'acik' ? c.durum !== 'Çözüldü' : CRM.durum === 'cozuldu' ? c.durum === 'Çözüldü' : CRM.durum === 'gecikti' ? crmGecikti(c) : true))
+    && (!CRM.konu || c.konu === CRM.konu) && (!CRM.sorumlu || c.sorumlu === CRM.sorumlu)
+    && (!a || norm([c.ad, c.tel, c.aciklama, ogrenciBul(c.ogrId) ? adSoyad(ogrenciBul(c.ogrId)) : ''].join(' ')).includes(a)))
+    .sort((x, y) => (crmGecikti(y) - crmGecikti(x)) || (x.durum === 'Çözüldü') - (y.durum === 'Çözüldü') || cmpTr(y.tarih || '', x.tarih || ''));
+}
+function cizCrm() {
+  personelYukle();
+  const ay = bugun().slice(0, 7);
+  const acik = S.crm.filter(c => c.durum === 'Açık').length, takipte = S.crm.filter(c => c.durum === 'Takipte').length;
+  const geciken = S.crm.filter(crmGecikti).length, cozulen = S.crm.filter(c => c.durum === 'Çözüldü' && (c.cozulme || '').startsWith(ay)).length;
+  $('#crmKpi').innerHTML = [
+    ['--m-crm', 'Açık', acik, 'henüz ilgilenilmemiş kayıt'],
+    ['--g-1', 'Takipte', takipte, 'ilgilenilen, sonuçlanmamış'],
+    [geciken ? '--g-down' : '--g-up', 'Takip günü gelen', geciken, geciken ? 'takip tarihi bugün ya da geçmiş' : 'geciken kayıt yok'],
+    ['--g-up', 'Bu ay çözülen', cozulen, 'bu ay “Çözüldü” yapılan'],
+  ].map(([r, a, v, s]) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${v}</b><small>${s}</small></div></div>`).join('');
+  $$('#crmDurum [data-crm-durum]').forEach(b => b.classList.toggle('active', b.dataset.crmDurum === CRM.durum));
+  $('#crmKonu').innerHTML = opt('', 'Bütün konular', !CRM.konu) + [...new Set([...crmKonular(), ...S.crm.map(c => c.konu).filter(Boolean)])].map(k => opt(k, k, CRM.konu === k)).join('');
+  $('#crmSorumlu').innerHTML = opt('', 'Herkes', !CRM.sorumlu) + S.personel.map(p => opt(p.id, p.ad, CRM.sorumlu === p.id)).join('');
+  const l = crmFiltreli();
+  const pil = d => `<span class="crm-durum d-${norm(d)}">${esc(d)}</span>`;
+  $('#crmListe').innerHTML = !S.crm.length
+    ? `<div class="card bos-durum"><h3>Henüz destek kaydı yok</h3><p class="muted">Veli, öğrenci ya da aday görüşmelerini, bilgi taleplerini ve şikâyetleri “Yeni kayıt” ile ekleyin. Takip tarihi verirseniz o gün geldiğinde liste başında kırmızı görünür.</p></div>`
+    : !l.length ? '<div class="card"><p class="muted">Bu filtrelere uyan kayıt yok.</p></div>'
+    : `<div class="crm-liste">${l.map(c => { const o = ogrenciBul(c.ogrId), p = personelBul(c.sorumlu); return `<div class="card crm-kayit ${crmGecikti(c) ? 'gecikti' : ''} ${c.durum === 'Çözüldü' ? 'bitti' : ''}" data-crm="${c.id}">
+      <div class="crm-ust"><div><b>${esc(c.ad || 'Adsız')}</b> <span class="muted small">· ${esc(c.kisiTur || '')}${c.tel ? ' · ' + esc(c.tel) : ''}</span></div>${pil(c.durum)}</div>
+      <div class="crm-etiketler"><span class="chip">${esc(c.konu || 'Konu yok')}</span><span class="chip">${esc(c.kanal || '')}</span>${c.oncelik === 'Yüksek' ? '<span class="chip crm-yuksek">Yüksek öncelik</span>' : ''}${o ? `<span class="chip">Öğrenci: ${esc(adSoyad(o))}</span>` : ''}</div>
+      ${c.aciklama ? `<p class="crm-aciklama">${esc(c.aciklama)}</p>` : ''}
+      <div class="crm-alt small muted"><span>${tarihTr(c.tarih)}</span>${p ? `<span>Sorumlu: ${esc(p.ad)}</span>` : '<span>Sorumlu yok</span>'}${c.takip && c.durum !== 'Çözüldü' ? `<span class="${crmGecikti(c) ? 'crm-gec' : ''}">Takip: ${tarihTr(c.takip)}${crmGecikti(c) ? ' (günü geldi)' : ''}</span>` : ''}${(c.gecmis || []).length ? `<span>${c.gecmis.length} not</span>` : ''}</div>
+      <div class="crm-eylem"><button type="button" class="btn small" data-crm-duz="${c.id}">Aç / düzenle</button>${c.durum !== 'Çözüldü' ? `<button type="button" class="btn small ok-btn" data-crm-coz="${c.id}">Çözüldü</button>` : `<button type="button" class="btn small" data-crm-ac="${c.id}">Yeniden aç</button>`}<button type="button" class="sil-x" data-crm-sil="${c.id}" title="Sil" aria-label="Kaydı sil">×</button></div>
+    </div>`; }).join('')}</div>`;
+}
+function crmDialog(c) {
+  const yeni = !c;
+  const v = c || { tarih: bugun(), kisiTur: 'Veli', ad: '', tel: '', ogrId: '', konu: crmKonular()[0], kanal: crmKanallar()[0], oncelik: 'Normal', durum: 'Açık', sorumlu: '', takip: '', aciklama: '', gecmis: [] };
+  const ogrler = S.ogrenciler.filter(o => !sinifBul(o.sinifId)?.ornek).slice().sort((a, b) => cmpTr(adSoyad(a), adSoyad(b)));
+  dialogAc(yeni ? 'Yeni destek kaydı' : 'Destek kaydı', `<div class="form-grid">
+      <label>Kişi<select id="crmKisi">${CRM_KISI.map(k => opt(k, k, k === v.kisiTur)).join('')}</select></label>
+      <label>Ad soyad<input id="crmAd" value="${esc(v.ad)}" maxlength="60"></label>
+      <label>Telefon<input id="crmTel" value="${esc(v.tel || '')}" maxlength="30"></label>
+      <label>İlgili öğrenci<input id="crmOgr" list="crmOgrListe" value="${esc(ogrenciBul(v.ogrId) ? adSoyad(ogrenciBul(v.ogrId)) : '')}" placeholder="adını yazın (isteğe bağlı)"><datalist id="crmOgrListe">${ogrler.map(o => `<option value="${esc(adSoyad(o))}">${esc(sinifAdi(sinifBul(o.sinifId), true))}</option>`).join('')}</datalist></label>
+      <label>Konu<select id="crmKonuSec">${[...new Set([...crmKonular(), v.konu].filter(Boolean))].map(k => opt(k, k, k === v.konu)).join('')}</select></label>
+      <label>Kanal<select id="crmKanal">${[...new Set([...crmKanallar(), v.kanal].filter(Boolean))].map(k => opt(k, k, k === v.kanal)).join('')}</select></label>
+      <label>Öncelik<select id="crmOncelik">${CRM_ONCELIK.map(k => opt(k, k, k === v.oncelik)).join('')}</select></label>
+      <label>Durum<select id="crmDurumSec">${CRM_DURUMLAR.map(k => opt(k, k, k === v.durum)).join('')}</select></label>
+      <label>Sorumlu<select id="crmSorumluSec">${opt('', '— (sorumlu yok)', !v.sorumlu)}${S.personel.map(p => opt(p.id, p.ad, p.id === v.sorumlu)).join('')}</select></label>
+      <label>Tarih<input type="date" id="crmTarih" value="${esc(v.tarih || bugun())}"></label>
+      <label>Takip tarihi<input type="date" id="crmTakip" value="${esc(v.takip || '')}"></label>
+    </div>
+    <label class="crm-tam">Açıklama<textarea id="crmAciklama" rows="3" maxlength="2000">${esc(v.aciklama || '')}</textarea></label>
+    ${!yeni ? `<div class="crm-gecmis"><b>Görüşme notları</b>${(v.gecmis || []).length ? v.gecmis.slice().reverse().map(g => `<p><span class="muted small">${tarihTr(g.tarih)}</span> ${esc(g.metin)}</p>`).join('') : '<p class="muted small">Henüz not yok.</p>'}</div>` : ''}
+    <label class="crm-tam">${yeni ? 'İlk görüşme notu' : 'Yeni not ekle'} (isteğe bağlı)<input id="crmNot" maxlength="500" placeholder="ör. Veliyle konuşuldu, cuma tekrar aranacak"></label>
+    ${!S.personel.length ? '<p class="muted small">Sorumlu seçebilmek için Personel Performans Analizi bölümünden personel ekleyin.</p>' : ''}`, [
+    { ad: 'Vazgeç' },
+    { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#crmAd').value.trim().replace(/\s+/g, ' ');
+      const ogrAd = norm($('#crmOgr').value);
+      const o = ogrAd ? ogrler.find(x => norm(adSoyad(x)) === ogrAd) : null;
+      if (!ad && !o) { toast('Kişinin adını ya da ilgili öğrenciyi yazın.'); return false; }
+      const durum = $('#crmDurumSec').value;
+      const yeniV = { kisiTur: $('#crmKisi').value, ad: ad || (o ? adSoyad(o) : ''), tel: $('#crmTel').value.trim(), ogrId: o ? o.id : '', konu: $('#crmKonuSec').value, kanal: $('#crmKanal').value,
+        oncelik: $('#crmOncelik').value, durum, sorumlu: $('#crmSorumluSec').value, tarih: $('#crmTarih').value || bugun(), takip: $('#crmTakip').value, aciklama: $('#crmAciklama').value.trim() };
+      const kayit = c || { id: uid(), gecmis: [] };
+      if (durum === 'Çözüldü' && kayit.durum !== 'Çözüldü') yeniV.cozulme = bugun();
+      Object.assign(kayit, yeniV);
+      const not = $('#crmNot').value.trim();
+      if (not) (kayit.gecmis ||= []).push({ tarih: bugun(), metin: not });
+      if (yeni) S.crm.push(kayit);
+      kaydet(); cizCrm(); toast(yeni ? 'Destek kaydı eklendi.' : 'Kayıt güncellendi.');
+    } },
+  ]);
+}
+function crmExcel() {
+  const wb = XLSX.utils.book_new();
+  const satir = crmFiltreli().map(c => ({ 'Tarih': c.tarih, 'Kişi': c.kisiTur, 'Ad Soyad': c.ad, 'Telefon': c.tel, 'İlgili öğrenci': ogrenciBul(c.ogrId) ? adSoyad(ogrenciBul(c.ogrId)) : '', 'Konu': c.konu, 'Kanal': c.kanal,
+    'Öncelik': c.oncelik, 'Durum': c.durum, 'Sorumlu': personelBul(c.sorumlu)?.ad || '', 'Takip tarihi': c.takip || '', 'Açıklama': c.aciklama || '', 'Notlar': (c.gecmis || []).map(g => `${g.tarih}: ${g.metin}`).join(' | ') }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Destek Kayıtları');
+  excelIndir(wb, `Musteri_Destek_${bugun()}.xlsx`);
+}
+function crmOlaylari() {
+  $('#btnCrmYeni').onclick = () => crmDialog(null);
+  $('#btnCrmExcel').onclick = crmExcel;
+  $('#crmDurum').addEventListener('click', e => { const b = e.target.closest('[data-crm-durum]'); if (b) { CRM.durum = b.dataset.crmDurum; cizCrm(); } });
+  $('#crmKonu').onchange = e => { CRM.konu = e.target.value; cizCrm(); };
+  $('#crmSorumlu').onchange = e => { CRM.sorumlu = e.target.value; cizCrm(); };
+  $('#crmAra').oninput = e => { CRM.ara = e.target.value; cizCrm(); };
+  $('#crmListe').addEventListener('click', e => {
+    const d = e.target.closest('[data-crm-duz]'); if (d) { crmDialog(crmBul(d.dataset.crmDuz)); return; }
+    const z = e.target.closest('[data-crm-coz]'); if (z) { const c = crmBul(z.dataset.crmCoz); c.durum = 'Çözüldü'; c.cozulme = bugun(); kaydet(); cizCrm(); toast('Kayıt “Çözüldü” yapıldı.'); return; }
+    const a = e.target.closest('[data-crm-ac]'); if (a) { const c = crmBul(a.dataset.crmAc); c.durum = 'Takipte'; delete c.cozulme; kaydet(); cizCrm(); return; }
+    const s = e.target.closest('[data-crm-sil]'); if (s) { onayla('Bu destek kaydı silinsin mi?', () => { S.crm = S.crm.filter(c => c.id !== s.dataset.crmSil); kaydet(); cizCrm(); }); }
+  });
+}
+/** Ayarlar: Personel Performans Analizi ve Müşteri Destek kartları */
+function yeniModulAyarCiz() {
+  if (!$('#aPpEsikOran')) return;
+  $('#aPpEsikOran').value = S.ayarlar.ppEsikOran ?? 5;
+  $('#aPpEsikNet').value = S.ayarlar.ppEsikNet ?? 1;
+  $('#aPpGorevler').value = (S.ayarlar.ppGorevler || PP_GOREVLER).join(', ');
+  $('#aCrmKonular').value = crmKonular().join(', ');
+  $('#aCrmKanallar').value = crmKanallar().join(', ');
+}
+function yeniModulAyarOlaylari() {
+  const liste = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
+  $('#btnPpAyarKaydet').onclick = () => {
+    S.ayarlar.ppEsikOran = Math.max(0, parseFloat(String($('#aPpEsikOran').value).replace(',', '.')) || 0);
+    S.ayarlar.ppEsikNet = Math.max(0, parseFloat(String($('#aPpEsikNet').value).replace(',', '.')) || 0);
+    const g = liste($('#aPpGorevler').value); S.ayarlar.ppGorevler = g.length ? g : PP_GOREVLER.slice();
+    kaydet(); yeniModulAyarCiz(); toast('Personel Performans ayarları kaydedildi.');
+  };
+  $('#btnCrmAyarKaydet').onclick = () => {
+    const k = liste($('#aCrmKonular').value), n = liste($('#aCrmKanallar').value);
+    S.ayarlar.crmKonular = k.length ? k : CRM_VARSAYILAN_KONULAR.slice();
+    S.ayarlar.crmKanallar = n.length ? n : CRM_VARSAYILAN_KANALLAR.slice();
+    kaydet(); yeniModulAyarCiz(); toast('Müşteri Destek ayarları kaydedildi.');
+  };
 }
 
 (async function baslat() {

@@ -46,9 +46,11 @@ it unless the requester is the copyright owner working on their own program.
   <div class="ust-cubuk">
     <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kritik</b><small>Kazanım Takip</small></span></div>
     <nav class="moduller" id="moduller" aria-label="Bölümler">
-      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> Rehberlik</button>
-      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> Analiz</button>
-      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> Yönetim Destek</button>
+      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> <span>Rehberlik</span></button>
+      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> <span>Öğrenci<br>Gelişim Analizi</span></button>
+      <button type="button" data-modul="personel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg> <span>Personel<br>Performans Analizi</span></button>
+      <button type="button" data-modul="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg> <span>Müşteri Destek<br>(CRM)</span></button>
+      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> <span>Yönetim Destek</span></button>
     </nav>
     <div class="ust-sag">
     <button type="button" id="btnAyarlar" class="ust-btn" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
@@ -309,7 +311,7 @@ it unless the requester is the copyright owner working on their own program.
 <!-- ANALİZ -->
 <div id="modul-analiz" class="modul">
   <div class="modul-bas">
-    <div><h1>Deneme gelişimi</h1>
+    <div><h1>Öğrenci Gelişim Analizi</h1>
       <p>Bir sınıf ya da kurum seçin, dönemi ayarlayın; gelişim grafiği ve kısa özet hemen oluşur.</p></div>
   </div>
   <div class="an-filtre" id="anFiltre">
@@ -338,7 +340,7 @@ it unless the requester is the copyright owner working on their own program.
 <div id="modul-ayar" class="modul">
   <div class="modul-bas"><div><h1>Ayarlar</h1><p>Her ayar ait olduğu bölümün başlığı altında durur.</p></div></div>
   <nav class="ayar-git" aria-label="Ayar bölümleri">
-    <a href="#ayar-genel" style="--b:var(--m-genel)">Genel</a><a href="#ayar-rehberlik" style="--b:var(--m-rehberlik)">Rehberlik</a><a href="#ayar-analiz" style="--b:var(--m-analiz)">Analiz</a><a href="#ayar-yonetim" style="--b:var(--m-yonetim)">Yönetim Destek</a><a href="#ayar-dikkat" style="--b:var(--danger)">Veri silme</a>
+    <a href="#ayar-genel" style="--b:var(--m-genel)">Genel</a><a href="#ayar-rehberlik" style="--b:var(--m-rehberlik)">Rehberlik</a><a href="#ayar-analiz" style="--b:var(--m-analiz)">Öğrenci Gelişim Analizi</a><a href="#ayar-personel" style="--b:var(--m-personel)">Personel Performans</a><a href="#ayar-crm" style="--b:var(--m-crm)">Müşteri Destek</a><a href="#ayar-yonetim" style="--b:var(--m-yonetim)">Yönetim Destek</a><a href="#ayar-dikkat" style="--b:var(--danger)">Veri silme</a>
   </nav>
   <section class="ayar-bolum" id="ayar-genel" style="--b:var(--m-genel)">
     <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></i><div><h2>Genel</h2><p>Bütün bölümler için geçerli: görünüm, şifre, kurumlar, sınıf seviyeleri ve yedek.</p></div></header>
@@ -441,11 +443,11 @@ it unless the requester is the copyright owner working on their own program.
     </div>
   </section>
   <section class="ayar-bolum" id="ayar-analiz" style="--b:var(--m-analiz)">
-    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg></i><div><h2>Analiz</h2><p>Deneme gelişimi grafiklerinin başlangıç görünümü.</p></div></header>
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg></i><div><h2>Öğrenci Gelişim Analizi</h2><p>Deneme gelişimi grafiklerinin başlangıç görünümü.</p></div></header>
     <div class="ayar-kartlar">
     <div class="card" id="anAyarKart">
-      <h3>Analiz grafiği</h3>
-      <p class="muted">Analiz bölümü açılınca bu seçimlerle başlar. Analiz sayfasında değiştirdikleriniz de buraya kaydedilir.</p>
+      <h3>Gelişim grafiği</h3>
+      <p class="muted">Öğrenci Gelişim Analizi bölümü açılınca bu seçimlerle başlar. Orada değiştirdikleriniz de buraya kaydedilir.</p>
       <div class="ayar-form">
         <label>Grafik türü<select id="aAnGrafik"><option value="mum">Mum grafik</option><option value="cizgi">Çizgi grafik</option><option value="pasta">Pasta grafik</option></select></label>
         <label>Gruplama<select id="aAnGrup"><option value="sinav">Sınav sınav</option><option value="ay">Ay ay</option><option value="yil">Yıl yıl</option></select></label>
@@ -456,6 +458,33 @@ it unless the requester is the copyright owner working on their own program.
       <label class="toggle" for="aAnKatilim"><input type="checkbox" id="aAnKatilim" role="switch"><span class="toggle-bar" aria-hidden="true"></span><span>Grafiğin altında katılım çubuklarını göster</span></label>
       <p class="muted small">Pasta grafikteki “Eksik / Geliştirilmeli / İyi” dilimleri, Rehberlik ayarlarındaki başarı sınırlarıyla hesaplanır.</p>
       <button type="button" class="btn small" id="btnAnSifirla" style="margin-top:6px">Analiz seçimlerini sıfırla</button>
+    </div>
+    </div>
+  </section>
+  <section class="ayar-bolum" id="ayar-personel" style="--b:var(--m-personel)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg></i><div><h2>Personel Performans Analizi</h2><p>Öğretmenlerin sınıflarını kurum ortalamasıyla karşılaştırma ölçütleri.</p></div></header>
+    <div class="ayar-kartlar">
+    <div class="card" id="ppAyarKart">
+      <h3>Karşılaştırma sınırı</h3>
+      <p class="muted">Öğretmenin sınıflarının ortalaması kurum ortalamasından bu kadar yüksekse “Ortalamanın üstünde”, bu kadar düşükse “Ortalamanın altında” sayılır.</p>
+      <div class="ayar-form">
+        <label>Başarı % ile (puan)<input type="number" id="aPpEsikOran" min="0" max="50" step="0.5"></label>
+        <label>Net ile (net)<input type="number" id="aPpEsikNet" min="0" max="20" step="0.25"></label>
+      </div>
+      <label class="crm-tam">Görevler (virgülle ayırın)<input id="aPpGorevler"></label>
+      <button type="button" class="btn small primary" id="btnPpAyarKaydet" style="margin-top:8px">Kaydet</button>
+    </div>
+    </div>
+  </section>
+  <section class="ayar-bolum" id="ayar-crm" style="--b:var(--m-crm)">
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg></i><div><h2>Müşteri Destek (CRM)</h2><p>Destek kayıtlarında seçilecek konular ve iletişim kanalları.</p></div></header>
+    <div class="ayar-kartlar">
+    <div class="card" id="crmAyarKart">
+      <h3>Konular ve kanallar</h3>
+      <p class="muted">Virgülle ayırarak yazın. Eski kayıtlardaki konular silinse de kayıtta kalır.</p>
+      <label class="crm-tam">Konular<input id="aCrmKonular"></label>
+      <label class="crm-tam">Kanallar<input id="aCrmKanallar"></label>
+      <button type="button" class="btn small primary" id="btnCrmAyarKaydet" style="margin-top:8px">Kaydet</button>
     </div>
     </div>
   </section>
@@ -481,6 +510,39 @@ it unless the requester is the copyright owner working on their own program.
     </div>
   </section>
   <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
+</div>
+
+<!-- PERSONEL PERFORMANS ANALİZİ -->
+<div id="modul-personel" class="modul">
+  <div class="modul-bas">
+    <div><h1>Personel Performans Analizi</h1>
+      <p>Her öğretmenin derse girdiği sınıfların, kendi branşındaki deneme sonuçları kurum ortalamasıyla karşılaştırılır.</p></div>
+    <div class="toolbar"><button type="button" class="btn primary" id="btnPersonelEkle">+ Personel ekle</button><button type="button" class="btn" id="btnPersonelExcel">Excel’e aktar</button></div>
+  </div>
+  <div class="card filtre-satir pp-filtre">
+    <label>Sınav türü<select id="ppTur" aria-label="Sınav türü"></select></label>
+    <div class="pp-olcu"><span>Ölçü</span><div class="seg" id="ppOlcu" role="group" aria-label="Ölçü"><button type="button" data-olcu="oran">Başarı %</button><button type="button" data-olcu="net">Net</button></div></div>
+  </div>
+  <div class="an-kpiler" id="ppKpi"></div>
+  <div id="ppListe"></div>
+  <div id="ppDetay"></div>
+</div>
+
+<!-- MÜŞTERİ DESTEK (CRM) -->
+<div id="modul-crm" class="modul">
+  <div class="modul-bas">
+    <div><h1>Müşteri Destek (CRM)</h1>
+      <p>Veli, öğrenci ve aday görüşmelerini, talepleri ve şikâyetleri kaydedin; sorumlu ve takip tarihi verin.</p></div>
+    <div class="toolbar"><button type="button" class="btn primary" id="btnCrmYeni">+ Yeni kayıt</button><button type="button" class="btn" id="btnCrmExcel">Excel’e aktar</button></div>
+  </div>
+  <div class="an-kpiler" id="crmKpi"></div>
+  <div class="card filtre-satir crm-filtre">
+    <div class="seg" id="crmDurum" role="group" aria-label="Durum"><button type="button" data-crm-durum="acik">Açık ve takipte</button><button type="button" data-crm-durum="gecikti">Takip günü gelen</button><button type="button" data-crm-durum="cozuldu">Çözülen</button><button type="button" data-crm-durum="tum">Hepsi</button></div>
+    <label>Konu<select id="crmKonu"></select></label>
+    <label>Sorumlu<select id="crmSorumlu"></select></label>
+    <label class="genis">Ara<input id="crmAra" type="search" placeholder="ad, telefon, açıklama"></label>
+  </div>
+  <div id="crmListe"></div>
 </div>
 
 <!-- YÖNETİM DESTEK -->
