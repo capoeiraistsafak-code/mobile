@@ -1439,6 +1439,15 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
         <button type="button" class="btn" id="btnKurumTuruEkle">Tür ekle</button>
       </div>
     </div>
+    <div class="card" id="sinavTurKart">
+      <h3>Sınav türleri</h3>
+      <p class="muted">Sınav türleri (ör. TYT, AYT, LGS). Yenisini ekleyebilir, adını değiştirebilir ya da × ile silebilirsin. Sınavın adında türün adı geçiyorsa sınav o türe kendiliğinden girer; Sınavlar sekmesinden her sınavın türünü elle de seçebilirsin. “Diğer” her zaman vardır.</p>
+      <div class="seviye-liste" id="sinavTurListe"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <input id="yeniSinavTuru" placeholder="Yeni tür (ör. YDT, KPSS)" maxlength="30" aria-label="Yeni sınav türü">
+        <button type="button" class="btn" id="btnSinavTuruEkle">Tür ekle</button>
+      </div>
+    </div>
     <div class="card">
       <h3>Sınıf seviyeleri</h3>
       <p class="muted">Filtrelerde ve sınıf seçerken çıkan seviyeler. Ör. “4” ya da “Hazırlık” ekleyebilirsin; kullanılmayan seviyeyi × ile silebilirsin.</p>
@@ -1800,6 +1809,7 @@ function kurumlariYukle() {
   });
   KURUMLAR = S.kurumlar;
   KURUM = Object.fromEntries(KURUMLAR.map(k => [k.key, k]));
+  sinavTurleriYukle();
 }
 /** Seviyeler: sayılar küçükten büyüğe, sonra adlı seviyeler (ör. Hazırlık, Mezun) eklendiği sırayla. */
 function seviyeleriSirala() {
@@ -2140,15 +2150,33 @@ function sinifBulAc({ seviye, sube, tip }) {
 const sinavAdlari = ad => S.sinavlar.filter(s => !s.ornek && (norm(s.ad) === norm(ad) || norm(s.kaynakAd || '') === norm(ad)));
 /** Aynı adlı sınavlardan en son tarihlisi (rapor Excel'inde tarih yoktur). */
 const sinavAdBul = ad => sinavAdlari(ad).sort((a, b) => cmpTr(b.tarih || '', a.tarih || ''))[0];
-// Sınav türü: adında TYT ya da AYT geçiyorsa o tür, ikisi de yoksa "Diğer". Sınavlar sekmesinden elle de değiştirilebilir.
-const SINAV_TURLERI = ['TYT', 'AYT', 'Diğer'];
+// Sınav türleri Ayarlar'dan eklenir, adı değiştirilir ya da silinir (S.sinavTurleri). "Diğer" her zaman vardır ve sondadır.
+// Tür, sınavın adından tahmin edilir (adında türün adı geçiyorsa o tür; yoksa soru sayısından); Sınavlar sekmesinden elle de seçilebilir.
+const DIGER_TUR = 'Diğer';
+const VARSAYILAN_SINAV_TURLERI = ['TYT', 'AYT', 'LGS', DIGER_TUR];
+let SINAV_TURLERI = VARSAYILAN_SINAV_TURLERI.slice();
+/** S.sinavTurleri'ni doğrular. LGS'nin olmadığı eski kayıtlarda LGS eklenir ve "Diğer" sınavlar yeniden tahmin edilir. */
+function sinavTurleriYukle() {
+  let yeniLgs = false;
+  if (!Array.isArray(S.sinavTurleri) || !S.sinavTurleri.length) { S.sinavTurleri = VARSAYILAN_SINAV_TURLERI.slice(); yeniLgs = true; }
+  S.sinavTurleri = [...new Set(S.sinavTurleri.map(t => String(t).trim()).filter(t => t && t !== DIGER_TUR)), DIGER_TUR];
+  SINAV_TURLERI = S.sinavTurleri;
+  if (yeniLgs) {
+    if (Array.isArray(S.ayarlar?.sinavTurleri) && !S.ayarlar.sinavTurleri.includes('LGS')) S.ayarlar.sinavTurleri.push('LGS');
+    (S.sinavlar || []).forEach(x => { if (x.tur === DIGER_TUR && !x.turElle) delete x.tur; });
+  }
+}
 function sinavTuruTahmin(ad, n = 0) {
   const t = ' ' + trUpper(ad).replace(/[^A-ZÇĞİÖŞÜ0-9]+/g, ' ') + ' ';
-  const tyt = / TYT /.test(t) || /\bTYT\d/.test(t), ayt = / AYT /.test(t) || /\bAYT\d/.test(t);
-  if (tyt && !ayt) return 'TYT';
-  if (ayt && !tyt) return 'AYT';
+  const gecer = tur => { const k = trUpper(tur).replace(/[^A-ZÇĞİÖŞÜ0-9]+/g, ' ').trim(); return !!k && (t.includes(' ' + k + ' ') || new RegExp(' ' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d').test(t)); };
+  const tyt = SINAV_TURLERI.includes('TYT') && gecer('TYT'), ayt = SINAV_TURLERI.includes('AYT') && gecer('AYT');
   if (tyt && ayt) return n > 125 ? 'AYT' : 'TYT';
-  return 'Diğer';
+  const bulunan = SINAV_TURLERI.find(x => x !== DIGER_TUR && gecer(x));
+  if (bulunan) return bulunan;
+  // Adında tür yoksa soru sayısından: TYT 120/125, AYT 160/166, LGS 90 soru
+  const sayidan = { 120: 'TYT', 125: 'TYT', 160: 'AYT', 166: 'AYT', 90: 'LGS' }[n];
+  if (sayidan && SINAV_TURLERI.includes(sayidan)) return sayidan;
+  return DIGER_TUR;
 }
 function sinavTuru(s) {
   if (!SINAV_TURLERI.includes(s.tur)) s.tur = sinavTuruTahmin(s.ad, s.sorular?.length || 0);
@@ -6597,6 +6625,13 @@ function kurumAyarCiz() {
       <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
       <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
   }).join('');
+  const stl = $('#sinavTurListe');
+  if (stl) stl.innerHTML = SINAV_TURLERI.map(t => {
+    const n = S.sinavlar.filter(x => !x.ornek && sinavTuru(x) === t).length;
+    return `<span class="seviye-chip">${esc(t)} <span class="muted small">(${n} sınav)</span>${t === DIGER_TUR ? '' : `
+      <button type="button" class="sk-kapat" data-stur-duz="${esc(t)}" aria-label="${esc(t)} adını değiştir" title="Adını değiştir">Düzenle</button>
+      <button type="button" class="sk-kapat" data-stur-sil="${esc(t)}" aria-label="${esc(t)} türünü sil" title="Sil">×</button>`}</span>`;
+  }).join('');
   const sl = $('#seviyeListe');
   if (sl) sl.innerHTML = S.seviyeler.map(v => {
     const n = S.siniflar.filter(c => c.seviye === v).length;
@@ -6663,6 +6698,46 @@ function kurumTuruSil(key) {
   const kullanan = KURUMLAR.filter(k => k.tip === key);
   if (kullanan.length) { toast(`“${t.ad}” türünde ${kullanan.length} kurum var (${kullanan.map(k => k.ad).join(', ')}). Önce o kurumları silin ya da türünü değiştirin.`, 5000); return; }
   onayla(`“${t.ad}” türü silinsin mi?`, () => { S.kurumTurleri = S.kurumTurleri.filter(x => x.key !== key); kaydet(); ciz(); toast('Tür silindi.'); });
+}
+function sinavTuruEkle() {
+  const inp = $('#yeniSinavTuru'), ad = inp.value.trim().replace(/\s+/g, ' ');
+  if (!ad) { toast('Tür adını yaz (ör. YDT, KPSS).'); return; }
+  if (SINAV_TURLERI.some(t => norm(t) === norm(ad))) { toast('Bu tür zaten var.'); return; }
+  S.sinavTurleri.splice(S.sinavTurleri.length - 1, 0, ad);   // "Diğer"in önüne
+  if (Array.isArray(S.ayarlar.sinavTurleri)) S.ayarlar.sinavTurleri.push(ad);   // yeni tür tikli gelsin
+  S.sinavlar.forEach(x => { if (!x.turElle && sinavTuru(x) === DIGER_TUR && sinavTuruTahmin(x.ad, x.sorular.length) === ad) x.tur = ad; });
+  sinavTurleriYukle();
+  const n = S.sinavlar.filter(x => x.tur === ad).length;
+  inp.value = ''; kaydet(); ciz();
+  toast(`“${ad}” eklendi.${n ? ` Adında “${ad}” geçen ${n} sınav bu türe alındı.` : ' Sınavlar sekmesinden sınavlara bu türü seçebilirsin.'}`, 4500);
+}
+function sinavTuruDuzenle(eski) {
+  if (!SINAV_TURLERI.includes(eski) || eski === DIGER_TUR) return;
+  dialogAc('Sınav türünün adı', `<label>Yeni ad<input id="sturAd" value="${esc(eski)}" maxlength="30"></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#sturAd').value.trim().replace(/\s+/g, ' ');
+      if (!ad) { toast('Ad boş olamaz.'); return false; }
+      if (SINAV_TURLERI.some(x => x !== eski && norm(x) === norm(ad))) { toast('Bu adda bir tür zaten var.'); return false; }
+      S.sinavTurleri = S.sinavTurleri.map(x => (x === eski ? ad : x));
+      S.sinavlar.forEach(x => { if (x.tur === eski) x.tur = ad; });
+      if (Array.isArray(S.ayarlar.sinavTurleri)) S.ayarlar.sinavTurleri = S.ayarlar.sinavTurleri.map(x => (x === eski ? ad : x));
+      if (AN.tur === eski) AN.tur = ad;
+      sinavTurleriYukle(); kaydet(); ciz(); toast('Sınav türünün adı değiştirildi.');
+    } },
+  ]);
+}
+function sinavTuruSil(ad) {
+  if (!SINAV_TURLERI.includes(ad) || ad === DIGER_TUR) return;
+  const sinavlar = S.sinavlar.filter(x => x.tur === ad);
+  onayla(`“${ad}” sınav türü silinsin mi?${sinavlar.length ? ` Bu türdeki ${sinavlar.length} sınav silinmez; türleri adlarına göre yeniden belirlenir (uymazsa “${DIGER_TUR}”).` : ''}`, () => {
+    S.sinavTurleri = S.sinavTurleri.filter(x => x !== ad);
+    sinavTurleriYukle();
+    sinavlar.forEach(x => { delete x.turElle; x.tur = sinavTuruTahmin(x.ad, x.sorular.length); });
+    if (Array.isArray(S.ayarlar.sinavTurleri)) S.ayarlar.sinavTurleri = S.ayarlar.sinavTurleri.filter(x => x !== ad);
+    if (AN.tur === ad) AN.tur = null;
+    kaydet(); ciz(); toast('Sınav türü silindi.');
+  });
 }
 function kurumSil(key) {
   const k = KURUM[key];
@@ -6905,8 +6980,8 @@ function olaylar() {
     const s = sinavBul(filtre.seciliSinav);
     if (!s) return;
     const t = e.target;
-    if (t.id === 'sTur') s.tur = t.value;
-    else if (t.id === 'sAd') { s.ad = t.value.trim() || 'Sınav'; s.tur = sinavTuruTahmin(s.ad, s.sorular.length); if (k12SinavlaraBagla()) toast('Sınavın adı K12 kazanım listesiyle aynı: sorular kazanımlara bağlandı.', 4000); }
+    if (t.id === 'sTur') { s.tur = t.value; s.turElle = true; }
+    else if (t.id === 'sAd') { s.ad = t.value.trim() || 'Sınav'; if (!s.turElle) s.tur = sinavTuruTahmin(s.ad, s.sorular.length); if (k12SinavlaraBagla()) toast('Sınavın adı K12 kazanım listesiyle aynı: sorular kazanımlara bağlandı.', 4000); }
     else if (t.id === 'sTarih') s.tarih = t.value;
     else if (t.id === 'sKurum') { s.kurum = t.value; if (!kurumAl(s.kurum).seviyeler.includes(s.seviye)) s.seviye = ''; }
     else if (t.id === 'sSeviye') s.seviye = t.value;
@@ -7072,6 +7147,8 @@ function olaylar() {
   };
   $('#btnKurumEkle').onclick = () => kurumDialog(null);
   $('#btnKurumTuruEkle').onclick = kurumTuruEkle;
+  $('#btnSinavTuruEkle').onclick = sinavTuruEkle;
+  $('#yeniSinavTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sinavTuruEkle(); } });
   $('#yeniKurumTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kurumTuruEkle(); } });
   $('#btnSeviyeEkle').onclick = seviyeEkle;
   $('#yeniSeviye').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); seviyeEkle(); } });
@@ -7080,6 +7157,8 @@ function olaylar() {
     const sl = e.target.closest('[data-kurum-sil]'); if (sl) { kurumSil(sl.dataset.kurumSil); return; }
     const td = e.target.closest('[data-tur-duz]'); if (td) { kurumTuruDuzenle(td.dataset.turDuz); return; }
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
+    const sd = e.target.closest('[data-stur-duz]'); if (sd) { sinavTuruDuzenle(sd.dataset.sturDuz); return; }
+    const ss = e.target.closest('[data-stur-sil]'); if (ss) { sinavTuruSil(ss.dataset.sturSil); return; }
     const sv = e.target.closest('[data-seviye-sil]'); if (sv) { seviyeSil(sv.dataset.seviyeSil); return; }
     if (e.target.closest('[data-kurum-duzenle]')) { modulAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
   });
