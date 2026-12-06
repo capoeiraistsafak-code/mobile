@@ -617,6 +617,7 @@ async function karneOku(file) {
   const ogrenciler = [];
   const meta = { sinavAdi: '', tarih: '', anahtar: null };
   for (let n = 1; n <= doc.numPages; n++) {
+    if (n % 4 === 0) await bekle();   // uzun karnelerde ekran donmasın
     const tum = (await (await doc.getPage(n)).getTextContent()).items.filter(i => i.str && i.str.trim())
       .map(i => ({ x: i.transform[4], y: i.transform[5], w: i.width, s: i.str.replace(/\s+/g, ' ').trim(), r: i.str }));
     // Bir sayfada birden çok öğrenci olabilir: her "Öğrenci Adı" etiketi bir öğrencinin başlangıcıdır
@@ -979,8 +980,14 @@ async function karneMi(file) {
 }
 /** Hangi düğmeyle ya da nereye bırakılırsa bırakılsın sınav karneleri karne okuyucuya gider. Kalan dosyalar döner. */
 async function karneleriAyir(girdiler) {
-  const karne = [], diger = [];
-  for (const g of girdiListesi(girdiler)) (await karneMi(g.file) ? karne : diger).push(g);
+  const karne = [], diger = [], l = girdiListesi(girdiler);
+  const pdfVar = l.some(g => PDF_UZANTI.test(g.file.name));
+  if (pdfVar) await YK.ac('Dosyalar inceleniyor', l.length);
+  for (const g of l) {
+    if (pdfVar) await YK.dosya(g.file.name);
+    (await karneMi(g.file) ? karne : diger).push(g);
+  }
+  if (pdfVar) YK.kapat();
   if (karne.length) {
     const kartlar = await k12SinavDosyasiYukleIc(karne.map(g => g.file), !diger.length);
     if (diger.length) bekleyenKartlar.push(...kartlar);   // diğer dosyaların raporuyla tek raporda gösterilir
@@ -989,13 +996,15 @@ async function karneleriAyir(girdiler) {
 }
 const k12SinavDosyasiYukle = tekIslem(fileList => k12SinavDosyasiYukleIc(fileList));
 async function k12SinavDosyasiYukleIc(fileList, goster = true) {
-  const kartlar = [];
+  const kartlar = izliKartlar();
   const ciftKontrol = () => { const b = ogrenciCiftleriniBirlestir(); if (b.length) kartlar.push({ ok: true, baslik: 'Çift kayıtlar birleştirildi', detay: `${b.length} öğrenci iki ayrı kayıt olarak görünüyordu; en son sınavdaki sınıfında tek kayıt yapıldı: ${b.slice(0, 5).join(', ')}${b.length > 5 ? '…' : ''}.` }); };
   const hata = f => kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
   // 1) Karneler okunur ve her biri için aynı sınav var mı bakılır (ad, tarih, cevap anahtarı, öğrenci cevapları)
   const karneler = [];
+  await YK.ac(fileList.length > 1 ? `${fileList.length} dosya yükleniyor` : 'Dosya yükleniyor', fileList.length);
   for (const f of [...fileList].filter(f => PDF_UZANTI.test(f.name))) {
     try {
+      await YK.dosya(f.name);
       const k = await karneOku(f);
       if (!k) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu PDF bir K12 sınav karnesine benzemiyor (öğrenci adı ve konu analizi tablosu bulunamadı).' }); continue; }
       const x = { f, k };
@@ -1003,11 +1012,13 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
       if (!e) { kartlar.push({ ok: false, baslik: `${f.name} atlandı`, detay: 'Seçiminize göre bu karne programa işlenmedi.' }); continue; }
       x.hedef = e.s; x.not = e.not;
       karneler.push(x);
+      YK.sonuc(f.name, true);
     } catch (e) { console.error(e); hata(f); }
   }
   // 2) Raporlar (cevap anahtarı, kazanımlar) önce işlenir; aynı adlı karne bu yüklemedeyse onun sınavına bağlanır
   for (const f of [...fileList].filter(f => !PDF_UZANTI.test(f.name))) {
     try {
+      await YK.dosya(f.name);
       const sayfalar = await excelOku(f);
       const sy = sayfalar.find(x => ayrintiRaporuMu(x.satirlar) >= 0);
       if (!sy) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu Excel bir K12 Sınav Ayrıntı Raporu değil. Öğrenci, kazanım, cevap anahtarı ve sonuç Excel\'leri için ilgili sekmedeki düğmeyi kullan.' }); continue; }
@@ -1022,6 +1033,7 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
   // 3) Karneler işlenir
   for (const { f, k, hedef, not: eNot } of karneler) {
     try {
+      await bekle();
       const r = karneUygula(k, hedef);
       const not = [];
       if (eNot) not.push(eNot);
@@ -1574,15 +1586,23 @@ async function dosyalariOku(girdiler, filtreKlasor) {
   }
   if (!secili.length) { toast('Seçilen yerde Excel ya da PDF dosyası bulunamadı.'); return []; }
   const kaynaklar = [];
+  const kendi = !YK.el;   // gösterge burada açıldıysa okuma bitince kapanır (ardından elle eşleştirme penceresi açılabilir)
+  if (kendi) await YK.ac(secili.length > 1 ? `${secili.length} dosya yükleniyor` : 'Dosya yükleniyor', secili.length);
+  else YK.toplam += secili.length;
   for (const g of secili) {
     try {
+      await YK.dosya(g.file.name);
       const sayfalar = await excelOku(g.file);
       sayfalar.forEach(s => kaynaklar.push({ dosya: g.file.name, yol: g.yol, sayfa: s.sayfa, satirlar: s.satirlar, handle: g.handle, girdi: g }));
+      YK.sonuc(g.file.name, true);
     } catch (e) {
       console.error(e);
-      sonucGoster([{ ok: false, baslik: `${g.file.name} açılamadı`, detay: PDF_UZANTI.test(g.file.name) ? 'PDF okunamadı. Dosya bozuk olabilir, şifreli olabilir ya da taranmış (resim) bir PDF olabilir; bu durumda K12\'den Excel olarak indirip yükleyin.' : 'Dosya bozuk olabilir ya da Excel dosyası değil.' }]);
+      YK.sonuc(g.file.name, false);
+      bekleyenKartlar.push({ ok: false, baslik: `${g.file.name} açılamadı`, detay: PDF_UZANTI.test(g.file.name) ? 'PDF okunamadı. Dosya bozuk olabilir, şifreli olabilir ya da taranmış (resim) bir PDF olabilir; bu durumda K12\'den Excel olarak indirip yükleyin.' : 'Dosya bozuk olabilir ya da Excel dosyası değil.' });
     }
   }
+  if (kendi) YK.kapat();
+  if (!kaynaklar.length && bekleyenKartlar.length) sonucGoster([]);   // açılamayan dosyalar raporda görünsün
   return kaynaklar;
 }
 
@@ -1968,6 +1988,60 @@ function otoHata(tur, p, ayar) {
   if (p.es.ders === undefined && !ayar.vd && !k12SinavListesi(p.kayitlar, ustBaslik(p))) return 'Ders bulunamadı. “Ders” sütunu ekleyin ya da dosyanın adına dersi yazın (ör. Matematik_9.xlsx).';
   return '';
 }
+// Dosya yükleme göstergesi: çubuk ve son 3 dosya (yükleniyor: mavi + dönen daire, yüklendi: yeşil ✓, yüklenemedi: kırmızı ✕)
+const YK = {
+  el: null, toplam: 0, satirlar: new Map(),
+  ac(baslik, toplam) {
+    if (!this.el) {
+      this.el = document.createElement('div');
+      this.el.className = 'yukle-panel'; this.el.setAttribute('role', 'status'); this.el.setAttribute('aria-live', 'polite');
+      this.el.innerHTML = '<div class="yukle-kart"><div class="yk-bas"><h3></h3><span class="yk-sayi"></span></div><p class="yk-alt">Dosyalar yükleniyor, lütfen bekleyiniz…</p><div class="yk-cubuk"><div class="yk-dolu"></div></div><ul class="yk-liste"></ul></div>';
+      document.body.appendChild(this.el);
+      this.satirlar = new Map();
+      this.el.querySelector('.yk-liste').innerHTML = '';
+    }
+    this.toplam = toplam;
+    this.el.querySelector('h3').textContent = baslik;
+    this.ciz();
+    return bekle();
+  },
+  dosya(ad) {   // şu an yüklenen (uzun adlarda ayırt edici son kısım görünür)
+    if (!this.el) return bekle();
+    let li = this.satirlar.get(ad);
+    if (!li) { li = document.createElement('li'); li.innerHTML = '<span class="yk-ikon" aria-hidden="true"></span><span class="ad"></span>'; li.querySelector('.ad').textContent = ad.length > 54 ? ad.slice(0, 14) + '…' + ad.slice(-39) : ad; this.el.querySelector('.yk-liste').appendChild(li); this.satirlar.set(ad, li); }
+    li.className = 'suruyor'; li.title = ad + ' yükleniyor';
+    li.querySelector('.yk-ikon').textContent = '';
+    this.ciz();
+    return bekle();
+  },
+  sonuc(ad, ok) {   // yüklendi / yüklenemedi
+    if (!this.el) return;
+    if (!this.satirlar.has(ad)) this.dosya(ad);
+    const li = this.satirlar.get(ad);
+    li.className = ok ? 'ok' : 'hata'; li.title = ad + (ok ? ' yüklendi' : ' yüklenemedi');
+    li.querySelector('.yk-ikon').textContent = ok ? '✓' : '✕';
+    this.ciz();
+  },
+  ciz() {
+    const l = [...this.satirlar.values()];
+    l.forEach((li, i) => { li.hidden = i < l.length - 3; });   // yalnızca son 3 satır
+    const biten = l.filter(li => li.className !== 'suruyor').length, top = Math.max(this.toplam, l.length);
+    this.el.querySelector('.yk-sayi').textContent = top ? `${Math.min(biten, top)} / ${top}` : '';
+    this.el.querySelector('.yk-dolu').style.width = top ? `${Math.round(Math.min(biten, top) / top * 100)}%` : '0';
+  },
+  kapat() { if (this.el) { this.el.remove(); this.el = null; this.satirlar = new Map(); } },
+};
+/** Rapor kartları eklendikçe göstergede dosyanın satırı yeşil ✓ ya da kırmızı ✕ olur. */
+function izliKartlar() {
+  const l = [];
+  l.push = (...a) => { a.forEach(k => { const d = kartDosyasi(k); if (d) YK.sonuc(d[0], d[1]); }); return Array.prototype.push.apply(l, a); };
+  return l;
+}
+/** Ekranın yenilenmesine fırsat verir (uzun işlerde sayfa donmuş görünmesin). */
+const bekle = () => new Promise(r => setTimeout(r, 0));
+/** Rapor kartından dosya adı ve sonucu: "dosya.pdf aktarıldı" → ['dosya.pdf', true] */
+function kartDosyasi(k) { const m = /^(.*) (aktarıldı|aktarılamadı|tanınmadı|okunamadı|açılamadı|atlandı)$/.exec(k.baslik || ''); return m ? [m[1].replace(/ · .*$/, ''), m[2] === 'aktarıldı'] : null; }
+
 // Aynı anda tek veri işlemi (Excel yükleme, liste güncelleme, yedekten dönüş): ikinci basış beklemeye alınmaz, uyarılır
 let islemSuruyor = false;
 function tekIslem(fn) {
@@ -1975,8 +2049,8 @@ function tekIslem(fn) {
     if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); return; }
     islemSuruyor = true;
     try { return await fn(...args); }
-    catch (e) { console.error(e); sonucGoster([{ ok: false, baslik: 'İşlem tamamlanamadı', detay: 'Beklenmedik bir hata oldu; bilgilerin değişmedi. Tekrar dener misin?' }]); }
-    finally { islemSuruyor = false; }
+    catch (e) { console.error(e); YK.kapat(); sonucGoster([{ ok: false, baslik: 'İşlem tamamlanamadı', detay: 'Beklenmedik bir hata oldu; bilgilerin değişmedi. Tekrar dener misin?' }]); }
+    finally { islemSuruyor = false; YK.kapat(); }
   };
 }
 async function hizliAktar(tur, girdiler, klasor) {
@@ -2163,6 +2237,7 @@ function raporGoster(kartlar) {
 const bekleyenKartlar = [];
 function sonucGoster(kartlar) {
   if (bekleyenKartlar.length) kartlar = [...bekleyenKartlar.splice(0), ...kartlar];
+  YK.kapat();
   if (!kartlar.length) return;
   if (kartlar.some(k => DOSYA_KARTI.test(k.baslik))) { raporGoster(kartlar); return; }
   const alan = $('#sonucKartlar');
