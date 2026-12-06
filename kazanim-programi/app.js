@@ -697,7 +697,7 @@ function karneBlokOku(it, meta) {
     if (k.length && (!N || k.length === N)) { konuSonuc = k.map(g => g.u[1] ? 'D' : g.u[2] ? 'Y' : 'B'); konular = k.map(g => g.ad.trim()); }
   }
   // 1) Cevap satırları: soru numarası sırasıyla dizilidir, önce bunlar kullanılır
-  if (anahtarHarf && (!N || anahtarHarf.length === N)) {
+  if (anahtarHarf && (!N || anahtarHarf.length >= N)) {   // YKS: seçmeli sorular anahtarda var, ders tablosunda sayılmaz
     const l = [];
     let tamam = true;
     const cwl = cevapSatirlari.flatMap(c => c.anahtarParca).filter(k => !/\s/.test(k.r.trim())).map(k => k.w / k.r.trim().length).sort((a, b) => a - b);
@@ -705,13 +705,19 @@ function karneBlokOku(it, meta) {
     cevapSatirlari.forEach((c, i) => {
       const r = cevapSatiriOku(c.anahtarParca, c.ogrParca, cw0);
       const dr = dersler[i];
-      if (dr && dr.n === r.length) {
-        const d = r.filter(x => x === 'D').length, y = r.filter(x => x === 'Y').length;
-        if (d !== dr.d || y !== dr.y) { l.push(...dersOzetSonuc(dr)); tamam = false; return; }   // okunamadıysa sayılardan
+      if (dr && r.length >= dr.n) {
+        const uyar = l => l.filter(x => x === 'D').length === dr.d && l.filter(x => x === 'Y').length === dr.y;
+        const fazla = r.length - dr.n;   // YKS: Din ya da onun yerine seçmeli Felsefe; öğrencinin sayılmayan bloğu "girmedi" (X) olur
+        const girmedi = (a, b) => r.map((x, j) => (j >= a && j < b ? 'X' : x));
+        if (!uyar(r)) {
+          if (fazla && uyar(r.slice(0, dr.n))) r.splice(0, r.length, ...girmedi(dr.n, r.length));
+          else if (fazla && uyar(girmedi(dr.n - fazla, dr.n))) r.splice(0, r.length, ...girmedi(dr.n - fazla, dr.n));
+          else { l.push(...dersOzetSonuc(dr)); tamam = false; return; }   // okunamadıysa sayılardan
+        }
       }
       l.push(...r);
     });
-    if (l.length && (!N || l.length === N) && tamam) sonuc = l;
+    if (l.length && (!N || l.length === N || l.length === anahtarHarf.length) && tamam) sonuc = l;
   }
   // 2) Cevap satırı yoksa konu tablosu
   if (!sonuc && konuSonuc) sonuc = konuSonuc;
@@ -915,7 +921,7 @@ function karneIcerikEslesmesi(k) {
 function karnelerAyni(k1, k2) {
   const m = new Map(k2.ogrenciler.map(o => [norm(o.ad), o.sonuc]));
   const ciftler = k1.ogrenciler.filter(o => m.has(norm(o.ad))).map(o => [o.sonuc, m.get(norm(o.ad))]);
-  if (k1.anahtar && k2.anahtar && k1.anahtar.length === k2.anahtar.length && k1.anahtar.join('') === k2.anahtar.join('')) return true;
+  if (k1.anahtar && k2.anahtar && k1.anahtar.length === k2.anahtar.length && [...k1.anahtar].join('') === [...k2.anahtar].join('')) return true;
   return cevapBenzerligi(ciftler);
 }
 /** Seçenekli soru penceresi; seçilen değerle döner (kapatılırsa null). */
@@ -962,7 +968,28 @@ async function karneSinaviBul(k, oncekiler) {
 }
 
 /** "K12 sınav dosyası yükle": dosyanın türünü kendisi tanır (karne PDF'i ya da ayrıntı raporu Excel'i). */
-const k12SinavDosyasiYukle = tekIslem(async fileList => {
+/** PDF bir sınav karnesi mi? (ilk sayfada "Öğrenci Adı" ve ders ya da konu tablosu) */
+async function karneMi(file) {
+  if (!PDF_UZANTI.test(file.name)) return false;
+  try {
+    const lib = await pdfKutuphanesi();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const l = (await (await doc.getPage(1)).getTextContent()).items.map(i => String(i.str || '').trim());
+    return l.includes('Öğrenci Adı') && (l.includes('DERSLER') || l.includes('Konu Adı'));
+  } catch (e) { return false; }
+}
+/** Hangi düğmeyle ya da nereye bırakılırsa bırakılsın sınav karneleri karne okuyucuya gider. Kalan dosyalar döner. */
+async function karneleriAyir(girdiler) {
+  const karne = [], diger = [];
+  for (const g of girdiListesi(girdiler)) (await karneMi(g.file) ? karne : diger).push(g);
+  if (karne.length) {
+    const kartlar = await k12SinavDosyasiYukleIc(karne.map(g => g.file), !diger.length);
+    if (diger.length) bekleyenKartlar.push(...kartlar);   // diğer dosyaların raporuyla tek raporda gösterilir
+  }
+  return diger;
+}
+const k12SinavDosyasiYukle = tekIslem(fileList => k12SinavDosyasiYukleIc(fileList));
+async function k12SinavDosyasiYukleIc(fileList, goster = true) {
   const kartlar = [];
   const ciftKontrol = () => { const b = ogrenciCiftleriniBirlestir(); if (b.length) kartlar.push({ ok: true, baslik: 'Çift kayıtlar birleştirildi', detay: `${b.length} öğrenci iki ayrı kayıt olarak görünüyordu; en son sınavdaki sınıfında tek kayıt yapıldı: ${b.slice(0, 5).join(', ')}${b.length > 5 ? '…' : ''}.` }); };
   const hata = f => kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
@@ -1012,8 +1039,9 @@ const k12SinavDosyasiYukle = tekIslem(async fileList => {
   S.sinavlar.forEach(x => { delete x.yeniAcildi; if (!x.kurum) x.kurum = varsayilanKurum(); });
   ciftKontrol();
   kaydet(); ciz();
-  sonucGoster(kartlar);
-});
+  if (goster) sonucGoster(kartlar);
+  return kartlar;
+}
 
 // ---------------------------------------------------------------------------
 // Sekmeler
@@ -2022,8 +2050,8 @@ async function hizliAktar(tur, girdiler, klasor) {
   sonucGoster(kartlar);
   if (cikanlar.length) cikanlariSor(tur, cikanlar, 'Excel dosyası güncellendi.');
 }
-const ogrenciIceAktar = tekIslem((girdiler, klasor) => hizliAktar('ogrenci', girdiler, klasor));
-const kazanimIceAktar = tekIslem((girdiler, klasor) => hizliAktar('kazanim', girdiler, klasor));
+const ogrenciIceAktar = tekIslem(async (girdiler, klasor) => { const d = await karneleriAyir(girdiler); if (d.length) return hizliAktar('ogrenci', d, klasor); });
+const kazanimIceAktar = tekIslem(async (girdiler, klasor) => { const d = await karneleriAyir(girdiler); if (d.length) return hizliAktar('kazanim', d, klasor); });
 
 const anahtarIceAktar = tekIslem(anahtarIceAktarIc);
 async function anahtarIceAktarIc(s, file) {
@@ -2048,7 +2076,7 @@ async function anahtarIceAktarIc(s, file) {
   if (r.bulunamadi) kart.not = `${r.bulunamadi} sorunun kazanım kodu Kazanımlar listesinde yok. Kodlar saklandı: o kazanımları yüklediğinde sorulara kendiliğinden bağlanır.`;
   sonucGoster([kart]);
 }
-const sonucIceAktar = tekIslem(sonucIceAktarIc);
+const sonucIceAktar = tekIslem(async fileList => { const d = await karneleriAyir(fileList); if (d.length) return sonucIceAktarIc(d.map(g => g.file)); });
 async function sonucIceAktarIc(fileList) {
   const s = sinavBul(filtre.snSinav);
   if (!s) { sonucGoster([{ ok: false, baslik: 'Önce sınav seçin', detay: 'Sonuçlar hangi sınava ait? Yukarıdan sınavı seçip tekrar deneyin.' }]); return; }
@@ -2130,7 +2158,9 @@ function raporGoster(kartlar) {
   p.querySelector('[data-rp-kapat]').focus();
   if (okunan.length && !okunamayan.length) kutla();
 }
+const bekleyenKartlar = [];
 function sonucGoster(kartlar) {
+  if (bekleyenKartlar.length) kartlar = [...bekleyenKartlar.splice(0), ...kartlar];
   if (!kartlar.length) return;
   if (kartlar.some(k => DOSYA_KARTI.test(k.baslik))) { raporGoster(kartlar); return; }
   const alan = $('#sonucKartlar');
@@ -4040,6 +4070,8 @@ function dersTahmin(metin) {
   return adlar.find(d => norm(d) && n.includes(norm(d))) || '';
 }
 const etutKonuIceAktar = tekIslem(async fileList => {
+  fileList = (await karneleriAyir(fileList)).map(g => g.file);
+  if (!fileList.length) return;
   const kaynaklar = await dosyalariOku(fileList);
   if (!kaynaklar.length) { sonucGoster([{ ok: false, baslik: 'Excel dosyası bulunamadı', detay: 'Seçtiğiniz yerde .xlsx uzantılı bir dosya yok.', ornek: 'konu' }]); return; }
   const kartlar = [];
@@ -5017,7 +5049,7 @@ function olaylar() {
   birak('#tab-ogrenci', f => ogrenciIceAktar(f, false));
   birak('#tab-kazanim', f => kazanimIceAktar(f, false));
   birak('#tab-sonuc', f => sonucIceAktar(f));
-  birak('#tab-sinav', f => { const s = sinavBul(filtre.seciliSinav); if (s) anahtarIceAktar(s, f[0]); else toast('Önce soldan bir sınav seçin.'); });
+  birak('#tab-sinav', f => { if ([...f].some(x => PDF_UZANTI.test(x.name))) { k12SinavDosyasiYukle([...f]); return; } const s = sinavBul(filtre.seciliSinav); if (s) anahtarIceAktar(s, f[0]); else toast('Önce soldan bir sınav seçin.'); });
   // Telefonlarda klasör seçme desteklenmez; o durumda klasör düğmesini gizle
   const klasorDestek = 'webkitdirectory' in document.createElement('input') && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (!klasorDestek) ['#ogrFolder', '#kzFolder'].forEach(id => { $(id).closest('label').hidden = true; });
