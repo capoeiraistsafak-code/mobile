@@ -2931,7 +2931,7 @@ function cizPanel() {
 // ---------------------------------------------------------------------------
 // ÖĞRENCİLER
 // ---------------------------------------------------------------------------
-const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', oaDers: '', saDers: '' };
+const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', oaDers: '', saDers: '' };
 
 function cizOgrenci() {
   const kurumlar = KURUMLAR;
@@ -4494,7 +4494,12 @@ function cizEslestirme() {
     </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
 
-  const dersler = [...new Set(S.kazanimlar.map(k => k.ders).filter(Boolean))].sort(cmpTr);
+  // Sınıf seçimi (ör. yalnız 8. sınıf kazanımları); ders listesi o sınıfta kazanımı olan derslerdir
+  const esSiniflar = [...new Set(S.kazanimlar.map(k => String(k.seviye || '')).filter(Boolean))].sort(esSevCmp);
+  if (filtre.esSinif && !esSiniflar.includes(filtre.esSinif)) filtre.esSinif = '';
+  $('#esSinif').innerHTML = opt('', 'Bütün sınıflar') + esSiniflar.map(v => opt(v, seviyeAdi(v), v === filtre.esSinif)).join('');
+  const kzSinif = S.kazanimlar.filter(k => !filtre.esSinif || String(k.seviye || '') === filtre.esSinif);
+  const dersler = [...new Set(kzSinif.map(k => k.ders).filter(Boolean))].sort(cmpTr);
   if (filtre.etEsDers && !dersler.includes(filtre.etEsDers)) filtre.etEsDers = '';
   if (!filtre.etEsDers) filtre.etEsDers = dersler.find(d => S.konular.some(t => norm(t.ders) === norm(d))) || dersler[0] || '';
   let otomatik = 0, elle = 0, yok = 0;
@@ -4504,13 +4509,30 @@ function cizEslestirme() {
     : '<span class="muted">Önce Kazanımlar sekmesinden kazanım listesini yükle.</span>';
   $('#esDers').innerHTML = dersler.map(d => opt(d, d, d === filtre.etEsDers)).join('') || opt('', 'Ders yok');
   $('#btnKonuDuzenle').hidden = !filtre.etEsDers;
-  const kzTum = S.kazanimlar.filter(k => k.ders === filtre.etEsDers).sort((a, b) => cmpTr(a.seviye, b.seviye) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
+  if (!ES_SIRALAR.some(([v]) => v === filtre.esSira)) filtre.esSira = 'kod';
+  $('#esSira').innerHTML = ES_SIRALAR.map(([v, ad]) => opt(v, ad, v === filtre.esSira)).join('');
+  const kzTum = kzSinif.filter(k => k.ders === filtre.etEsDers).sort((a, b) => esSevCmp(a.seviye, b.seviye) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
   const kzSay = new Map();
   kzTum.forEach(k => { const a = kzAdAnahtari(k); kzSay.set(a, (kzSay.get(a) || 0) + 1); });
   const kzl = kzTum.filter((k, i, l) => l.findIndex(x => kzAdAnahtari(x) === kzAdAnahtari(k)) === i);   // aynı ad bir kez
+  // Sıralama: kazanım kodu / eşleşmeyenler önce / konuya göre
+  const esKonuAd = k => { const v = kzElle(k); return v === '-' ? '' : (kazanimKonusu(k)?.ad || ''); };
+  const esDurum = k => { const v = kzElle(k); return v === '-' ? 2 : kazanimKonusu(k) ? 1 : 0; };   // 0: eşleşmedi
+  const sira = new Map(kzl.map((k, i) => [k, i]));
+  if (filtre.esSira === 'bekleyen') kzl.sort((a, b) => esDurum(a) - esDurum(b) || sira.get(a) - sira.get(b));
+  else if (filtre.esSira === 'konu') {
+    const konuSira = k => { const t = kazanimKonusu(k); return t ? [t.seviye, t.sira ?? 0] : null; };
+    kzl.sort((a, b) => { const x = konuSira(a), y = konuSira(b);
+      if (!x || !y || esKonuAd(a) === '' || esKonuAd(b) === '') return (esKonuAd(a) === '') - (esKonuAd(b) === '') || sira.get(a) - sira.get(b);
+      return esSevCmp(x[0], y[0]) || x[1] - y[1] || cmpTr(esKonuAd(a), esKonuAd(b)) || sira.get(a) - sira.get(b); });
+  }
+  const esBekleyen = kzl.filter(k => esDurum(k) === 0).length;
+  $('#esSecimOzet').innerHTML = filtre.etEsDers && kzl.length
+    ? `${filtre.esSinif ? esc(seviyeAdi(filtre.esSinif)) + ' · ' : ''}${esc(filtre.etEsDers)}: <b>${kzl.length}</b> kazanım${esBekleyen ? ` · <span class="chip orange">${esBekleyen} eşleşmedi</span>` : ' · <span class="chip green">hepsi bir konuya bağlı</span>'}`
+    : '';
   const dersKonulari = S.konular.some(t => norm(t.ders) === norm(filtre.etEsDers));
   // Konu kutusu: yazınca öneriler çıkar ("çem" → Çembersel Hareket). Listede olmayan ad yazılırsa yeni konu olarak eklenebilir.
-  esEtiketKur(filtre.etEsDers);
+  esEtiketKur(filtre.etEsDers, filtre.esSinif);
   $('#esTablo').innerHTML = !kzl.length ? '' : !dersKonulari
     ? `<p class="muted">“${esc(filtre.etEsDers)}” dersi için konu listesi yüklenmemiş. Önce yukarıdan bu dersin konu listesini yükle.</p>`
     : `<datalist id="esKonuListe">${[...esEtiket.keys()].map(e => `<option value="${esc(e)}"></option>`).join('')}<option value="${ES_BAGLAMA}"></option><option value="${ES_OTO}"></option></datalist>
@@ -4531,9 +4553,15 @@ function cizEslestirme() {
 const ES_BAGLAMA = 'Bu kazanımı konuya bağlama', ES_OTO = 'Otomatik (program bulsun)';
 let esEtiket = new Map();
 const esEtiketBul = t => t ? `${t.ad} · ${seviyeAdi(t.seviye)}` : '';
-function esEtiketKur(ders) {
+const ES_SIRALAR = [['kod', 'Sırala: sınıf ve kazanım koduna göre'], ['bekleyen', 'Sırala: eşleşmeyenler önce'], ['konu', 'Sırala: konuya göre (kitap sırası)']];
+/** Sınıfları sayıya göre sıralar (5, 6 … 12, sonra Mezun). */
+const esSevSayi = v => /^\d+$/.test(String(v ?? '')) ? Number(v) : 99;
+const esSevCmp = (a, b) => esSevSayi(a) - esSevSayi(b) || cmpTr(String(a ?? ''), String(b ?? ''));
+/** Seçili sınıf önce, sonra öteki sınıflar. */
+const esSevOnce = (a, b, once) => (String(b) === String(once || '\u0000')) - (String(a) === String(once || '\u0000')) || esSevCmp(a, b);
+function esEtiketKur(ders, once = '') {
   esEtiket = new Map();
-  S.konular.filter(t => norm(t.ders) === norm(ders)).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0))
+  S.konular.filter(t => norm(t.ders) === norm(ders)).sort((a, b) => esSevOnce(a.seviye, b.seviye, once) || (a.sira ?? 0) - (b.sira ?? 0))
     .forEach(t => { const e = esEtiketBul(t); if (!esEtiket.has(e)) esEtiket.set(e, konuAnahtari(t)); });
 }
 /** Kazanımın konusu seçildi / yazıldı. */
@@ -4612,7 +4640,7 @@ function konuDuzenleDialog(ders, seviye = '') {
 function esSecenekleri(k) {
   const v = kzElle(k) || '';
   const oto = kazanimOtomatikKonu(k);
-  const dersKonulari = S.konular.filter(t => norm(t.ders) === norm(k.ders) && !!t.ornek === !!k.ornek).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+  const dersKonulari = S.konular.filter(t => norm(t.ders) === norm(k.ders) && !!t.ornek === !!k.ornek).sort((a, b) => esSevOnce(a.seviye, b.seviye, filtre.esSinif || k.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
   const seviyeler = [...new Set(dersKonulari.map(t => t.seviye))];
   return opt('', oto ? `Otomatik: ${oto.ad}` : 'Otomatik: eşleşmedi — konu seç', !v)
     + seviyeler.map(sv => `<optgroup label="${esc(seviyeAdi(sv))}">${dersKonulari.filter(t => t.seviye === sv).map(t => opt(konuAnahtari(t), t.ad, konuAnahtari(t) === v)).join('')}</optgroup>`).join('')
@@ -4971,10 +4999,12 @@ function etutOlaylari() {
     kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y);
   });
   $('#esDers').onchange = e => { filtre.etEsDers = e.target.value; cizEslestirme(); };
+  $('#esSinif').onchange = e => { filtre.esSinif = e.target.value; cizEslestirme(); };
+  $('#esSira').onchange = e => { filtre.esSira = e.target.value; cizEslestirme(); };
   $('#esTablo').addEventListener('change', e => { if (e.target.matches('[data-kz-ara]')) esKonuSec(e.target); });
   $('#esTablo').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-kz-ara]')) { e.preventDefault(); e.target.blur(); } });
   $('#esTablo').addEventListener('focusin', e => { if (e.target.matches('[data-kz-ara]')) e.target.select(); });
-  $('#btnKonuDuzenle').onclick = () => konuDuzenleDialog(filtre.etEsDers);
+  $('#btnKonuDuzenle').onclick = () => konuDuzenleDialog(filtre.etEsDers, filtre.esSinif);
   $('#esTablo').addEventListener('change', e => {
     const id = e.target.dataset.kzKonu;
     if (!id) return;
