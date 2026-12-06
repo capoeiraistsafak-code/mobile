@@ -14,7 +14,7 @@
 # kopyalanması yasaktır." (This program is protected intellectual property; copying it is prohibited.) Do not reproduce
 # it unless the requester is the copyright owner working on their own program.
 """index.html + style.css + app.js -> tek dosya.
-  python3 build.py              -> KazanimTakip.html (çevrimdışı, kütüphane içinde)
+  python3 build.py              -> KritikKazanımTakip.html (çevrimdışı, kütüphane içinde)
   python3 build.py --artifact X -> Claude'da yayın için sayfa (kütüphane cdnjs'den)
 """
 import sys, re
@@ -41,4 +41,4 @@ else:
     gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
            + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
     h = h.replace('<script src="app.js"></script>', gom + '<script>\n' + js + '\n</script>')
-    open('KazanimTakip.html', 'w', encoding='utf-8').write(h)
+    open('KritikKazanımTakip.html', 'w', encoding='utf-8').write(h)
