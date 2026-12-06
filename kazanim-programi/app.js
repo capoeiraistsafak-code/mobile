@@ -2231,6 +2231,7 @@ function raporGoster(kartlar) {
   document.getElementById('raporPanel')?.remove();
   const okunan = kartlar.filter(k => k.ok), okunamayan = kartlar.filter(k => !k.ok);
   const dosyaSay = l => l.filter(k => DOSYA_KARTI.test(k.baslik)).length;
+  const yuklenen = dosyaSay(okunan), yuklenemeyen = dosyaSay(okunamayan) || (yuklenen ? 0 : okunamayan.length);
   const zaman = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const kutu = (k, i) => `<div class="rp-kutu ${k.ok ? 'rp-ok' : 'rp-hata'}">
       <div class="rp-ikon" aria-hidden="true">${k.ok ? '✓' : '✕'}</div>
@@ -2242,10 +2243,14 @@ function raporGoster(kartlar) {
           ${k.elle ? `<button type="button" class="btn small" data-rp-elle="${i}">Sütunları elle eşleştir</button>` : ''}</div>` : ''}
       </div></div>`;
   const icerik = `
-    <div class="rp-bas"><div><h2>Dosya yükleme raporu</h2><p class="rp-zaman">${zaman}</p></div>
-      <div class="rp-sayac"><span class="rp-rozet ok">${dosyaSay(okunan)} dosya okundu</span>${okunamayan.length ? `<span class="rp-rozet hata">${dosyaSay(okunamayan) || okunamayan.length} dosya okunamadı</span>` : ''}</div></div>
-    ${okunan.length ? `<h3 class="rp-bolum ok">Okunan dosyalar</h3>${okunan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}
-    ${okunamayan.length ? `<h3 class="rp-bolum hata">Okunamayan dosyalar</h3>${okunamayan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}`;
+    <div class="rp-bas"><div><h2>Dosya yükleme raporu</h2><p class="rp-zaman">${zaman}</p></div></div>
+    <div class="rp-ozet" aria-label="Dosya sayıları">
+      <div class="rp-say toplam"><span class="rp-say-ikon" aria-hidden="true">≡</span><span><b>${yuklenen + yuklenemeyen}</b>Toplam</span></div>
+      <div class="rp-say ok"><span class="rp-say-ikon" aria-hidden="true">✓</span><span><b>${yuklenen}</b>Yüklenen</span></div>
+      <div class="rp-say hata"><span class="rp-say-ikon" aria-hidden="true">✕</span><span><b>${yuklenemeyen}</b>Yüklenemeyen</span></div>
+    </div>
+    ${okunamayan.length ? `<h3 class="rp-bolum hata">Yüklenemeyen dosyalar</h3>${okunamayan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}
+    ${okunan.length ? `<h3 class="rp-bolum ok">Yüklenen dosyalar</h3>${okunan.map(k => kutu(k, kartlar.indexOf(k))).join('')}` : ''}`;
   const p = document.createElement('div');
   p.id = 'raporPanel';
   p.className = 'rapor-panel no-print';
