@@ -2931,7 +2931,7 @@ function cizPanel() {
 // ---------------------------------------------------------------------------
 // ÖĞRENCİLER
 // ---------------------------------------------------------------------------
-const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', anDers: '', saDers: '' };
+const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', oaDers: '', saDers: '' };
 
 function cizOgrenci() {
   const kurumlar = KURUMLAR;
@@ -3626,13 +3626,13 @@ function cizAnaliz() {
   if (!analizSecim.sinavlar) { analizSecim.sinavlar = new Set(sonSinavlar(girilmis, analizSinavSayisi()).map(s => s.id)); analizSecim.elle = false; }
   const sn = analizSinavSayisi(), secSay = girilmis.filter(s => analizSecim.sinavlar.has(s.id)).length;
   // Ders seçimi: bütün dersler / sözel / sayısal / tek ders
-  const anDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
-  if (!dersSecimGecerli(filtre.anDers, anDersler)) filtre.anDers = '';
-  $('#anDers').innerHTML = dersSecimOpt(anDersler, filtre.anDers);
+  const oaDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
+  if (!dersSecimGecerli(filtre.oaDers, oaDersler)) filtre.oaDers = '';
+  $('#oaDers').innerHTML = dersSecimOpt(oaDersler, filtre.oaDers);
   const eksikHepsi = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
-  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.anDers)), kazanimsiz = eksikHepsi.kazanimsiz;
+  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers)), kazanimsiz = eksikHepsi.kazanimsiz;
   if (!analizSecim.kazanimlar) analizSecim.kazanimlar = new Set(liste.map(e => e.k.id));
-  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.anDers));
+  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.oaDers));
   if (!analizSecim.konular) analizSecim.konular = new Set(konular.filter(k => k.durum.kod !== 'iyi').map(k => k.key));
   const sayac = { eksik: 0, orta: 0, iyi: 0 };
   konular.forEach(k => { sayac[k.durum.kod]++; });
@@ -3923,7 +3923,7 @@ function planYazdir(p) {
     <p style="margin-top:30px">Öğretmen: ____________________ &nbsp;&nbsp;&nbsp; Veli: ____________________</p>`);
 }
 function oneriSatirlari(o) {
-  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.anDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
+  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
 }
 function oneriExcel(o) {
   const sinavAdlari = S.sinavlar.filter(s => analizSecim.sinavlar.has(s.id)).map(s => s.ad).join(', ');
@@ -5469,7 +5469,7 @@ function olaylar() {
   // Analiz
   $('#anSinif').onchange = e => { filtre.anSinif = e.target.value; filtre.anOgrenci = ''; cizAnaliz(); };
   $('#anOgrenci').onchange = e => { filtre.anOgrenci = e.target.value; cizAnaliz(); };
-  $('#anDers').onchange = e => { filtre.anDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
+  $('#oaDers').onchange = e => { filtre.oaDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
   $('#analizAlan').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.anSinav) {
