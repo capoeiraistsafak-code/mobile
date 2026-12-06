@@ -505,7 +505,9 @@ function sinifBulAc({ seviye, sube, tip }) {
   S.siniflar.push(c);
   return { c, yeni: true };
 }
-const sinavAdBul = ad => S.sinavlar.find(s => !s.ornek && norm(s.ad) === norm(ad));
+const sinavAdlari = ad => S.sinavlar.filter(s => !s.ornek && (norm(s.ad) === norm(ad) || norm(s.kaynakAd || '') === norm(ad)));
+/** Aynı adlı sınavlardan en son tarihlisi (rapor Excel'inde tarih yoktur). */
+const sinavAdBul = ad => sinavAdlari(ad).sort((a, b) => cmpTr(b.tarih || '', a.tarih || ''))[0];
 // Sınav türü: adında TYT ya da AYT geçiyorsa o tür, ikisi de yoksa "Diğer". Sınavlar sekmesinden elle de değiştirilebilir.
 const SINAV_TURLERI = ['TYT', 'AYT', 'Diğer'];
 function sinavTuruTahmin(ad, n = 0) {
@@ -583,7 +585,7 @@ function ayrintiRaporuUygula(satirlar, dosya, hedefSinav = null) {
   const ad = (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(baslik) || [])[1] || dosyaAdiTemiz(dosya);
   const veri = satirlar.slice(bi + 1).filter(r => r[iCevap] || r[iKod]);
   let s = hedefSinav || sinavAdBul(ad), yeni = false;
-  if (!s) { s = { id: uid(), ad: ad.trim(), tarih: bugun(), kurum: varsayilanKurum(), seviye: '', sorular: [] }; S.sinavlar.push(s); yeni = true; }
+  if (!s) { s = { id: uid(), ad: ad.trim(), tarih: bugun(), tarihBelirsiz: true, kurum: varsayilanKurum(), seviye: '', sorular: [] }; S.sinavlar.push(s); yeni = true; }
   // Alt testlerin ilk soru numarası (B formu dönüşümü alt test içindedir)
   const ilk = {};
   veri.forEach((r, i) => { const no = parseInt(r[iNo], 10) || i + 1; if (!(r[iAlt] in ilk)) ilk[r[iAlt]] = no; });
@@ -679,7 +681,7 @@ async function karneOku(file) {
   return { sinavAdi: sinavAdi || dosyaAdiTemiz(file.name), tarih, anahtar, ogrenciler };
 }
 /** Karneyi programa işler: sınav, sınıflar, öğrenciler ve sonuçlar. */
-function karneUygula(k) {
+function karneUygula(k, hedef = null) {
   const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
   const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], sinifDegisen: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, uyari: [] };
   // Sınıflar ve öğrenciler
@@ -710,14 +712,20 @@ function karneUygula(k) {
     return { ko, o };
   }).filter(Boolean);
   // Sınav: adıyla bulunur, yoksa açılır (dersler YKS sırasından, konular karnedeki konu tablosundan)
-  let s = sinavAdBul(k.sinavAdi);
+  let s = hedef || sinavAdBul(k.sinavAdi);
   const konular = (k.ogrenciler.find(o => o.konular.length === n) || k.ogrenciler[0]).konular;
   const duzen = yksDuzeni(k.sinavAdi, n);
   if (!s) {
     const sinif0 = eslesen[0] && sinifBul(eslesen[0].o.sinifId);
     s = { id: uid(), ad: k.sinavAdi, tarih: k.tarih || bugun(), kurum: sinif0?.kurum || varsayilanKurum(), seviye: cokSeviye || '', sorular: [] };
     S.sinavlar.push(s); rapor.sinavYeni = true;
-  } else if (k.tarih && (!s.tarih || s.tarih === bugun())) s.tarih = k.tarih;
+  } else {
+    if (k.tarih && (!s.tarih || s.tarihBelirsiz || s.tarih === bugun())) s.tarih = k.tarih;
+    if (s.yeniAcildi) { rapor.sinavYeni = true; delete s.yeniAcildi; }
+    if (!s.kurum) { const sinif0 = eslesen[0] && sinifBul(eslesen[0].o.sinifId); s.kurum = sinif0?.kurum || varsayilanKurum(); }
+    if (!s.seviye) s.seviye = cokSeviye || '';
+  }
+  if (k.tarih) delete s.tarihBelirsiz;
   for (let i = 1; i <= n; i++) {
     let q = s.sorular.find(x => String(x.no) === String(i));
     if (!q) { q = { no: String(i), ders: duzen ? duzenDers(duzen, i) : '', kazanimId: '', cevap: '' }; s.sorular.push(q); rapor.soruEklendi++; }
@@ -746,38 +754,150 @@ function karneUygula(k) {
   return { s, ...rapor };
 }
 
+// --- Aynı sınav kontrolü: karne ikinci kez (ya da başka adla) yüklenirse yeni sınav açılmaz ---
+/** Karnedeki öğrencinin programdaki kaydı (yalnızca arar, bir şey eklemez). */
+function karneOgrencisi(ko) {
+  const { ad, soyad } = adSoyadAyir(ko.ad);
+  if (!ad) return null;
+  const sb = karneSubeCoz(ko.sube);
+  return ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sb ? sinifAra(sb)?.id : undefined, seviye: sb?.seviye });
+}
+/** İki cevap dizisi (D/Y/B) aynı mı? Girmediği seçmeli sorular (X) karşılaştırılmaz. */
+function cevaplarAyni(a, b) {
+  let esit = 0, top = 0;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] === 'X' || b[i] === 'X') continue;
+    top++; if ((a[i] || 'D') === (b[i] || 'D')) esit++;
+  }
+  return top > 0 && esit / top >= .95;
+}
+/** Öğrenci cevaplarına göre benzerlik: ortak öğrencilerin çoğunun cevapları birebir aynıysa aynı sınavdır. */
+function cevapBenzerligi(ciftler) {
+  // Hepsi doğru / hepsi boş gibi tek tip cevaplar ayırt edici değildir, sayılmaz
+  const cesitli = l => new Set(l.filter(x => x !== 'X').map(x => x || 'D')).size > 1;
+  const l = ciftler.filter(([a, b]) => cesitli(a) && cesitli(b));
+  if (!l.length) return false;
+  const ayni = l.filter(([a, b]) => cevaplarAyni(a, b)).length;
+  return ayni / l.length >= .8 && ayni >= Math.min(2, l.length);
+}
+/** Karne programdaki bir sınavla aynı mı? Döner: { s, neden } ya da null. */
+function karneIcerikEslesmesi(k) {
+  const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
+  const ogr = k.ogrenciler.map(ko => ({ ko, o: karneOgrencisi(ko) })).filter(x => x.o && x.ko.sonuc.length === n);
+  for (const s of S.sinavlar) {
+    if (s.ornek || s.sorular.length !== n) continue;
+    // 1) Cevap anahtarı birebir aynı
+    if (k.anahtar && k.anahtar.length === n && s.sorular.every(q => q.cevap)) {
+      const sir = s.sorular.slice().sort((a, b) => (+a.no || 0) - (+b.no || 0));
+      if (sir.every((q, i) => trUpper(q.cevap) === trUpper(k.anahtar[i] || ''))) return { s, neden: 'cevap anahtarı aynı' };
+    }
+    // 2) Öğrencilerin cevapları birebir aynı
+    const r = S.sonuclar[s.id];
+    if (r) {
+      const ciftler = ogr.filter(x => r[x.o.id]).map(x => [x.ko.sonuc, Array.from({ length: n }, (_, i) => r[x.o.id][String(i + 1)] || 'D')]);
+      if (ciftler.length && cevapBenzerligi(ciftler)) return { s, neden: 'öğrenci cevapları aynı' };
+    }
+  }
+  return null;
+}
+/** Aynı yüklemedeki iki karne aynı sınavın mı? (öğrenci adı + cevaplar) */
+function karnelerAyni(k1, k2) {
+  const m = new Map(k2.ogrenciler.map(o => [norm(o.ad), o.sonuc]));
+  const ciftler = k1.ogrenciler.filter(o => m.has(norm(o.ad))).map(o => [o.sonuc, m.get(norm(o.ad))]);
+  if (k1.anahtar && k2.anahtar && k1.anahtar.length === k2.anahtar.length && k1.anahtar.join('') === k2.anahtar.join('')) return true;
+  return cevapBenzerligi(ciftler);
+}
+/** Seçenekli soru penceresi; seçilen değerle döner (kapatılırsa null). */
+function secimSor(baslik, html, secenekler) {
+  return new Promise(coz => {
+    let secildi = false;
+    const dlg = $('#dlg');
+    const kapaninca = () => { dlg.removeEventListener('close', kapaninca); if (!secildi) coz(null); };
+    dlg.addEventListener('close', kapaninca);
+    dialogAc(baslik, html, secenekler.map(x => ({ ad: x.ad, primary: x.primary, tikla: () => { secildi = true; coz(x.deger); } })));
+  });
+}
+/** Karnenin hangi sınava yazılacağına karar verir. Döner: { s, not } ya da null (kullanıcı vazgeçti). */
+async function karneSinaviBul(k, oncekiler) {
+  // Aynı yüklemede daha önce işlenen aynı karne
+  const once = oncekiler.find(x => x.hedef && (karnelerAyni(k, x.k) || (norm(k.sinavAdi) === norm(x.k.sinavAdi) && (k.tarih || '') === (x.k.tarih || ''))));
+  if (once) return { s: once.hedef, not: `Aynı yüklemedeki ${once.f.name} ile aynı sınav olduğu anlaşıldı.` };
+  // İçerikten (cevap anahtarı / öğrenci cevapları) — ad farklı olsa da
+  const ic = karneIcerikEslesmesi(k);
+  if (ic) return { s: ic.s, not: norm(ic.s.ad) === norm(k.sinavAdi) ? '' : `Karnedeki ad “${k.sinavAdi}” farklı ama ${ic.neden}; “${ic.s.ad}” sınavına yazıldı, yeni sınav açılmadı.` };
+  // Ad ve tarih
+  const adaylar = sinavAdlari(k.sinavAdi);
+  const ayniTarih = adaylar.find(s => !k.tarih || s.tarihBelirsiz || !s.tarih || s.tarih === k.tarih);
+  if (ayniTarih) return { s: ayniTarih, not: '' };
+  if (adaylar.length) {
+    const sec = await secimSor('Bu sınav daha önce girilmiş olabilir',
+      `<p><b>${esc(k.sinavAdi)}</b> adlı bir sınav programda zaten var, ama tarihi farklı:</p>
+       <ul>${adaylar.map(s => `<li>Programdaki: <b>${esc(s.ad)}</b> — ${esc(tarihTr(s.tarih))}</li>`).join('')}<li>Yüklenen karne: <b>${esc(tarihTr(k.tarih))}</b></li></ul>
+       <p>Aynı sınav mı, yoksa aynı adlı yeni bir sınav mı?</p>`,
+      [{ ad: 'Vazgeç (bu karneyi atla)', deger: 'atla' },
+       ...adaylar.map(s => ({ ad: `Aynı sınav (${tarihTr(s.tarih)})`, deger: s.id })),
+       { ad: 'Yeni sınav olarak ekle', deger: 'yeni', primary: true }]);
+    if (!sec || sec === 'atla') return null;
+    if (sec !== 'yeni') return { s: sinavBul(sec), not: 'Seçiminize göre var olan sınava yazıldı.' };
+    const s = { id: uid(), ad: `${k.sinavAdi} (${tarihTr(k.tarih)})`, kaynakAd: k.sinavAdi, tarih: k.tarih, kurum: '', seviye: '', sorular: [], yeniAcildi: true };
+    S.sinavlar.push(s);
+    return { s, not: `Aynı adlı eski sınavdan ayırmak için adının sonuna tarih eklendi.` };
+  }
+  // Hiç yok: yeni sınav (aynı yüklemedeki rapor Excel'i de buna bağlanabilsin diye şimdi açılır)
+  const s = { id: uid(), ad: k.sinavAdi, tarih: k.tarih || bugun(), kurum: '', seviye: '', sorular: [], yeniAcildi: true };
+  if (!k.tarih) s.tarihBelirsiz = true;
+  S.sinavlar.push(s);
+  return { s, not: '' };
+}
+
 /** "K12 sınav dosyası yükle": dosyanın türünü kendisi tanır (karne PDF'i ya da ayrıntı raporu Excel'i). */
 const k12SinavDosyasiYukle = tekIslem(async fileList => {
   const kartlar = [];
   const ciftKontrol = () => { const b = ogrenciCiftleriniBirlestir(); if (b.length) kartlar.push({ ok: true, baslik: 'Çift kayıtlar birleştirildi', detay: `${b.length} öğrenci iki ayrı kayıt olarak görünüyordu; en son sınavdaki sınıfında tek kayıt yapıldı: ${b.slice(0, 5).join(', ')}${b.length > 5 ? '…' : ''}.` }); };
-  // Önce raporlar (cevap anahtarı, kazanımlar), sonra karneler işlenir
-  const dosyalar = [...fileList].sort((a, b) => (PDF_UZANTI.test(a.name) ? 1 : 0) - (PDF_UZANTI.test(b.name) ? 1 : 0));
-  for (const f of dosyalar) {
+  const hata = f => kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
+  // 1) Karneler okunur ve her biri için aynı sınav var mı bakılır (ad, tarih, cevap anahtarı, öğrenci cevapları)
+  const karneler = [];
+  for (const f of [...fileList].filter(f => PDF_UZANTI.test(f.name))) {
     try {
-      if (PDF_UZANTI.test(f.name)) {
-        const k = await karneOku(f);
-        if (!k) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu PDF bir K12 sınav karnesine benzemiyor (öğrenci adı ve konu analizi tablosu bulunamadı).' }); continue; }
-        const r = karneUygula(k);
-        const not = [];
-        if (r.sinifYeni.length) not.push(`Açılan sınıf: ${[...new Set(r.sinifYeni)].join(', ')}.`);
-        if (r.sinifDegisen.length) not.push(`Sınıfı değişen ${r.sinifDegisen.length} öğrenci en son sınavdaki şubesine aktarıldı: ${r.sinifDegisen.slice(0, 5).join(', ')}${r.sinifDegisen.length > 5 ? '…' : ''}.`);
-        if (r.subesiz) not.push(`${r.subesiz} öğrencinin karnesinde şube yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
-        if (r.uyari.length) not.push(r.uyari.slice(0, 5).join(' · '));
-        kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.sonuc} öğrencinin sonucu girildi. ${r.ogrYeni} öğrenci eklendi, ${r.ogrBulundu} öğrenci zaten vardı.${r.sinavYeni ? ' Sınav açıldı.' : ''}`, not: not.join(' ') });
-        filtre.snSinav = r.s.id; filtre.seciliSinav = r.s.id;
-      } else {
-        const sayfalar = await excelOku(f);
-        const sy = sayfalar.find(x => ayrintiRaporuMu(x.satirlar) >= 0);
-        if (!sy) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu Excel bir K12 Sınav Ayrıntı Raporu değil. Öğrenci, kazanım, cevap anahtarı ve sonuç Excel\'leri için ilgili sekmedeki düğmeyi kullan.' }); continue; }
-        const r = ayrintiRaporuUygula(sy.satirlar, f.name);
-        kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.soru} sorunun dersi, doğru cevabı ve kazanımı yüklendi.${r.yeni ? ' Sınav açıldı.' : ''}`, not: r.kzYeni ? `${r.kzYeni} kazanım programda yoktu, eklendi.` : '' });
-        filtre.seciliSinav = r.s.id; filtre.snSinav = r.s.id;
-      }
-    } catch (e) {
-      console.error(e);
-      kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
-    }
+      const k = await karneOku(f);
+      if (!k) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu PDF bir K12 sınav karnesine benzemiyor (öğrenci adı ve konu analizi tablosu bulunamadı).' }); continue; }
+      const x = { f, k };
+      const e = await karneSinaviBul(k, karneler);
+      if (!e) { kartlar.push({ ok: false, baslik: `${f.name} atlandı`, detay: 'Seçiminize göre bu karne programa işlenmedi.' }); continue; }
+      x.hedef = e.s; x.not = e.not;
+      karneler.push(x);
+    } catch (e) { console.error(e); hata(f); }
   }
+  // 2) Raporlar (cevap anahtarı, kazanımlar) önce işlenir; aynı adlı karne bu yüklemedeyse onun sınavına bağlanır
+  for (const f of [...fileList].filter(f => !PDF_UZANTI.test(f.name))) {
+    try {
+      const sayfalar = await excelOku(f);
+      const sy = sayfalar.find(x => ayrintiRaporuMu(x.satirlar) >= 0);
+      if (!sy) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu Excel bir K12 Sınav Ayrıntı Raporu değil. Öğrenci, kazanım, cevap anahtarı ve sonuç Excel\'leri için ilgili sekmedeki düğmeyi kullan.' }); continue; }
+      const bas = sy.satirlar.slice(0, ayrintiRaporuMu(sy.satirlar)).flat().filter(Boolean).join(' ');
+      const rAd = (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(bas) || [])[1] || dosyaAdiTemiz(f.name);
+      const ayniKarne = karneler.find(x => norm(x.k.sinavAdi) === norm(rAd) || norm(x.hedef.ad) === norm(rAd));
+      const r = ayrintiRaporuUygula(sy.satirlar, f.name, ayniKarne?.hedef || null);
+      kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.soru} sorunun dersi, doğru cevabı ve kazanımı yüklendi.${r.yeni ? ' Sınav açıldı.' : ''}`, not: r.kzYeni ? `${r.kzYeni} kazanım programda yoktu, eklendi.` : '' });
+      filtre.seciliSinav = r.s.id; filtre.snSinav = r.s.id;
+    } catch (e) { console.error(e); hata(f); }
+  }
+  // 3) Karneler işlenir
+  for (const { f, k, hedef, not: eNot } of karneler) {
+    try {
+      const r = karneUygula(k, hedef);
+      const not = [];
+      if (eNot) not.push(eNot);
+      if (r.sinifYeni.length) not.push(`Açılan sınıf: ${[...new Set(r.sinifYeni)].join(', ')}.`);
+      if (r.sinifDegisen.length) not.push(`Sınıfı değişen ${r.sinifDegisen.length} öğrenci en son sınavdaki şubesine aktarıldı: ${r.sinifDegisen.slice(0, 5).join(', ')}${r.sinifDegisen.length > 5 ? '…' : ''}.`);
+      if (r.subesiz) not.push(`${r.subesiz} öğrencinin karnesinde şube yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
+      if (r.uyari.length) not.push(r.uyari.slice(0, 5).join(' · '));
+      kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.sonuc} öğrencinin sonucu girildi. ${r.ogrYeni} öğrenci eklendi, ${r.ogrBulundu} öğrenci zaten vardı.${r.sinavYeni ? ' Sınav açıldı.' : ' Bu sınav programda zaten vardı; yeni sınav açılmadı, sonuçlar güncellendi.'}`, not: not.join(' ') });
+      filtre.snSinav = r.s.id; filtre.seciliSinav = r.s.id;
+    } catch (e) { console.error(e); hata(f); }
+  }
+  for (let i = S.sinavlar.length - 1; i >= 0; i--) if (S.sinavlar[i].yeniAcildi && !S.sinavlar[i].sorular.length) S.sinavlar.splice(i, 1);   // yarıda kalan
+  S.sinavlar.forEach(x => { delete x.yeniAcildi; if (!x.kurum) x.kurum = varsayilanKurum(); });
   ciftKontrol();
   kaydet(); ciz();
   sonucGoster(kartlar);
