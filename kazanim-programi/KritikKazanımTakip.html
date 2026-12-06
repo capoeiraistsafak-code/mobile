@@ -5969,6 +5969,7 @@ function seviyeSil(v) {
 // ---------------------------------------------------------------------------
 async function fabrikayaDon() {
   S = bosDurum();            // kilitli fabrika ayarlarının kopyası
+  S.sifreSurum = SIFRE_SURUM;
   kurumlariYukle();
   try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }
   try { await idbIslem('readwrite', st => st.clear()); } catch (e) { /* yok say */ }
@@ -6279,7 +6280,7 @@ function olaylar() {
     try {
       const v = JSON.parse(await f.text());
       if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
-      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
+      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
   $('#btnTumExcel').onclick = tumExcel;
@@ -6324,7 +6325,7 @@ function olaylar() {
   });
   $('#btnFabrika').onclick = fabrikaDialog;
   $('#btnHepsiniSil').onclick = () => onayla('TÜM veriler (öğrenciler, kazanımlar, sınavlar, sonuçlar, planlar) silinsin mi? Önce yedek almanız önerilir.', () => {
-    const sifre = S.sifre; S = bosDurum(); if (sifre) S.sifre = sifre; kurumlariYukle(); kaydet(); ciz(); toast('Tüm veriler silindi.');
+    const sifre = S.sifre; S = bosDurum(); if (sifre) S.sifre = sifre; S.sifreSurum = SIFRE_SURUM; kurumlariYukle(); kaydet(); ciz(); toast('Tüm veriler silindi.');
   });
 }
 
@@ -6870,9 +6871,10 @@ function hosgeldinOynat() {
 const azHareket = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------------------
-// Şifre (açılışta sorulur; varsayılan "uzum", Ayarlar'dan değiştirilir)
+// Şifre (açılışta sorulur; Ayarlar'dan değiştirilir). Varsayılan şifre kodda düz yazı olarak durmaz, yalnızca özeti durur.
 // ---------------------------------------------------------------------------
-const VARSAYILAN_SIFRE = 'uzum';
+const VARSAYILAN_SIFRE_OZET = 'd0da77b2a77e308b';
+const SIFRE_SURUM = 2;   // varsayılan şifre değişince artar: eski kayıtlı şifre bir kez silinir, yeni varsayılan geçerli olur
 /** Şifre düz yazı olarak değil, özet (hash) olarak saklanır. */
 function sifreOzet(t) {
   t = 'kazanim-takip|' + t;
@@ -6885,7 +6887,7 @@ function sifreOzet(t) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
-function sifreDogruMu(t) { return sifreOzet(t) === (S.sifre || sifreOzet(VARSAYILAN_SIFRE)); }
+function sifreDogruMu(t) { return sifreOzet(t) === (S.sifre || VARSAYILAN_SIFRE_OZET); }
 /** Kilit ekranı: doğru şifre girilince açılır. */
 // Kilit ekranı: açılışta ve "Çıkış"tan sonra görünür; doğru şifre girilince açılır
 let kilitCoz = null;
@@ -7941,6 +7943,7 @@ function haftaOlaylari() {
 (async function baslat() {
   const v = await yukle();
   S = v ? { ...bosDurum(), ...v } : bosDurum();
+  if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   kurumlariYukle();
   if (!S.dkEklendi) { denemeKulubuEkle(); S.dkEklendi = true; kaydet(); }   // Okul, Kurs'un yanına Deneme Kulübü (bir kez)

@@ -7,7 +7,7 @@ BAĞLAM
 - Kökteki KritikKazanımTakip.zip bilgisayar sürümü: içindeki kazanim-programi/{KritikKazanımTakip.html, app.js, style.css, index.html} güncel olanlarla değiştirilerek (Python zipfile ile, diğer dosyalar aynen) yeniden paketlenir.
 - Çalışma dalı: ccr-efd94838-dtt3op.
 - Üst menü: Rehberlik (eski programın tamamı) / Analiz (deneme gelişim grafikleri, durum özeti) / Yönetim Destek (şimdilik boş).
-- Test için şifre ekranında '#kilitSifre' alanına "uzum" yazılır; örnek veri: ornekVeriYukle().
+- Şifre kodda yalnızca özet olarak durur (VARSAYILAN_SIFRE_OZET, SIFRE_SURUM). Test için şifreyi kullanıcıdan iste; şifreyi hiçbir dosyaya yazma. Örnek veri: ornekVeriYukle().
 
 ŞU ANA KADAR YAPILANLAR
 - Öğrenci Analizi > Haftalık program: sürükle-bırak bloklar (Ders, Etüt, Soru çözümü, Çalışma…), oturumlara bölme, soru çözümünün konulara gökkuşağı gibi dilimlenmesi (her konudan N soru × her M dakikada 1 soru; kutuda elle değiştirilebilir), ders renkleri, şablon kaydet/kopyala/sil/uygula, Ctrl ile seçme + kopyala/yapıştır, başka öğrencilere kopyalama (kurum, sınıf, öğrenci, isim arama), yazdırma (tablo/yazı). Kutuda solda büyük "MAT 30 Soru", sağda konu; konu sığmazsa "…" ile kısalır. "Kutuda yazsın" (Ders adı + konu / Yalnız ders adı / Yalnız konu) ve "Ders adı" (Kısaltma / Tam adı) seçimleri.
