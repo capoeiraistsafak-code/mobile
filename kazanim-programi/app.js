@@ -6241,7 +6241,7 @@ function cizAnalizModul(animasyon = false) {
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
-        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Her nokta bir öğrencinin o dönemdeki sonucudur; çizgi ortalamadan geçer. Noktalar yana doğru biraz dağıtılır ki üst üste binmesin.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
       </div>
       ${ozetHtml(donemler, ogrenciler)}
     </div>
@@ -6315,6 +6315,14 @@ function izlemeTablo(ogrenciler, n) {
 }
 
 /** Ana grafik: mum (borsa) ya da çizgi; altında katılım çubukları. */
+/** Üst köşeleri 4px yuvarlak sütun (eksi değerde alt köşeler). */
+/** Bir kimlikten 0–1 arası sabit sayı (dağılım noktalarını yana kaydırmak için; her çizimde aynı yer). */
+function kaydirma(id) { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; }
+function sutunYolu(x, y, w, h, yukari = true) {
+  const r = Math.min(4, w / 2, h);
+  if (yukari) return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  return `M${x},${y}V${y + h - r}Q${x},${y + h} ${x + r},${y + h}H${x + w - r}Q${x + w},${y + h} ${x + w},${y + h - r}V${y}Z`;
+}
 function anaGrafikCiz() {
   const kap = $('#anAnaGrafik');
   if (!kap || !anSon) return;
@@ -6327,12 +6335,12 @@ function anaGrafikCiz() {
   const adYaz = AN.grup === 'sinav';
   const adlar = adYaz ? donemler.map(d => sinavKisaAd(d.s0)) : [];
   const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
-  const mum = AN.grafik === 'mum';
-  const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
+  const mum = AN.grafik === 'mum', sutun = AN.grafik === 'sutun', dagilim = AN.grafik === 'dagilim';
+  const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : sutun ? [0, d.ort] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
   const ol = olcek(Math.min(...degerler), Math.max(...degerler));
   const ph = 270, KH = 6.3;
   // noktanın grafiğin tepesine uzaklığı (px); ad bundan uzunsa üstte o kadar yer açılır
-  const tepeUzak = i => { const d = donemler[i]; const l = mum ? [d.yuksek] : [d.q3, d.ort]; if (sec) sec.seri.forEach(([j, v]) => { if (j === i) l.push(v); }); return Math.min(...l.filter(Number.isFinite).map(v => ph - (v - ol.a) / (ol.b - ol.a) * ph)); };
+  const tepeUzak = i => { const d = donemler[i]; const l = mum ? [d.yuksek] : sutun ? [d.ort, 0] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q3, d.ort]; if (sec) sec.seri.forEach(([j, v]) => { if (j === i) l.push(v); }); return Math.min(...l.filter(Number.isFinite).map(v => ph - (v - ol.a) / (ol.b - ol.a) * ph)); };
   const adBant = adYaz ? Math.min(240, Math.max(0, ...adlar.map((x, i) => x.length * KH + 14 - tepeUzak(i)))) : 0;
   const m = { l: 46, r: 14 + ozetYer, t: 14 + adBant };
   const katilimVar = AN.katilim !== false, hoVar = AN.ho !== false;
@@ -6368,6 +6376,24 @@ function anaGrafikCiz() {
     }).join('');
     const ho = donemler.map((d, i) => [cx(i), d.ho]).filter(p => Number.isFinite(p[1])).map(([x, v]) => [x, y(v)]);
     if (hoVar && ho.length > 1) s += `<path d="${yol(ho)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(ho)}" stroke="var(--g-ink2)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+  } else if (dagilim) {
+    // Dağılım: her öğrencinin dönem değeri bir nokta (aynı değerler üst üste binmesin diye yana sabit kaydırılır); çizgi ortalamadır.
+    const yayil = Math.min(adim * .5, 34);
+    s += donemler.map((d, i) => [...d.ogrOrt].map(([id, v]) => `<circle cx="${(cx(i) + (kaydirma(id) - .5) * yayil).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--g-1)" fill-opacity=".32" class="${anim ? 'g-belir' : ''}"/>`).join('')).join('');
+    const pts = donemler.map((d, i) => [cx(i), y(d.ort)]);
+    s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-1)"/>`;
+    s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="5" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2"/>`).join('');
+  } else if (sutun) {
+    // Sütun: dönem ortalaması; öğrenci seçiliyse yanında öğrencinin değeri. Sütunlar sıfırdan (ya da eksenin altından) başlar.
+    const taban = y(Math.min(Math.max(0, ol.a), ol.b));
+    const k = sec ? 2 : 1, sw = Math.max(3, Math.min(34, (adim * .7 - (k - 1) * 2) / k));
+    const cubuk = (x, v, renk, i) => { const yy = y(v), ust = Math.min(yy, taban), h = Math.max(1, Math.abs(taban - yy)); return `<path class="${anim ? 'g-buyu' : ''}" style="animation-delay:${(i * 0.03).toFixed(2)}s" d="${sutunYolu(x, ust, sw, h, v >= 0)}" fill="${renk}"/>`; };
+    s += donemler.map((d, i) => {
+      const x0 = cx(i) - (k * sw + (k - 1) * 2) / 2;
+      let t = Number.isFinite(d.ort) ? cubuk(x0, d.ort, 'var(--g-1)', i) : '';
+      if (sec) { const v = sec.seri.find(([j]) => j === i)?.[1]; if (Number.isFinite(v)) t += cubuk(x0 + sw + 2, v, 'var(--g-2)', i); }
+      return t;
+    }).join('');
   } else {
     const ust = donemler.map((d, i) => [cx(i), y(d.q3)]), alt = donemler.map((d, i) => [cx(i), y(d.q1)]).reverse();
     s += `<path class="${anim ? 'g-belir' : ''}" d="${yol(ust)}${yol(alt).replace(/^M/, 'L')}Z" fill="var(--g-1)" fill-opacity=".16"/>`;
@@ -6375,7 +6401,7 @@ function anaGrafikCiz() {
     s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-1)"/>`;
     s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2" class="${anim ? 'g-belir' : ''}"/>`).join('');
   }
-  if (sec) {
+  if (sec && !sutun) {
     const pts = sec.seri.map(([i, v]) => [cx(i), y(v)]);
     if (pts.length > 1) s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-2)"/>`;
     s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"/>`).join('');
@@ -6401,8 +6427,10 @@ function anaGrafikCiz() {
   const lj = [];
   if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Düşüş</span>');
   if (mum && hoVar) lj.push('<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 5px,transparent 5px 9px)"></i>3 dönemlik hareketli ortalama</span>');
+  else if (sutun) lj.push('<span><i class="kutu" style="background:var(--g-1)"></i>Dönem ortalaması</span>');
+  else if (dagilim) lj.push('<span><i class="nokta" style="background:var(--g-1);opacity:.4"></i>Bir öğrenci</span>', '<span><i style="background:var(--g-1)"></i>Ortalama</span>');
   else lj.push('<span><i style="background:var(--g-1)"></i>Dönem ortalaması</span>', '<span><i class="kutu" style="background:var(--g-1);opacity:.25"></i>Öğrencilerin ortadaki yarısı</span>');
-  if (sec) lj.push(`<span><i style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
+  if (sec) lj.push(`<span><i ${sutun ? 'class="kutu" ' : ''}style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
   if (katilimVar) lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
   $('#anLejant').innerHTML = lj.join('');
 }
@@ -6484,7 +6512,7 @@ function anIpucuGoster(i, olay) {
   let h = `<b>${esc(d.uzunAd)}</b>`;
   if (AN.grafik === 'mum') h += sat('Açılış', olcuFmt(d.acilis)) + sat('Kapanış', olcuFmt(d.kapanis)) + sat('En yüksek', olcuFmt(d.yuksek)) + sat('En düşük', olcuFmt(d.dusuk));
   h += sat('Ortalama', olcuFmt(d.ort));
-  if (AN.grafik !== 'mum') h += sat('%25 – %75', `${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}`);
+  if (AN.grafik === 'cizgi') h += sat('%25 – %75', `${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}`);
   if (sec && d.ogrOrt.has(sec.o.id)) h += sat(esc(sec.o.ad), olcuFmt(d.ogrOrt.get(sec.o.id)));
   h += sat('Sınav / öğrenci', `${d.sinavSayisi} / ${d.katilim}`);
   ip.innerHTML = h; ip.hidden = false;
@@ -7673,7 +7701,7 @@ function haftaOlaylari() {
 // Sınavlar farklı zorlukta olduğu için gelişim, "kurum ortalamasına göre fark"ın değişimiyle ölçülür.
 // ---------------------------------------------------------------------------
 const PP_GOREVLER = ['Öğretmen', 'Rehber Öğretmen', 'Müdür / Müdür Yardımcısı', 'Koordinatör', 'Eğitim Danışmanı', 'İdari Personel', 'Diğer'];
-const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '' };
+const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '', grafik: 'cizgi' };
 /** Personel ve CRM kayıtları için boş listeler (eski yedeklerde yoktur). */
 function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
@@ -7701,11 +7729,13 @@ function ppHesap(p) {
     .sort((a, b) => cmpTr(a.tarih || '', b.tarih || ''));
   bos.sinavlar = sinavlar.map(s => {
     const r = S.sonuclar[s.id];
-    const kendi = ogr.filter(o => r[o.id]).map(o => deger(s, o)).filter(v => v != null);
-    if (!kendi.length) return null;
+    const liste = ogr.filter(o => r[o.id]).map(o => ({ o, v: deger(s, o) })).filter(x => x.v != null);
+    if (!liste.length) return null;
+    const kendi = liste.map(x => x.v);
     const genel = Object.keys(r).map(ogrenciBul).filter(Boolean).map(o => deger(s, o)).filter(v => v != null);
     const k = ort(kendi), g = ort(genel);
-    return { s, kendi: k, genel: g, fark: k - g, n: kendi.length };
+    const sinifOrt = ppSinifOrtalamalari(liste);
+    return { s, kendi: k, genel: g, fark: k - g, n: kendi.length, liste, sinifMin: Math.min(...sinifOrt), sinifMax: Math.max(...sinifOrt) };
   }).filter(Boolean);
   return bos;
 }
@@ -7742,39 +7772,123 @@ function ppBransHesap(brans) {
   const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
   return S.sinavlar.filter(s => !s.ornek && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === brans))
     .sort((x, y) => cmpTr(x.tarih || '', y.tarih || ''))
-    .map(s => { const l = Object.keys(S.sonuclar[s.id]).map(ogrenciBul).filter(Boolean).map(o => deger(s, o)).filter(v => v != null); return l.length ? { s, genel: l.reduce((t, v) => t + v, 0) / l.length, n: l.length } : null; })
+    .map(s => {
+      const liste = Object.keys(S.sonuclar[s.id]).map(ogrenciBul).filter(Boolean).map(o => ({ o, v: deger(s, o) })).filter(x => x.v != null);
+      if (!liste.length) return null;
+      const so = ppSinifOrtalamalari(liste);
+      return { s, genel: liste.reduce((t, x) => t + x.v, 0) / liste.length, n: liste.length, liste, sinifMin: Math.min(...so), sinifMax: Math.max(...so) };
+    })
     .filter(Boolean);
 }
 const PP_RENKLER = ['--g-1', '--g-2', '--g-3', '--g-4', '--g-5', '--g-6', '--g-7', '--g-8'];
-/** Branş grafiği: kurum ortalaması (kesikli) ve branşın her öğretmeninin sınıflarının ortalaması. Renk öğretmene bağlıdır, sıraya değil. */
-function ppBransGrafik(kurum, ogretmenler) {
-  if (!kurum.length) return '<p class="muted">Bu branşta henüz sınav sonucu yok.</p>';
-  const W = Math.max(600, ($('#ppBransKart')?.clientWidth || 800) - 44), H = 260, pl = 44, pr = 14, pt = 12, pb = 34;
+/** Sınıf sınıf ortalamalar (mum grafiğin fitili için). */
+function ppSinifOrtalamalari(liste) {
+  const m = new Map();
+  liste.forEach(({ o, v }) => { const l = m.get(o.sinifId) || []; l.push(v); m.set(o.sinifId, l); });
+  return [...m.values()].map(l => l.reduce((t, v) => t + v, 0) / l.length);
+}
+const PP_GRAFIKLER = [['cizgi', 'Çizgi'], ['mum', 'Mum'], ['sutun', 'Sütun'], ['dagilim', 'Dağılım'], ['pasta', 'Pasta']];
+/**
+ * Personel grafiği. kurum: [{s, genel, liste, sinifMin, sinifMax}] (branşın bütün öğrencileri);
+ * seriler: [{ad, renk, h}] (öğretmenler; h.sinavlar: [{s, kendi, fark, liste, sinifMin, sinifMax}]). Renk öğretmene bağlıdır.
+ */
+function ppSeriGrafik(kurum, seriler, kapGenislik) {
+  const tip = PP.grafik;
+  if (!kurum.length) return '<p class="muted">Henüz sınav sonucu yok.</p>';
+  if (tip === 'pasta') return ppPasta(kurum, seriler);
+  const W = Math.max(600, (kapGenislik || 800) - 44), H = 270, pl = 44, pr = 14, pt = 14, pb = 34;
   const idx = new Map(kurum.map((k, i) => [k.s.id, i]));
-  const tum = [...kurum.map(k => k.genel), ...ogretmenler.flatMap(o => o.h.sinavlar.map(x => x.kendi))];
-  let min = Math.min(...tum), max = Math.max(...tum);
-  if (PP.olcu === 'oran') { min = Math.max(0, Math.floor(min / 10) * 10); max = Math.min(100, Math.ceil(max / 10) * 10); }
-  if (max - min < 1e-6) { max += 1; min -= 1; }
-  const x = i => pl + (W - pl - pr) * (kurum.length === 1 ? .5 : i / (kurum.length - 1));
+  const n = kurum.length, adim = (W - pl - pr) / n;
+  const x = i => pl + adim * (i + .5);
+  const tek = seriler.length === 1 ? seriler[0] : null;
+  const noktalar = o => o.h.sinavlar.filter(z => idx.has(z.s.id)).map(z => [idx.get(z.s.id), z.kendi, z]);
+  // değer aralığı
+  let tum = [...kurum.map(k => k.genel), ...seriler.flatMap(o => o.h.sinavlar.map(z => z.kendi))];
+  if (tip === 'mum') tum = tum.concat(tek ? tek.h.sinavlar.flatMap(z => [z.sinifMin, z.sinifMax]) : kurum.flatMap(k => [k.sinifMin, k.sinifMax]));
+  if (tip === 'dagilim') tum = tum.concat(tek ? tek.h.sinavlar.flatMap(z => z.liste.map(q => q.v)) : kurum.flatMap(k => k.liste.map(q => q.v)));
+  if (tip === 'sutun') tum.push(0);
+  const ol = olcek(Math.min(...tum), Math.max(...tum), 5, tip === 'sutun' && Math.min(...tum) >= 0);
+  if (PP.olcu === 'oran') { ol.a = Math.max(0, ol.a); ol.b = Math.min(100, ol.b); ol.ticks = ol.ticks.filter(t => t >= ol.a && t <= ol.b); }
+  const min = ol.a, max = ol.b;
   const y = v => pt + (H - pt - pb) * (1 - (v - min) / (max - min));
   const yol = pts => pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const izgara = [0, .25, .5, .75, 1].map(t => { const v = min + (max - min) * t; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="pp-izgara"/><text x="${pl - 6}" y="${y(v) + 4}" class="pp-eksen" text-anchor="end">${PP.olcu === 'oran' ? Math.round(v) : v.toFixed(1)}</text>`; }).join('');
-  const her = Math.max(1, Math.ceil(kurum.length / 10));
-  const etiket = kurum.map((k, i) => i % her && i !== kurum.length - 1 ? '' : `<text x="${x(i)}" y="${H - 12}" class="pp-eksen" text-anchor="middle">${esc(tarihTr(k.s.tarih).slice(0, 5))}</text>`).join('');
+  const baslik = (z, ad) => `${esc(ad)} · ${esc(z.s.ad)} (${tarihTr(z.s.tarih)})`;
+  let s = `<div class="pp-kaydir"><svg class="pp-buyuk pp-brans-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurum ortalaması ve öğretmenlerin sınıflarının ortalaması">`;
+  s += ol.ticks.map(v => { return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="pp-izgara"/><text x="${pl - 6}" y="${y(v) + 4}" class="pp-eksen" text-anchor="end">${PP.olcu === 'oran' ? Math.round(v) : (Math.round(v * 10) / 10).toString().replace('.', ',')}</text>`; }).join('');
+  const her = Math.max(1, Math.ceil(n * 52 / (W - pl - pr)));
+  s += kurum.map((k, i) => i % her && i !== n - 1 ? '' : `<text x="${x(i)}" y="${H - 12}" class="pp-eksen" text-anchor="middle">${esc(tarihTr(k.s.tarih).slice(0, 5))}</text>`).join('');
   const kPts = kurum.map((k, i) => [i, k.genel]);
-  let s = `<div class="pp-kaydir"><svg class="pp-buyuk pp-brans-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Branşın kurum ortalaması ve öğretmenlerin sınıflarının ortalaması">${izgara}${etiket}`;
-  s += `<path d="${yol(kPts)}" class="pp-genel"/>` + kPts.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" class="pp-n-genel"><title>${esc(kurum[i].s.ad)} (${tarihTr(kurum[i].s.tarih)})
-Kurum ortalaması: ${ppFmt(v)}</title></circle>`).join('');
-  ogretmenler.forEach(o => {
-    const pts = o.h.sinavlar.filter(z => idx.has(z.s.id)).map(z => [idx.get(z.s.id), z.kendi, z]);
-    if (!pts.length) return;
-    s += `<path d="${yol(pts)}" fill="none" stroke="var(${o.renk})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s += pts.map(([i, v, z]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(${o.renk})" stroke="var(--g-surface)" stroke-width="2"><title>${esc(o.p.ad)} · ${esc(z.s.ad)} (${tarihTr(z.s.tarih)})
-Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}</title></circle>`).join('');
-  });
+  const kurumCizgi = () => `<path d="${yol(kPts)}" class="pp-genel"/>` + kPts.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" class="pp-n-genel"><title>${baslik(kurum[i], 'Kurum ortalaması')}: ${ppFmt(v)}</title></circle>`).join('');
+  const seriCizgi = o => { const pts = noktalar(o); if (!pts.length) return '';
+    return `<path d="${yol(pts)}" fill="none" stroke="var(${o.renk})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
+      pts.map(([i, v, z]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(${o.renk})" stroke="var(--g-surface)" stroke-width="2"><title>${baslik(z, o.p.ad)}
+Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}</title></circle>`).join(''); };
+  if (tip === 'sutun') {
+    const k = 1 + seriler.length, bw = Math.max(3, Math.min(30, (adim * .78 - (k - 1) * 2) / k)), taban = y(Math.min(Math.max(0, min), max));
+    const cubuk = (xx, v, renk, ttl) => { const yy = y(v), ust = Math.min(yy, taban), h = Math.max(1, Math.abs(taban - yy)); return `<path d="${sutunYolu(xx, ust, bw, h, v >= 0)}" style="fill:${renk}"><title>${ttl}: ${ppFmt(v)}</title></path>`; };
+    s += kurum.map((kk, i) => {
+      const x0 = x(i) - (k * bw + (k - 1) * 2) / 2;
+      let t = cubuk(x0, kk.genel, 'var(--g-axis)', baslik(kk, 'Kurum ortalaması'));
+      seriler.forEach((o, j) => { const z = o.h.sinavlar.find(q => q.s.id === kk.s.id); if (z) t += cubuk(x0 + (j + 1) * (bw + 2), z.kendi, `var(${o.renk})`, baslik(z, o.p.ad)); });
+      return t;
+    }).join('');
+  } else if (tip === 'mum') {
+    // Tek öğretmen seçiliyse onun mumları, değilse kurumun: açılış önceki sınav, kapanış bu sınav; fitil sınıfların en düşük–en yüksek ortalaması.
+    const kaynak = tek ? noktalar(tek).map(([i, v, z]) => ({ i, v, lo: z.sinifMin, hi: z.sinifMax, z })) : kurum.map((kk, i) => ({ i, v: kk.genel, lo: kk.sinifMin, hi: kk.sinifMax, z: kk }));
+    const bw = Math.max(4, Math.min(24, adim * .45));
+    s += kaynak.map((m, j) => {
+      const acilis = j ? kaynak[j - 1].v : m.v, up = m.v >= acilis, renk = up ? 'var(--g-up)' : 'var(--g-down)';
+      const hi = Math.max(m.hi, acilis, m.v), lo = Math.min(m.lo, acilis, m.v), y1 = y(Math.max(acilis, m.v)), y2 = y(Math.min(acilis, m.v));
+      return `<g><title>${baslik(m.z, tek ? tek.p.ad : 'Kurum')}
+Açılış ${ppFmt(acilis)} · Kapanış ${ppFmt(m.v)} · Sınıfların en yükseği ${ppFmt(m.hi)} · en düşüğü ${ppFmt(m.lo)}</title><line x1="${x(m.i)}" x2="${x(m.i)}" y1="${y(hi)}" y2="${y(lo)}" stroke="${renk}" stroke-width="1.5"/><rect x="${x(m.i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${renk}"/></g>`;
+    }).join('');
+    if (tek) s += kurumCizgi(); else seriler.forEach(o => { s += seriCizgi(o); });
+  } else if (tip === 'dagilim') {
+    const yayil = Math.min(adim * .55, 36);
+    const kaynak = tek ? tek.h.sinavlar.filter(z => idx.has(z.s.id)).map(z => [idx.get(z.s.id), z.liste]) : kurum.map((kk, i) => [i, kk.liste]);
+    const renk = tek ? `var(${tek.renk})` : 'var(--g-ink2)';
+    s += kaynak.map(([i, l]) => l.map(q => `<circle cx="${(x(i) + (kaydirma(q.o.id) - .5) * yayil).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="3" fill="${renk}" fill-opacity=".3"><title>${esc(adSoyad(q.o))}: ${ppFmt(q.v)}</title></circle>`).join('')).join('');
+    s += kurumCizgi(); seriler.forEach(o => { s += seriCizgi(o); });
+  } else {
+    s += kurumCizgi(); seriler.forEach(o => { s += seriCizgi(o); });
+  }
   s += '</svg></div>';
-  const lejant = `<div class="pp-lejant"><span><i class="pp-g"></i>Kurum ortalaması</span>${ogretmenler.map(o => `<span><i style="border-top-color:var(${o.renk})"></i>${esc(o.p.ad)}</span>`).join('')}</div>`;
-  return lejant + s;
+  const lj = [];
+  if (tip === 'mum') lj.push('<span><i class="pp-kutu" style="background:var(--g-up)"></i>Yükseliş</span><span><i class="pp-kutu" style="background:var(--g-down)"></i>Düşüş</span>');
+  if (tip === 'sutun') lj.push('<span><i class="pp-kutu" style="background:var(--g-axis)"></i>Kurum ortalaması</span>');
+  else if (tip !== 'mum' || tek) lj.push('<span><i class="pp-g"></i>Kurum ortalaması</span>');
+  if (tip === 'dagilim') lj.push(`<span><i class="pp-nokta" style="background:${tek ? `var(${tek.renk})` : 'var(--g-ink2)'}"></i>Bir öğrenci</span>`);
+  if (!(tip === 'mum' && tek)) seriler.forEach(o => lj.push(`<span><i ${tip === 'sutun' ? 'class="pp-kutu" style="background' : 'style="border-top-color'}:var(${o.renk})"></i>${esc(o.p.ad)}</span>`));
+  else lj.push(`<span>Mumlar: ${esc(tek.p.ad)}</span>`);
+  const aciklama = { cizgi: 'Kesikli çizgi kurum ortalaması, renkli çizgiler öğretmenlerin derse girdiği sınıfların ortalaması.',
+    mum: tek ? 'Her mum bir sınav: öğretmenin sınıflarının ortalaması bir önceki sınava göre yükseldiyse yeşil, düştüyse kırmızı. Fitil, sınıflarından en düşük ve en yüksek ortalamayı gösterir.' : 'Her mum bir sınav: kurum ortalaması bir önceki sınava göre yükseldiyse yeşil, düştüyse kırmızı. Fitil, sınıfların en düşük ve en yüksek ortalamasını gösterir.',
+    sutun: 'Gri sütun kurum ortalaması, renkli sütunlar öğretmenlerin sınıflarının ortalaması.',
+    dagilim: `Her nokta bir öğrencinin o sınavdaki sonucudur (${tek ? 'öğretmenin sınıflarındaki öğrenciler' : 'branşın bütün öğrencileri'}); çizgiler ortalamadan geçer.` }[tip];
+  return `<div class="pp-lejant">${lj.join('')}</div>${s}<p class="muted small">${aciklama} Noktaların ve sütunların üstüne gelince sınav ve değer yazar.</p>`;
+}
+/** Pasta: son sınavda başarı seviyeleri ve kuruma göre durum. */
+function ppPasta(kurum, seriler) {
+  const tek = seriler.length === 1 ? seriler[0] : null;
+  const son = kurum[kurum.length - 1];
+  const A = S.ayarlar;
+  const oranlar = (s, ogrler) => ogrler.map(o => sinavPuan(s, o)?.dersler[tek?.p.brans || PP.brans]).filter(x => x && x.n).map(x => x.oran);
+  const zSon = tek ? tek.h.sinavlar[tek.h.sinavlar.length - 1] : null;
+  const sv = { eksik: 0, orta: 0, iyi: 0 };
+  oranlar(zSon ? zSon.s : son.s, (zSon ? zSon.liste : son.liste).map(q => q.o)).forEach(v => { sv[v < A.esikEksik ? 'eksik' : v < A.esikIyi ? 'orta' : 'iyi']++; });
+  const p1 = pastaHtml(`Başarı seviyeleri · ${esc((zSon || son).s.ad)}`, [
+    { ad: `İyi (%${A.esikIyi} ve üstü)`, v: sv.iyi, renk: 'var(--g-up)' },
+    { ad: 'Geliştirilmeli', v: sv.orta, renk: 'var(--g-4)' },
+    { ad: `Eksik (%${A.esikEksik} altı)`, v: sv.eksik, renk: 'var(--g-down)' },
+  ], 'adet', 'öğrenci');
+  const say = { ust: 0, orta: 0, alt: 0 };
+  if (tek) tek.h.sinavlar.forEach(z => { const k = ppDurum(z.fark).k; if (say[k] != null) say[k]++; });
+  else seriler.forEach(o => { const z = o.h.sinavlar[o.h.sinavlar.length - 1]; if (z) { const k = ppDurum(z.fark).k; if (say[k] != null) say[k]++; } });
+  const p2 = pastaHtml(tek ? 'Sınavlarda kuruma göre' : 'Öğretmenler kuruma göre (son sınavları)', [
+    { ad: 'Ortalamanın üstünde', v: say.ust, renk: 'var(--g-up)' },
+    { ad: 'Ortalama düzeyinde', v: say.orta, renk: 'var(--g-axis)' },
+    { ad: 'Ortalamanın altında', v: say.alt, renk: 'var(--g-down)' },
+  ], 'adet', tek ? 'sınav' : 'öğretmen');
+  return `<div class="pasta-izgara">${p1}${seriler.length ? p2 : ''}</div><p class="muted small">Başarı seviyeleri Ayarlar’daki başarı sınırlarıyla, ${tek ? 'öğretmenin sınıflarındaki öğrencilerden' : 'branşın bütün öğrencilerinden'} hesaplanır.</p>`;
 }
 function ppBransCiz(veri) {
   const el = $('#ppBransKart');
@@ -7794,11 +7908,11 @@ function ppBransCiz(veri) {
       ${kpi('--g-1', 'Branşın öğretmenleri', tumOgr.length, tumOgr.length ? `${veri.filter(v => v.p.brans === PP.brans && v.son).length} öğretmenin sonucu var` : '“Personel ekle” ile ekleyin')}
       ${kpi('--g-up', 'Kuruma göre en yüksek', enIyi ? esc(enIyi.p.ad) : '—', enIyi ? `son sınavda ${ppFarkFmt(enIyi.son.fark)}` : 'sonuç yok')}
     </div>
-    ${ppBransGrafik(kurum, ogretmenler)}
-    <p class="muted small">Kesikli çizgi: ${esc(PP.brans)} dersinde sınava giren bütün öğrencilerin ortalaması. Renkli çizgiler: her öğretmenin derse girdiği sınıfların ortalaması. Noktaların üstüne gelince sınav ve değer yazar.</p></div>`;
+    ${ppSeriGrafik(kurum, ogretmenler, el.clientWidth)}</div>`;
 }
 function cizPersonel() {
   personelYukle();
+  if (S.ayarlar.ppGrafik && PP_GRAFIKLER.some(g => g[0] === S.ayarlar.ppGrafik)) PP.grafik = S.ayarlar.ppGrafik;
   const branslar = [...new Set([...ppDersler(), ...S.personel.map(p => p.brans).filter(Boolean)])].sort(cmpTr);
   if (PP.brans && !branslar.includes(PP.brans)) PP.brans = '';
   $('#ppBrans').innerHTML = opt('', 'Bütün branşlar', !PP.brans) + branslar.map(b => opt(b, `${b}${S.personel.some(p => p.brans === b) ? ` (${S.personel.filter(p => p.brans === b).length} öğretmen)` : ''}`, PP.brans === b)).join('');
@@ -7810,6 +7924,7 @@ function cizPersonel() {
   if (PP.tur && !turler.includes(PP.tur)) PP.tur = '';
   $('#ppTur').innerHTML = opt('', 'Bütün türler', !PP.tur) + turler.map(t => opt(t, t, PP.tur === t)).join('');
   $$('#ppOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === PP.olcu));
+  $$('#ppGrafik [data-pp-grafik]').forEach(b => b.classList.toggle('active', b.dataset.ppGrafik === PP.grafik));
   const veriTum = S.personel.map(p => { const h = ppHesap(p); const son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0]; return { p, h, son, gelisim: h.sinavlar.length > 1 ? son.fark - ilk.fark : null }; });
   const veri = veriTum.filter(v => (!PP.brans || v.p.brans === PP.brans) && (!PP.ogretmen || v.p.id === PP.ogretmen));
   ppBransCiz(veriTum);
@@ -7854,7 +7969,7 @@ function ppDetayCiz() {
   if (!p) { $('#ppDetay').innerHTML = ''; return; }
   const h = ppHesap(p);
   $('#ppDetay').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(p.ad)} · ${esc(p.brans || 'Branş yok')}</h2><button type="button" class="btn small" data-pp-kapat>Kapat</button></div>
-    ${h.sinavlar.length ? `${ppGrafik(h.sinavlar, true)}
+    ${h.sinavlar.length ? `${PP.ogretmen === p.id ? '' : ppSeriGrafik(ppBransHesap(p.brans), [{ p, h, renk: '--m-personel' }], $('#ppDetay').clientWidth)}
     <div class="tablewrap"><table><tr><th>Sınav</th><th>Tarih</th><th class="sag">Öğrenci</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th></tr>
     ${h.sinavlar.slice().reverse().map(x => { const d = ppDurum(x.fark); return `<tr><td>${esc(x.s.ad)}</td><td>${tarihTr(x.s.tarih)}</td><td class="sag">${x.n}</td><td class="sag"><b>${ppFmt(x.kendi)}</b></td><td class="sag">${ppFmt(x.genel)}</td><td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(x.fark)}</span></td></tr>`; }).join('')}</table></div>`
     : '<p class="muted">Bu öğretmenin branşında ve sınıflarında henüz sınav sonucu yok.</p>'}</div>`;
@@ -7899,6 +8014,9 @@ function personelOlaylari() {
   $('#ppBrans').onchange = e => { PP.brans = e.target.value; PP.ogretmen = ''; PP.sec = ''; cizPersonel(); };
   $('#ppOgretmen').onchange = e => { PP.ogretmen = e.target.value; PP.sec = PP.ogretmen; cizPersonel(); };
   $('#ppOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) { PP.olcu = b.dataset.olcu; cizPersonel(); } });
+  $('#ppGrafik').addEventListener('click', e => { const b = e.target.closest('[data-pp-grafik]'); if (b) { PP.grafik = b.dataset.ppGrafik; S.ayarlar.ppGrafik = PP.grafik; kaydet(); cizPersonel(); } });
+  $('#modul-personel').addEventListener('pointerover', e => { const dl = e.target.closest('[data-dilim]'); if (dl) pastaOrta(dl.ownerSVGElement, dl); });
+  $('#modul-personel').addEventListener('pointerout', e => { const dl = e.target.closest('[data-dilim]'); if (dl && !e.relatedTarget?.closest?.('[data-dilim]')) pastaOrta(dl.ownerSVGElement, null); });
   const ac = id => { PP.sec = PP.sec === id ? '' : id; cizPersonel(); if (PP.sec) $('#ppDetay').scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' }); };
   $('#modul-personel').addEventListener('click', e => {
     const d = e.target.closest('[data-pp-duz]'); if (d) { personelDialog(personelBul(d.dataset.ppDuz)); return; }

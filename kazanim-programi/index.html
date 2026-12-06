@@ -349,7 +349,7 @@ it unless the requester is the copyright owner working on their own program.
       <span class="seg" id="anGrup" role="group" aria-label="Gruplama">
         <button type="button" data-grup="sinav">Sınav sınav</button><button type="button" data-grup="ay" class="active">Ay ay</button><button type="button" data-grup="yil">Yıl yıl</button></span>
       <span class="seg" id="anGrafik" role="group" aria-label="Grafik türü">
-        <button type="button" data-grafik="mum" class="active">Mum grafik</button><button type="button" data-grafik="cizgi">Çizgi grafik</button><button type="button" data-grafik="pasta">Pasta grafik</button></span>
+        <button type="button" data-grafik="mum" class="active">Mum grafik</button><button type="button" data-grafik="cizgi">Çizgi grafik</button><button type="button" data-grafik="sutun">Sütun grafik</button><button type="button" data-grafik="dagilim">Dağılım grafik</button><button type="button" data-grafik="pasta">Pasta grafik</button></span>
       <span class="seg" id="anOlcu" role="group" aria-label="Ölçü">
         <button type="button" data-olcu="net" class="active">Net</button><button type="button" data-olcu="oran">Başarı %</button></span>
     </div>
@@ -479,7 +479,7 @@ it unless the requester is the copyright owner working on their own program.
       <h3>Gelişim grafiği</h3>
       <p class="muted">Öğrenci Gelişim Analizi bölümü açılınca bu seçimlerle başlar. Orada değiştirdikleriniz de buraya kaydedilir.</p>
       <div class="ayar-form">
-        <label>Grafik türü<select id="aAnGrafik"><option value="mum">Mum grafik</option><option value="cizgi">Çizgi grafik</option><option value="pasta">Pasta grafik</option></select></label>
+        <label>Grafik türü<select id="aAnGrafik"><option value="mum">Mum grafik</option><option value="cizgi">Çizgi grafik</option><option value="sutun">Sütun grafik</option><option value="dagilim">Dağılım grafik</option><option value="pasta">Pasta grafik</option></select></label>
         <label>Gruplama<select id="aAnGrup"><option value="sinav">Sınav sınav</option><option value="ay">Ay ay</option><option value="yil">Yıl yıl</option></select></label>
         <label>Ölçü<select id="aAnOlcu"><option value="net">Net</option><option value="oran">Başarı %</option></select></label>
         <label>Dönem<select id="aAnDonem"><option value="3">Son 3 ay</option><option value="6">Son 6 ay</option><option value="12">Son 1 yıl</option><option value="egitim">Bu eğitim yılı</option><option value="24">Son 2 yıl</option><option value="0">Tümü</option></select></label>
@@ -553,6 +553,7 @@ it unless the requester is the copyright owner working on their own program.
     <label>Branş<select id="ppBrans" aria-label="Branş"></select></label>
     <label>Öğretmen<select id="ppOgretmen" aria-label="Öğretmen"></select></label>
     <label>Sınav türü<select id="ppTur" aria-label="Sınav türü"></select></label>
+    <div class="pp-olcu"><span>Grafik</span><div class="seg" id="ppGrafik" role="group" aria-label="Grafik türü"><button type="button" data-pp-grafik="cizgi">Çizgi</button><button type="button" data-pp-grafik="mum">Mum</button><button type="button" data-pp-grafik="sutun">Sütun</button><button type="button" data-pp-grafik="dagilim">Dağılım</button><button type="button" data-pp-grafik="pasta">Pasta</button></div></div>
     <div class="pp-olcu"><span>Ölçü</span><div class="seg" id="ppOlcu" role="group" aria-label="Ölçü"><button type="button" data-olcu="oran">Başarı %</button><button type="button" data-olcu="net">Net</button></div></div>
   </div>
   <div id="ppBransKart"></div>

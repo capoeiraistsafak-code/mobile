@@ -1148,3 +1148,7 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
 #ppBransKart > .card { margin-bottom: 14px; } #ppBransKart .an-kpiler { margin: 10px 0 14px; } .pp-filtre select { min-width: 200px; }
 .pp-kaydir { overflow-x: auto; }
 .pp-brans-svg { max-height: none; min-width: 600px; }
+.lejant i.nokta { width: 9px; height: 9px; border-radius: 50%; }
+.pp-lejant i.pp-kutu { width: 11px; height: 11px; border: 0; border-radius: 3px; }
+.pp-lejant i.pp-nokta { width: 9px; height: 9px; border: 0; border-radius: 50%; opacity: .5; }
+#modul-personel .pasta-izgara { margin: 6px 0 10px; }
