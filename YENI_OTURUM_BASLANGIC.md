@@ -9,8 +9,8 @@ Bu oturum "Profesyonel Kazanım Takip Programı" içindir. Bu, "Kazanım program
 BAĞLAM
 - Ben bir PDR öğretmeniyim; çevrimdışı çalışan "Kazanım Takip" programını (maskot kedi "Üzüm") geliştiriyoruz. Bana her zaman Türkçe yaz.
 - Kod: kazanim-programi/ (index.html, style.css, app.js, build.py, vendor/, Ogretici/, LICENSE.txt). Tek sayfalık, saf JavaScript. app.js ve style.css doğrudan düzenlenir.
-- `python3 build.py` → kazanim-programi/KazanimTakip.html (tablet, tek dosya). `python3 build.py --artifact <yol>` → önizleme sayfası.
-- Kökteki KazanimTakip.zip bilgisayar sürümü: içindeki kazanim-programi/{KazanimTakip.html, app.js, style.css, index.html} güncel olanlarla değiştirilerek (Python zipfile ile, diğer dosyalar aynen) yeniden paketlenir.
+- `python3 build.py` → kazanim-programi/UzumKazanımTakip.html (tablet, tek dosya). `python3 build.py --artifact <yol>` → önizleme sayfası.
+- Kökteki UzumKazanımTakip.zip bilgisayar sürümü: içindeki kazanim-programi/{UzumKazanımTakip.html, app.js, style.css, index.html} güncel olanlarla değiştirilerek (Python zipfile ile, diğer dosyalar aynen) yeniden paketlenir.
 - Çalışma dalı: profesyonel-kazanim (kendi dalın).
 - Test için şifre ekranında '#kilitSifre' alanına "uzum" yazılır; örnek veri: ornekVeriYukle().
 
@@ -20,7 +20,7 @@ BAĞLAM
 - Kurum türleri: Okul, Kurs, Deneme Kulübü. "DK" = Deneme Kulübü; şube yazısında (12/12/DK, 10/A DK), kurum sütununda ve öğrenci listesinde tanınır. Eski "DK" şubeleri bir kez (S.dkEklendi) Deneme Kulübü'ne taşınır.
 
 HER DEĞİŞİKLİKTEN SONRA
-1) Playwright ile test et. 2) build.py ile HTML'i üret, ZIP'i yenile. 3) Commit edip profesyonel-kazanim dalına push et. 4) Bu programın KENDİ önizlemesini yayınla (Üzüm'ünkini değil). 5) KazanimTakip.zip ve kazanim-programi/KazanimTakip.html dosyalarının ikisini de bana gönder.
+1) Playwright ile test et. 2) build.py ile HTML'i üret, ZIP'i yenile. 3) Commit edip profesyonel-kazanim dalına push et. 4) Bu programın KENDİ önizlemesini yayınla (Üzüm'ünkini değil). 5) UzumKazanımTakip.zip ve kazanim-programi/UzumKazanımTakip.html dosyalarının ikisini de bana gönder.
 
 KURALLAR
 - CLAUDE.md kurallarına (özellikle ElevenLabs kuralı) mutlaka uy.
