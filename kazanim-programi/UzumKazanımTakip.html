@@ -909,6 +909,8 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
   #printArea .esr-yazdir td { vertical-align: top; }
   #printArea .esr-bos { display: block; width: 100%; height: 18px; border: 1px solid #555; border-radius: 0; opacity: 1; }
 }
+/* Oyun "Karton kutu": "Cee!" yaparken kafa, kutunun (z-index 430) arkasından, ağzının üstünde çıkar */
+.mini-nesne.oyun-kafa-pencere { z-index: 425; pointer-events: none; }
 
 </style>
 </head>
@@ -8247,11 +8249,13 @@ async function oyunKutu() {
   const kutu = nesne(MINI_SVG.kutu, 'oyun-kutu'), k = girisKedisi();
   const kt = { x: w / 2 - 48, y: Math.min(h - 80, h * .65), elde: false, surum: 0 };
   const koy = () => oKoy(kutu, kt.x, kt.y, 0);
+  let pencere = null;   // "Cee!" yaparken kafanın çıktığı pencere (kutuyla birlikte gider)
   oyun.asagi = () => { kt.elde = true; kt.surum++; };
   oyun.yukari = () => { kt.elde = false; kt.surum++; };
   kareDongusu(() => {
     if (kt.elde) { const { w, h } = ekran(); kt.x = sinirla(oyun.px - 48, 0, w - 96); kt.y = sinirla(oyun.py - 35, UST_SINIR + 30, h - 72); }
     koy();
+    if (pencere) pencere.style.transform = `translate(${kt.x + 12}px, ${kt.y - 50}px)`;
   });
   while (oyunSuruyor()) {
     if (kt.elde) { await kovalaAdim(k, () => [kt.x + 48, kt.y + 40], { avlan: 0, uzak: 220 }); continue; }
@@ -8278,11 +8282,31 @@ async function oyunKutu() {
       if (!yerinde()) break;
       const ne = Math.random();
       if (ne < .4) {
-        // Kutunun içine saklanır, sonra "Cee!" diye kafasını çıkarır
-        await k.animate([{ transform: kTr(icX, icY) }, { transform: kTr(icX, icY + 46) }], { duration: 260, easing: 'ease-in', fill: 'both' }).finished;
-        await bekle(rnd(700, 1500));
-        await k.animate([{ transform: kTr(icX, icY + 46) }, { transform: kTr(icX, icY - 4), offset: .8 }, { transform: kTr(icX, icY) }], { duration: 380, easing: 'ease-out', fill: 'both' }).finished;
-        if (yerinde()) await kBalon(k, 'Cee! 👀', 900);
+        // Animasyondaki gibi: kutunun içine tamamen gizlenir, kutu sallanır, sonra kafası kutunun ağzından çıkar: "Cee!"
+        // Kutunun altı kapalı: kedinin kutunun alt kenarından aşağı kalan kısmı kesilir (dışarı taşmaz)
+        const kr = k.getBoundingClientRect(), kb = kutu.getBoundingClientRect();
+        const olcek = kr.height / (k.offsetHeight || 112), altSinir = kb.top + 66 * (kb.height / 70);
+        const kes = dy => `inset(0 0 ${Math.max(0, (kr.bottom + dy - altSinir) / olcek).toFixed(1)}px 0)`;
+        await k.animate([{ transform: kTr(icX, icY), opacity: 1, clipPath: kes(0) }, { transform: kTr(icX, icY + 46), opacity: 0, clipPath: kes(46) }], { duration: 260, easing: 'ease-in', fill: 'both' }).finished;
+        const salla = async () => { if (!yerinde()) return; const x = kt.x, y = kt.y;
+          await kutu.animate([0, -6, 6, -4, 0].map(r => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg)` })), { duration: 650 }).finished; };
+        await salla();
+        await bekle(rnd(400, 1000));
+        if (yerinde()) {
+          pencere = nesne(`<div class="kafa-ic">${MINI_SVG.kafa}</div>`, 'kutu-pencere oyun-kafa-pencere');
+          pencere.style.transform = `translate(${kt.x + 12}px, ${kt.y - 50}px)`;
+          const kafa = pencere.firstChild;
+          await oynat(kafa, [T(0, 76), T(0, 4)], 450, 'ease-out');
+          if (yerinde()) {
+            miniBalon('Cee! 👀', kt.x + 72, kt.y - 74, 1300).catch(() => {});
+            await oynat(kafa, [T(0, 4), T(0, 4, ' rotate(-9deg)'), T(0, 4, ' rotate(9deg)'), T(0, 4)], 1300);
+          }
+          await oynat(kafa, [T(0, 4), T(0, 76)], 350, 'ease-in');
+          pencere.remove(); pencere = null;
+          await salla();
+        }
+        // Yine kutunun içinde oturur hâle gelir (yalnız kafası görünür)
+        await k.animate([{ transform: kTr(icX, icY + 46), opacity: 0, clipPath: kes(46) }, { transform: kTr(icX, icY - 4), opacity: 1, clipPath: kes(-4), offset: .8 }, { transform: kTr(icX, icY), opacity: 1, clipPath: kes(0) }], { duration: 380, easing: 'ease-out', fill: 'both' }).finished;
       } else if (ne < .7) {
         // Başını yana eğip bakar
         const r = sec([-10, 10]);
@@ -8301,6 +8325,7 @@ async function oyunKutu() {
     kutu.classList.remove('onde');
   }
   kutu.classList.remove('onde');
+  if (pencere) { pencere.remove(); pencere = null; }
   await oyunCikis(k);
 }
 // 7) Cee: ekranın bir yerine tıkla, Üzüm en yakın kenardan kafasını çıkarır; kafasına tıklarsan buldun!
