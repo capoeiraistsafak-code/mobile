@@ -6508,8 +6508,6 @@ function noktaRenkleri(noktalar) {
   fazla.forEach(g => renk.set(g, 'var(--g-axis)'));
   return { renk, lejant: [...gruplar.filter(g => !fazla.has(g)).map(g => [g, renk.get(g)]), ...(fazla.size ? [[`Diğer (${fazla.size})`, 'var(--g-axis)']] : [])] };
 }
-/** Hareketli ortalama: her nokta kendisiyle önceki en çok (n−1) noktanın ortalaması (ilk noktalarda eldeki kadar). */
-const hareketliOrt = (l, n = 3) => l.map((_, i) => ortalama(l.slice(Math.max(0, i - n + 1), i + 1)));
 const OGR_HO = (pts, anim = false) => pts.length > 1 ? `<path d="${yol(pts)}" class="${anim ? 'g-belir' : ''}" fill="none" stroke="var(--g-2)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" opacity=".9"/>` : '';
 const zamanMs = s => { const t = Date.parse(s.tarih || ''); return Number.isFinite(t) ? t : 0; };
 const sinifEtiket = c => (c ? `${kurumTipAdi(kurumTipi(c.kurum))} ${sinifKisa(c)}` : 'Sınıfı yok');
@@ -6567,8 +6565,8 @@ function anDagilimCiz(kap) {
   if (secili) {
     const l = noktalar.filter(n => n.oid === AN.ogr).sort((p, q) => p.t - q.t), pts = l.map(n => [x(n.t), y(n.v)]);
     if (pts.length > 1) s += `<path d="${yol(pts)}" fill="none" stroke="var(--g-2)" stroke-width="2.5"/>`;
-    const ho = hareketliOrt(l.map(n => n.v));
-    s += OGR_HO(l.map((n, k) => [x(n.t), y(ho[k])]));
+    const eo = egilim(l.map(n => ({ x: n.t, y: n.v })));
+    if (eo) s += OGR_HO([[x(l[0].t), y(eo.a + eo.b * l[0].t)], [x(l[l.length - 1].t), y(eo.a + eo.b * l[l.length - 1].t)]]);
     s += l.map(n => `<circle class="dg-nokta" data-dg="${n.sid}|${n.oid || ''}|${n.cid || ''}" cx="${x(n.t)}" cy="${y(n.v)}" r="6.5" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
   }
   s += '</svg>';
@@ -6581,7 +6579,7 @@ function anDagilimCiz(kap) {
     '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>',
     e ? '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>' : '',
     ogr ? `<span><i style="background:var(--g-2)"></i>${esc(adSoyad(ogr))}</span>` : '',
-    ogr ? `<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(ogr.ad)} · hareketli ortalama (son 3 sınav)</span>` : '',
+    ogr ? `<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(ogr.ad)} · ortalama çizgisi (genel yön)</span>` : '',
   ].join('');
 }
 /** Bir kimlikten 0–1 arası sabit sayı (dağılım noktalarını yana kaydırmak için; her çizimde aynı yer). */
@@ -6670,10 +6668,10 @@ function anaGrafikCiz(kapIc) {
     s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-1)"/>`;
     s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2" class="${anim ? 'g-belir' : ''}"/>`).join('');
   }
-  if (sec) {   // öğrencinin hareketli ortalaması (turuncu kesikli): artış ve düşüşler ortalamadan ne kadar uzak
-    const ho = hareketliOrt(sec.seri.map(x => x[1]));
+  if (sec && sec.seri.length > 1) {   // öğrencinin ortalama çizgisi (turuncu kesikli, düz): sonuçlarının genel yönü; artış ve düşüşler bu çizgiden ne kadar uzak
     const kay = sutun ? 1 + Math.max(3, Math.min(34, (adim * .7 - 2) / 2)) / 2 : 0;   // sütunda öğrencinin sütununun ortası
-    s += OGR_HO(sec.seri.map(([i], k) => [cx(i) + kay, y(ho[k])]), anim);
+    const e = egilim(sec.seri.map(([i, v]) => ({ x: i, y: v })));
+    if (e) { const i0 = sec.seri[0][0], i1 = sec.seri[sec.seri.length - 1][0]; s += OGR_HO([[cx(i0) + kay, y(e.a + e.b * i0)], [cx(i1) + kay, y(e.a + e.b * i1)]], anim); }
   }
   if (sec && !sutun) {
     const pts = sec.seri.map(([i, v]) => [cx(i), y(v)]);
@@ -6705,7 +6703,7 @@ function anaGrafikCiz(kapIc) {
   else if (dagilim) lj.push('<span><i class="nokta" style="background:var(--g-1);opacity:.4"></i>Bir öğrenci</span>', '<span><i style="background:var(--g-1)"></i>Ortalama</span>');
   else lj.push('<span><i style="background:var(--g-1)"></i>Dönem ortalaması</span>', '<span><i class="kutu" style="background:var(--g-1);opacity:.25"></i>Öğrencilerin ortadaki yarısı</span>');
   if (sec) lj.push(`<span><i ${sutun ? 'class="kutu" ' : ''}style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
-  if (sec) lj.push(`<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(sec.o.ad)} · hareketli ortalama (son 3 dönem)</span>`);
+  if (sec) lj.push(`<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(sec.o.ad)} · ortalama çizgisi (genel yön)</span>`);
   if (katilimVar) lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
   $('#anLejant').innerHTML = lj.join('');
 }
