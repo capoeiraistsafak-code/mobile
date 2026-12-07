@@ -147,3 +147,59 @@ export const PROJELER = [
   { id: 'drone', ad: 'Drone (X gövde, 5")', ozet: '2207 motorlar için 244 mm çaprazlı X gövde. Kollar ayrı basılır.', yap: drone },
   { id: 'torna', ad: 'Mini torna', ozet: 'NEMA 17 motor, kaplin, iki rulman yatağı, alın plakası ve karşı punta.', yap: torna },
 ];
+
+// ---------- Hassas SCARA kol (sikloid redüktörlü) ----------
+function reduktor(x, zb, eh, eo, exz, N = 20, E = 1.2) {
+  const ek = (e, dz, ex = [0, 0, 0]) => ({ ...(e ? { e } : {}), ex: [ex[0], ex[1], exz + dz] });
+  return [
+    koy('h_nema', { L: 40 }, [x, 0, zb], [1, 0, 0], [0, 0, 1], ek(eh, -70)),
+    koy('sr_govde', { N, E }, [x, 0, zb], [1, 0, 0], [0, 0, 1], ek(eh, 0)),
+    koy('h_pimler', { N }, [x, 0, zb + 3], [1, 0, 0], [0, 0, 1], ek(eh, 18)),
+    koy('sr_eksantrik', { N, E }, [x, 0, zb + 6], [1, 0, 0], [0, 0, 1], ek(eh, 34)),
+    koy('h_rulman', { tip: '6803' }, [x + E, 0, zb + 7], [1, 0, 0], [0, 0, 1], ek(eh, 48)),
+    koy('sr_disk', { N, E, tol: 0.08 }, [x + E, 0, zb + 6.5], [1, 0, 0], [0, 0, 1], ek(eh, 58)),
+    koy('h_rulman', { tip: '6803' }, [x - E, 0, zb + 13.3], [1, 0, 0], [0, 0, 1], ek(eh, 74)),
+    koy('sr_disk', { N, E, tol: 0.08 }, [x - E, 0, zb + 12.8], [-1, 0, 0], [0, 0, 1], ek(eh, 84)),
+    koy('h_rulman', { tip: '6812' }, [x, 0, zb + 19.5], [1, 0, 0], [0, 0, 1], ek(eh, 104)),
+    koy('sr_cikis', {}, [x, 0, zb + 6.8], [1, 0, 0], [0, 0, 1], ek(eo, 124)),
+    koy('sr_kapak', {}, [x, 0, zb + 29.5], [1, 0, 0], [0, 0, 1], ek(eh, 150)),
+  ];
+}
+function scara() {
+  const L1 = 140, L2 = 120, H = 80, zx = L1 + L2 - 40;
+  const z1 = H, k1 = z1 + 34, z2 = k1 + 10, k2 = z2 + 34, ust = k2 + 10;
+  return [
+    koy('scara_taban', { W: 150, H }, [0, 0, 0]),
+    ...reduktor(0, z1, null, 'j1', 20),
+    koy('scara_kol1', { L: L1, t: 10 }, [0, 0, k1], [1, 0, 0], [0, 0, 1], { e: 'j1', ex: [0, 0, 200] }),
+    ...reduktor(L1, z2, 'j1', 'j2', 240),
+    koy('scara_kol2', { L: L2, t: 10 }, [L1, 0, k2], [1, 0, 0], [0, 0, 1], { e: 'j2', ex: [0, 0, 420] }),
+    koy('h_nema', { L: 40 }, [zx, 0, ust], [1, 0, 0], [0, 0, -1], { e: 'j2', ad: 'Z motoru (vidalı NEMA 17)', ex: [0, 0, 500] }),
+    koy('h_mil', { L: 150 }, [zx, 26, ust - 150], [1, 0, 0], [0, 0, 1], { e: 'j2', ad: 'Z kılavuz mili Ø8', ex: [0, 40, 330] }),
+    koy('h_mil', { L: 150 }, [zx, -26, ust - 150], [1, 0, 0], [0, 0, 1], { e: 'j2', ad: 'Z kılavuz mili Ø8', ex: [0, -40, 330] }),
+    koy('h_t8', { L: 150 }, [zx, 0, ust - 150], [1, 0, 0], [0, 0, 1], { e: 'j2', ex: [0, 0, 330] }),
+    koy('h_lm8uu', {}, [zx, 26, 83], [1, 0, 0], [0, 0, 1], { e: 'z', ex: [110, 20, 200] }),
+    koy('h_lm8uu', {}, [zx, -26, 83], [1, 0, 0], [0, 0, 1], { e: 'z', ex: [110, -20, 200] }),
+    koy('z_araba', {}, [zx, 0, 80], [1, 0, 0], [0, 0, 1], { e: 'z', ex: [110, 0, 220] }),
+    koy('h_t8somun', {}, [zx, 0, 110], [1, 0, 0], [0, 0, 1], { e: 'z', ex: [110, 0, 260] }),
+    koy('h_nema', { L: 20 }, [L1 + L2, 0, 86], [1, 0, 0], [0, 0, -1], { e: 'z', ad: 'Bilek motoru (ince NEMA 17, 20 mm)', ex: [110, 0, 290] }),
+    koy('alet_flansi', { d: 44 }, [L1 + L2, 0, 62], [1, 0, 0], [0, 0, 1], { e: 'j4', ex: [110, 0, 150] }),
+    koy('z_alt', {}, [zx, 0, ust - 150], [1, 0, 0], [0, 0, 1], { e: 'j2', ex: [0, 0, -50] }),
+  ];
+}
+PROJELER.unshift({
+  id: 'scara', ad: 'Hassas SCARA kol (sikloid redüktörlü)',
+  ozet: 'Omuz ve dirsekte 1:19 sikloid redüktör, Z ekseninde boşluksuz T8 somun, bilekte doğrudan tahrik. Erişim 260 mm. 4 NEMA 17.',
+  yap: scara,
+  eklemler: [
+    { id: 'j1', ad: 'Omuz (J1)', tip: 'don', nokta: [0, 0, 0], eksen: [0, 0, 1], min: -150, max: 150 },
+    { id: 'j2', ad: 'Dirsek (J2)', tip: 'don', nokta: [140, 0, 0], eksen: [0, 0, 1], min: -145, max: 145, ust: 'j1' },
+    { id: 'z', ad: 'Dikey (Z)', tip: 'kay', nokta: [0, 0, 0], eksen: [0, 0, 1], min: -55, max: 25, ust: 'j2' },
+    { id: 'j4', ad: 'Bilek (J4)', tip: 'don', nokta: [260, 0, 0], eksen: [0, 0, 1], min: -180, max: 180, ust: 'z' },
+  ],
+  uc: [260, 0, 62],
+  gosteri: [
+    { j1: 0, j2: 0, z: 0, j4: 0 }, { j1: 35, j2: -70, z: 0, j4: 30 }, { j1: 35, j2: -70, z: -50, j4: 30 }, { j1: 35, j2: -70, z: 0, j4: 30 },
+    { j1: -45, j2: 80, z: 0, j4: -60 }, { j1: -45, j2: 80, z: -50, j4: -60 }, { j1: -45, j2: 80, z: 0, j4: -60 }, { j1: 0, j2: 0, z: 0, j4: 0 },
+  ],
+});

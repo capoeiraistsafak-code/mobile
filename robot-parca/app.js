@@ -18,7 +18,34 @@ const S = {
   parca: 'disli', ayar: null,
   items: [], sel: null, uid: 1,
   patlat: 0, adim: null, mod: 'translate',
+  proje: null, q: {}, gosteri: false,
 };
+const projeAl = () => PROJELER.find(p => p.id === S.proje);
+const eklemler = () => projeAl()?.eklemler || null;
+const hareketli = () => !!eklemler() && Object.values(S.q).some(v => Math.abs(v) > 1e-6);
+// Eklem dönüşümü (ana eklemden başlayarak zincir)
+function eklemMat(id, onbellek = new Map()) {
+  if (onbellek.has(id)) return onbellek.get(id);
+  const E = eklemler(), j = E?.find(x => x.id === id);
+  const m = new THREE.Matrix4();
+  if (j) {
+    if (j.ust) m.copy(eklemMat(j.ust, onbellek));
+    const q = S.q[j.id] || 0, ax = new THREE.Vector3(...j.eksen).normalize(), n = new THREE.Vector3(...j.nokta);
+    const yerel = new THREE.Matrix4();
+    if (j.tip === 'kay') yerel.makeTranslation(ax.multiplyScalar(q));
+    else yerel.makeTranslation(n).multiply(new THREE.Matrix4().makeRotationAxis(ax, q * D2R)).multiply(new THREE.Matrix4().makeTranslation(n.clone().negate()));
+    m.multiply(yerel);
+  }
+  onbellek.set(id, m);
+  return m;
+}
+// Baskı yönü: bazı parçalar ters çevrilerek basılır
+function baskiMan(id, v) {
+  const g = geo(id, v);
+  if (!PARTS.byId[id].baskiTers) return g.man;
+  const r = g.man.rotate([180, 0, 0]);
+  return r.translate([0, 0, -r.boundingBox().min[2]]);
+}
 
 // ---------------- Bildirim ----------------
 let toastT;
@@ -289,7 +316,7 @@ function ayarCiz() {
   paramBagla($('#pr'), d, v, tekGuncelle);
   $('#ekle').onclick = () => { montajaEkle(S.parca, { ...v }); sekme('montaj'); };
   $('#sifirla').onclick = () => { S.ayar = defaults(d); listeCiz(); tekGuncelle(); };
-  $('#stl') && ($('#stl').onclick = () => indir(dosyaAdi(S.parca, v), stl(geo(S.parca, v).man, d.ad)));
+  $('#stl') && ($('#stl').onclick = () => indir(dosyaAdi(S.parca, v), stl(baskiMan(S.parca, v), d.ad)));
   tekGuncelle(true);
 }
 
@@ -322,7 +349,17 @@ function nesneKur(it) {
   n.position.fromArray(it.pos); n.rotation.set(...it.rot.map(a => a * D2R));
   if (eski) { const sec = tc?.object === eski; montajGrup.remove(eski); if (sec) tc.attach(n); }
   montajGrup.add(n);
+  if (hareketli() && !S.patlat && S.adim === null) konumla(n, it, new THREE.Vector3());
   return n;
+}
+function konumla(o, it, off, ob) {
+  o.position.fromArray(it.pos).add(off);
+  o.rotation.set(...it.rot.map(a => a * D2R));
+  if (it.e && eklemler()) {
+    o.updateMatrix();
+    o.matrix.premultiply(eklemMat(it.e, ob));
+    o.matrix.decompose(o.position, o.quaternion, o.scale);
+  }
 }
 function montajYenile() {
   if (!scene) return;
@@ -330,7 +367,7 @@ function montajYenile() {
   montajGrup.clear();
   for (const it of S.items) nesneKur(it);
   vurgula();
-  if (S.patlat || S.adim !== null) yerlestir();
+  if (S.patlat || S.adim !== null || hareketli()) yerlestir();
 }
 const nesne = uid => montajGrup?.children.find(c => c.userData.uid === uid);
 function vurgula() {
@@ -341,7 +378,7 @@ function vurgula() {
     m.emissiveIntensity = c.userData.uid === S.sel ? 0.35 : 0;
   }
   const o = nesne(S.sel);
-  if (o && !S.patlat && S.adim === null) { tc.attach(o); tc.setMode(S.mod); } else tc.detach();
+  if (o && !S.patlat && S.adim === null && !hareketli()) { tc.attach(o); tc.setMode(S.mod); } else tc.detach();
 }
 
 function montajaEkle(id, v, sessiz) {
@@ -371,6 +408,7 @@ function merkezler() {
   return { genel: kutu.getCenter(new THREE.Vector3()), boy: kutu.getSize(new THREE.Vector3()).length(), M };
 }
 function ofset(it, i, mm, f) {
+  if (it.ex) return new THREE.Vector3(...it.ex).multiplyScalar(f);
   const c = mm.M.get(it.uid), d = c.clone().sub(mm.genel);
   if (d.length() < 4) d.set(0, 0, i % 2 ? 1 : -1).multiplyScalar(10);
   const L = d.length();
@@ -379,10 +417,9 @@ function ofset(it, i, mm, f) {
 let adimAnim = null;
 function yerlestir() {
   if (!scene) return;
-  const mm = merkezler();
+  const mm = merkezler(), ob = new Map();
   S.items.forEach((it, i) => {
     const o = nesne(it.uid); if (!o) return;
-    const base = new THREE.Vector3(...it.pos);
     const mat = o.userData.mesh.material, ln = o.userData.ln.material;
     let f = S.patlat, gor = true, hayal = false;
     if (S.adim !== null) {
@@ -390,7 +427,7 @@ function yerlestir() {
       if (i > S.adim) hayal = true;
       if (i === S.adim) f = adimAnim ?? 0;
     }
-    o.position.copy(base.add(ofset(it, i, mm, f)));
+    konumla(o, it, ofset(it, i, mm, f), ob);
     o.visible = gor;
     mat.transparent = hayal; mat.opacity = hayal ? 0.1 : 1; mat.depthWrite = !hayal;
     ln.opacity = hayal ? 0.06 : 0.32;
@@ -452,6 +489,7 @@ function montajPanel() {
   const liste = bom(), bas = liste.filter(x => !x.d.hazir), al = liste.filter(x => x.d.hazir);
   const toplamG = bas.reduce((s, x) => s + geo(x.it.id, x.it.v).hacim / 1000 * 1.24 * x.n, 0);
   p.innerHTML = !S.items.length ? `<h2>Montaj</h2><div class="empty">Montaj boş. <b>Parçalar</b> sekmesinden bir parça seçip “Montaja ekle” deyin ya da <b>Projeler</b> sekmesinden hazır bir robot açın.</div>` : `
+   ${eklemler() ? hareketHTML() : ''}
    <h2>Ayır ve birleştir</h2>
    <div class="row"><button class="btn" id="m-ayir">↔ Ayır</button><button class="btn" id="m-birles">→← Birleştir</button><button class="btn dark" id="m-adim">▶ Adım adım montaj</button></div>
    <div class="slider"><span class="note">Birleşik</span><input type="range" id="patlat" min="0" max="100" value="${Math.round(S.patlat * 100)}" aria-label="Ayırma miktarı"><span class="note">Ayrık</span></div>
@@ -478,24 +516,25 @@ function montajPanel() {
    <div class="row"><button class="btn" id="m-kaydet">Dosyaya kaydet</button><button class="btn" id="m-ac">Dosyadan aç</button><button class="btn" id="m-temizle">Montajı temizle</button></div>`;
 
   if (!S.items.length) return;
-  $('#m-ayir').onclick = () => { adimKapat(); patlatAnim(1); };
+  if (eklemler()) hareketBagla();
+  $('#m-ayir').onclick = () => { adimKapat(); gosteriDur(); patlatAnim(1); };
   $('#m-birles').onclick = () => { adimKapat(); patlatAnim(0); };
-  $('#m-adim').onclick = () => adimGit(0);
+  $('#m-adim').onclick = () => { gosteriDur(); adimGit(0); };
   $('#patlat').oninput = e => { if (S.adim !== null) adimKapat(); S.patlat = e.target.value / 100; tc?.detach(); yerlestir(); if (!S.patlat) vurgula(); };
   p.querySelectorAll('.item[data-uid]').forEach(b => b.onclick = () => sec(+b.dataset.uid, true));
   $('#m-zip').onclick = () => {
     const dosyalar = [], adlar = new Set();
     for (const x of bas) {
       let ad = dosyaAdi(x.d.id, x.p); while (adlar.has(ad)) ad = ad.replace('.stl', '_.stl'); adlar.add(ad);
-      dosyalar.push({ ad: (x.n > 1 ? `${x.n}x_` : '') + ad, veri: stl(geo(x.d.id, x.p).man, x.d.ad) });
+      dosyalar.push({ ad: (x.n > 1 ? `${x.n}x_` : '') + ad, veri: stl(baskiMan(x.d.id, x.p), x.d.ad) });
     }
     dosyalar.push({ ad: 'malzeme-listesi.txt', veri: [...bas.map(x => `${x.n} × ${x.d.ad} (${ozet(x.d, x.p)})`), '', 'Satın alınacak:', ...al.map(x => `${x.n} × ${x.d.ad} (${ozet(x.d, x.p)})`), '', 'M3 vida, somun ve pul'].join('\r\n') });
     indir('roboparca-montaj.zip', zipYap(dosyalar), false);
   };
-  $('#m-kaydet').onclick = () => indir('roboparca-montaj.json', JSON.stringify({ surum: 1, items: S.items.map(({ uid, ...r }) => r) }, null, 1), false);
+  $('#m-kaydet').onclick = () => indir('roboparca-montaj.json', JSON.stringify({ surum: 1, proje: S.proje, items: S.items.map(({ uid, ...r }) => r) }, null, 1), false);
   $('#m-ac').onclick = () => $('#dosya').click();
   $('#m-temizle').onclick = () => {
-    if ($('#m-temizle').dataset.onay) { S.items = []; S.sel = null; adimKapat(); S.patlat = 0; montajYenile(); kaydet(); montajPanel(); toast('Montaj temizlendi'); }
+    if ($('#m-temizle').dataset.onay) { S.items = []; S.sel = null; gosteriDur(); S.proje = null; S.q = {}; adimKapat(); S.patlat = 0; montajYenile(); kaydet(); montajPanel(); toast('Montaj temizlendi'); }
     else { $('#m-temizle').dataset.onay = 1; $('#m-temizle').textContent = 'Emin misiniz? Tekrar dokunun'; }
   };
   if (!it) return;
@@ -508,7 +547,71 @@ function montajPanel() {
   $('#m-kopya').onclick = kopyala;
   $('#m-sil').onclick = sil;
   $('#m-tabla').onclick = () => { S.parca = it.id; S.ayar = { ...defaults(d), ...it.v }; sekme('parca'); listeCiz(); };
-  $('#m-stl') && ($('#m-stl').onclick = () => indir(dosyaAdi(it.id, { ...defaults(d), ...it.v }), stl(geo(it.id, it.v).man, d.ad)));
+  $('#m-stl') && ($('#m-stl').onclick = () => indir(dosyaAdi(it.id, { ...defaults(d), ...it.v }), stl(baskiMan(it.id, it.v), d.ad)));
+}
+// ---------------- Robotu hareket ettir ----------------
+function ucNokta() {
+  const P = projeAl(), E = eklemler(); if (!P?.uc) return null;
+  return new THREE.Vector3(...P.uc).applyMatrix4(eklemMat(E[E.length - 1].id));
+}
+function hareketHTML() {
+  const E = eklemler(), P = projeAl();
+  return `<div class="card" id="hareket"><h2 style="margin:0 0 4px">Robotu hareket ettir</h2>
+   <p class="note">${esc(P.ozet)}</p>
+   ${E.map(j => `<label class="eklem"><span>${esc(j.ad)}</span><input type="range" data-j="${j.id}" min="${j.min}" max="${j.max}" step="1" value="${Math.round(S.q[j.id] || 0)}" aria-label="${esc(j.ad)}"><output id="q-${j.id}">${Math.round(S.q[j.id] || 0)}${j.tip === 'kay' ? ' mm' : '°'}</output></label>`).join('')}
+   <p class="note" id="uc-yaz"></p>
+   <div class="row"><button class="btn dark" id="h-gos">${S.gosteri ? '■ Gösteriyi durdur' : '▶ Al-bırak gösterisi'}</button><button class="btn" id="h-sif">Sıfırla</button></div>
+   ${P.id === 'scara' ? `<p class="note">Omuz ve dirsekte motor sikloid redüktörü sürer: ${S.items.find(x => x.id === 'sr_disk')?.v?.N || 20} pim → 1:${(S.items.find(x => x.id === 'sr_disk')?.v?.N || 20) - 1}. İki disk 180° karşılıklı çalışır, böylece titreşim dengelenir ve yük her an çok sayıda pime yayılır. Boşluğu en aza indirmek için diski tolerans ayarıyla (0,05–0,1 mm) basın, pimleri hafif sıkı takın. Baskı parçalarla sıfır boşluk olmaz ama 1:19 oranla kol ucunda boşluk çok küçülür.</p>` : ''}
+  </div>`;
+}
+function ucYaz() {
+  const u = ucNokta(), el = $('#uc-yaz'); if (!u || !el) return;
+  el.innerHTML = `Alet ucu konumu: <b>X ${fmt(Math.round(u.x))} · Y ${fmt(Math.round(u.y))} · Z ${fmt(Math.round(u.z))} mm</b> (erişim ${fmt(Math.round(Math.hypot(u.x, u.y)))} mm)`;
+}
+function eklemUygula() {
+  for (const j of eklemler()) {
+    const s = document.querySelector(`#hareket input[data-j="${j.id}"]`), o = $('#q-' + j.id), v = Math.round(S.q[j.id] || 0);
+    if (s && document.activeElement !== s) s.value = v;
+    if (o) o.textContent = v + (j.tip === 'kay' ? ' mm' : '°');
+  }
+  ucYaz();
+  if (S.adim !== null) { S.adim = null; adimAnim = null; $('#adimlar').classList.add('hide'); }
+  if (S.patlat) S.patlat = 0;
+  const sl = $('#patlat'); if (sl) sl.value = 0;
+  tc?.detach(); yerlestir();
+  if (!hareketli()) vurgula();
+}
+function hareketBagla() {
+  ucYaz();
+  $('#hareket').querySelectorAll('input[data-j]').forEach(s => s.oninput = () => { gosteriDur(); S.q[s.dataset.j] = +s.value; eklemUygula(); kaydet(); });
+  $('#h-sif').onclick = () => { gosteriDur(); hedefeGit(Object.fromEntries(eklemler().map(j => [j.id, 0])), 700); };
+  $('#h-gos').onclick = () => S.gosteri ? gosteriDur() : gosteriBasla();
+}
+let hedefAnim = 0;
+function hedefeGit(h, sure, bitti) {
+  const q0 = { ...S.q }, t0 = performance.now(), no = ++hedefAnim;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) sure = 1;
+  anim.push(t => {
+    if (no !== hedefAnim) return false;
+    const k = Math.min(1, (t - t0) / sure), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    for (const j of eklemler() || []) S.q[j.id] = (q0[j.id] || 0) + ((h[j.id] ?? q0[j.id] ?? 0) - (q0[j.id] || 0)) * e;
+    if (!eklemler()) return false;
+    eklemUygula();
+    if (k >= 1) { kaydet(); bitti?.(); return false; }
+  });
+  if (!scene) { Object.assign(S.q, h); eklemUygula(); kaydet(); }
+}
+function gosteriBasla() {
+  const G = projeAl()?.gosteri; if (!G || !scene) return;
+  S.gosteri = true; let i = 0;
+  const b = $('#h-gos'); if (b) b.textContent = '■ Gösteriyi durdur';
+  const sonraki = () => { if (!S.gosteri) return; const p = G[i++ % G.length]; hedefeGit(p, 1100, () => setTimeout(sonraki, 250)); };
+  sonraki();
+}
+function gosteriDur() {
+  if (!S.gosteri) return;
+  S.gosteri = false; hedefAnim++;
+  const b = $('#h-gos'); if (b) b.textContent = '▶ Al-bırak gösterisi';
 }
 function kopyala() {
   const it = S.items.find(i => i.uid === S.sel); if (!it) return;
@@ -550,12 +653,15 @@ function secimOlaylari() {
 
 // ---------------- Kayıt ----------------
 function kaydet() {
-  try { localStorage.setItem(KAYIT, JSON.stringify({ items: S.items.map(({ uid, ...r }) => r) })); } catch {}
+  try { localStorage.setItem(KAYIT, JSON.stringify({ proje: S.proje, q: S.q, items: S.items.map(({ uid, ...r }) => r) })); } catch {}
 }
 function yukle(veri) {
   const items = (veri?.items || []).filter(x => x && PARTS.byId[x.id] && Array.isArray(x.pos) && Array.isArray(x.rot));
-  S.items = items.map(x => ({ uid: S.uid++, id: x.id, v: { ...(x.v || {}) }, pos: x.pos.slice(0, 3).map(Number), rot: x.rot.slice(0, 3).map(Number), ...(x.renk ? { renk: String(x.renk) } : {}), ...(x.ad ? { ad: String(x.ad) } : {}) }));
-  S.sel = null;
+  S.items = items.map(x => ({ uid: S.uid++, id: x.id, v: { ...(x.v || {}) }, pos: x.pos.slice(0, 3).map(Number), rot: x.rot.slice(0, 3).map(Number), ...(x.renk ? { renk: String(x.renk) } : {}), ...(x.ad ? { ad: String(x.ad) } : {}), ...(x.e ? { e: String(x.e) } : {}), ...(Array.isArray(x.ex) ? { ex: x.ex.slice(0, 3).map(Number) } : {}) }));
+  S.sel = null; gosteriDur();
+  S.proje = PROJELER.some(p => p.id === veri?.proje && p.eklemler) ? veri.proje : null;
+  S.q = {};
+  for (const j of eklemler() || []) { const v = +veri?.q?.[j.id]; S.q[j.id] = Number.isFinite(v) ? Math.max(j.min, Math.min(j.max, v)) : 0; }
 }
 $('#dosya').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -575,7 +681,7 @@ function projeCiz() {
   $('#projeler').onclick = e => {
     const b = e.target.closest('button[data-p]'); if (!b) return;
     const p = PROJELER.find(x => x.id === b.dataset.p);
-    yukle({ items: p.yap() });
+    yukle({ items: p.yap(), proje: p.id });
     S.patlat = 0; S.adim = null;
     sekme('montaj'); montajYenile(); kaydet(); montajPanel();
     sigdir(montajGrup);
@@ -617,7 +723,7 @@ async function basla() {
   S.ayar = defaults(PARTS.byId[S.parca]);
   const glVar = sahne();
   try { const k = JSON.parse(localStorage.getItem(KAYIT) || 'null'); if (k) yukle(k); } catch {}
-  if (!S.items.length) yukle({ items: PROJELER[1].yap() });
+  if (!S.items.length) yukle({ items: PROJELER[0].yap(), proje: PROJELER[0].id });
   if (glVar) montajYenile();
   listeCiz(); projeCiz();
 

@@ -12,6 +12,7 @@ export const KATEGORI = {
   hareket:{ ad: 'Hareket',       renk: '#e8731a' },
   robot:  { ad: 'Robot',         renk: '#c8324e' },
   drone:  { ad: 'Drone',         renk: '#7a4fd0' },
+  scara:  { ad: 'SCARA kol', renk: '#0f8a8a' },
   hazir:  { ad: 'Hazır parça (satın alınır)', renk: '#8b939c' },
 };
 
@@ -537,13 +538,13 @@ export function createParts(W) {
     },
   });
   def({
-    id: 'h_rulman', ad: '608 rulman', kat: 'hazir', hazir: true, acik: '22 × 8 × 7 mm bilyalı rulman.',
-    params: [],
-    build: () => ext(circ(11).subtract(circ(4)), 7),
+    id: 'h_rulman', ad: 'Rulman', kat: 'hazir', hazir: true, acik: 'Bilyalı rulman (iç × dış × genişlik).',
+    params: [{ k: 'tip', ad: 'Tip', sec: [['608', '608 (8×22×7)'], ['6803', '6803 (17×26×5)'], ['6812', '6812 (60×78×10)']], v: '608' }],
+    build: p => { const [i, o, w] = { 608: [8, 22, 7], 6803: [17, 26, 5], 6812: [60, 78, 10] }[p.tip]; return ext(circ(o / 2).subtract(circ(i / 2)), w); },
   });
   def({
     id: 'h_nema', ad: 'NEMA 17 step motor', kat: 'hazir', hazir: true, acik: '42×42 mm gövde, Ø5 mil. Mil ekseni +Z.',
-    params: [{ k: 'L', ad: 'Gövde boyu', min: 34, max: 60, adim: 1, v: 40, b: 'mm' }],
+    params: [{ k: 'L', ad: 'Gövde boyu', min: 20, max: 60, adim: 1, v: 40, b: 'mm' }],
     build: p => mu([M.cube([42, 42, p.L]).translate([-21, -21, -p.L]), cyl(11, 2), cyl(2.5, 24, 0, 0, 1.9)]),
   });
   def({
@@ -569,6 +570,187 @@ export function createParts(W) {
     id: 'h_odun', ad: 'Tornalanacak çubuk', kat: 'hazir', hazir: true, acik: 'İş parçası (ahşap/plastik çubuk).',
     params: [{ k: 'd', ad: 'Çap', min: 10, max: 60, adim: 1, v: 30, b: 'mm' }, { k: 'L', ad: 'Uzunluk', min: 20, max: 200, adim: 5, v: 90, b: 'mm' }],
     build: p => cyl(p.d / 2, p.L),
+  });
+
+  // ================= SİKLOİD REDÜKTÖR (SR-34) =================
+  // Ortak ölçüler: pim dairesi R = 34 mm, Ø4×16 mm çelik pimler, gövde Ø92 × 29,5 mm,
+  // disk rulmanı 6803 (17×26×5), çıkış rulmanı 6812 (60×78×10), giriş NEMA 17 (Ø5 D mil).
+  const SR = { R: 34, rp: 2, dis: 46, h: 29.5, kat: 6, d1: 6.5, d2: 12.8, yatak: 19.5, cikR: 20, cikP: 3 };
+  const SR_PRM = [
+    { k: 'N', ad: 'Pim sayısı (oran = pim − 1)', min: 12, max: 30, adim: 1, v: 20 },
+    { k: 'E', ad: 'Eksantriklik', min: 0.6, max: 1.6, adim: 0.05, v: 1.2, b: 'mm' },
+  ];
+  const srE = p => Math.min(p.E, 0.92 * SR.R / p.N);
+  function sikloid(N, R, rp, E) {
+    const n = N * 24, pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = 2 * Math.PI * i / n;
+      const psi = Math.atan2(Math.sin((1 - N) * t), R / (E * N) - Math.cos((1 - N) * t));
+      pts.push([R * Math.cos(t) - rp * Math.cos(t + psi) - E * Math.cos(N * t), -R * Math.sin(t) + rp * Math.sin(t + psi) + E * Math.sin(N * t)]);
+    }
+    let a = 0; for (let i = 0; i < n; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n]; a += x1 * y2 - x2 * y1; }
+    return a < 0 ? pts.reverse() : pts;
+  }
+  const srBilgi = p => `Oran 1:${p.N - 1}. NEMA 17 (1,8°) ve 16 mikro adımla çıkışta ${fmt(1.8 / 16 / (p.N - 1) * 3600)} açı saniyesi çözünürlük. Boşluğu azaltmak için iki disk 180° karşılıklı çalışır; pimler sıkı geçmelidir.`;
+
+  def({
+    id: 'sr_govde', ad: 'Sikloid redüktör gövdesi', kat: 'scara',
+    acik: 'Redüktörün dış halkası: altta NEMA 17 bağlantısı, içte pim yuvaları, üstte 6812 çıkış rulmanı yatağı. 6 adet M3 ile kola/tabana bağlanır.',
+    params: SR_PRM, bilgi: srBilgi,
+    build: p => {
+      const g = cyl(SR.dis, SR.h);
+      const cuts = [cyl(SR.R, SR.yatak - SR.kat + 0.01, 0, 0, SR.kat), cyl(39.1, 10.2, 0, 0, SR.yatak), cyl(11.6, SR.kat + 2, 0, 0, -1)];
+      for (let i = 0; i < p.N; i++) cuts.push(cyl(2.03, SR.yatak - 3 + 0.01, ...polar(SR.R, 2 * Math.PI * i / p.N), 3));
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { cuts.push(cyl(1.7, 10, 15.5 * sx, 15.5 * sy, -1), cyl(3.1, 4, 15.5 * sx, 15.5 * sy, 2.5)); }
+      for (let i = 0; i < 6; i++) cuts.push(cyl(1.7, 40, ...polar(42, i * Math.PI / 3), -1));
+      return minus3(g, cuts);
+    },
+  });
+
+  def({
+    id: 'sr_disk', ad: 'Sikloid disk', kat: 'scara',
+    acik: 'Pimler üzerinde yuvarlanan loblu disk (lob sayısı = pim − 1). Her redüktörde 2 adet, 180° karşılıklı takılır. Ortasına 6803 rulman girer.',
+    params: [...SR_PRM, { k: 'tol', ad: 'Profil boşluğu', min: 0, max: 0.3, adim: 0.02, v: 0.08, b: 'mm' }],
+    bilgi: srBilgi,
+    build: p => {
+      const E = srE(p);
+      let cs = C.ofPolygons([sikloid(p.N, SR.R, SR.rp, E)]);
+      if (p.tol > 0) cs = cs.offset(-p.tol, 'Round');
+      const h = [circ(13.05)];
+      for (let i = 0; i < 6; i++) h.push(circ(SR.cikP + E + 0.15, ...polar(SR.cikR, (30 + i * 60) * D2R)));
+      return ext(minus2(cs, h), 6);
+    },
+  });
+
+  def({
+    id: 'sr_eksantrik', ad: 'Çift eksantrik mil', kat: 'scara',
+    acik: 'Motor miline (Ø5 D) takılır, M3 sıkma vidasıyla kilitlenir. İki Ø17 kam 180° karşılıklıdır; üzerlerine 6803 rulmanlar girer.',
+    params: [SR_PRM[1], { k: 'N', ad: 'Pim sayısı (eksantriklik sınırı için)', min: 12, max: 30, adim: 1, v: 20 }],
+    build: p => {
+      const E = srE(p);
+      const parca = mu([cyl(6, 0.51), cyl(8.5, 6, E, 0, 0.5), cyl(6, 0.31, 0, 0, 6.5), cyl(8.5, 6, -E, 0, 6.8)]);
+      const delik = ext(circ(2.6).intersect(rect(-3, -3, 2.05, 3)), 20).translate([0, 0, -2]);
+      return minus3(parca, [delik, holeX(1.3, 0, 3.5, 0, 20)]);
+    },
+  });
+
+  def({
+    id: 'sr_cikis', ad: 'Redüktör çıkış flanşı', kat: 'scara', baskiTers: true,
+    acik: 'Altındaki 6 pim disk deliklerine girer, gövdesi 6812 rulmanda döner. Üstteki 4 delik M3 ısıl ekleme somunu (Ø4) içindir; kol buraya bağlanır.',
+    params: [],
+    build: () => {
+      const pimler = [];
+      for (let i = 0; i < 6; i++) pimler.push(cyl(SR.cikP, 12.71, ...polar(SR.cikR, (30 + i * 60) * D2R)));
+      const g = mu([...pimler, cyl(30, 10.01, 0, 0, 12.7), cyl(33, 4.5, 0, 0, 22.7)]);
+      const cuts = [cyl(5, 40, 0, 0, -1)];
+      for (let i = 0; i < 4; i++) cuts.push(cyl(2, 8.1, ...polar(26, i * Math.PI / 2), 19.2));
+      return minus3(g, cuts);
+    },
+  });
+
+  def({
+    id: 'sr_kapak', ad: 'Redüktör kapağı', kat: 'scara',
+    acik: '6812 rulmanın dış bileziğini gövdede tutar. Gövdeyle aynı 6 M3 delik.',
+    params: [],
+    build: () => ext(minus2(circ(SR.dis).subtract(circ(35)), [...Array(6)].map((_, i) => m3(...polar(42, i * Math.PI / 3)))), 3),
+  });
+
+  def({
+    id: 'h_pimler', ad: 'Redüktör pimleri Ø4×16', kat: 'hazir', hazir: true, acik: 'Çelik silindir pim (dowel). Pim dairesi R = 34 mm.',
+    params: [{ k: 'N', ad: 'Pim sayısı', min: 12, max: 30, adim: 1, v: 20 }],
+    build: p => mu([...Array(p.N)].map((_, i) => cyl(2, 16, ...polar(SR.R, 2 * Math.PI * i / p.N)))),
+  });
+
+  // ================= SCARA KOL =================
+  const srBaglanti = (x, y) => [circ(31, x, y), ...[...Array(6)].map((_, i) => m3(x + 42 * Math.cos(i * Math.PI / 3), y + 42 * Math.sin(i * Math.PI / 3)))];
+  const flansBaglanti = () => [circ(5), ...[...Array(4)].map((_, i) => m3(...polar(26, i * Math.PI / 2)))];
+
+  def({
+    id: 'scara_taban', ad: 'SCARA taban kulesi', kat: 'scara', baskiTers: true,
+    acik: 'Omuz (J1) redüktörünü taşır; motor kulenin içinde durur. Yan pencere kablolar içindir. Ters çevrilmiş basılır (üst yüz tablada).',
+    params: [{ k: 'W', ad: 'Genişlik', min: 120, max: 200, adim: 5, v: 150, b: 'mm' }, { k: 'H', ad: 'Yükseklik', min: 60, max: 140, adim: 5, v: 80, b: 'mm' }],
+    build: p => {
+      const W = p.W / 2, H = p.H;
+      const kutu = ext(rrect(-W, -W, W, W, 10), H).subtract(ext(rrect(-W + 5, -W + 5, W - 5, W - 5, 6), H - 8).translate([0, 0, -0.01]));
+      const etek = ext(minus2(rrect(-W - 15, -W - 15, W + 15, W + 15, 12).subtract(rrect(-W + 1, -W + 1, W - 1, W - 1, 8)),
+        [m3(W + 7, W + 7), m3(-W - 7, W + 7), m3(W + 7, -W - 7), m3(-W - 7, -W - 7), m3(0, W + 8), m3(0, -W - 8), m3(W + 8, 0), m3(-W - 8, 0)]), 5);
+      const cuts = srBaglanti(0, 0).map(c => ext(c, 30).translate([0, 0, H - 15]));
+      cuts.push(M.cube([50, 20, 30]).translate([-25, -W - 10, 5]));
+      return minus3(kutu.add(etek), cuts);
+    },
+  });
+
+  def({
+    id: 'scara_kol1', ad: 'SCARA kol 1 (omuz–dirsek)', kat: 'scara',
+    acik: 'Omuz tarafı J1 çıkış flanşına, dirsek tarafı J2 redüktörüne bağlanır. J2 motoru alttaki büyük delikten aşağı sarkar.',
+    params: [{ k: 'L', ad: 'Eksenler arası', min: 100, max: 160, adim: 5, v: 140, b: 'mm' }, { k: 't', ad: 'Kalınlık', min: 8, max: 14, adim: 1, v: 10, b: 'mm' }],
+    build: p => {
+      const s = C.hull([circ(36), circ(47, p.L, 0)]);
+      const h = [...flansBaglanti(), ...srBaglanti(p.L, 0)];
+      if (p.L >= 120) h.push(C.hull([circ(11, 52, 0), circ(8, p.L - 64, 0)]));
+      return ext(minus2(s, h), p.t);
+    },
+  });
+
+  def({
+    id: 'scara_kol2', ad: 'SCARA kol 2 (dirsek–uç)', kat: 'scara',
+    acik: 'Dirsek flanşına bağlanır; ucunda Z ekseni: üstte vidalı NEMA 17, iki Ø8 kılavuz mil. Alet ekseni Z vidasının 40 mm önündedir.',
+    params: [{ k: 'L', ad: 'Dirsekten alet eksenine', min: 90, max: 170, adim: 5, v: 120, b: 'mm' }, { k: 't', ad: 'Kalınlık', min: 8, max: 14, adim: 1, v: 10, b: 'mm' }],
+    build: p => {
+      const zx = p.L - 40;
+      const s = C.hull([circ(36), rrect(zx - 22, -34, zx + 22, 34, 8)]);
+      const h = [...flansBaglanti(), circ(11.6, zx, 0), circ(4.05, zx, 26), circ(4.05, zx, -26)];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) h.push(m3(zx + 15.5 * sx, 15.5 * sy));
+      if (zx - 26 > 50) h.push(C.hull([circ(9, 46, 0), circ(7, zx - 30, 0)]));
+      return ext(minus2(s, h), p.t);
+    },
+  });
+
+  def({
+    id: 'z_alt', ad: 'Z ekseni alt tutucu', kat: 'scara',
+    acik: 'İki Ø8 kılavuz milin alt uçlarını birleştirir, vidanın ucunu ortalar.',
+    params: [],
+    build: () => ext(minus2(rrect(-14, -34, 14, 34, 6), [circ(4.05, 0, 26), circ(4.05, 0, -26), circ(4.6)]), 8),
+  });
+
+  def({
+    id: 'z_araba', ad: 'Z ekseni arabası', kat: 'scara',
+    acik: 'İki LM8UU rulmanla Ø8 millerde kayar, T8 boşluksuz somunla vidaya bağlanır. Öndeki rafta bilek (J4) için ince NEMA 17 durur.',
+    params: [],
+    build: () => {
+      const blok = M.cube([28, 72, 30]).translate([-14, -36, 0]);
+      const raf = ext(rrect(10, -23, 63, 23, 5), 6);
+      const kaburga = y => ext(C.ofPolygons([[[0, 0], [30, 0], [0, 22]]]), 4).rotate([90, 0, 0]).translate([14, y + 4, 0]);
+      const g = mu([blok, raf, kaburga(21.5), kaburga(-25.5)]);
+      const cuts = [cyl(7.6, 40, 0, 26, -1), cyl(7.6, 40, 0, -26, -1), cyl(5.25, 40, 0, 0, -1), cyl(11.6, 10, 40, 0, -1)];
+      for (let i = 0; i < 4; i++) cuts.push(cyl(1.5, 13, ...polar(8, (45 + 90 * i) * D2R), 18));
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) cuts.push(cyl(1.7, 10, 40 + 15.5 * sx, 15.5 * sy, -1));
+      return minus3(g, cuts);
+    },
+  });
+
+  def({
+    id: 'alet_flansi', ad: 'Alet flanşı (J4)', kat: 'scara',
+    acik: 'Bilek motorunun Ø5 miline takılır. Alttaki ±10 mm ızgara delikleri kıskaç, vantuz ya da kalem tutucu bağlamak içindir.',
+    params: [{ k: 'd', ad: 'Çap', min: 30, max: 70, adim: 1, v: 44, b: 'mm' }],
+    build: p => {
+      const g = ext(minus2(circ(p.d / 2), [m3(10, 10), m3(-10, 10), m3(10, -10), m3(-10, -10), ...gridHoles4()]), 6).add(cyl(8, 10, 0, 0, 5.99));
+      return minus3(g, [ext(circ(2.6).intersect(rect(-3, -3, 2.05, 3)), 30).translate([0, 0, -1]), holeX(1.3, 0, 11, 0, 20)]);
+    },
+  });
+
+  def({
+    id: 'h_lm8uu', ad: 'LM8UU lineer rulman', kat: 'hazir', hazir: true, acik: 'Ø8 mil için 15×24 mm lineer rulman.', params: [],
+    build: () => ext(circ(7.5).subtract(circ(4)), 24),
+  });
+  def({
+    id: 'h_t8', ad: 'T8 trapez vida', kat: 'hazir', hazir: true, acik: '8 mm adım T8 vida (vidalı NEMA 17 ile birlikte gelir).',
+    params: [{ k: 'L', ad: 'Uzunluk', min: 50, max: 400, adim: 5, v: 150, b: 'mm' }],
+    build: p => { const a = [cyl(3.4, p.L)]; for (let z = 1; z < p.L - 1; z += 2) a.push(cyl(4, 1, 0, 0, z)); return mu(a); },
+  });
+  def({
+    id: 'h_t8somun', ad: 'T8 boşluksuz somun', kat: 'hazir', hazir: true, acik: 'Yaylı (anti-backlash) T8 somun, Ø22 flanş.', params: [],
+    build: () => mu([cyl(11, 3.5), cyl(5.1, 15, 0, 0, -15)]).subtract(cyl(4, 40, 0, 0, -20)),
   });
 
   return { list: P, byId: Object.fromEntries(P.map(d => [d.id, d])), SERVO };
