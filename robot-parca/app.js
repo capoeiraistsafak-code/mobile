@@ -611,7 +611,7 @@ function sekme(s) {
 
 // ---------------- Başlat ----------------
 async function basla() {
-  W = await Module(); W.setup();
+  W = await Module(window.__WASM__ ? { wasmBinary: window.__WASM__ } : {}); W.setup();
   PARTS = createParts(W);
   $('#yukle').remove();
   S.ayar = defaults(PARTS.byId[S.parca]);
