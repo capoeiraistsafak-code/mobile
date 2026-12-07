@@ -15,12 +15,33 @@
 # it unless the requester is the copyright owner working on their own program.
 """index.html + style.css + app.js -> tek dosya.
   python3 build.py              -> KritikKazanımTakip.html (çevrimdışı, kütüphane içinde)
+  python3 build.py --gizli      -> KritikKazanımTakip.html, kod okunamaz (terser ile gizlenir)
   python3 build.py --artifact X -> Claude'da yayın için sayfa (kütüphane cdnjs'den)
 """
-import sys, re
+import sys, re, subprocess, tempfile, os
 h = open('index.html', encoding='utf-8').read()
 css = open('style.css', encoding='utf-8').read()
 js = open('app.js', encoding='utf-8').read()
+
+def gizle(kaynak):
+    """app.js'i terser ile gizler: bütün isimler kısaltılır, yorumlar/boşluklar silinir, kod okunamaz olur.
+    Program aynı çalışır; yalnız dağıtılan dosyadaki kod anlaşılamaz. Kaynak app.js okunur hâlde kalır."""
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
+        f.write(kaynak); yol = f.name
+    try:
+        r = subprocess.run(['npx', '--yes', 'terser@5', yol,
+                            '--compress', 'passes=2',
+                            '--mangle', 'toplevel=true',
+                            '--format', 'comments=false,ascii_only=true'],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not r.stdout.strip():
+            sys.exit('Gizleme başarısız (terser):\n' + r.stderr[:2000])
+        return r.stdout
+    finally:
+        os.unlink(yol)
+
+if '--gizli' in sys.argv:
+    js = gizle(js)
 CDN = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
 if '--artifact' in sys.argv:
     out = sys.argv[sys.argv.index('--artifact') + 1]
