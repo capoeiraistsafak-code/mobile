@@ -1357,14 +1357,14 @@ function anaKur() {
     b.querySelector('.sag').onclick = () => { ac(); SFX.click(); q ? konuAc(SINAV, ad, 'soru') : yakinda('Soru çözümü'); };
     k.appendChild(b); });
 }
-function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR'); modYaz();
-  $('ana').classList.add('hide'); buildMenu(); $('menu').classList.remove('hide'); }
+function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR');
+  try { modYaz(); buildMenu(); } catch (e) { console.error(e); } finally { $('ana').classList.add('hide'); $('menu').classList.remove('hide'); } }
 // konu menüsünde Konu anlatımı ⇄ Soru çözümü geçişi
 function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length) };
   $('mSinav').textContent = (SAD[KONU.sinav] || KONU.sinav) + ' · ' + (KONU.mod === 'ders' ? 'KONU ANLATIMI' : 'SORU ÇÖZÜMÜ');
   document.querySelectorAll('#mMod button').forEach(b => { b.classList.toggle('on', b.dataset.m === KONU.mod); b.disabled = !var_[b.dataset.m]; }); }
 document.querySelectorAll('#mMod button').forEach(b => b.onclick = () => { if (!KONU || b.disabled || KONU.mod === b.dataset.m) return; SFX.click(); KONU.mod = b.dataset.m; modYaz(); buildMenu(); });
-function anaDon() { $('menu').classList.add('hide'); anaKur(); $('ana').classList.remove('hide'); }
+function anaDon() { $('menu').classList.add('hide'); try { anaKur(); } catch (e) { console.error(e); } finally { $('ana').classList.remove('hide'); } }
 function sinavSec(k) { SFX.click(); SINAV = k; try { localStorage.setItem('ch_sinav', SINAV); } catch (e) {} anaKur(); }
 const sonSinav = { lise: SINAV === 'TYT' ? 'TYT' : 'AYT', uni: SINAV === 'SEC' ? 'SEC' : 'UNI' };
 document.querySelectorAll('#duzey button').forEach(b => b.onclick = () => { const d = b.dataset.d; sonSinav[duzeyOf(SINAV)] = SINAV; if (duzeyOf(SINAV) !== d) sinavSec(sonSinav[d]); });
@@ -1493,6 +1493,7 @@ function overlay(html) { $('ov').innerHTML = `<div class="ov-k">${html}</div>`; 
 function closeOverlay() { $('ov').classList.add('hide'); }
 
 function next() {
+  if (GAME.mode !== 'game' || !GAME.M) return;   // menüye dönüldükten sonra gecikmeli çağrılar sahneyi bozmasın
   const M = GAME.M; GAME.i++; const st = M.steps[GAME.i]; setTimeout(gezYaz); setTimeout(formulYaz);
   $('go').classList.add('hide');
   if (!st) return finish();
@@ -1697,12 +1698,26 @@ function dersBitir() {
   if (nx) $('ovN').onclick = () => { SFX.click(); startMission(nx); };
   else $('ovS').onclick = () => { SFX.click(); if (KONU) KONU.mod = 'soru'; toMenu(); if (KONU) konuAc(KONU.sinav, KONU.ad, 'soru'); };
 }
-function toMenu() {
-  stopLoops(); GAME.mode = 'menu'; GAME.M = null; GAME.q = null; closeOverlay();
-  cizAc(false); cizTemizle();
-  ['top', 'board', 'qc', 'go', 'ctl', 'durRozet', 'hizRozet', 'notlar'].forEach(id => $(id).classList.add('hide')); CTL.dur = false; oyunSesKanali(true); sub(''); $('sub').classList.remove('q');
-  buildMenu(); $('menu').classList.remove('hide'); menuScene();
+function toMenu() {   // her adım ayrı korunur: bir hata menünün açılmasını ASLA engellemez
+  GAME.mode = 'menu'; GAME.M = null; GAME.q = null; GAME.wait = null;
+  const dene = f => { try { f(); } catch (e) { console.error(e); } };
+  dene(() => { if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; } });
+  dene(stopLoops); dene(closeOverlay); dene(() => { cizAc(false); cizTemizle(); });
+  ['top', 'board', 'qc', 'go', 'ctl', 'durRozet', 'hizRozet', 'notlar', 'akisBitir', 'akisGec'].forEach(id => dene(() => $(id) && $(id).classList.add('hide')));
+  CTL.dur = false; dene(() => oyunSesKanali(true)); dene(() => { sub(''); $('sub').classList.remove('q'); });
+  dene(buildMenu); $('ana').classList.add('hide'); $('menu').classList.remove('hide'); dene(menuScene);
 }
+// Bekçi: oyun dışındayken ne menü ne ana ekran görünüyorsa (boş ekran) uygun ekranı geri getir
+function ekranBekci() {
+  const acik = id => { const e = $(id); return e && !e.classList.contains('hide'); };
+  if (GAME.mode === 'game' && !GAME.M) { toMenu(); return; }
+  if (GAME.mode === 'game') return;
+  if (acik('menu') || acik('ana') || acik('ov') || acik('kilit') || acik('yakinda') || acik('sifirSor')) return;
+  if (KONU) { try { buildMenu(); } catch (e) { console.error(e); } $('menu').classList.remove('hide'); } else { try { anaKur(); } catch (e) { console.error(e); } $('ana').classList.remove('hide'); }
+}
+let bekciBoy = '';
+setInterval(() => { try { const boy = innerWidth + 'x' + innerHeight; if (boy !== bekciBoy) { bekciBoy = boy; fit(); } ekranBekci(); } catch (e) { console.error(e); } }, 700);
+addEventListener('orientationchange', () => setTimeout(fit, 300)); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { fit(); ekranBekci(); }, 200); });
 function menuScene() { ortala(true); showOnly(M4); M4.S = { s: ROLL.sTop, run: false, stop: 'x', cx: 0, tc: -1 }; setPlate(27, 9, -2.4, -0.4); CAM.gvo = CAM.vo = 0; }
 
 // düğmeler ve klavye
