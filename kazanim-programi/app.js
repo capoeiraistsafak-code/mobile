@@ -9154,6 +9154,36 @@ document.addEventListener('click', e => {
   else if (e.target.closest('#btnPpRapor')) ppRaporAc();
 });
 
+// --- Tam ekran: üst çubuktaki düğme; Esc ile de çıkılır ---
+const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function tamEkranDegistir() {
+  const el = document.documentElement;
+  try {
+    if (tamEkranda()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const ac = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!ac) { toast('Bu tarayıcı tam ekranı desteklemiyor (iPhone’da Safari’nin paylaş menüsünden “Ana Ekrana Ekle” ile açınca tam ekran olur).'); return; }
+      const s = ac.call(el);
+      if (s && s.catch) s.catch(() => toast('Tam ekran açılamadı; tarayıcı izin vermedi.'));
+    }
+  } catch { toast('Tam ekran açılamadı; tarayıcı izin vermedi.'); }
+}
+function tamEkranGuncelle() {
+  const b = $('#btnTamEkran');
+  if (!b) return;
+  const t = tamEkranda();
+  b.classList.toggle('acik', t);
+  b.setAttribute('aria-pressed', String(t));
+  b.title = t ? 'Tam ekrandan çık (Esc)' : 'Tam ekran (çıkmak için Esc)';
+  b.querySelector('span').textContent = t ? 'Tam ekrandan çık' : 'Tam ekran';
+}
+function tamEkranOlaylari() {
+  $('#btnTamEkran')?.addEventListener('click', tamEkranDegistir);
+  document.addEventListener('fullscreenchange', tamEkranGuncelle);
+  document.addEventListener('webkitfullscreenchange', tamEkranGuncelle);
+  tamEkranGuncelle();
+}
+
 (async function baslat() {
   const v = await yukle();
   S = v ? { ...bosDurum(), ...v } : bosDurum();
@@ -9189,5 +9219,6 @@ document.addEventListener('click', e => {
   ciz();
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
   $('#btnCikis').addEventListener('click', cikisYap);
+  tamEkranOlaylari();
   fabrikaSonrasi();
 })();

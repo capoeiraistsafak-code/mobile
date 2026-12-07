@@ -1067,7 +1067,7 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .moduller { flex-wrap: nowrap; gap: 6px; }
 .moduller button { padding: 6px 12px 6px 6px; font-size: 14px; gap: 7px; flex: none; }
 .moduller button > span { display: block; white-space: nowrap; line-height: 1.15; text-align: left; }
-@media (max-width: 1150px) and (min-width: 861px) {
+@media (max-width: 1250px) and (min-width: 861px) {
   .ust-cubuk { flex-wrap: wrap; } .ust-sag { margin-left: auto; }
   .moduller { order: 3; flex-basis: 100%; justify-content: center; }
 }
@@ -1290,3 +1290,11 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 .soru-bos { border: 2px dashed var(--line); border-radius: 12px; padding: 16px; text-align: center; }
 .rapor-form label.blok { display: flex; flex-direction: column; gap: 4px; font-weight: 700; margin: 0 0 10px; }
 .problem-kart { margin-top: 14px; }
+
+/* Tam ekran düğmesi */
+#btnTamEkran .te-kapa { display: none; }
+#btnTamEkran.acik .te-ac { display: none; }
+#btnTamEkran.acik .te-kapa { display: inline; }
+#btnTamEkran.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+@media (max-width: 1500px) { #btnTamEkran span { display: none; } }
+@media (max-width: 1400px) and (min-width: 1251px) { .ust-sag .ust-btn span { display: none; } }
