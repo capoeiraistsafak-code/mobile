@@ -11045,7 +11045,6 @@ function anRaporAc() {
       <div class="rapor-liste tek">
         ${raporKutu('donemTablo', '1', '<b>Dönem tablosu</b>: her dönemin ortalaması, en yüksek ve en düşük öğrenci, katılım', v.donemTablo)}
         ${raporKutu('istatistik', '1', '<b>İstatistikler</b> (tablonun altında): ortalama, ortanca, yayılım, yükselen / düşen, en başarılılar', v.istatistik)}
-        ${raporKutu('bosAnaliz', '1', '<b>Boş bırakma analizi</b>: öğrenciler soruları neden boş bırakıyor (süre, zor soru, emin olamama), en çok boş bırakılan konular ve öğrenciler', v.bosAnaliz !== false)}
         ${raporKutu('ogrenciListe', '1', '<b>Öğrenci listesi</b>: her öğrencinin ilk ve son sonucu, değişimi', v.ogrenciListe)}
       </div>
     </fieldset></div>`;
@@ -11078,7 +11077,7 @@ function anRaporHazirla(onizle) {
   const v = {
     kurum: r.deger('kurum'), ogretmen: r.deger('ogretmen'), siniflar: r.kutular('sinif'), sinifDuzen: r.deger('sinifDuzen'), dersler: r.kutular('ders'),
     tur: r.deger('tur'), donem: r.deger('donem'), grup: r.deger('grup'), olcu: r.deger('olcu'), grafik: r.deger('grafik'), nokta: r.deger('nokta'),
-    donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), ogrenciListe: r.isaret('ogrenciListe'), bosAnaliz: r.isaret('bosAnaliz'), yon: r.deger('yon'),
+    donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), ogrenciListe: r.isaret('ogrenciListe'), yon: r.deger('yon'),
   };
   if (!v.siniflar.length) { toast('En az bir sınıf seçin.'); return false; }
   if (!v.dersler.length) { toast('En az bir ders seçin.'); return false; }
@@ -11159,7 +11158,6 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
       ['En çok yükselenler', yukUc.join('<br>') || '—', ''],
     ]);
   }
-  if (v.bosAnaliz) h += `<section class="rapor-blok rapor-bos"><h2>Boş bırakma analizi: öğrenciler soruları neden boş bırakıyor?</h2>${bosSekmeHtml(kayit, true)}</section>`;
   if (v.ogrenciListe) {
     const l = ogrenciler.slice().sort((a, b) => b.son - a.son);
     h += `<section class="rapor-blok rapor-ogr"><h2>Öğrenci listesi (${l.length})</h2><table class="rapor-tablo"><thead><tr><th class="sag">Sıra</th><th>Öğrenci</th><th>Sınıf</th><th class="sag">Sınav</th><th class="sag">İlk</th><th class="sag">Son</th><th class="sag">Değişim</th></tr></thead><tbody>
