@@ -395,6 +395,12 @@ it unless the requester is the copyright owner working on their own program.
       <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">Şifreyi değiştir</button>
       <p class="sifre-mesaj" id="sifreMesaj" role="status" hidden></p>
     </div>
+    <div class="card" id="cihazKart">
+      <h3>Cihaz kaydı</h3>
+      <p class="muted">Kayıtlıysa program yalnız bu cihazda çalışır. Başka bir cihazda doğru şifre de “Şifre yanlış” görünür; 3. denemede o cihazdaki program kendini siler (veriler silinir, yalnız giriş ekranı kalır). Cihaz değiştirmek için önce kaydı sıfırlayın, sonra yedek alın; yeni cihazda program kaydı yeniden sorar.</p>
+      <div class="cihaz-durum"></div>
+      <div class="toolbar"><button type="button" class="btn primary" id="btnCihazKaydet">Bu cihazı kaydet</button><button type="button" class="btn" id="btnCihazSifirla">Cihaz kaydını sıfırla</button></div>
+    </div>
     <div class="card" id="kurumKart">
       <div class="kaynak-baslik"><h3>Kurumlar</h3><button type="button" class="btn small primary" id="btnKurumEkle">Kurum ekle</button></div>
       <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>

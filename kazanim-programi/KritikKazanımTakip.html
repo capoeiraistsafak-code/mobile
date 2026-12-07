@@ -1751,6 +1751,12 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
       <button type="submit" form="sifreForm" class="btn primary" style="margin-top:10px">Şifreyi değiştir</button>
       <p class="sifre-mesaj" id="sifreMesaj" role="status" hidden></p>
     </div>
+    <div class="card" id="cihazKart">
+      <h3>Cihaz kaydı</h3>
+      <p class="muted">Kayıtlıysa program yalnız bu cihazda çalışır. Başka bir cihazda doğru şifre de “Şifre yanlış” görünür; 3. denemede o cihazdaki program kendini siler (veriler silinir, yalnız giriş ekranı kalır). Cihaz değiştirmek için önce kaydı sıfırlayın, sonra yedek alın; yeni cihazda program kaydı yeniden sorar.</p>
+      <div class="cihaz-durum"></div>
+      <div class="toolbar"><button type="button" class="btn primary" id="btnCihazKaydet">Bu cihazı kaydet</button><button type="button" class="btn" id="btnCihazSifirla">Cihaz kaydını sıfırla</button></div>
+    </div>
     <div class="card" id="kurumKart">
       <div class="kaynak-baslik"><h3>Kurumlar</h3><button type="button" class="btn small primary" id="btnKurumEkle">Kurum ekle</button></div>
       <p class="muted">Okul, kurs ya da başka kurumlarını buradan ekle, düzenle ya da sil. Excel'de “Kurum” sütununa buradaki adı yazarsan öğrenciler o kuruma gider.</p>
@@ -7936,6 +7942,7 @@ function olaylar() {
     try {
       const v = JSON.parse(await f.text());
       if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
+      if (!ARTIFACT && v.cihaz?.ozet && v.cihaz.ozet !== cihazOzet()) { dialogAc('Bu yedek başka bir cihaza kayıtlı', '<p>Bu yedek, kaydı olan başka bir cihazdan alınmış; bu cihazda açılamaz.</p><p class="muted small">Cihaz değiştirmek için eski cihazda Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla” deyin, sonra yeni bir yedek alıp onu yükleyin.</p>', [{ ad: 'Tamam', primary: true }]); return; }
       onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
@@ -7990,7 +7997,7 @@ function olaylar() {
   });
   $('#btnFabrika').onclick = fabrikaDialog;
   $('#btnHepsiniSil').onclick = () => onayla('TÜM veriler (öğrenciler, kazanımlar, sınavlar, sonuçlar, planlar) silinsin mi? Önce yedek almanız önerilir.', () => {
-    const sifre = S.sifre; S = bosDurum(); if (sifre) S.sifre = sifre; S.sifreSurum = SIFRE_SURUM; kurumlariYukle(); kaydet(); ciz(); toast('Tüm veriler silindi.');
+    const sifre = S.sifre, cihaz = S.cihaz; S = bosDurum(); if (sifre) S.sifre = sifre; if (cihaz) S.cihaz = cihaz; S.sifreSurum = SIFRE_SURUM; kurumlariYukle(); kaydet(); ciz(); toast('Tüm veriler silindi.');
   });
 }
 
@@ -8996,6 +9003,7 @@ function kilitHazirla() {
   const k = $('#kilit'), f = $('#kilitForm'), g = $('#kilitSifre'), h = $('#kilitHata');
   f.addEventListener('submit', e => {
     e.preventDefault();
+    if (cihazDenemesi()) { if (!document.body.childElementCount) return; h.hidden = false; g.value = ''; g.focus(); f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); return; }   // yanlış cihaz: doğru şifre de yanlış görünür
     if (sifreDogruMu(g.value)) {
       g.value = ''; h.hidden = true; k.hidden = true; document.body.classList.remove('kilitli');
       const c = kilitCoz; kilitCoz = null; if (c) c();
@@ -11397,7 +11405,95 @@ document.addEventListener('click', e => {
   svg.appendChild(c);   // seçilen nokta öbürlerinin üstünde görünsün
 });
 
+// ---------------------------------------------------------------------------
+// CİHAZ KAYDI: program yalnız kaydedilen cihazda çalışır. Tarayıcı MAC adresini vermediği için ilk kayıtta
+// cihaza özel rastgele bir anahtar üretilir; anahtar yalnız bu cihazda (tarayıcının deposunda) durur, veride (ve yedekte)
+// yalnız özeti durur. Yanlış cihazda doğru şifre de "Şifre yanlış" görünür; 3. denemede veriler silinir ve program
+// o cihazda kalıcı olarak kapanır (yalnız giriş ekranı kalır). Soru yalnız ilk açılışta ve Ayarlar'dan "Cihaz kaydını sıfırla"dan sonra sorulur.
+// ---------------------------------------------------------------------------
+const CIHAZ_LS = 'kkt-cihaz-anahtari', IMHA_LS = 'kkt-imha';
+let cihazAnahtari = '';
+async function kvOku(k) { try { const db = await idbAc(); return await new Promise(res => { const r = db.transaction(STORE).objectStore(STORE).get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); } catch (e) { return undefined; } }
+async function kvYaz(k, v) { try { const db = await idbAc(); await new Promise(res => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* yok say */ } }
+async function cihazYukle() {
+  let a = ''; try { a = localStorage.getItem(CIHAZ_LS) || ''; } catch (e) { /* yok say */ }
+  if (!a) a = (await kvOku('cihaz')) || '';
+  if (!a) {
+    const b = new Uint8Array(16); crypto.getRandomValues(b);
+    a = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  cihazAnahtari = a;
+  try { localStorage.setItem(CIHAZ_LS, a); } catch (e) { /* yok say */ }
+  await kvYaz('cihaz', a);   // iki yerde saklanır: biri silinse de öbüründen okunur
+}
+async function imhaEdildiMi() {
+  let x = null; try { x = localStorage.getItem(IMHA_LS); } catch (e) { /* yok say */ }
+  return x === '1' || (await kvOku('imha')) === '1';
+}
+const cihazOzet = () => sifreOzet('cihaz|' + cihazAnahtari);
+const cihazKayitli = () => !!S.cihaz?.ozet;
+const cihazYanlisMi = () => !ARTIFACT && cihazKayitli() && S.cihaz.ozet !== cihazOzet();
+function cihazKaydet() { S.cihaz = { ozet: cihazOzet(), tarih: bugun() }; kaydetHemen(); cihazAyarCiz(); }
+function cihazSifirla() { delete S.cihaz; kaydetHemen(); cihazAyarCiz(); }
+/** Yanlış cihazda 3. denemeden sonra: veriler silinir, program bu cihazda kalıcı olarak kapanır. */
+async function cihazImha() {
+  try { localStorage.setItem(IMHA_LS, '1'); } catch (e) { /* yok say */ }
+  await kvYaz('imha', '1');
+  S = bosDurum(); S.cihaz = { imha: true };
+  await kaydetHemen();
+  try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }
+  try { sessionStorage.clear(); } catch (e) { /* yok say */ }
+  programiKapat();
+}
+/** Kendini silmiş program: o cihazda yalnız giriş ekranı kalır; başka hiçbir bölüm, düğme ya da veri yoktur. Her şifre "yanlış"tır. */
+function programiKapat() {
+  const kilit = $('#kilit');
+  [...document.body.children].forEach(x => { if (x !== kilit && !(x.tagName.toLowerCase() === 'svg' && x.querySelector('symbol'))) x.remove(); });   // logo çizimleri (symbol) kalır
+  document.querySelectorAll('script').forEach(x => x.remove());
+  if (!kilit) return;
+  const eski = $('#kilitForm'), f = eski.cloneNode(true);   // kopya: eski olay dinleyicileri (girişi açan kod) gelmez
+  eski.replaceWith(f);
+  kilit.hidden = false; document.body.className = 'kilitli';
+  const g = f.querySelector('#kilitSifre'), h = f.querySelector('#kilitHata');
+  g.value = ''; h.hidden = true;
+  f.addEventListener('submit', e => { e.preventDefault(); h.hidden = false; g.value = ''; g.focus(); f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); });
+  g.focus();
+}
+/** Kilit ekranında: yanlış cihazdaysa doğru şifre de kabul edilmez; denemeler sayılır. true → giriş yok. */
+function cihazDenemesi() {
+  if (!cihazYanlisMi()) return false;
+  S.cihaz.deneme = (S.cihaz.deneme || 0) + 1;
+  if (S.cihaz.deneme >= 3) { cihazImha(); return true; }
+  kaydetHemen();
+  return true;
+}
+/** İlk açılışta (ya da kayıt sıfırlandıktan sonra) sorulur. "Hayır" denirse bir daha sorulmaz; Ayarlar'dan kaydedilebilir. */
+function cihazSor() {
+  if (ARTIFACT || S.cihaz) return;
+  dialogAc('Bu cihaz kaydedilsin mi?', `<p>Evet derseniz program <b>yalnız bu cihazda</b> çalışır. Başka bir cihazda (örneğin yedeğiniz başka bir tablete yüklenirse) doğru şifre girilse bile “Şifre yanlış” der; <b>3. denemede o cihazdaki program kendini siler</b>: veriler silinir, orada yalnız giriş ekranı kalır ve program bir daha açılmaz.</p>
+    <p class="muted small">Başka bir cihaza geçmek için: Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla”, sonra yedek alın. Yeni cihazda program bu soruyu yeniden sorar.</p>`, [
+    { ad: 'Hayır', tikla: () => { S.cihaz = { kayitsiz: true }; kaydetHemen(); cihazAyarCiz(); } },
+    { ad: 'Evet, bu cihazı kaydet', primary: true, tikla: () => { cihazKaydet(); toast('Bu cihaz kaydedildi. Program yalnız bu cihazda çalışacak.', 3500); } },
+  ]);
+}
+function cihazAyarCiz() {
+  const k = $('#cihazKart'); if (!k) return;
+  const durum = ARTIFACT ? '<p class="muted">Önizleme sürümünde cihaz kaydı kapalıdır; programın kendisinde (HTML dosyası) çalışır.</p>'
+    : cihazKayitli() ? `<p><span class="chip green">Bu cihaz kayıtlı</span> <span class="muted small">${esc(tarihTr(S.cihaz.tarih))} tarihinde kaydedildi</span></p>`
+    : '<p><span class="chip">Kayıtlı cihaz yok</span> <span class="muted small">Program her cihazda açılır.</span></p>';
+  k.querySelector('.cihaz-durum').innerHTML = durum;
+  $('#btnCihazKaydet').hidden = ARTIFACT || cihazKayitli();
+  $('#btnCihazSifirla').hidden = ARTIFACT || !S.cihaz;
+}
+function cihazOlaylari() {
+  $('#btnCihazKaydet').onclick = () => { cihazKaydet(); toast('Bu cihaz kaydedildi.'); };
+  $('#btnCihazSifirla').onclick = () => onayla('Cihaz kaydı sıfırlansın mı? Program bir dahaki açılışta (hangi cihazda açılırsa) “Bu cihaz kaydedilsin mi?” diye yeniden sorar.', () => { cihazSifirla(); toast('Cihaz kaydı sıfırlandı.'); });
+  cihazAyarCiz();
+}
+
 (async function baslat() {
+  if (!ARTIFACT && await imhaEdildiMi()) { S = bosDurum(); programiKapat(); return; }   // yanlış cihazda kendini silmiş program: yalnız giriş ekranı
+  if (!ARTIFACT) await cihazYukle();
   const v = await yukle();
   S = v ? { ...bosDurum(), ...v } : bosDurum();
   if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
@@ -11433,7 +11529,9 @@ document.addEventListener('click', e => {
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
   $('#btnCikis').addEventListener('click', cikisYap);
   tamEkranOlaylari();
+  cihazOlaylari();
   fabrikaSonrasi();
+  setTimeout(cihazSor, 600);   // ilk açılışta (ya da kayıt sıfırlandıktan sonra) cihaz kaydı sorusu
 })();
 
 </script>
