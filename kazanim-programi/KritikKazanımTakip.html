@@ -1276,6 +1276,49 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
 @media print { .rapor-bos { break-before: page; } .bos-neden li, .bos-cubuk { break-inside: avoid; } }
 .rapor-bos p { font-size: 10px; margin: 3px 0; } .rapor-bos .bos-iki { gap: 10px; }
 
+/* Kutuların kendi yazdır düğmesi ve boş bırakma grafiği */
+.an-sekmeli .sekmeler { align-items: center; }
+.an-sekmeli .sekmeler .kutu-yazdir, .grafik-bas .kutu-yazdir { margin-left: auto; white-space: nowrap; }
+.grafik-bas { gap: 10px; flex-wrap: wrap; }
+.bos-grafik-bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+.bos-grafik-bas .bos-h { margin: 0; }
+.bos-svg svg { width: 100%; height: auto; display: block; }
+.rapor-bos-tek { break-before: auto !important; }
+@media print { .rapor-bos-tek { break-before: auto; } }
+
+/* Öğrenci Gelişim üst sekmeleri (Genel analiz / Problemler) ve Problemler sayfası */
+nav.an-alt-menu { display: none; }
+body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
+.problem-liste { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.problem-liste button { text-align: left; border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.problem-liste button small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.problem-liste button.active { border-color: var(--m-analiz); background: color-mix(in srgb, var(--m-analiz) 10%, var(--card)); }
+.problem-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; }
+.problem-bas small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.problem-bas h2 { margin: 2px 0 4px; font-size: 20px; }
+.problem-bas p { margin: 0; max-width: 760px; }
+@media print {
+  .rapor-sayfa .bos-svg svg { max-height: 58mm; }
+  .rapor-bos .bos-h { break-after: avoid; }
+  .rapor .grafik-alt { font-size: 10px; margin: 2px 0; }
+}
+
+#anFiltre .gosterim[hidden] { display: none; }
+.soru-kart .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.soru-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.soru-liste li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.soru-liste li.secili { border-color: var(--m-analiz); background: color-mix(in srgb, var(--m-analiz) 8%, var(--card)); }
+.soru-liste label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; flex: 1; }
+.soru-liste input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.soru-liste small { display: block; color: var(--muted); font-weight: 700; font-size: 11.5px; }
+.soru-liste b { display: block; }
+.soru-liste em { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--m-analiz); margin-top: 2px; }
+.soru-liste em.yok { color: var(--muted); }
+.soru-eylem { display: flex; gap: 6px; align-items: center; flex: none; }
+.soru-bos { border: 2px dashed var(--line); border-radius: 12px; padding: 16px; text-align: center; }
+.rapor-form label.blok { display: flex; flex-direction: column; gap: 4px; font-weight: 700; margin: 0 0 10px; }
+.problem-kart { margin-top: 14px; }
+
 </style>
 </head>
 <body class="kilitli">
@@ -1318,6 +1361,10 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
     <button data-tab="sinifanaliz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V5M15 20v-8M20 20v-5"/></svg>Sınıf Analizi</button>
     <button data-tab="eslestirme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Eşleştirme</button>
     <button data-tab="etut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>Etüt</button>
+  </nav>
+  <nav id="anSekmeler" class="alt-menu an-alt-menu" aria-label="Öğrenci Gelişim Analizi sekmeleri">
+    <button type="button" data-an-ust="genel" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Genel analiz</button>
+    <button type="button" data-an-ust="problem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Problemler</button>
   </nav>
 </header>
 
@@ -1585,7 +1632,6 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
   <div class="modul-bas">
     <div><h1>Öğrenci Gelişim Analizi</h1>
       <p>Bir sınıf ya da kurum seçin, dönemi ayarlayın; gelişim grafiği ve kısa özet hemen oluşur.</p></div>
-    <div class="toolbar"><button type="button" class="btn" id="btnAnRapor">Çıktı al (PDF)</button></div>
   </div>
   <div class="an-filtre" id="anFiltre">
     <div class="filtre-satir">
@@ -7908,7 +7954,7 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
+const AN_VARSAYILAN = { ustSekme: 'genel', problemSec: null, nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
 const AN = { ...AN_VARSAYILAN };
 /** Ayarlar > Analiz kartı */
 function anAyarCiz() {
@@ -8178,6 +8224,8 @@ function cizAnalizModul(animasyon = false) {
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
 
+  $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
+  $$('#anSekmeler [data-an-ust]').forEach(b => b.classList.toggle('active', b.dataset.anUst === (AN.ustSekme || 'genel')));
   const kayit = anVeri();
   const el = $('#anIcerik');
   if (!kayit.length) {
@@ -8204,7 +8252,8 @@ function cizAnalizModul(animasyon = false) {
   const kpi = (renk, ikon, ad, deger, alt, sayi) => `<div class="an-kpi kutu-hover" style="--k:var(${renk})"><i class="kpi-ikon"><svg viewBox="0 0 24 24" aria-hidden="true">${ikonlar[ikon]}</svg></i>
     <div><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div></div>`;
   const dersAdi = AN.ders ? dersSecimAdi(AN.ders) : 'Toplam';
-  const alt = AN.altSekme === 'dagilim' ? 'bos' : (AN.altSekme || 'ogrenci');   // eski "Dağılım" sekmesinin yerini "Boş bırakma" aldı
+  if (AN.ustSekme === 'problem') { el.innerHTML = problemlerHtml(kayit); if (anAnimasyon) sayacOynat(el); return; }
+  const alt = ['dagilim', 'bos'].includes(AN.altSekme) || !AN.altSekme ? 'ogrenci' : AN.altSekme;   // boş bırakma "Problemler" sekmesine taşındı
   const sekme = (k, ad) => `<button type="button" role="tab" data-an-alt="${k}" aria-selected="${alt === k}" class="${alt === k ? 'active' : ''}">${ad}</button>`;
   el.innerHTML = `
     <div class="an-kpiler">
@@ -8217,6 +8266,7 @@ function cizAnalizModul(animasyon = false) {
     <div class="an-ana">
       <div class="card grafik-kart" id="anAnaKart">
         <div class="grafik-bas"><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${AN.grafik === 'pasta' ? 'dağılımı' : olcuAd() + ' gelişimi'}</h2>
+          <button type="button" class="btn small kutu-yazdir" data-an-yazdir="ana" title="Grafik, tablo ve istatistik raporu (ders ders)">🖨 Raporu yazdır (PDF)</button>
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
@@ -8225,9 +8275,8 @@ function cizAnalizModul(animasyon = false) {
       ${ozetHtml(donemler, ogrenciler)}
     </div>
     <div class="card an-sekmeli">
-      <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}${sekme('bos', 'Boş bırakma')}</div>
+      <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}<button type="button" class="btn small kutu-yazdir" data-an-yazdir="alt" title="Bu kutudaki açık sekmenin raporunu yazdır">🖨 Bu kısmı yazdır (PDF)</button></div>
       <div class="sekme-icerik">${alt === 'ders' && !AN.ders ? `<p class="grafik-alt">Bir derse tıklayınca grafik o derse geçer.</p>${dersTablo()}`
-        : alt === 'bos' ? bosSekmeHtml(kayit)
         : `<p class="grafik-alt">Bir öğrenciye tıklayınca gelişimi yukarıdaki grafikte sınıf ortalamasıyla birlikte görünür.</p>${izlemeTablo(ogrenciler, donemler.length)}`}</div>
     </div>`;
   anaGrafikCiz();
@@ -8636,6 +8685,7 @@ function analizOlaylari() {
   anAyarOlaylari();
   personelOlaylari(); crmOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
+  $('#anSekmeler').addEventListener('click', e => { const b = e.target.closest('[data-an-ust]'); if (b) { AN.ustSekme = b.dataset.anUst; anKaydet(); if (aktifModul !== 'analiz') modulAc('analiz'); else cizAnalizModul(true); } });
   $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
   $('#anKapsam').addEventListener('change', e => degis('kapsam', e.target.value));
   $('#anOgretmen').addEventListener('change', e => {
@@ -8669,8 +8719,20 @@ function analizOlaylari() {
     const sr = t.closest('[data-an-sira]'); if (sr) { AN.sira = sr.dataset.anSira; anKaydet(); cizAnalizModul(false); return; }
     const rb = t.closest('[data-an-rehber]');
     if (rb) { const o = ogrenciBul(rb.dataset.anRehber); if (o) { filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id; aktifSekme = 'analiz'; modulAc('rehberlik'); sekmeAc('analiz'); } return; }
+    const yz = t.closest('[data-an-yazdir]'); if (yz) { const k = yz.dataset.anYazdir; if (k === 'ana') anRaporAc(); else if (k === 'problem') problemRaporAc(); else if (k.startsWith('soru:')) problemRaporAc([k.slice(5)]); else anAltYazdir(); return; }
+    if (t.closest('[data-soru-ekle]')) { soruDialog(''); return; }
+    const sd = t.closest('[data-soru-duz]'); if (sd) { soruDialog(sd.dataset.soruDuz); return; }
+    const ss = t.closest('[data-soru-sil]'); if (ss) { soruSil(ss.dataset.soruSil); return; }
+    const bg = t.closest('[data-bos-grafik]'); if (bg) { AN.bosGrafik = bg.dataset.bosGrafik; anKaydet(); cizAnalizModul(false); return; }
     const dr = t.closest('[data-an-ders]'); if (dr) return degis('ders', dr.dataset.anDers);
     const og = t.closest('[data-an-ogr]'); if (og) { AN.ogr = AN.ogr === og.dataset.anOgr ? '' : og.dataset.anOgr; cizAnalizModul(true); $('#anAnaKart')?.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }); }
+  });
+  ic.addEventListener('change', e => {
+    const k = e.target.closest('[data-soru-sec]');
+    if (!k) return;
+    const id = k.dataset.soruSec, l = (AN.problemSec || []).filter(x => x !== id);
+    AN.problemSec = k.checked ? problemSorulari().map(q => q.id).filter(x => x === id || l.includes(x)) : l;
+    anKaydet(); cizAnalizModul(false);
   });
   ic.addEventListener('change', e => { if (e.target.id === 'anPastaDonem') { AN.pastaDonem = e.target.value; anKaydet(); anAnimasyon = !azHareket(); anaGrafikCiz(); } });
   ic.addEventListener('pointerover', e => { const dl = e.target.closest('[data-dilim]'); if (dl) pastaOrta(dl.ownerSVGElement, dl); });
@@ -10348,7 +10410,7 @@ function bosSekmeHtml(kayit, rapor = false) {
   const kz = bosKazanc(a.top, a.bolen);
   const sinavSay = new Set(kayit.map(k => k.s.id + '|' + k.o.id)).size;
   const kpi = (ad, v, alt) => `<div><span>${ad}</span><b>${v}</b><small>${alt}</small></div>`;
-  let h = `${rapor ? '' : `<p class="grafik-alt">Boş bırakılan her soru başarı yüzdesini düşürür (başarı = doğru ÷ bütün sorular). Aşağıda ${esc(dersAd)} için boşların nerede toplandığı ve bundan çıkan olası nedenler var.</p>`}
+  let h = `
     <div class="bos-kpi">
       ${kpi('Boş bırakılan sorular', '%' + fmt(bosOran(a.top), 1), `${a.top.b} soru · sınav başına öğrenci başı ${fmt(a.top.b / Math.max(1, sinavSay), 1)}`)}
       ${kpi('Çözülen sorularda doğru', '%' + fmt(kz.isabet, 0), `${a.top.d} doğru · ${a.top.y} yanlış`)}
@@ -10379,6 +10441,275 @@ function bosSekmeHtml(kayit, rapor = false) {
   return h;
 }
 
+// --- Boş bırakma grafikleri (alt kutu): üstteki gibi çizgi, mum, sütun, dağılım ve pasta ---
+const BOS_GRAFIKLER = [['cizgi', 'Çizgi grafik'], ['mum', 'Mum grafik'], ['sutun', 'Sütun grafik'], ['dagilim', 'Dağılım grafik'], ['pasta', 'Pasta grafik']];
+/** Dönem dönem (ay / yıl / sınav) boş bırakma: dönemin boş yüzdesi, sınav sınav ve öğrenci öğrenci boş yüzdeleri. */
+function bosDonemler(kayit, ders = AN.ders) {
+  const map = new Map(), cift = new Set();
+  for (const { s, o } of kayit) {
+    if (cift.has(s.id + '|' + o.id)) continue;
+    cift.add(s.id + '|' + o.id);
+    const r = S.sonuclar[s.id]?.[o.id];
+    if (!r) continue;
+    const x = bosBos();
+    for (const q of s.sorular) { if (!dersSecimUyar(q.ders || 'Diğer', ders)) continue; const v = r[q.no]; if (v !== 'X') bosEkle(x, v); }
+    if (!(x.d + x.y + x.b)) continue;
+    const key = donemAnahtar(s);
+    let d = map.get(key);
+    if (!d) map.set(key, d = { key, s0: s, top: bosBos(), sinavlar: new Map(), ogr: [] });
+    d.top.d += x.d; d.top.y += x.y; d.top.b += x.b;
+    let sv = d.sinavlar.get(s.id);
+    if (!sv) d.sinavlar.set(s.id, sv = { s, ...bosBos() });
+    sv.d += x.d; sv.y += x.y; sv.b += x.b;
+    d.ogr.push({ o, s, t: zamanMs(s), v: bosOran(x) });
+  }
+  const l = [...map.values()].sort((a, b) => cmpTr(a.key, b.key));
+  l.forEach((d, i) => {
+    d.ad = donemAd(d.key, d.s0); d.uzunAd = donemAd(d.key, d.s0, true);
+    d.bos = bosOran(d.top);
+    const n = d.top.d + d.top.y + d.top.b;
+    d.dogruY = d.top.d / n * 100; d.yanlisY = d.top.y / n * 100;
+    const so = [...d.sinavlar.values()].sort((a, b) => cmpTr(a.s.tarih, b.s.tarih)).map(bosOran);
+    d.kapanis = so[so.length - 1]; d.acilis = i ? l[i - 1].kapanis : so[0];
+    d.yuksek = Math.max(d.acilis, ...so); d.dusuk = Math.min(d.acilis, ...so);
+    const ov = d.ogr.map(z => z.v).sort((a, b) => a - b);
+    d.q1 = yuzdelik(ov, .25); d.q3 = yuzdelik(ov, .75);
+  });
+  return l;
+}
+/** Boş bırakma grafiği (SVG ya da pasta) ve lejantı. a: bosAnaliz sonucu. */
+function bosGrafikHtml(tip, kayit, a, W = 860) {
+  if (tip === 'pasta') {
+    const p1 = pastaHtml('Cevapların dağılımı', [
+      { ad: 'Doğru', v: a.top.d, renk: 'var(--g-up)' }, { ad: 'Yanlış', v: a.top.y, renk: 'var(--g-down)' }, { ad: 'Boş', v: a.top.b, renk: 'var(--g-4)' },
+    ], 'adet', 'soru');
+    const p2 = pastaHtml('Boşlar soruların yerine göre', ['İlk çeyrek', '2. çeyrek', '3. çeyrek', 'Son çeyrek'].map((ad, i) => ({ ad, v: a.ceyrek[i].b, renk: `var(--g-${[1, 7, 5, 2][i]})` })), 'adet', 'boş soru');
+    let p3;
+    if (!AN.ders || AN.ders.startsWith('@')) {
+      const l = [...a.dersler].map(([ad, x]) => ({ ad, v: x.b })).sort((p, q) => cmpTr(p.ad, q.ad));
+      if (l.length > 8) { const f = l.splice(7); l.push({ ad: 'Diğer dersler', v: f.reduce((t, x) => t + x.v, 0) }); }
+      l.forEach((x, i) => { x.renk = `var(--g-${i + 1})`; });
+      p3 = pastaHtml('Boşların derslere dağılımı', l, 'adet', 'boş soru');
+    } else p3 = pastaHtml('Boşlar soruların zorluğuna göre', ['Kolay sorular', 'Orta sorular', 'Zor sorular'].map((ad, i) => ({ ad, v: a.zorluk[i].b, renk: `var(--g-${[3, 4, 8][i]})` })), 'adet', 'boş soru');
+    return `<div class="pasta-izgara">${p1}${p2}${p3}</div><p class="grafik-alt">Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür.</p>`;
+  }
+  const dl = bosDonemler(kayit);
+  if (!dl.length) return '<p class="muted">Grafik için sonuç yok.</p>';
+  const H = 280, m = { l: 46, r: 14, t: 14, b: 34 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = dl.length;
+  const sutun = tip === 'sutun', mum = tip === 'mum', dag = tip === 'dagilim';
+  const vals = sutun ? [0, 100] : mum ? dl.flatMap(d => [d.yuksek, d.dusuk]) : dag ? dl.flatMap(d => d.ogr.map(z => z.v)) : dl.flatMap(d => [d.q1, d.q3, d.bos]);
+  const ol = olcek(0, Math.max(5, ...vals.filter(Number.isFinite)), 5, true);
+  ol.b = Math.min(100, ol.b); ol.ticks = ol.ticks.filter(t => t <= ol.b);
+  const y = v => m.t + ph - (v - ol.a) / (ol.b - ol.a) * ph;
+  const adim = pw / n, cx = i => m.l + adim * (i + .5);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Boş bırakma grafiği">`;
+  s += ol.ticks.map(t => `<line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${y(t)}" y2="${y(t)}"/><text class="g-tick" x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">%${fmt(t, 0)}</text>`).join('');
+  s += `<line class="g-axis" x1="${m.l}" x2="${m.l + pw}" y1="${m.t + ph}" y2="${m.t + ph}"/>`;
+  const lj = [];
+  if (dag) {
+    // yatayda sınav tarihi, dikeyde öğrencinin o sınavdaki boş yüzdesi; koyu çizgi sınav ortalaması, kesikli çizgi genel yön
+    const nk = dl.flatMap(d => d.ogr);
+    let t0 = Math.min(...nk.map(z => z.t)), t1 = Math.max(...nk.map(z => z.t));
+    const pay = Math.max((t1 - t0) * .04, 3 * 864e5); t0 -= pay; t1 += pay;
+    const x = t => m.l + (t - t0) / (t1 - t0) * pw;
+    const { renk, lejant } = noktaRenkleri(nk.map(z => ({ grup: sinifEtiket(sinifBul(z.o.sinifId)) })));
+    const ayBas = new Date(t0); ayBas.setDate(1); if (ayBas.getTime() < t0) ayBas.setMonth(ayBas.getMonth() + 1);
+    const aylar = []; for (const d = new Date(ayBas); d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) aylar.push(new Date(d));
+    const her = Math.max(1, Math.ceil(aylar.length * 64 / pw));
+    s += aylar.map((d, i) => i % her ? '' : `<text class="g-tick" x="${x(d.getTime())}" y="${m.t + ph + 16}" text-anchor="middle">${AYLAR[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</text>`).join('');
+    s += nk.map(z => `<circle cx="${(x(z.t) + (kaydirma(z.o.id) - .5) * 12).toFixed(1)}" cy="${y(z.v).toFixed(1)}" r="4.5" fill="${renk.get(sinifEtiket(sinifBul(z.o.sinifId)))}" fill-opacity=".7" stroke="var(--g-surface)" stroke-width="1"><title>${esc(adSoyad(z.o))} · ${esc(z.s.ad)}\nBoş: %${fmt(z.v, 0)}</title></circle>`).join('');
+    const so = dl.flatMap(d => [...d.sinavlar.values()]).map(sv => ({ t: zamanMs(sv.s), v: bosOran(sv), s: sv.s })).sort((p, q) => p.t - q.t);
+    if (so.length > 1) s += `<path d="${yol(so.map(o => [x(o.t), y(o.v)]))}" fill="none" stroke="var(--g-ink)" stroke-width="2"/>`;
+    s += so.map(o => `<circle cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)}\nOrtalama boş: %${fmt(o.v, 0)}</title></circle>`).join('');
+    const e = egilim(nk.map(z => ({ x: z.t, y: z.v })));
+    if (e) s += `<line x1="${x(t0)}" y1="${y(Math.max(0, e.a + e.b * t0))}" x2="${x(t1)}" y2="${y(Math.max(0, e.a + e.b * t1))}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    lj.push('<span class="muted small">Bir öğrencinin bir sınavdaki boş yüzdesi · renkler: sınıf</span>', ...lejant.map(([g, rk]) => `<span><i class="nokta" style="background:${rk}"></i>${esc(g)}</span>`), '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>', '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>');
+  } else {
+    const her = Math.max(1, Math.ceil(n * 74 / pw));
+    s += dl.map((d, i) => i % her && i !== n - 1 ? '' : `<text class="g-tick" x="${cx(i)}" y="${m.t + ph + 16}" text-anchor="middle">${esc(d.ad)}</text>`).join('');
+    const bw = Math.max(4, Math.min(34, adim * .55));
+    if (sutun) {
+      // %100 yığılmış sütun: altta doğru, ortada yanlış, üstte boş
+      s += dl.map(d => { let alt = 0; return [['dogruY', 'var(--g-up)', 'Doğru'], ['yanlisY', 'var(--g-down)', 'Yanlış'], ['bos', 'var(--g-4)', 'Boş']].map(([k, rk, ad]) => { const v = d[k], y1 = y(alt + v), y0 = y(alt); alt += v; return `<rect x="${cx(dl.indexOf(d)) - bw / 2}" y="${y1.toFixed(1)}" width="${bw}" height="${Math.max(0, y0 - y1 - 1).toFixed(1)}" fill="${rk}"><title>${esc(d.uzunAd)}\n${ad}: %${fmt(v, 0)}</title></rect>`; }).join(''); }).join('');
+      s += dl.map((d, i) => `<text x="${cx(i)}" y="${y(100) - 3}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--g-ink)">%${fmt(d.bos, 0)}</text>`).join('');
+      lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Doğru</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Yanlış</span>', '<span><i class="kutu" style="background:var(--g-4)"></i>Boş (üstteki sayı)</span>');
+    } else if (mum) {
+      // boş azaldıysa yeşil (iyi), arttıysa kırmızı
+      s += dl.map((d, i) => { const iyi = d.kapanis <= d.acilis, rk = iyi ? 'var(--g-up)' : 'var(--g-down)'; const y1 = y(Math.max(d.acilis, d.kapanis)), y2 = y(Math.min(d.acilis, d.kapanis));
+        return `<g><title>${esc(d.uzunAd)}\nAçılış: %${fmt(d.acilis, 0)} · Kapanış: %${fmt(d.kapanis, 0)}\nEn yüksek: %${fmt(d.yuksek, 0)} · En düşük: %${fmt(d.dusuk, 0)}</title><line x1="${cx(i)}" x2="${cx(i)}" y1="${y(d.yuksek)}" y2="${y(d.dusuk)}" stroke="${rk}" stroke-width="1.5"/><rect x="${cx(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${rk}"/></g>`; }).join('');
+      lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Boş azaldı (iyi)</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Boş arttı</span>');
+    } else {
+      const ust = dl.map((d, i) => [cx(i), y(d.q3)]), alt = dl.map((d, i) => [cx(i), y(d.q1)]).reverse();
+      s += `<path d="${yol(ust)}${yol(alt).replace(/^M/, 'L')}Z" fill="var(--g-4)" fill-opacity=".18"/>`;
+      const pts = dl.map((d, i) => [cx(i), y(d.bos)]);
+      s += `<path d="${yol(pts)}" class="g-line" stroke="var(--g-4)"/>`;
+      s += dl.map((d, i) => `<circle cx="${cx(i)}" cy="${y(d.bos)}" r="4.5" fill="var(--g-4)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(d.uzunAd)}\nBoş: %${fmt(d.bos, 1)}</title></circle>`).join('');
+      lj.push('<span><i style="background:var(--g-4)"></i>Dönemin boş yüzdesi</span>', '<span><i class="kutu" style="background:var(--g-4);opacity:.3"></i>Öğrencilerin ortadaki yarısı</span>');
+    }
+  }
+  s += '</svg>';
+  const aciklama = { cizgi: 'Çizgi her dönemde soruların yüzde kaçının boş bırakıldığını gösterir; aşağı inmesi iyidir.', mum: 'Her mum bir dönem: boş yüzdesi önceki döneme göre azaldıysa yeşil, arttıysa kırmızı. Fitil, dönemdeki en yüksek ve en düşük sınavı gösterir.', sutun: 'Her sütun bir dönemdeki cevapların dağılımıdır: doğru, yanlış ve boş (toplam %100).', dagilim: 'Yatayda sınav tarihi, dikeyde öğrencinin o sınavda boş bıraktığı soruların yüzdesi. Yukarıdaki noktalar çok boş bırakan öğrencilerdir.' }[tip] || '';
+  return `<div class="grafik bos-svg">${s}</div><div class="lejant">${lj.join('')}</div><p class="grafik-alt">${aciklama}</p>`;
+}
+/** Alt kutudaki "Boş bırakma" sekmesi: grafik türü seçimi + grafik + analiz. */
+function bosSekmeBolum(kayit) {
+  const a = bosAnaliz(kayit);
+  if (!a) return '<p class="muted">Bu seçimde cevap bilgisi olan sonuç yok.</p>';
+  const tip = BOS_GRAFIKLER.some(g => g[0] === AN.bosGrafik) ? AN.bosGrafik : 'cizgi';
+  const W = Math.max(600, ($('#anIcerik')?.clientWidth || 900) - 60);
+  return `<div class="bos-grafik-bas"><h3 class="bos-h">${AN.ders ? esc(dersSecimAdi(AN.ders)) : 'Bütün dersler'} · boş bırakma ${tip === 'pasta' ? 'dağılımı' : 'gidişi'}</h3>
+      <span class="seg" role="group" aria-label="Boş bırakma grafik türü">${BOS_GRAFIKLER.map(([k, ad]) => `<button type="button" data-bos-grafik="${k}" class="${k === tip ? 'active' : ''}">${ad}</button>`).join('')}</span></div>
+    <div class="pp-kaydir">${bosGrafikHtml(tip, kayit, a, W)}</div>${bosSekmeHtml(kayit)}`;
+}
+
+// --- Problemler sekmesi: Sorular ---
+// Kullanıcı soru ekler, düzenler, siler. Her sorunun bir "cevap yöntemi" (kod) vardır; yöntem kodlandıkça grafik ve
+// tablolar o soruya göre çizilir. Yeni yöntem eklemek için PROBLEM_YONTEMLERI'ne bir kayıt eklenir:
+//   { ad, ciz(kayit) → ekrandaki HTML, rapor(kayit, grafik) → PDF sayfasının gövdesi (yoksa null) }
+const PROBLEM_YONTEMLERI = {
+  bos: {
+    ad: 'Boş bırakma analizi',
+    ciz: kayit => bosSekmeBolum(kayit),
+    rapor: (kayit, grafik) => {
+      const a = bosAnaliz(kayit);
+      if (!a) return null;
+      return `${grafik ? `<section class="rapor-blok"><h2>Boş bırakma ${grafik === 'pasta' ? 'dağılımı' : 'gidişi'} (${esc(BOS_GRAFIKLER.find(g => g[0] === grafik)[1].toLocaleLowerCase('tr'))})</h2><div class="rapor-grafik">${bosGrafikHtml(grafik, kayit, a, 760)}</div></section>` : ''}<section class="rapor-bos rapor-bos-tek">${bosSekmeHtml(kayit, true)}</section>`;
+    },
+  },
+};
+const PROBLEM_ILK = [{ id: 'bos', soru: 'Öğrenciler soruları neden boş bırakıyor?', aciklama: 'Boş bırakılan her soru başarı yüzdesini düşürür. Boşların hangi derslerde, konularda, soruların hangi kısmında ve hangi öğrencilerde toplandığına bakılarak olası nedenler çıkarılır.', kod: 'bos' }];
+function problemSorulari() {
+  if (!Array.isArray(S.ayarlar.problemler)) S.ayarlar.problemler = PROBLEM_ILK.map(x => ({ ...x }));
+  return S.ayarlar.problemler;
+}
+function problemSecili() {
+  const l = problemSorulari();
+  if (!Array.isArray(AN.problemSec)) AN.problemSec = l.slice(0, 1).map(x => x.id);
+  return l.filter(x => AN.problemSec.includes(x.id));
+}
+const problemYontemAd = q => PROBLEM_YONTEMLERI[q.kod]?.ad || 'Cevap yöntemi henüz kodlanmadı';
+function problemlerHtml(kayit) {
+  const l = problemSorulari(), sec = problemSecili();
+  let h = `<div class="card soru-kart">
+    <div class="problem-bas"><div><h2>Sorular</h2><p class="muted">İncelemek istediğiniz soruları işaretleyin; grafikler ve tablolar seçtiğiniz sorulara göre aşağıda oluşur. Yukarıdaki kurum, öğretmen, sınıf, dönem, sınav türü ve ders seçimleri bütün sorulara uygulanır.</p></div>
+      <div class="toolbar"><button type="button" class="btn" data-soru-ekle>+ Soru ekle</button><button type="button" class="btn primary kutu-yazdir" data-an-yazdir="problem" ${sec.length ? '' : 'disabled'}>🖨 Seçili soruların raporunu yazdır (PDF)</button></div></div>
+    ${l.length ? `<ul class="soru-liste">${l.map((q, i) => `<li class="${AN.problemSec.includes(q.id) ? 'secili' : ''}"><label><input type="checkbox" data-soru-sec="${q.id}" ${AN.problemSec.includes(q.id) ? 'checked' : ''}><span><small>Soru ${i + 1}</small><b>${esc(q.soru)}</b><em class="${PROBLEM_YONTEMLERI[q.kod] ? '' : 'yok'}">${esc(problemYontemAd(q))}</em></span></label>
+      <span class="soru-eylem"><button type="button" class="btn small" data-soru-duz="${q.id}">Düzenle</button><button type="button" class="sil-x" data-soru-sil="${q.id}" title="Soruyu sil" aria-label="Soruyu sil">×</button></span></li>`).join('')}</ul>` : '<p class="muted">Henüz soru yok. “+ Soru ekle” ile ekleyin.</p>'}
+  </div>`;
+  if (!sec.length && l.length) h += '<p class="muted">Bir ya da daha çok soru işaretleyin.</p>';
+  sec.forEach(q => {
+    const y = PROBLEM_YONTEMLERI[q.kod];
+    h += `<div class="card problem-kart">
+      <div class="problem-bas"><div><small>Soru ${l.indexOf(q) + 1} · ${esc(kapsamAd())} · ${esc(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler')}</small><h2>${esc(q.soru)}</h2>${q.aciklama ? `<p class="muted">${esc(q.aciklama)}</p>` : ''}</div>
+        ${y ? `<button type="button" class="btn small kutu-yazdir" data-an-yazdir="soru:${q.id}">🖨 Bu sorunun raporunu yazdır (PDF)</button>` : ''}</div>
+      ${y ? y.ciz(kayit) : `<div class="soru-bos"><b>Bu sorunun cevap yöntemi henüz kodlanmadı.</b><p class="muted">Soru kaydedildi. Cevabı veren grafik ve tabloların mantığı eklendiğinde burada görünecek; “Düzenle” ile hazır bir yöntem de seçebilirsiniz.</p></div>`}
+    </div>`;
+  });
+  return h;
+}
+function soruDialog(id) {
+  const l = problemSorulari(), q = l.find(x => x.id === id) || { soru: '', aciklama: '', kod: '' };
+  dialogAc(id ? 'Soruyu düzenle' : 'Soru ekle', `<div class="rapor-form">
+    <label class="blok">Soru<input type="text" id="soruMetin" maxlength="200" value="${esc(q.soru)}" placeholder="Örn. Öğrenciler hangi derste süreyi yetiştiremiyor?"></label>
+    <label class="blok">Açıklama (isteğe bağlı)<textarea id="soruAciklama" rows="3" maxlength="600" placeholder="Bu soruyla neyi öğrenmek istiyorsunuz?">${esc(q.aciklama || '')}</textarea></label>
+    <label class="blok">Cevap yöntemi<select id="soruKod">${opt('', 'Henüz kodlanmadı (sonra eklenecek)', !q.kod)}${Object.entries(PROBLEM_YONTEMLERI).map(([k, y]) => opt(k, y.ad, q.kod === k)).join('')}</select></label>
+    <p class="muted small">Cevap yöntemi, sorunun grafik ve tablolarını hangi hesaplamanın oluşturacağını belirler. Yeni yöntemler zamanla eklenecek.</p></div>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', primary: true, tikla: () => {
+      const soru = $('#soruMetin').value.trim();
+      if (!soru) { toast('Soruyu yazın.'); return false; }
+      const kayit = { soru, aciklama: $('#soruAciklama').value.trim(), kod: $('#soruKod').value };
+      if (id) Object.assign(l.find(x => x.id === id), kayit);
+      else { const yeni = { id: 'pr' + Date.now().toString(36), ...kayit }; l.push(yeni); AN.problemSec = [...problemSecili().map(x => x.id), yeni.id]; }
+      kaydet(); anKaydet(); cizAnalizModul(false); toast(id ? 'Soru güncellendi.' : 'Soru eklendi.');
+    } },
+  ]);
+  setTimeout(() => $('#soruMetin')?.focus(), 30);
+}
+function soruSil(id) {
+  const l = problemSorulari(), q = l.find(x => x.id === id);
+  if (!q) return;
+  onayla(`“${q.soru}” sorusu silinsin mi?`, () => {
+    S.ayarlar.problemler = l.filter(x => x.id !== id);
+    AN.problemSec = (AN.problemSec || []).filter(x => x !== id);
+    kaydet(); anKaydet(); cizAnalizModul(false); toast('Soru silindi.');
+  });
+}
+/** Problem raporu penceresi. ids: yazdırılacak sorular (boşsa seçili sorular). */
+function problemRaporAc(ids) {
+  const sorular = ids ? problemSorulari().filter(q => ids.includes(q.id)) : problemSecili();
+  const dersler = anDersler();
+  const v = raporSecim.problem || { dersler: [AN.ders || '@toplam'], grafik: AN.bosGrafik || 'cizgi', yon: 'dikey' };
+  const sec = new Set(v.dersler);
+  const dk = d => raporKutu('ders', d, esc(d), sec.has(d));
+  dialogAc('Problem raporu · Yazdır (PDF)', `<div class="rapor-form">
+    <p class="muted small">Kurum, öğretmen, sınıf, dönem ve sınav türü yukarıdaki seçimlerden alınır: <b>${esc(kapsamAd())}</b> · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc(RAPOR_DONEM.find(x => x[0] === AN.donem)?.[1] || '')}.</p>
+    <fieldset><legend>1. Sorular</legend>${hepsiDugmeleri('[name="soru"]')}<div class="rapor-liste tek">${problemSorulari().map((q, i) => raporKutu('soru', q.id, `<b>Soru ${i + 1}:</b> ${esc(q.soru)} <small class="muted">${esc(problemYontemAd(q))}</small>`, sorular.includes(q))).join('')}</div></fieldset>
+    <fieldset><legend>2. Dersler (her ders ayrı sayfada)</legend>${hepsiDugmeleri('[name="ders"]')}
+      <div class="rapor-liste">${raporKutu('ders', '@toplam', '<b>Toplam</b> (bütün dersler)', sec.has('@toplam'))}${raporKutu('ders', '@sozel', '<b>Sözel dersler</b>', sec.has('@sozel'))}${raporKutu('ders', '@sayisal', '<b>Sayısal dersler</b>', sec.has('@sayisal'))}${dersler.filter(d => dersAlani(d) === 'sozel').map(dk).join('')}${dersler.filter(d => dersAlani(d) === 'sayisal').map(dk).join('')}</div></fieldset>
+    <fieldset><legend>3. Sayfada neler olsun?</legend><div class="rapor-satir">
+      ${raporSecenek('grafik', 'Grafik türü', [...BOS_GRAFIKLER, ['', 'Grafik olmasın']], v.grafik)}
+      ${raporSecenek('yon', 'Sayfa yönü', [['dikey', 'Dikey (A4)'], ['yatay', 'Yatay (A4)']], v.yon)}</div></fieldset></div>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Önizle', tikla: () => problemRaporHazirla(true) },
+    ...(ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => problemRaporHazirla(false) }]),
+  ]);
+}
+function problemRaporHazirla(onizle) {
+  const r = raporOku();
+  const v = { sorular: r.kutular('soru'), dersler: r.kutular('ders'), grafik: r.deger('grafik'), yon: r.deger('yon') };
+  if (!v.sorular.length) { toast('En az bir soru seçin.'); return false; }
+  if (!v.dersler.length) { toast('En az bir ders seçin.'); return false; }
+  raporSecim.problem = { dersler: v.dersler, grafik: v.grafik, yon: v.yon };
+  const l = problemSorulari(), sorular = l.filter(q => v.sorular.includes(q.id));
+  const yedek = AN.ders, sayfalar = [];
+  const altYazi = dersAd => `${esc(dersAd)} · ${esc(kapsamAd())} · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc({ sinav: 'Sınava göre', ay: 'Aya göre', yil: 'Yıla göre' }[AN.grup])}`;
+  try {
+    for (const q of sorular) {
+      const y = PROBLEM_YONTEMLERI[q.kod], no = l.indexOf(q) + 1;
+      if (!y) {   // yöntemi kodlanmamış soru: tek sayfa, soru ve açıklama
+        AN.ders = yedek;
+        sayfalar.push(`<article class="rapor-sayfa">${raporBas(`Öğrenci Gelişim Analizi · Problem raporu · Soru ${no}`, q.soru, altYazi(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler'), null)}${q.aciklama ? `<p>${esc(q.aciklama)}</p>` : ''}<p class="muted">Bu sorunun cevap yöntemi henüz kodlanmadı.</p></article>`);
+        continue;
+      }
+      for (const dv of v.dersler) {
+        AN.ders = dv === '@toplam' ? '' : dv;
+        const kayit = anVeri();
+        const govde = y.rapor(kayit, v.grafik);
+        if (!govde) continue;
+        const dersAd = AN.ders ? dersSecimAdi(AN.ders) : 'Toplam (bütün dersler)';
+        const donemBilgi = { ad: `${RAPOR_DONEM_AD[AN.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) };
+        sayfalar.push(`<article class="rapor-sayfa">${raporBas(`Öğrenci Gelişim Analizi · Problem raporu · Soru ${no}`, q.soru, altYazi(dersAd), donemBilgi)}${govde}</article>`);
+      }
+    }
+  } finally { AN.ders = yedek; }
+  if (!sayfalar.length) { toast('Seçilen soru ve derslerde sonuç yok.'); return false; }
+  const html = sayfalar.join('');
+  if (onizle) { raporOnizle('Problem raporu · Önizleme', html, v.yon, () => problemRaporAc(v.sorular)); return false; }
+  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
+}
+
+// --- Kutuların kendi yazdır düğmeleri ---
+/** Alt kutudaki açık sekmeyi yazdırır: Boş bırakma (ders ders, seçilen grafikle), Öğrenciler ya da Dersler tablosu. */
+function anAltYazdir() {
+  const alt = AN.altSekme === 'dagilim' ? 'bos' : (AN.altSekme || 'ogrenci');
+  if (!anSon) return;
+  const donemBilgi = { ad: `${RAPOR_DONEM_AD[AN.donem] || ''} istatistik raporu`, aralik: raporAralik(anVeri().map(k => k.s), donemBaslangic()) };
+  const altYazi = `${esc(kapsamAd())} · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler')} · Ölçü: ${olcuAd()}`;
+  let h;
+  if (alt === 'ders' && !AN.ders) {
+    const l = dersDegisimleri();
+    h = raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', `Derslere göre ${olcuAd()} gelişimi`, altYazi, donemBilgi)
+      + `<table class="rapor-tablo"><thead><tr><th>Ders</th><th class="sag">İlk dönem</th><th class="sag">Son dönem</th><th class="sag">Değişim</th><th class="sag">Dönem</th></tr></thead><tbody>
+        ${l.map(x => `<tr><td><b>${esc(x.ders)}</b></td><td class="sag">${olcuFmt(x.d[0].ort)}</td><td class="sag"><b>${olcuFmt(x.son)}</b></td><td class="sag">${degisimHtml(x.degisim)}</td><td class="sag">${x.d.length}</td></tr>`).join('')}</tbody></table>`;
+  } else {
+    const l = anSon.ogrenciler.slice().sort((a, b) => b.son - a.son);
+    h = raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', `Öğrenciler · ${olcuAd()} gelişimi`, altYazi, donemBilgi)
+      + `<table class="rapor-tablo"><thead><tr><th class="sag">Sıra</th><th>Öğrenci</th><th>Sınıf</th><th class="sag">Sınav</th><th class="sag">İlk</th><th class="sag">Son</th><th class="sag">Değişim</th></tr></thead><tbody>
+        ${l.map((x, i) => `<tr><td class="sag">${i + 1}</td><td>${esc(adSoyad(x.o))}</td><td>${esc(sinifEtiket(sinifBul(x.o.sinifId)))}</td><td class="sag">${x.sinav}</td><td class="sag">${olcuFmt(x.ilk)}</td><td class="sag"><b>${olcuFmt(x.son)}</b></td><td class="sag">${degisimHtml(x.degisim)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  raporOnizle('Öğrenci Gelişim Analizi · Yazdır', `<article class="rapor-sayfa">${h}</article>`, 'dikey');
+}
 // ---------------------------------------------------------------------------
 // ÇIKTI (PDF): Öğrenci Gelişim Analizi ve Personel Performans Analizi raporları
 // Pencerede ölçütler seçilir (kurum, sınıflar, dersler, sınav türü, dönem, grafik, tablolar). Her ders (branş) ayrı
@@ -10417,12 +10748,12 @@ function raporAralik(sinavlar, bas) {
 }
 const raporYon = yon => `<style>@page { size: A4 ${yon === 'yatay' ? 'landscape' : 'portrait'}; margin: 12mm 12mm 14mm; @bottom-center { content: "Sayfa " counter(page) " / " counter(pages); font: 9px sans-serif; color: #5d6b82; } }</style>`;
 /** Raporu yazdırma penceresine gönderir; önizlemede pencerenin içinde gösterir. */
-function raporGoster(baslik, html, yon, geri) {
+function raporOnizle(baslik, html, yon, geri) {
   const tam = `${raporYon(yon)}<div class="rapor">${html}</div>`;
   const dlg = $('#dlg');
   const yazdirBtn = ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { setTimeout(() => yazdir(tam), 0); } }];
   dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Sayfalar A4 boyutundadır; her ders ayrı sayfaya basılır.</p><div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${yon === 'yatay' ? 'yatay' : ''}">${html}</div></div>`, [
-    { ad: '← Ölçütlere dön', tikla: () => { geri(); return false; } },
+    ...(geri ? [{ ad: '← Ölçütlere dön', tikla: () => { geri(); return false; } }] : []),
     ...yazdirBtn,
     { ad: 'Kapat' },
   ]);
@@ -10548,7 +10879,7 @@ function anRaporHazirla(onizle) {
   raporSecim.an = v;
   const html = anRaporHtml(v);
   if (!html) { toast('Seçilen sınıf, ders ve dönemde sınav sonucu yok.'); return false; }
-  if (onizle) { raporGoster('Öğrenci Gelişim Analizi · Önizleme', html, v.yon, anRaporAc); return false; }
+  if (onizle) { raporOnizle('Öğrenci Gelişim Analizi · Önizleme', html, v.yon, anRaporAc); return false; }
   setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
 }
 function anRaporHtml(v) {
@@ -10700,7 +11031,7 @@ function ppRaporHazirla(onizle) {
   raporSecim.pp = v;
   const html = ppRaporHtml(v);
   if (!html) { toast('Seçilen branşlarda ve sınav türünde sonuç yok.'); return false; }
-  if (onizle) { raporGoster('Personel Performans Analizi · Önizleme', html, v.yon, ppRaporAc); return false; }
+  if (onizle) { raporOnizle('Personel Performans Analizi · Önizleme', html, v.yon, ppRaporAc); return false; }
   setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
 }
 function ppRaporHtml(v) {
