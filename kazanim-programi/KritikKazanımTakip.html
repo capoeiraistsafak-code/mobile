@@ -1374,6 +1374,12 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
 .nd-no { font-weight: 700; }
 .nd-kazanim { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .rapor .rapor-nd .nd-konular > li, .rapor .rapor-nd .nd-kpi { break-inside: avoid; }
+.nd-dusen-ders { font-size: 13px; margin: 8px 0 0; line-height: 1.5; }
+.nd-kisa { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nd-kisa li { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; }
+.nd-kisa-ad { min-width: 0; overflow-wrap: anywhere; }
+.nokta-detay h3 small { font-weight: 600; color: var(--muted); }
+.nd-ok { position: static; margin-top: 10px; }
 
 </style>
 </head>
@@ -8440,25 +8446,25 @@ function dgDetay(sec = dgSec) {
     top, sorular, herkes, konular, oKonular, dersler };
 }
 function dgDetayHtml(rapor = false) {
-  const yaz = rapor ? '' : '<button type="button" class="btn small kutu-yazdir" data-an-yazdir="nokta" title="Bu kutunun raporunu yazdır">🖨 Yazdır</button>';
   const x = dgDetay();
   if (!x) return `<div class="nd-bas"><h2>Nokta ayrıntısı</h2></div><p class="nd-ipucu">Dağılım grafiğinde bir noktaya tıklayın. Burada o öğrencinin (ya da sınıfın, sınavın) o sınavda <b>hangi konu ve kazanımlardan soru yapamadığı</b> ve bir önceki sınava göre neyin düştüğü yazar. Üstten ders seçerseniz yalnız o dersin soruları gösterilir.</p>`;
   const dersAdi = AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler';
   const deg = Number.isFinite(x.ov) ? x.v - x.ov : NaN;
   const kpi = (ad, deger, alt = '') => `<div class="nd-kpi"><span>${ad}</span><b>${deger}</b>${alt ? `<small>${alt}</small>` : ''}</div>`;
-  let h = `<div class="nd-bas"><h2>${esc(x.ad)}</h2>${yaz}</div>
+  let h = `<div class="nd-bas"><h2>${esc(x.ad)}</h2></div>
     <p class="nd-alt">${esc(x.s.ad)} · ${tarihTr(x.s.tarih)} · ${esc(dersAdi)}${x.tek ? '' : ` · ${x.n} öğrenci`}</p>
     <div class="nd-kpiler">${kpi(`Bu sınavda ${olcuAd()}`, olcuFmt(x.v))}
       ${kpi('Önceki sınava göre', Number.isFinite(deg) ? degisimHtml(deg) : '—', x.oSinav ? `${esc(x.oSinav.ad)}: ${olcuFmt(x.ov)}` : 'Önceki sınav yok')}
       ${kpi('Bu sınavın ortalaması', olcuFmt(x.ort), esc(kapsamAd()))}</div>
     <p class="nd-dyb"><span class="nd-d">${x.top.d} doğru</span> · <span class="nd-y">${x.top.y} yanlış</span> · <span class="nd-b">${x.top.b} boş</span></p>`;
+  if (!rapor) return h + dgKisaHtml(x);
   if (x.dersler.length > 1) h += `<h3>Derslere göre</h3><table class="nd-tablo"><thead><tr><th>Ders</th><th class="sag">Bu sınav</th><th class="sag">Önceki</th><th class="sag">Değişim</th></tr></thead><tbody>
     ${x.dersler.map(d => `<tr class="${d.deg < 0 ? 'nd-dusen' : ''}"><td>${esc(d.ders)}</td><td class="sag"><b>${olcuFmt(d.v)}</b></td><td class="sag">${Number.isFinite(d.ov) ? olcuFmt(d.ov) : '—'}</td><td class="sag">${Number.isFinite(d.deg) ? degisimHtml(d.deg) : '—'}</td></tr>`).join('')}</tbody></table>`;
   // yapılamayan konular: yanlış + boş sayısına göre
   const kl = [...x.konular.values()].filter(k => k.y + k.b).sort((a, b) => a.oran - b.oran || (b.y + b.b) - (a.y + a.b));
   h += `<h3>${x.tek ? 'Yapamadığı konu ve kazanımlar' : 'En çok yapılamayan konu ve kazanımlar'}</h3>`;
   if (!kl.length) h += '<p class="muted small">Bu sınavda yapılamayan soru yok.</p>';
-  else h += `<ul class="nd-konular">${(rapor ? kl : kl.slice(0, 8)).map(k => {
+  else h += `<ul class="nd-konular">${kl.map(k => {
     const o = x.oKonular.get(k.ders + '|' + k.konu);
     const kiyas = o ? `Önceki sınavda %${fmt(o.oran, 0)} doğru, bu sınavda %${fmt(k.oran, 0)}${k.oran < o.oran ? ' → <b class="degisim down">düştü</b>' : k.oran > o.oran ? ' → <b class="degisim up">yükseldi</b>' : ''}` : `Bu sınavda %${fmt(k.oran, 0)} doğru`;
     const sl = k.sorular.filter(q => q.y + q.b).sort((a, b) => a.q.no - b.q.no);
@@ -8469,14 +8475,31 @@ function dgDetayHtml(rapor = false) {
         const durum = x.tek ? (q.y ? '<span class="nd-y">Yanlış</span>' : '<span class="nd-b">Boş</span>') : [q.y ? `<span class="nd-y">${q.y} yanlış</span>` : '', q.b ? `<span class="nd-b">${q.b} boş</span>` : ''].filter(Boolean).join(', ');
         return `<li><span class="nd-no">Soru ${q.q.no}</span> ${durum}${hn ? ` · Bu soruyu doğru yapan öğrenci: %${fmt(hk.d / hn * 100, 0)}` : ''}${kz ? `<span class="nd-kazanim">Kazanım: ${esc(kazanimEtiket(kz))}</span>` : ''}</li>`;
       }).join('')}</ul></li>`;
-  }).join('')}</ul>${!rapor && kl.length > 8 ? `<p class="muted small">İlk 8 konu gösteriliyor (toplam ${kl.length}). Hepsi için Yazdır’ı kullanın.</p>` : ''}`;
+  }).join('')}</ul>`;
+  return h;
+}
+/** Kutudaki kısa görünüm: en çok düşen dersler ve yapılamayan ilk konular (soru soru ayrıntı ok düğmesiyle açılan sayfada). */
+function dgKisaHtml(x) {
+  const KISA = 4;
+  const dl = x.dersler.filter(d => d.deg < 0).slice(0, 3);
+  const kl = [...x.konular.values()].filter(k => k.y + k.b).sort((a, b) => a.oran - b.oran || (b.y + b.b) - (a.y + a.b));
+  let h = '';
+  if (dl.length) h += `<p class="nd-dusen-ders">Düşen dersler: ${dl.map(d => `<b>${esc(d.ders)}</b> ${degisimHtml(d.deg)}`).join(', ')}</p>`;
+  h += `<h3>${x.tek ? 'Yapamadığı konular' : 'En çok yapılamayan konular'}${kl.length ? ` <small>${kl.length}</small>` : ''}</h3>`;
+  if (!kl.length) h += '<p class="muted small">Bu sınavda yapılamayan soru yok.</p>';
+  else h += `<ul class="nd-kisa">${kl.slice(0, KISA).map(k => {
+    const o = x.oKonular.get(k.ders + '|' + k.konu);
+    return `<li><span class="nd-kisa-ad">${esc(k.konu)}${AN.ders && !AN.ders.startsWith('@') ? '' : ` <span class="muted small">${esc(k.ders)}</span>`}</span>
+      <span class="nd-say">${[k.y ? `${k.y} yanlış` : '', k.b ? `${k.b} boş` : ''].filter(Boolean).join(' · ')}${o && k.oran < o.oran ? ' <b class="degisim down">▼</b>' : ''}</span></li>`;
+  }).join('')}</ul>`;
+  h += `<button type="button" class="etut-ok nd-ok" data-an-yazdir="nokta" title="Soru soru ayrıntı ve kazanımlar; buradan yazdırılır">▼ ${kl.length > KISA ? `${kl.length - KISA} konu daha · ` : ''}Ayrıntılı göster ve yazdır</button>`;
   return h;
 }
 function dgDetayYenile() { const k = $('#anNoktaDetay'); if (k) k.innerHTML = dgDetayHtml(); }
 function dgDetayYazdir() {
   if (!dgDetay()) return;
   const altYazi = `${esc(kapsamAd())} · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler')} · Ölçü: ${olcuAd()}`;
-  raporOnizle('Nokta ayrıntısı · Yazdır', `<article class="rapor-sayfa">${raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', 'Sınav ayrıntısı: yapılamayan konu ve kazanımlar', altYazi)}<div class="nokta-detay rapor-nd">${dgDetayHtml(true)}</div></article>`, 'dikey');
+  raporOnizle(`Nokta ayrıntısı · ${dgDetay().ad}`, `<article class="rapor-sayfa">${raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', 'Sınav ayrıntısı: yapılamayan konu ve kazanımlar', altYazi)}<div class="nokta-detay rapor-nd">${dgDetayHtml(true)}</div></article>`, 'dikey');
 }
 function dersDegisimleri() {
   return anDersler().map(ders => {

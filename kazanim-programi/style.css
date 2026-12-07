@@ -1346,3 +1346,9 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
 .nd-no { font-weight: 700; }
 .nd-kazanim { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .rapor .rapor-nd .nd-konular > li, .rapor .rapor-nd .nd-kpi { break-inside: avoid; }
+.nd-dusen-ders { font-size: 13px; margin: 8px 0 0; line-height: 1.5; }
+.nd-kisa { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nd-kisa li { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; }
+.nd-kisa-ad { min-width: 0; overflow-wrap: anywhere; }
+.nokta-detay h3 small { font-weight: 600; color: var(--muted); }
+.nd-ok { position: static; margin-top: 10px; }
