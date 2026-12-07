@@ -6274,7 +6274,7 @@ function cizAnalizModul(animasyon = false) {
   const kpi = (renk, ikon, ad, deger, alt, sayi) => `<div class="an-kpi kutu-hover" style="--k:var(${renk})"><i class="kpi-ikon"><svg viewBox="0 0 24 24" aria-hidden="true">${ikonlar[ikon]}</svg></i>
     <div><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div></div>`;
   const dersAdi = AN.ders ? dersSecimAdi(AN.ders) : 'Toplam';
-  const alt = AN.altSekme || 'ogrenci';
+  const alt = AN.altSekme === 'dagilim' ? 'bos' : (AN.altSekme || 'ogrenci');   // eski "Dağılım" sekmesinin yerini "Boş bırakma" aldı
   const sekme = (k, ad) => `<button type="button" role="tab" data-an-alt="${k}" aria-selected="${alt === k}" class="${alt === k ? 'active' : ''}">${ad}</button>`;
   el.innerHTML = `
     <div class="an-kpiler">
@@ -6295,13 +6295,12 @@ function cizAnalizModul(animasyon = false) {
       ${ozetHtml(donemler, ogrenciler)}
     </div>
     <div class="card an-sekmeli">
-      <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}${sekme('dagilim', 'Dağılım')}</div>
+      <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}${sekme('bos', 'Boş bırakma')}</div>
       <div class="sekme-icerik">${alt === 'ders' && !AN.ders ? `<p class="grafik-alt">Bir derse tıklayınca grafik o derse geçer.</p>${dersTablo()}`
-        : alt === 'dagilim' ? `<p class="grafik-alt">${esc(son.uzunAd)}: öğrencilerin ${olcuAd()} ortalamalarına göre dağılımı.</p><div class="grafik" id="anDagilim"></div>`
+        : alt === 'bos' ? bosSekmeHtml(kayit)
         : `<p class="grafik-alt">Bir öğrenciye tıklayınca gelişimi yukarıdaki grafikte sınıf ortalamasıyla birlikte görünür.</p>${izlemeTablo(ogrenciler, donemler.length)}`}</div>
     </div>`;
   anaGrafikCiz();
-  if (alt === 'dagilim') dagilimCiz(son);
   if (anAnimasyon) sayacOynat(el);
 }
 /** Grafiğin yanındaki kısa durum özeti. */
@@ -8327,6 +8326,129 @@ function yeniModulAyarOlaylari() {
   };
 }
 
+// --- Boş bırakma analizi: öğrenciler soruları neden boş bırakıyor? ---
+// Başarı yüzdesi = doğru ÷ bütün sorular olduğu için her boş soru başarıyı düşürür. Boşların nerede toplandığına bakılarak
+// olası neden çıkarılır: süre (boşlar dersin son sorularında artıyorsa), konu eksiği / zor soru (boşlar zor sorularda ve belli
+// konularda), emin olamama (çözdüğü soruların çoğu doğru ama yine de boş bırakıyor), birkaç öğrenci (boşların çoğu az kişide).
+const bosBos = () => ({ d: 0, y: 0, b: 0 });
+const bosEkle = (x, v) => { if (v === 'Y') x.y++; else if (v === 'B') x.b++; else x.d++; };
+const bosOran = x => { const n = x.d + x.y + x.b; return n ? x.b / n * 100 : NaN; };
+const bosIsabet = x => (x.d + x.y ? x.d / (x.d + x.y) * 100 : NaN);   // çözdüğü (boş bırakmadığı) sorularda doğru yüzdesi
+/** kayit: [{s, o}] (seçili kapsam, sınav türü ve dönem); ders: '' (bütün dersler), '@sozel', '@sayisal' ya da ders adı. */
+function bosAnaliz(kayit, ders = AN.ders) {
+  const top = bosBos(), dersler = new Map(), konular = new Map(), ogr = new Map(), sorular = new Map();
+  const ceyrek = [0, 1, 2, 3].map(bosBos);
+  const sinavlar = new Map();
+  let bolenT = 0;
+  const cift = new Set();
+  for (const { s, o } of kayit) {
+    if (cift.has(s.id + '|' + o.id)) continue;
+    cift.add(s.id + '|' + o.id);
+    const r = S.sonuclar[s.id]?.[o.id];
+    if (!r) continue;
+    // her dersin soruları sınavdaki sırasıyla (sorunun ders içindeki yeri: baş mı, son mu)
+    let sira = sinavlar.get(s.id);
+    if (!sira) {
+      sira = new Map();
+      const g = new Map();
+      s.sorular.forEach(q => { const d = q.ders || 'Diğer'; g.set(d, [...(g.get(d) || []), q]); });
+      g.forEach(l => l.sort((a, b) => a.no - b.no).forEach((q, i) => sira.set(q.no, l.length > 1 ? i / (l.length - 1) : 0)));
+      sinavlar.set(s.id, sira);
+    }
+    const sev = String(s.seviye || sinifBul(o.sinifId)?.seviye || '');
+    for (const q of s.sorular) {
+      const d = q.ders || 'Diğer';
+      if (!dersSecimUyar(d, ders)) continue;
+      const v = r[q.no];
+      if (v === 'X') continue;   // kayıtta yalnız yanlış (Y) ve boş (B) yazılır; değer yoksa doğru
+      bosEkle(top, v);
+      if (!dersler.has(d)) dersler.set(d, { ...bosBos(), ceyrek: [0, 1, 2, 3].map(bosBos) });
+      const dx = dersler.get(d); bosEkle(dx, v);
+      const c = Math.min(3, Math.floor((sira.get(q.no) ?? 0) * 4));
+      bosEkle(ceyrek[c], v); bosEkle(dx.ceyrek[c], v);
+      const kk = d + '|' + soruKonu(q);
+      if (!konular.has(kk)) konular.set(kk, { ders: d, konu: soruKonu(q), ...bosBos() });
+      bosEkle(konular.get(kk), v);
+      if (!ogr.has(o.id)) ogr.set(o.id, { o, ...bosBos() });
+      bosEkle(ogr.get(o.id), v);
+      const sk = s.id + '|' + q.no;
+      if (!sorular.has(sk)) sorular.set(sk, { ders: d, ...bosBos() });
+      bosEkle(sorular.get(sk), v);
+      bolenT += /^[5-8]$/.test(sev) ? 3 : 4;
+    }
+  }
+  const n = top.d + top.y + top.b;
+  if (!n) return null;
+  const bolen = bolenT / n;   // yanlış cezası: 4 (lise) ya da 3 (ortaokul) yanlış 1 doğruyu götürür
+  // soru zorluğu: sorunun bu öğrencilerdeki doğru yüzdesine göre üçe bölünür (kolay / orta / zor)
+  const sl = [...sorular.values()].filter(x => x.d + x.y + x.b >= 2).map(x => ({ ...x, dogru: x.d / (x.d + x.y + x.b) })).sort((a, b) => b.dogru - a.dogru);
+  const zorluk = [bosBos(), bosBos(), bosBos()];
+  sl.forEach((x, i) => { const z = zorluk[Math.min(2, Math.floor(i / sl.length * 3))]; z.d += x.d; z.y += x.y; z.b += x.b; });
+  // boşların kaçta kaçı en çok boş bırakan %20 öğrencide
+  const ol = [...ogr.values()].sort((a, b) => b.b - a.b);
+  const ilk20 = ol.slice(0, Math.max(1, Math.ceil(ol.length * .2))).reduce((t, x) => t + x.b, 0);
+  return { top, n, bolen, dersler, konular, ogr: ol, ceyrek, zorluk, yogun: top.b ? ilk20 / top.b * 100 : 0, ogrSay: ol.length };
+}
+/** Boşlar, çözülen sorulardaki doğru yüzdesiyle çözülseydi: beklenen başarı yüzdesi ve net değişimi. */
+function bosKazanc(x, bolen) {
+  const n = x.d + x.y + x.b, is = x.d + x.y ? x.d / (x.d + x.y) : 0;
+  return { simdi: n ? x.d / n * 100 : NaN, sonra: n ? (x.d + x.b * is) / n * 100 : NaN, net: x.b * (is - (1 - is) / bolen), isabet: is * 100 };
+}
+/** Olası nedenler (kanıtıyla). */
+function bosNedenler(a, x = a.top, ceyrek = a.ceyrek) {
+  const l = [], bo = bosOran(x), is = bosIsabet(x);
+  if (!(bo >= 3)) return [{ k: 'iyi', ad: 'Boş bırakma az', aciklama: `Soruların yalnız %${fmt(bo, 0)} kadarı boş; başarıyı belirgin biçimde düşürmüyor.` }];
+  const c0 = bosOran(ceyrek[0]), c3 = bosOran(ceyrek[3]);
+  if (c3 >= c0 * 1.6 && c3 - c0 >= 6) l.push({ k: 'sure', ad: 'Süre yetmiyor olabilir', aciklama: `Dersin ilk sorularında boş %${fmt(c0, 0)}, son sorularında %${fmt(c3, 0)}. Boşlar sona doğru artıyor; öğrenciler son sorulara zaman ayıramıyor. Öneri: süre tutarak deneme çözme, soru atlama taktiği.` });
+  const [k, , z] = a.zorluk.map(bosOran);
+  if (z >= Math.max(k * 2, k + 8)) l.push({ k: 'zor', ad: 'Zor sorularda boş bırakılıyor (konu eksiği)', aciklama: `Kolay sorularda boş %${fmt(k, 0)}, zor sorularda %${fmt(z, 0)}. Öğrenci soruyu çözecek bilgiyi bulamayınca boş bırakıyor. Öneri: aşağıda en çok boş bırakılan konuların tekrarı.` });
+  if (is >= 55 && bo >= 12) l.push({ k: 'emin', ad: 'Emin olamayınca boş bırakıyor', aciklama: `Öğrenciler çözdükleri soruların %${fmt(is, 0)} kadarını doğru yapıyor, yine de soruların %${fmt(bo, 0)} kadarını boş bırakıyor. “Yanlış doğruyu götürür” kaygısıyla bildiği ya da ikiye indirdiği soruyu da boş bırakıyor olabilir. Öneri: şıkları elemeyi çalışmak; boşlar çözülse başarı yükselir.` });
+  else if (is < 35) l.push({ k: 'bilgi', ad: 'Çözülen sorular da çoğunlukla yanlış', aciklama: `Çözülen soruların yalnız %${fmt(is, 0)} kadarı doğru. Boş bırakmanın asıl nedeni bilgi eksiği; önce konu öğretimi gerekir.` });
+  if (a.ogrSay >= 5 && a.yogun >= 50) l.push({ k: 'kisi', ad: 'Boşların çoğu birkaç öğrencide', aciklama: `Boşların %${fmt(a.yogun, 0)} kadarı, en çok boş bırakan %20 öğrencide toplanıyor. Bu öğrencilerle bireysel görüşme (rehberlik) önerilir.` });
+  if (!l.length) l.push({ k: 'genel', ad: 'Boşlar her yere yayılmış', aciklama: `Soruların %${fmt(bo, 0)} kadarı boş; belli bir yerde (son sorular, zor sorular, belli öğrenciler) toplanmıyor. Genel çalışma ve deneme alışkanlığı önerilir.` });
+  return l;
+}
+const bosCubuk = (ad, x, en) => { const v = bosOran(x); return `<div class="bos-cubuk"><span>${ad}</span><i><b style="width:${Number.isFinite(v) ? Math.max(1, v / Math.max(en, 1) * 100).toFixed(1) : 0}%"></b></i><em>${Number.isFinite(v) ? '%' + fmt(v, 0) : '—'}</em></div>`; };
+const BOS_IKON = { sure: '⏱', zor: '📚', emin: '❔', bilgi: '📕', kisi: '👤', genel: '•', iyi: '✓' };
+/** Öğrenci Gelişim > alt kutudaki "Boş bırakma" sekmesi (rapor = true: PDF için daha sade). */
+function bosSekmeHtml(kayit, rapor = false) {
+  const a = bosAnaliz(kayit);
+  if (!a) return '<p class="muted">Bu seçimde cevap bilgisi olan sonuç yok.</p>';
+  const dersAd = AN.ders ? dersSecimAdi(AN.ders) : 'bütün dersler';
+  const kz = bosKazanc(a.top, a.bolen);
+  const sinavSay = new Set(kayit.map(k => k.s.id + '|' + k.o.id)).size;
+  const kpi = (ad, v, alt) => `<div><span>${ad}</span><b>${v}</b><small>${alt}</small></div>`;
+  let h = `${rapor ? '' : `<p class="grafik-alt">Boş bırakılan her soru başarı yüzdesini düşürür (başarı = doğru ÷ bütün sorular). Aşağıda ${esc(dersAd)} için boşların nerede toplandığı ve bundan çıkan olası nedenler var.</p>`}
+    <div class="bos-kpi">
+      ${kpi('Boş bırakılan sorular', '%' + fmt(bosOran(a.top), 1), `${a.top.b} soru · sınav başına öğrenci başı ${fmt(a.top.b / Math.max(1, sinavSay), 1)}`)}
+      ${kpi('Çözülen sorularda doğru', '%' + fmt(kz.isabet, 0), `${a.top.d} doğru · ${a.top.y} yanlış`)}
+      ${kpi('Şu anki başarı', '%' + fmt(kz.simdi, 1), 'doğru ÷ bütün sorular')}
+      ${kpi('Boşlar da çözülseydi', '%' + fmt(kz.sonra, 1), `beklenen başarı · net ${kz.net >= 0 ? '+' : '−'}${fmt(Math.abs(kz.net / Math.max(1, sinavSay)), 2)} (sınav başına)`)}
+    </div>
+    <h3 class="bos-h">Olası nedenler</h3>
+    <ul class="bos-neden">${bosNedenler(a).map(x => `<li class="${x.k}"><i aria-hidden="true">${BOS_IKON[x.k]}</i><div><b>${x.ad}</b><span>${x.aciklama}</span></div></li>`).join('')}</ul>
+    <p class="muted small">Bu nedenler sonuçlardaki örüntülerden çıkarılır; kesin sebebi öğrenciyle konuşarak doğrulayın. ${kz.isabet < 100 / (a.bolen + 1) ? `Not: çözülen soruların doğru yüzdesi düşük olduğu için (yanlış cezasıyla) şu an boş bırakmak neti korumaktadır.` : ''}</p>
+    <div class="bos-iki">
+      <div><h3 class="bos-h">Soruların yerine göre boş</h3>${['İlk çeyrek', '2. çeyrek', '3. çeyrek', 'Son çeyrek'].map((ad, i) => bosCubuk(ad, a.ceyrek[i], Math.max(...a.ceyrek.map(bosOran).filter(Number.isFinite)))).join('')}<p class="muted small">Her dersin soruları kendi içinde sıraya göre dörde bölünür. Son çeyrekte boş artıyorsa süre yetmiyor olabilir.</p></div>
+      <div><h3 class="bos-h">Soruların zorluğuna göre boş</h3>${['Kolay sorular', 'Orta sorular', 'Zor sorular'].map((ad, i) => bosCubuk(ad, a.zorluk[i], Math.max(...a.zorluk.map(bosOran).filter(Number.isFinite)))).join('')}<p class="muted small">Zorluk, sorunun bu öğrencilerdeki doğru yüzdesine göre belirlenir.</p></div>
+    </div>`;
+  if (!AN.ders || AN.ders.startsWith('@')) {
+    const dl = [...a.dersler].map(([d, x]) => ({ d, x, neden: bosNedenler(a, x, x.ceyrek).filter(q => q.k !== 'kisi' && q.k !== 'zor')[0] })).sort((p, q) => bosOran(q.x) - bosOran(p.x));
+    h += `<h3 class="bos-h">Derslere göre boş bırakma</h3><div class="tablewrap"><table class="izleme bos-tablo"><thead><tr><th>Ders</th><th class="sag">Soru</th><th class="sag">Boş</th><th class="sag">Çözülende doğru</th><th class="sag">Şu anki başarı</th><th class="sag">Boşlar çözülseydi</th><th>Olası neden</th></tr></thead><tbody>
+      ${dl.map(({ d, x, neden }) => { const k = bosKazanc(x, a.bolen); return `<tr ${rapor ? '' : `data-an-ders="${esc(d)}" tabindex="0"`}><td><b>${esc(d)}</b></td><td class="sag">${x.d + x.y + x.b}</td><td class="sag"><b>%${fmt(bosOran(x), 0)}</b></td><td class="sag">%${fmt(k.isabet, 0)}</td><td class="sag">%${fmt(k.simdi, 0)}</td><td class="sag">%${fmt(k.sonra, 0)}</td><td class="small">${neden ? esc(neden.ad) : ''}</td></tr>`; }).join('')}
+      </tbody></table></div>${rapor ? '' : '<p class="muted small">Bir derse tıklayınca o dersin boş bırakma ayrıntısı açılır.</p>'}`;
+  }
+  const kl = [...a.konular.values()].filter(x => x.d + x.y + x.b >= 3 && x.b).sort((p, q) => bosOran(q) - bosOran(p) || q.b - p.b).slice(0, rapor ? 5 : 10);
+  if (kl.length) h += `<h3 class="bos-h">En çok boş bırakılan konular</h3><div class="tablewrap"><table class="izleme bos-tablo"><thead><tr><th>Konu</th>${AN.ders && !AN.ders.startsWith('@') ? '' : '<th>Ders</th>'}<th class="sag">Cevap</th><th class="sag">Boş</th><th class="sag">Çözülende doğru</th></tr></thead><tbody>
+      ${kl.map(x => `<tr><td>${esc(x.konu)}</td>${AN.ders && !AN.ders.startsWith('@') ? '' : `<td class="small">${esc(x.ders)}</td>`}<td class="sag">${x.d + x.y + x.b}</td><td class="sag"><b>%${fmt(bosOran(x), 0)}</b></td><td class="sag">${Number.isFinite(bosIsabet(x)) ? '%' + fmt(bosIsabet(x), 0) : '—'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  const ogl = a.ogr.filter(x => x.b).slice(0, rapor ? 5 : 10);
+  if (ogl.length) h += `<h3 class="bos-h">En çok boş bırakan öğrenciler</h3><div class="tablewrap"><table class="izleme bos-tablo"><thead><tr><th>Öğrenci</th><th>Sınıf</th><th class="sag">Boş</th><th class="sag">Çözdüğünde doğru</th><th>Yorum</th></tr></thead><tbody>
+      ${ogl.map(x => { const is = bosIsabet(x), bo = bosOran(x); const yorum = is >= 60 ? 'Çözdüğünü çoğunlukla doğru yapıyor; daha cesur olmalı' : is < 35 ? 'Konu eksiği var; önce konu tekrarı' : 'Şık eleme ve süre çalışması'; return `<tr${rapor ? '' : ` data-an-ogr="${x.o.id}" tabindex="0"`}><td><b>${esc(adSoyad(x.o))}</b></td><td class="small">${esc(sinifEtiket(sinifBul(x.o.sinifId)))}</td><td class="sag"><b>%${fmt(bo, 0)}</b> <span class="muted small">(${x.b})</span></td><td class="sag">${Number.isFinite(is) ? '%' + fmt(is, 0) : '—'}</td><td class="small">${yorum}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  return h;
+}
+
 // ---------------------------------------------------------------------------
 // ÇIKTI (PDF): Öğrenci Gelişim Analizi ve Personel Performans Analizi raporları
 // Pencerede ölçütler seçilir (kurum, sınıflar, dersler, sınav türü, dönem, grafik, tablolar). Her ders (branş) ayrı
@@ -8456,6 +8578,7 @@ function anRaporAc() {
       <div class="rapor-liste tek">
         ${raporKutu('donemTablo', '1', '<b>Dönem tablosu</b>: her dönemin ortalaması, en yüksek ve en düşük öğrenci, katılım', v.donemTablo)}
         ${raporKutu('istatistik', '1', '<b>İstatistikler</b> (tablonun altında): ortalama, ortanca, yayılım, yükselen / düşen, en başarılılar', v.istatistik)}
+        ${raporKutu('bosAnaliz', '1', '<b>Boş bırakma analizi</b>: öğrenciler soruları neden boş bırakıyor (süre, zor soru, emin olamama), en çok boş bırakılan konular ve öğrenciler', v.bosAnaliz !== false)}
         ${raporKutu('ogrenciListe', '1', '<b>Öğrenci listesi</b>: her öğrencinin ilk ve son sonucu, değişimi', v.ogrenciListe)}
       </div>
     </fieldset></div>`;
@@ -8488,7 +8611,7 @@ function anRaporHazirla(onizle) {
   const v = {
     kurum: r.deger('kurum'), ogretmen: r.deger('ogretmen'), siniflar: r.kutular('sinif'), sinifDuzen: r.deger('sinifDuzen'), dersler: r.kutular('ders'),
     tur: r.deger('tur'), donem: r.deger('donem'), grup: r.deger('grup'), olcu: r.deger('olcu'), grafik: r.deger('grafik'), nokta: r.deger('nokta'),
-    donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), ogrenciListe: r.isaret('ogrenciListe'), yon: r.deger('yon'),
+    donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), ogrenciListe: r.isaret('ogrenciListe'), bosAnaliz: r.isaret('bosAnaliz'), yon: r.deger('yon'),
   };
   if (!v.siniflar.length) { toast('En az bir sınıf seçin.'); return false; }
   if (!v.dersler.length) { toast('En az bir ders seçin.'); return false; }
@@ -8569,6 +8692,7 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
       ['En çok yükselenler', yukUc.join('<br>') || '—', ''],
     ]);
   }
+  if (v.bosAnaliz) h += `<section class="rapor-blok rapor-bos"><h2>Boş bırakma analizi: öğrenciler soruları neden boş bırakıyor?</h2>${bosSekmeHtml(kayit, true)}</section>`;
   if (v.ogrenciListe) {
     const l = ogrenciler.slice().sort((a, b) => b.son - a.son);
     h += `<section class="rapor-blok rapor-ogr"><h2>Öğrenci listesi (${l.length})</h2><table class="rapor-tablo"><thead><tr><th class="sag">Sıra</th><th>Öğrenci</th><th>Sınıf</th><th class="sag">Sınav</th><th class="sag">İlk</th><th class="sag">Son</th><th class="sag">Değişim</th></tr></thead><tbody>

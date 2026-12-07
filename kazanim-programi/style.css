@@ -1209,7 +1209,7 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
   .rapor-sayfa { break-after: page; }
   .rapor-sayfa:last-child { break-after: auto; }
   .rapor-blok h2, .rapor-ist-kutu h2 { break-after: avoid; }
-  .rapor-grafik svg { max-height: 78mm; }
+  .rapor-grafik svg { max-height: 68mm; }
   .rapor-grafik .pasta-gov svg { max-height: 45mm; }
   .rapor-tablo th, .rapor-tablo td { padding: 2px 5px; }
 }
@@ -1217,3 +1217,33 @@ label.crm-tam { font-size: 13.5px; color: var(--muted); font-weight: 800; }
 .rapor-donem { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #eef3fb; border: 1px solid #c9d7ee; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #1b2433; }
 .rapor-donem > b { font-size: 15px; }
 .rapor-ist-donem { font-weight: 600; color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+
+/* Boş bırakma analizi */
+.bos-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.bos-kpi > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.bos-kpi span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+.bos-kpi b { display: block; font-size: 22px; margin: 2px 0; }
+.bos-kpi small { display: block; font-size: 12px; color: var(--muted); }
+.bos-h { font-size: 15px; margin: 14px 0 6px; }
+.bos-neden { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 8px; }
+.bos-neden li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-left: 4px solid var(--g-4); border-radius: 10px; padding: 8px 12px; }
+.bos-neden li.iyi { border-left-color: var(--g-up); }
+.bos-neden li.sure { border-left-color: var(--g-2); } .bos-neden li.zor, .bos-neden li.bilgi { border-left-color: var(--g-down); }
+.bos-neden li.emin { border-left-color: var(--g-1); } .bos-neden li.kisi { border-left-color: var(--g-7); }
+.bos-neden i { font-style: normal; font-size: 18px; line-height: 1.2; }
+.bos-neden b { display: block; }
+.bos-neden span { font-size: 13.5px; color: var(--muted); }
+.bos-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.bos-cubuk { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; margin: 5px 0; }
+.bos-cubuk i { display: block; height: 14px; background: var(--g-grid); border-radius: 4px; overflow: hidden; }
+.bos-cubuk i b { display: block; height: 100%; background: var(--g-4); border-radius: 4px; }
+.bos-cubuk em { font-style: normal; font-weight: 800; text-align: right; }
+.bos-tablo tr[data-an-ders], .bos-tablo tr[data-an-ogr] { cursor: pointer; }
+@media (max-width: 760px) { .bos-kpi { grid-template-columns: 1fr 1fr; } .bos-iki { grid-template-columns: 1fr; } }
+.rapor-bos .bos-kpi b { font-size: 15px; } .rapor-bos .bos-kpi > div { padding: 5px 8px; border-radius: 8px; }
+.rapor-bos .bos-kpi span, .rapor-bos .bos-kpi small, .rapor-bos .bos-neden span { font-size: 10.5px; }
+.rapor-bos .bos-h { font-size: 12.5px; margin: 8px 0 4px; } .rapor-bos .bos-neden li { padding: 4px 8px; }
+.rapor-bos .bos-cubuk { font-size: 11px; margin: 2px 0; } .rapor-bos .bos-cubuk i { height: 10px; }
+.rapor-bos table { font-size: 11px; width: 100%; border-collapse: collapse; } .rapor-bos td, .rapor-bos th { border: 1px solid var(--line); padding: 2px 5px; }
+@media print { .rapor-bos { break-before: page; } .bos-neden li, .bos-cubuk { break-inside: avoid; } }
+.rapor-bos p { font-size: 10px; margin: 3px 0; } .rapor-bos .bos-iki { gap: 10px; }
