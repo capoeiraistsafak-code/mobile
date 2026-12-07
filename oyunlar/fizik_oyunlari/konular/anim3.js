@@ -82,7 +82,7 @@
   const sec = (S, mi, a) => { S.mi = mi; S.a = a; S.p = 0; S.kos = 0; S.push = 0; S.iit = 0; };
   const dOz = ders(sOz, { yk: 'TYT2-d2', no: 2, icon: '⚖️', name: 'Taç gerçekten altın mı?', task: 'Özkütle, taşırma kabıyla hacim ölçümü, yüzen cisimler, kütle–hacim grafiği ve karışımlar.', steps: [
     { k: { tur: 'merak', b: 'Kral, tacın saf altın olup olmadığını merak ediyordu', m: ['Arşimet tacı eritemezdi. Ama tacın kütlesini tartıp hacmini suyla ölçebilirdi.', 'Özkütle, maddeyi tanıtan bir "parmak izi" gibidir.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim kg/m³ (SI)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
+    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim g/cm³ (SI birimi kg/m³)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
     { do: S => sec(S, 2, 2), p: { t: 'Kenarı 2 cm olan alüminyum küp teraziye konuyor: 21,6 g. Taşırma kabına bırakılırsa kaç cm³ su taşar?', o: ['21,6 cm³', '8 cm³', '2 cm³', '2,7 cm³'], d: 1 } },
     { sub: 'Küpü taşırma kabına bırakalım.', go: '▶︎ Bırak' },
     { do: birak, sub: 'Taşan su dereceli silindirde toplanıyor…', until: S => S.p >= 1 },

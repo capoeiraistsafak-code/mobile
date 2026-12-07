@@ -3202,7 +3202,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   O("Düzgün çembersel hareket yapan bir cisim için,I. Hız vektörü sabittir.", ['hız teğet; büyüklüğü (sürat) sabit, yönü sürekli değişir', `${s('a', 'm')} = ${F(k2('v'), 'r')} · yönü her an merkeze`]);
   O("Bir mobilya ustası aynı tahtadan bir tabure ve bütün boyutları 2 katı", ['boyutlar k katı → hacim (ağırlık) k³ katı · kesit alanı k² katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);
   // ---- Fizik bilimine giriş / madde ----
-  O('Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', ['E = P · t (enerji = güç · zaman)', '1 kWh = 1000 W · 3600 s = 3,6 · 10⁶ J']);
+  O('Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', ['E = P · t (enerji = güç · zaman)', '1 kWh = 1000 W · 3600 s']);
   O("Hangi madde suya (1 g/cm³) bırakılınca yüzer?", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
   O("Tablodaki maddelerden hangisi suda yüzer? (d_su = 1 g/cm³)", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
   O("Yarıçapı r, yüksekliği h olan silindirin r ve h değerleri 4 katına çık", ['bütün boyutlar k katı → kesit k² katı · hacim k³ katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);
@@ -3434,12 +3434,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // =====================================================================
   // Gerçek ölçek: küp 0,9 birim = 10 cm → 1 cm = 0,09 birim. Küpler stanttan iple asılı; "bırak" deyince ip çözülür.
   const CMU = 0.09, KAP_X = -1, SU_Y0 = 2.32, BEH_X = 1.15, BEH_R = 0.42, CY = 3.55, IP_Y = 4.35;
-  const MD = { buz: 917, tahta: 600, plastik: 950, aluminyum: 2700, demir: 7870, altin: 19300 };
+  const MD = { buz: 920, tahta: 600, plastik: 950, aluminyum: 2700, demir: 7900, altin: 19300 };   // kg/m³ (ekranda g/cm³ yazılır)
+  const gcm = d => fs(d / 1000);
   const MDL = ['buz', 'tahta', 'plastik', 'aluminyum', 'demir', 'altin'];
   const behH = Vcm3 => Vcm3 / (Math.PI * (BEH_R / CMU) ** 2) * CMU;        // behere dolan suyun yüksekliği (gerçek oranla)
-  const kg = x => fs(x);
-  const UST = '⁰¹²³⁴⁵⁶⁷⁸⁹', bil = x => { if (!(x > 0)) return '0'; let e = Math.floor(Math.log10(x)), m = x / 10 ** e; m = Math.round(m * 10) / 10; if (m >= 10) { m /= 10; e++; }
-    return `${fs(m)} · 10${e < 0 ? '⁻' : ''}${String(Math.abs(e)).split('').map(c => UST[c]).join('')}`; };
   function gemiTick(S, dt, o) {
       if (S.gKos) S.gIn = Math.min(1, S.gIn + dt * 0.35);
       const k = S.gIn, gb = o.gemi.userData.boy, taban = o.HS - gb.su;
@@ -3447,7 +3445,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       o.gemi.position.y = taban + dal; o.hac.position.set(-1, o.gemi.position.y + gb.H / 2, 0); o.hac.visible = k >= 1;
       const b = Math.min(1, k * 1.25), by = 3.2 - (3.2 - 0.33) * (b < 0.35 ? (b / 0.35) ** 2 * 0.45 : 0.45 + (b - 0.35) / 0.65 * 0.55);   // havada hızlı düşer, suda yavaşlar
       o.blok.position.set(3.3, by, 0);
-      FZ.setTag('gm2', `Gemi: d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')} < 1000 kg/m³ → yüzer`);
+      FZ.setTag('gm2', `Gemi: d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')} < 1 g/cm³ → yüzer`);
       FZ.show('gm1', V3(3.3, 2.1, 0), k > 0.6 ? 1 : 0, 0, -10); FZ.show('gm2', V3(-1, 3.4, 0), k >= 1 ? 1 : 0, 0, -10); FZ.show('gm3', V3(-1, 0.45, 1.6), k >= 1 ? 1 : 0);   // sarı kutunun önünde, gemiyi örtmez
   }
   function karTick(S, dt, o) {
@@ -3459,13 +3457,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       C.material.color.setHex(p2 > 0 ? 0x9fd3ea : 0x2f8fd8);
       [[o.akim[0], p1], [o.akim[1], p2]].forEach(([m, p]) => { m.visible = p > 0 && p < 1; const y1 = 2.2, y0 = 0.04 + Hc / 2 * (p1 + p2); m.scale.y = Math.max(0.01, y1 - y0); m.position.y = (y1 + y0) / 2; });
       o.akim[1].material.color.setHex(0xfde68a);
-      FZ.setTag('kr3', `Karışım · m = 0,36 kg · V = 4 · 10⁻⁴ m³`);
+      FZ.setTag('kr3', `Karışım · m = 360 g · V = 400 cm³`);
       FZ.show('kr1', V3(-1.9, 4.3, 0), 1, 0, -10); FZ.show('kr2', V3(1.9, 3.75, 0), 1, 0, -10); FZ.show('kr3', V3(0, 1.95, 1), S.kar >= 1 ? 1 : 0, 0, -10);
   }
   const s2 = sahne({ icon: '⚖️', cam: [[1.4, 3.9, 11.5], [0.9, 1.9, 0]], plate: [12, 8, 0, 0],
     takip: () => false,   // küçük düzenek: kamera sabit, bütün düzenek kadrajda
     cam2: S => S.mod === 'gemi' ? [[0.6, 5.2, 13.5], [0.6, 1.4, 0]] : S.mod === 'kar' ? [[0.4, 3.4, 11], [0.4, 1.9, 0]] : null,
-    data: [['Suyun özkütlesi', '1000 kg/m³'], ['Özkütle', 'd = m / V']],
+    data: [['Suyun özkütlesi', '1 g/cm³'], ['Özkütle', 'd = m / V']],
     S0: () => ({ mod: 'lab', in: 0, bas: 0, kes: 0, mGr: 540, V: 200, mad: 'aluminyum', a: Math.cbrt(200) * CMU, si: 0, bol: 0, bolKos: 0, yIn: 0, gIn: 0, gKos: 0, kar: 0, karKos: 0 }),
     kur(g) {
       const G = { lab: new FZ.THREE.Group(), gemi: new FZ.THREE.Group(), kar: new FZ.THREE.Group() }; Object.values(G).forEach(x => g.add(x));
@@ -3493,7 +3491,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const { L: gL, B: gB, H: gH } = gemi.userData.boy;
       const hac = kutu(Gm, gL * 1.02, gH, gB * 1.04, 0xfacc15, -1, 0, 0, { op: 0.28, edge: true }); hac.material.depthWrite = false;   // V_top: gövdenin kapladığı hacim (içi hava dahil)
       const blok = FZ.maddeKup(Gm, 'demir', 0.55);
-      kart('gm1', 'Demir blok: d = 7870 kg/m³ > 1000 kg/m³ → batar', '#475569'); kart('gm2', '', '#16a34a'); etiket('gm3', 'V<sub>top</sub> (içindeki hava dahil)', '#a16207');
+      kart('gm1', 'Demir blok: d = 7,9 g/cm³ > 1 g/cm³ → batar', '#475569'); kart('gm2', '', '#16a34a'); etiket('gm3', 'V<sub>top</sub> (içindeki hava dahil)', '#a16207');
       // ---- KARIŞIM: rafta iki musluklu kap, altta karışım kabı ----
       const Kr = G.kar;
       kutu(Kr, 5.6, 0.12, 1.4, 0x8b5a2b, 0, 2.2, 0); [-2.6, 2.6].forEach(x => kutu(Kr, 0.12, 2.2, 0.12, 0x6b4423, x, 1.1, 0.5));
@@ -3503,7 +3501,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       [-1, 1].forEach(sx => { kutu(Kr, 0.45, 0.08, 0.08, 0x9ca3af, sx * 1.6 - sx * 0.7, 2.34, 0, { edge: false }); kutu(Kr, 0.08, 0.18, 0.08, 0x9ca3af, sx * 0.68, 2.25, 0, { edge: false }); });   // musluklar
       const sv = [[-1.6, 2.3, 0.52, 0x2f8fd8, 0.8], [1.6, 2.3, 0.52, 0xfde68a, 0.75], [0, 0.04, 0.77, 0x7cc4e8, 0.8]].map(([x, y, r, c, op]) => { const m = silindir(Kr, r, r, 1, c, x, y, 0, { op, edge: false }); m.userData.y0 = y; FZ.menisku(m, 'su'); return m; });
       const akim = [-1, 1].map(sx => { const m = silindir(Kr, 0.04, 0.04, 1, 0x60a5fa, sx * 0.68, 1, 0, { op: 0.8, edge: false }); return m; });
-      kart('kr1', 'Su: 2 · 10⁻⁴ m³ · 1000 kg/m³', '#2563eb'); kart('kr2', 'Alkol: 2 · 10⁻⁴ m³ · 800 kg/m³', '#a16207'); kart('kr3', '', '#F5C400');
+      kart('kr1', 'Su: 200 cm³ · 1 g/cm³', '#2563eb'); kart('kr2', 'Alkol: 200 cm³ · 0,8 g/cm³', '#a16207'); kart('kr3', '', '#F5C400');
       return { G, kap, kup, yar, ip, tsu, dama, UC, gemi, hac, blok, sv, akim, HS };
     },
     tick(S, dt, o) {
@@ -3539,9 +3537,9 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const akiyor = (S.bas && S.in < 1) || (S.yIn > 0 && S.yIn < 1);
       o.dama.visible = !!(akiyor && Vcm > 1); if (o.dama.visible) { const q = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - q * (o.UC.y - h - 0.05), 0); }
       // etiketler
-      const Vkup = (a / CMU) ** 3 * (S.bol || S.bolKos ? 0.5 : 1), mKg = d * Vkup * 1e-6;
+      const Vkup = (a / CMU) ** 3 * (S.bol || S.bolKos ? 0.5 : 1), mG = Math.round(d * Vkup / 1000);
       const ust = S.bol || S.bolKos ? o.yar.position : o.kup.position;
-      if (S.si) { FZ.setTag('f2m', `${FZ.MADDE_ADI[S.mad]} · m = ${kg(mKg)} kg`); FZ.setTag('f2v', `Taşan su: ${Vcm < 0.5 ? '0' : bil(Vcm * 1e-6)} m³`); }
+      if (S.si) { FZ.setTag('f2m', `${FZ.MADDE_ADI[S.mad]} · m = ${fs(mG)} g`); FZ.setTag('f2v', `Taşan su: ${Vcm < 0.5 ? '0' : fs(Math.round(Vcm))} cm³`); }
       else { FZ.setTag('f2m', `m = ${S.mGr} g`); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`); }
       FZ.show('f2m', ust.clone().add(V3(0, a / 2 + 0.45, 0)), S.in < 0.3 || S.si ? 1 : 0, 0, -10);
       FZ.show('f2v', V3(BEH_X + 0.5, 2.75, 0), S.si ? (Vcm > 0.5 ? 1 : 0) : (Vcm > 0.5 && S.in > 0.99 ? 1 : 0), 0, -10);
@@ -3551,24 +3549,24 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const lab = (S, mad = 'aluminyum', a = 0.9) => Object.assign(S, { mod: 'lab', in: 0, bas: 0, kes: 0, bol: 0, bolKos: 0, yIn: 0, mad, a, si: 1 });
   const d2 = ders(s2, { yk: 'TYT2-d1', no: 1, icon: '🧊', name: 'Batar mı, yüzer mi? Özkütle', task: 'Kütle, hacim, özkütle; taşırma kabıyla hacim ölçme; karışımın özkütlesi.', steps: [
     { do: S => lab(S), k: { tur: 'merak', b: 'Demir çivi batar, demir gemi neden yüzer?', m: ['İkisi de demir. Fark ne olabilir?', 'Önce bir cismin "yoğunluğunu", yani <em>özkütlesini</em> ölçmeyi öğrenelim.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Kütle, hacim, özkütle', m: ['Kütle (m): madde miktarı · terazi ile ölçülür (kg).', 'Hacim (V): kapladığı yer (m³). Düzgün olmayan cismin hacmi taşırma kabıyla ölçülür.', `${FM(`d = ${F('m', 'V')}`)} · birimi kg/m³ (SI)`] } },
+    { k: { tur: 'kavram', b: 'Kütle, hacim, özkütle', m: ['Kütle (m): madde miktarı · terazi ile ölçülür (g, kg).', 'Hacim (V): kapladığı yer (cm³). Düzgün olmayan cismin hacmi taşırma kabıyla ölçülür.', `${FM(`d = ${F('m', 'V')}`)} · birimi g/cm³ (SI birimi kg/m³; 1 g/cm³ = 1000 kg/m³)`] } },
     { do: S => lab(S), p: { t: 'Ağzına kadar dolu taşırma kabına asılı küp bırakılırsa ne kadar su taşar?', o: ['Küpün kütlesi kadar', 'Küpün hacmi kadar', 'Hiç taşmaz', 'Kabın hacmi kadar'], d: 1 } },
     { sub: 'Küpü suya bırakalım.', go: '▶︎ Küpü bırak' },
     { do: S => { S.bas = 1; }, sub: 'Küp batarken su borudan behere taşıyor…', until: S => S.in >= 1 },
-    { k: { tur: 'gozlem', sonuc: true, b: 'Taşan su = batan hacim', m: ['Kenarı 10 cm olan küp: taşan su 1 · 10⁻³ m³ → küpün hacmi V = 1 · 10⁻³ m³', `d = ${F('2,7 kg', '1 · 10⁻³ m³')} = <em>2700 kg/m³</em> → küp alüminyumdur.`] } },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Taşan su = batan hacim', m: ['Kenarı 10 cm olan küp: taşan su 1000 cm³ → küpün hacmi V = 1000 cm³', `d = ${F('2700 g', '1000 cm³')} = <em>2,7 g/cm³</em> → küp alüminyumdur.`] } },
     { do: S => { lab(S, 'buz', 0.72); S.bas = 1; }, x: { b: 'Farklı maddeler dene', m: ['Maddeyi ve küpün kenarını değiştirin; küp her seferinde kaba yeniden bırakılır. Hangisi yüzüyor, hangisi batıyor?'],
       kay: [{ ad: 'mi', etiket: 'Madde', min: 0, max: 5, adim: 1, deger: 0, birim: '', yaz: v => FZ.MADDE_ADI[MDL[v]], set: (S, v) => { lab(S, MDL[v], S.a); S.bas = 1; } },
             { ad: 'ke', etiket: 'Kenar', min: 6, max: 10, adim: 1, deger: 8, birim: 'cm', set: (S, v) => { lab(S, S.mad, v * CMU); S.bas = 1; } }],
-      olc: S => { const d = MD[MDL[S._mi]], V = S._ke ** 3; return `<em>${FZ.MADDE_ADI[MDL[S._mi]]}</em> · d = ${d} kg/m³ · m = d · V = <em>${kg(d * V * 1e-6)} kg</em><br>${d < 1000 ? `d < 1000 kg/m³ → <em>yüzer</em> (hacminin ${Math.round(d / 10)}%'i suda)` : 'd > 1000 kg/m³ → <em>batar</em>'}<br>Kenarı büyütünce kütle ve hacim artar; yüzme ya da batma DEĞİŞMEZ.`; } } },
+      olc: S => { const d = MD[MDL[S._mi]], V = S._ke ** 3; return `<em>${FZ.MADDE_ADI[MDL[S._mi]]}</em> · d = ${gcm(d)} g/cm³ · V = ${V} cm³ · m = d · V = <em>${fs(Math.round(d * V / 1000))} g</em><br>${d < 1000 ? `d < 1 g/cm³ → <em>yüzer</em> (hacminin %${Math.round(d / 10)}'i suda)` : 'd > 1 g/cm³ → <em>batar</em>'}<br>Kenarı büyütünce kütle ve hacim artar; yüzme ya da batma DEĞİŞMEZ.`; } } },
     { do: S => lab(S), sub: 'Küpü ortadan ikiye bölüp yarısını kaba bırakalım.', go: '▶︎ Böl ve bırak' },
     { do: S => { S.bolKos = 1; }, sub: 'Yarım küp batıyor…', until: S => S.yIn >= 1 },
-    { k: { tur: 'dikkat', b: 'Özkütle miktara bağlı değildir', m: [`Yarım küp: m = 1,35 kg, taşan su V = 5 · 10⁻⁴ m³ → d = ${F('1,35', '5 · 10⁻⁴')} = <em>2700 kg/m³</em> (aynı)`, 'Kütle de hacim de yarıya indi; <em>özkütle aynı kaldı</em>. Özkütle maddeyi tanıtan <em>ayırt edici</em> özelliktir.'] } },
+    { k: { tur: 'dikkat', b: 'Özkütle miktara bağlı değildir', m: [`Yarım küp: m = 1350 g, taşan su V = 500 cm³ → d = ${F('1350', '500')} = <em>2,7 g/cm³</em> (aynı)`, 'Kütle de hacim de yarıya indi; <em>özkütle aynı kaldı</em>. Özkütle maddeyi tanıtan <em>ayırt edici</em> özelliktir.'] } },
     { do: S => Object.assign(S, { mod: 'gemi', gIn: 0, gKos: 0 }), sub: 'Demir blok ve demirden yapılmış gemi suya bırakılıyor.', go: '▶︎ Suya bırak' },
     { do: S => { S.gKos = 1; }, sub: 'Blok batıyor, gemi yüzüyor…', until: S => S.gIn >= 1 },
     { k: { tur: 'gunluk', b: 'Gemi neden yüzer?', m: ['Gemi içi boş bir kabuktur: demirin yanında içindeki <em>havayı</em> da kapsayan büyük bir hacim kaplar (sarı kutu).', `${FM(`d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')}`)} · geminin <em>ortalama</em> özkütlesi sudan küçük olduğu için yüzer.`] } },
     { do: S => Object.assign(S, { mod: 'kar', kar: 0, karKos: 0 }), sub: 'Su ve alkol aynı kaba boşaltılacak.', go: '▶︎ Muslukları aç' },
     { do: S => { S.karKos = 1; }, sub: 'Sıvılar karışım kabına akıyor…', until: S => S.kar >= 1 },
-    { k: { tur: 'ornek', b: 'Çözümlü örnek: karışım', m: ['2 · 10⁻⁴ m³ su (1000 kg/m³) ile 2 · 10⁻⁴ m³ alkol (800 kg/m³) karıştırılıyor (hacimler korunuyor).', 'm = 0,2 + 0,16 = 0,36 kg · V = 4 · 10⁻⁴ m³', `${FM(`d<sub>k</sub> = ${F('m<sub>1</sub> + m<sub>2</sub>', 'V<sub>1</sub> + V<sub>2</sub>')}`)} = ${F('0,36', '4 · 10⁻⁴')} = <em>900 kg/m³</em>`] } },
+    { k: { tur: 'ornek', b: 'Çözümlü örnek: karışım', m: ['200 cm³ su (1 g/cm³) ile 200 cm³ alkol (0,8 g/cm³) karıştırılıyor (hacimler korunuyor).', 'm = 200 + 160 = 360 g · V = 400 cm³', `${FM(`d<sub>k</sub> = ${F('m<sub>1</sub> + m<sub>2</sub>', 'V<sub>1</sub> + V<sub>2</sub>')}`)} = ${F('360', '400')} = <em>0,9 g/cm³</em>`] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`d = ${F('m', 'V')}`)} · taşan su = batan hacim · ${FM(`d<sub>k</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')}`)}`, 'Özkütle ayırt edicidir; sudan az yoğun olan yüzer.'] } },
   ] });
   const g2 = gorev(s2, { yk: 'TYT2-g1', no: 1, icon: '🥽', name: 'Maddeyi tanı', task: 'Taşırma kabıyla hacmi ölçün, özkütleyi bulun ve maddeyi tanıyın.', data: [['Küpün kütlesi', 'm = 540 g'], ['Suyun özkütlesi', '1 g/cm³']], steps: [
@@ -3643,7 +3641,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => { S.kos = 0; }, q: { t: 'Araba durgun hâlden 4 m/s² ivmeyle 5 s hızlanıyor. Bu sürede kaç metre yol alır?', o: ['50 m', '20 m', '100 m', '10 m', '25 m'],
       s: ['§1. YOL · formülle', `${FM(`x = ${F('1', '2')} · a · t<sup>2</sup>`)} = ${F('1', '2')} · 4 · 25 = <em>50 m</em> ✓`, '§2. YOL · hız-zaman grafiği alanı', `v = a · t = 20 m/s → alan = ${F('20 · 5', '2')} = <em>50 m</em> ✓`],
       n: ['Hız-zaman grafiğinin altındaki alan yer değiştirmeyi, eğimi ivmeyi verir.'] } },
-    { do: S => { S.F = 800; S.f = 800; S.a = 0; }, q: { t: 'Araba artık 20 m/s <b>sabit hızla</b> gidiyor ve sürtünme kuvveti 800 N. Motorun çekme kuvveti kaç N\'dur?', o: ['800 N', '0', '1600 N', '10000 N'], f: ['f3F', 'f3f'],
+    { do: S => { S.F = 800; S.f = 800; S.a = 0; }, q: { t: 'Araba artık 20 m/s <b>sabit hızla</b> gidiyor ve sürtünme kuvveti 800 N. Motorun çekme kuvveti kaç N\'dur?', o: ['800 N', '0', '1600 N', '400 N'], f: ['f3F', 'f3f'],
       s: ['Hız sabit → a = 0 → F<sub>net</sub> = 0', `F − f<sub>s</sub> = 0 → <em>F = 800 N</em> ✓`],
       n: ['Sabit hız "kuvvet yok" demek değildir; kuvvetlerin <em>dengelendiği</em> demektir.'] } },
   ] });
@@ -3773,17 +3771,17 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('Q = m · c · ΔT')} · ${FM('Q = m · L')} · ısıl dengede: alınan ısı = verilen ısı`, 'Isı enerjidir; sıcaklık ortalama hareket enerjisinin göstergesidir.'] } },
   ] });
   const g5 = gorev(s5, { yk: 'TYT5-g1', no: 1, icon: '☕', name: 'Çayı doğru sıcaklıkta demle', task: 'Isı miktarını, sıcaklık değişimini ve karışım sıcaklığını hesaplayın.', data: [['Suyun öz ısısı', 'c = 1 cal/g·°C'], ['Buzun erime ısısı', 'L = 80 cal/g']], steps: [
-    { do: S => { S.m = 300; S.Th = 80; }, sub: 'Demlikte 300 g, 20 °C su var.', go: '▶︎ Başlat' },
-    { q: { t: '300 g su 20 °C\'tan 80 °C\'a ısıtılacak. Kaç cal ısı gerekir?', o: ['18 000 cal', '6 000 cal', '24 000 cal', '1 800 cal'], lab: 'Q = ?', f: ['e5T'],
-      s: [`${FM('Q = m · c · ΔT')} = 300 · 1 · (80 − 20) = <em>18 000 cal</em> ✓`], n: ['ΔT = son sıcaklık − ilk sıcaklık.'] } },
+    { do: S => { S.m = 100; S.Th = 80; }, sub: 'Demlikte 100 g, 20 °C su var.', go: '▶︎ Başlat' },
+    { q: { t: '100 g su 20 °C\'tan 80 °C\'a ısıtılacak. Kaç cal ısı gerekir?', o: ['6000 cal', '2000 cal', '8000 cal', '600 cal'], lab: 'Q = ?', f: ['e5T'],
+      s: [`${FM('Q = m · c · ΔT')} = 100 · 1 · (80 − 20) = <em>6000 cal</em> ✓`], n: ['ΔT = son sıcaklık − ilk sıcaklık.'] } },
     { do: S => { S.isit = 1; }, sub: 'Su ısınıyor…', until: S => !S.isit },
-    { q: { t: 'Aynı 18 000 cal ısı 600 g suya verilseydi sıcaklığı kaç °C artardı?', o: ['30 °C', '60 °C', '120 °C', '15 °C', '90 °C'],
-      s: [`ΔT = ${F('Q', 'm · c')} = ${F('18 000', '600 · 1')} = <em>30 °C</em> ✓`, 'Kütle 2 katına çıktı → ΔT yarıya indi.'], n: ['Aynı ısı, kütle arttıkça daha az sıcaklık artışı sağlar (ters orantı).'] } },
+    { q: { t: 'Aynı 6000 cal ısı 200 g suya verilseydi sıcaklığı kaç °C artardı?', o: ['30 °C', '60 °C', '120 °C', '15 °C', '90 °C'],
+      s: [`ΔT = ${F('Q', 'm · c')} = ${F('6000', '200 · 1')} = <em>30 °C</em> ✓`, 'Kütle 2 katına çıktı → ΔT yarıya indi.'], n: ['Aynı ısı, kütle arttıkça daha az sıcaklık artışı sağlar (ters orantı).'] } },
     { q: { t: '100 g 80 °C su ile 300 g 20 °C su karıştırılıyor. Isı kaybı yoksa denge sıcaklığı kaç °C\'tır?', o: ['35 °C', '50 °C', '40 °C', '30 °C', '70 °C'],
-      s: ['§1. YOL · alınan ısı = verilen ısı', '100 · 1 · (80 − T) = 300 · 1 · (T − 20) → <em>T = 35 °C</em> ✓', '§2. YOL · kütle ağırlıklı ortalama', `T = ${F('100 · 80 + 300 · 20', '400')} = ${F('14 000', '400')} = <em>35 °C</em> ✓`],
+      s: ['§1. YOL · alınan ısı = verilen ısı', '100 · 1 · (80 − T) = 300 · 1 · (T − 20) → <em>T = 35 °C</em> ✓', '§2. YOL · kütle ağırlıklı ortalama', `T = ${F('100 · 80 + 300 · 20', '100 + 300')} = ${F('1 · 80 + 3 · 20', '4')} = ${F('140', '4')} = <em>35 °C</em> ✓`],
       n: ['Aynı maddeler karışınca denge sıcaklığı kütle ağırlıklı ortalamadır; kütlesi büyük olanın sıcaklığına daha yakındır.'] } },
-    { do: S => { S.T = 0; S.Th = 0.001; S.Q = 0; S.buz = 50; S.buz0 = 50; }, q: { t: '0 °C\'taki 50 g buzu tamamen eritmek için kaç cal ısı gerekir? (L = 80 cal/g)', o: ['4 000 cal', '50 cal', '80 cal', '400 cal'],
-      s: [`${FM('Q = m · L')} = 50 · 80 = <em>4 000 cal</em> ✓`, 'Erime boyunca sıcaklık 0 °C\'ta sabit kalır.'], n: ['Hal değişiminde ΔT = 0 olduğu için Q = m·c·ΔT kullanılmaz.'] } },
+    { do: S => { S.T = 0; S.Th = 0.001; S.Q = 0; S.buz = 50; S.buz0 = 50; }, q: { t: '0 °C\'taki 50 g buzu tamamen eritmek için kaç cal ısı gerekir? (L = 80 cal/g)', o: ['4000 cal', '50 cal', '80 cal', '400 cal'],
+      s: [`${FM('Q = m · L')} = 50 · 80 = <em>4000 cal</em> ✓`, 'Erime boyunca sıcaklık 0 °C\'ta sabit kalır.'], n: ['Hal değişiminde ΔT = 0 olduğu için Q = m·c·ΔT kullanılmaz.'] } },
     { do: S => { S.isit = 1; }, sub: 'Buz eriyor…', until: S => S.buz <= 0 },
   ] });
   konuEkle('TYT', 'Isı ve Sıcaklık', { dersler: [d5], gorevler: [g5] });
@@ -3923,7 +3921,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // TYT 8 · BASINÇ VE KALDIRMA KUVVETİ — dinamometreye asılı blok suya iner
   // =====================================================================
   const s8 = sahne({ icon: '🌊', cam: [[2.6, 4.8, 14], [0.2, 3.0, 0]], plate: [12, 7, 0, 0],
-    data: [['Suyun özkütlesi', '1000 kg/m³'], ['g', '10 m/s²']],
+    data: [['Suyun özkütlesi', '1 g/cm³'], ['g', '10 m/s²']],
     S0: () => ({ bat: 0, hedef: 0, G: 15, V: 500, dSiv: 1000 }),
     kur(g) {
       silindir(g, 1.8, 1.8, 3, 0xbfdbfe, 0, 1.5, 0, { op: 0.25, edge: false });
@@ -3954,8 +3952,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     qp: (at, S, o) => o.blok.position.clone().add(V3(1.6, 0.6, 0)) });
   const d8 = ders(s8, { yk: 'TYT8-d1', no: 1, icon: '🤿', name: 'Su neden yukarı iter?', task: 'Katı ve sıvı basıncı, kaldırma kuvveti, yüzme ve batma.', steps: [
     { k: { tur: 'merak', b: 'Suda arkadaşımızı kaldırmak neden kolaydır?', m: ['Havuzda insanlar daha hafif gibidir. Su onları yukarı mı itiyor?', 'Önce basıncı, sonra kaldırma kuvvetini inceleyelim.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Basınç', m: [`Katı basıncı: ${FM(`P = ${F('F', 'A')}`)} (Pa) · bıçağın keskin tarafı az alan → büyük basınç`, `Sıvı basıncı: ${FM('P = h · d · g')} · derinlik arttıkça artar, kabın şekline bağlı değildir.`, 'Örnek: 2 m derinlikte suyun basıncı 2 · 1000 · 10 = 20 000 Pa'] } },
-    { p: { t: 'Hacmi 500 cm³, ağırlığı 15 N olan blok suya <b>yarısına kadar</b> batırılıyor. Dinamometre ne gösterir?', o: ['15 N', '12,5 N', '7,5 N', '0'], d: 1, b: ['Blok: V = 500 cm³, G = 15 N · yarısı batıyor → V<sub>batan</sub> = 250 cm³', 'Su: d = 1 g/cm³ = 1000 kg/m³ · g = 10 m/s² · 1 cm³ = 10<sup>−6</sup> m³', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
+    { k: { tur: 'kavram', b: 'Basınç', m: [`Katı basıncı: ${FM(`P = ${F('F', 'A')}`)} (Pa) · bıçağın keskin tarafı az alan → büyük basınç`, `Sıvı basıncı: ${FM('P = h · d · g')} · derinlik arttıkça artar, kabın şekline bağlı değildir.`, 'Örnek: 50 cm (0,5 m) derinlikte suyun basıncı 0,5 · 1000 · 10 = 5000 Pa (d<sub>su</sub> = 1 g/cm³ = 1000 kg/m³)'] } },
+    { p: { t: 'Hacmi 500 cm³, ağırlığı 15 N olan blok suya <b>yarısına kadar</b> batırılıyor. Dinamometre ne gösterir?', o: ['15 N', '12,5 N', '7,5 N', '0'], d: 1, b: ['Blok: V = 500 cm³, G = 15 N · yarısı batıyor → V<sub>batan</sub> = 250 cm³', 'Su: d = 1 g/cm³ (1 cm³ su 1 g gelir) · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
     { do: S => { S.hedef = 0.4; }, sub: 'Bloğu suya indirelim.', go: '▶︎ İndir' },
     { sub: 'Blok yarısına kadar batıyor…', until: S => Math.abs(S.bat - S.hedef) < 0.002 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['e8k', 'e8d', 'e8G'], m: [`Su bloğu yukarı iter: ${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')}`, 'V<sub>batan</sub> = 250 cm³ → F<sub>k</sub> = 2,5 N → dinamometre 15 − 2,5 = 12,5 N', 'Kaldırma kuvveti, batan kısmın yer değiştirdiği sıvının ağırlığına eşittir (Arşimet).'] } },
@@ -3968,13 +3966,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { k: { tur: 'gunluk', b: 'Yüzme ve batma', m: ['Yüzen cisimde F<sub>k</sub> = G → batan oran = d<sub>cisim</sub> / d<sub>sıvı</sub>.', 'Buz (0,9 g/cm³) suda hacminin %90\'ı batık yüzer: buzdağının çoğu su altındadır.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`P = ${F('F', 'A')}`)} · ${FM('P = h d g')} · ${FM('F<sub>k</sub> = V<sub>batan</sub> d g')}`, 'Dinamometre: G − F<sub>k</sub>. Yüzende F<sub>k</sub> = G.'] } },
   ] });
-  const g8 = gorev(s8, { yk: 'TYT8-g1', no: 1, icon: '⚓', name: 'Bloğu sudan çıkar', task: 'Sıvı basıncını, kaldırma kuvvetini ve dinamometre değerini bulun.', data: [['Bloğun ağırlığı', 'G = 12 N'], ['Bloğun hacmi', 'V = 400 cm³'], ['Suyun özkütlesi', '1000 kg/m³']], steps: [
+  const g8 = gorev(s8, { yk: 'TYT8-g1', no: 1, icon: '⚓', name: 'Bloğu sudan çıkar', task: 'Sıvı basıncını, kaldırma kuvvetini ve dinamometre değerini bulun.', data: [['Bloğun ağırlığı', 'G = 12 N'], ['Bloğun hacmi', 'V = 400 cm³'], ['Suyun özkütlesi', '1 g/cm³']], steps: [
     { do: S => { S.G = 12; S.V = 400; }, sub: '12 N ağırlığında, 400 cm³ hacminde blok.', go: '▶︎ Başlat' },
-    { q: { t: 'Havuzda 2 m derinlikte suyun basıncı kaç Pa\'dır? (açık hava basıncını hesaba katmayın)', o: ['20 000 Pa', '2 000 Pa', '200 Pa', '500 Pa'],
-      s: [`${FM('P = h · d · g')} = 2 · 1000 · 10 = <em>20 000 Pa</em> ✓`], n: ['Sıvı basıncı yalnız derinliğe ve sıvının özkütlesine bağlıdır; kabın şekli ve genişliği önemli değildir.'] } },
+    { q: { t: 'Havuzda 50 cm derinlikte suyun basıncı kaç Pa\'dır? (açık hava basıncını hesaba katmayın)', o: ['5000 Pa', '500 Pa', '50 Pa', '2500 Pa'],
+      s: [`${FM('P = h · d · g')} = 0,5 · 1000 · 10 = <em>5000 Pa</em> ✓`, 'h = 50 cm = 0,5 m · d = 1 g/cm³ = 1000 kg/m³'], n: ['Sıvı basıncı yalnız derinliğe ve sıvının özkütlesine bağlıdır; kabın şekli ve genişliği önemli değildir.'] } },
     { do: S => { S.hedef = 0.8; }, sub: 'Blok tamamen batırılıyor…', until: S => Math.abs(S.bat - S.hedef) < 0.002 },
     { q: { t: '400 cm³ hacimli blok tamamen battığında kaldırma kuvveti kaç N\'dur?', o: ['4 N', '12 N', '40 N', '0,4 N', '8 N'], lab: 'F<sub>k</sub> = ?', f: ['e8k'],
-      s: ['V = 400 cm³ = 4 · 10⁻⁴ m³', `${FM('F<sub>k</sub> = V · d · g')} = 4 · 10⁻⁴ · 1000 · 10 = <em>4 N</em> ✓`], n: ['Birimleri SI\'a çevirin: 1 cm³ = 10⁻⁶ m³.'] } },
+      s: [`${FM('F<sub>k</sub> = V · d · g')}`, 'Yer değiştiren su: 400 cm³ · 1 g/cm³ = 400 g = 0,4 kg', 'F<sub>k</sub> = 0,4 · 10 = <em>4 N</em> ✓'], n: ['Kaldırma kuvveti, yerinden çıkan suyun ağırlığıdır.'] } },
     { q: { t: 'Bu durumda dinamometre kaç N gösterir?', o: ['8 N', '12 N', '16 N', '4 N', '24 N'], f: ['e8d', 'e8T', 'e8G', 'e8k'],
       s: ['Blok dengede: T + F<sub>k</sub> = G', `T = 12 − 4 = <em>8 N</em> ✓`], n: ['Dinamometre ipteki gerilmeyi (T) gösterir; suda "görünür ağırlık" azalır.'] } },
     { q: { t: 'Özkütlesi 0,6 g/cm³ olan tahta suda (1 g/cm³) yüzüyor. Hacminin yüzde kaçı su içindedir?', o: ['%60', '%40', '%100', '%6'],
@@ -6704,7 +6702,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const dokun = (S, a, b, ra = 0.6, rb = 0.6) => { S.qa = a; S.qb = b; S.ra = ra; S.rb = rb; S.dok = 0; S.faz = 0; S.paylasti = 0; };
   const dElk = ders(sElk, { yk: 'TYT6-d2', no: 2, icon: '🧶', name: 'Kazağın çıtırtısı: 7 adımda elektrostatik', task: 'Yük ve temel yük, iletken-yalıtkan, elektriklenme yolları, dokunmada paylaşım, elektroskop, Coulomb kuvveti.', steps: [
     { k: { tur: 'merak', b: 'Kazağını çıkarırken neden çıtırdıyor?', m: ['Karanlıkta minik kıvılcımlar, havaya kalkan saçlar… Sihir değil: elektrostatik.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Elektrik yükü', m: ['Proton ve elektron sayısı eşitse cisim nötrdür. Elektron kazanan (−), kaybeden (+) yüklenir.', 'Hareket eden her zaman <em>elektrondur</em>; proton çekirdekte yerinde durur.', `${FM('q = n · e')} · e = 1,6 · 10<sup>−19</sup> C (temel yük)`] } },
+    { k: { tur: 'kavram', b: 'Elektrik yükü', m: ['Proton ve elektron sayısı eşitse cisim nötrdür. Elektron kazanan (−), kaybeden (+) yüklenir.', 'Hareket eden her zaman <em>elektrondur</em>; proton çekirdekte yerinde durur.', `${FM('q = n · e')} · e: temel yük (bir elektronun yükünün büyüklüğü)`] } },
     { k: { tur: 'dikkat', b: 'Yük e\'nin tam katıdır', m: ['"2,5e" gibi bir yük olamaz: o şıkkı doğrudan ele.'] } },
     { k: { tur: 'kavram', b: 'İletken ve yalıtkan', m: ['İletkende yük serbestçe hareket eder ve dış yüzeye yayılır; yalıtkanda konduğu yerde kalır.', 'Metaller, insan vücudu, toprak iletken; plastik, cam, kuru tahta, kauçuk yalıtkandır.', 'Elde tutulan metal çubuk sürtülerek yüklenmez: yük vücuttan toprağa akar.'] } },
     { k: { tur: 'kavram', b: 'Üç elektriklenme yolu', m: ['<em>Sürtünme</em>: cisimler zıt işaretli, eşit miktarda yüklenir (cam–ipek: cam +, ipek −).', '<em>Dokunma</em>: yüklü iletken nötr iletkene yükünü paylaştırır; ikisi aynı işaretli olur.', '<em>Etki</em>: yüklü cisim yaklaşınca iletkenin yakın ucu zıt, uzak ucu aynı işaretle yüklenir. Nötr cisim yüklü cisme her zaman çekilir.'] } },
@@ -7053,7 +7051,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const sec = (S, mi, a) => { S.mi = mi; S.a = a; S.p = 0; S.kos = 0; S.push = 0; S.iit = 0; };
   const dOz = ders(sOz, { yk: 'TYT2-d2', no: 2, icon: '⚖️', name: 'Taç gerçekten altın mı?', task: 'Özkütle, taşırma kabıyla hacim ölçümü, yüzen cisimler, kütle–hacim grafiği ve karışımlar.', steps: [
     { k: { tur: 'merak', b: 'Kral, tacın saf altın olup olmadığını merak ediyordu', m: ['Arşimet tacı eritemezdi. Ama tacın kütlesini tartıp hacmini suyla ölçebilirdi.', 'Özkütle, maddeyi tanıtan bir "parmak izi" gibidir.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim kg/m³ (SI)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
+    { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim g/cm³ (SI birimi kg/m³)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
     { do: S => sec(S, 2, 2), p: { t: 'Kenarı 2 cm olan alüminyum küp teraziye konuyor: 21,6 g. Taşırma kabına bırakılırsa kaç cm³ su taşar?', o: ['21,6 cm³', '8 cm³', '2 cm³', '2,7 cm³'], d: 1 } },
     { sub: 'Küpü taşırma kabına bırakalım.', go: '▶︎ Bırak' },
     { do: birak, sub: 'Taşan su dereceli silindirde toplanıyor…', until: S => S.p >= 1 },
@@ -7826,7 +7824,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { x: { b: 'Açıyı değiştir', m: ['Kutu 4 m ilerliyor; F = 50 N.'],
       kay: [{ ad: 'th', etiket: 'θ', min: 0, max: 180, adim: 1, deger: 37, birim: '°', set: (S, v) => { const L = [0, 37, 53, 90, 180]; const a = L.reduce((p, c) => Math.abs(c - v) < Math.abs(p - v) ? c : p, 0); isK(S, a); S._th = a; S.kos = 1; } }],
       olc: S => { const W = 50 * 4 * { 0: 1, 37: 0.8, 53: 0.6, 90: 0, 180: -1 }[S._th]; return `W = 50 · 4 · cos${S._th}° = <em>${fs(W)} J</em>${S._th === 90 ? '<br>Kuvvet yer değiştirmeye dik: iş yapmaz.' : S._th > 90 ? '<br>Kuvvet harekete zıt: negatif iş.' : ''}`; } } },
-    { do: S => gucK(S, 50, 3, 5), k: { tur: 'kavram', b: 'Güç', f: ['enT'], m: [`${FM(`P = ${F('W', 't')}`)} · birim watt (W = J/s). 50 kg\'lık yükü 3 m, 5 s\'de kaldıran motor: P = ${F('50 · 10 · 3', '5')} = <em>300 W</em>.`, 'Aynı işi daha kısa sürede yapan motor daha güçlüdür. 1 kWh = 3,6 · 10<sup>6</sup> J (enerji birimidir, güç değil!).'] } },
+    { do: S => gucK(S, 50, 3, 5), k: { tur: 'kavram', b: 'Güç', f: ['enT'], m: [`${FM(`P = ${F('W', 't')}`)} · birim watt (W = J/s). 50 kg\'lık yükü 3 m, 5 s\'de kaldıran motor: P = ${F('50 · 10 · 3', '5')} = <em>300 W</em>.`, 'Aynı işi daha kısa sürede yapan motor daha güçlüdür. 1 kWh = 1000 W · 3600 s (enerji birimidir, güç değil!).'] } },
     { sub: 'Motoru çalıştıralım.', go: '▶︎ Kaldır' },
     { do: S => { S.kos = 1; }, sub: 'Yük yükseliyor…', until: S => S.gy >= 1 },
     { k: { tur: 'dikkat', b: 'Verim', m: [`${FM(`Verim = ${F('yararlı iş', 'harcanan enerji')} · 100`)} · hiçbir makinenin verimi %100 olamaz (sürtünme, ısı).`, 'Motor 400 W harcayıp 300 W iş yapıyorsa verimi %75.'] } },
@@ -7925,7 +7923,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => dvK(S, 's60'), q: { t: '220 V için yapılmış 60 W ve 100 W lambalar seri bağlanıp 220 V\'a takılıyor. Hangisi daha parlak yanar ve neden?', o: ['60 W; direnci büyüktür ve akımlar eşittir', '100 W; gücü büyüktür', 'Eşit; gerilimleri aynıdır', '100 W; direnci büyüktür'], f: ['dvL0', 'dvL1'],
       s: [`R = ${F('V<sup>2</sup>', 'P')}: 60 W lambanın direnci büyük.`, 'Seride I aynı, P = I²R → <em>60 W daha parlak</em> ✓'], n: ['Etiketteki güç, lamba 220 V\'a tek başına bağlanınca harcadığı güçtür.'] } },
     { q: { t: '2000 W\'lık ısıtıcı günde 3 saat çalışıyor. 1 kWh 3 TL ise 30 günlük ücret kaç TL olur?', o: ['540', '180', '18', '5400', '1080'],
-      s: ['Günlük: 2 kW · 3 h = 6 kWh', '30 gün: 180 kWh → 180 · 3 = <em>540 TL</em> ✓'], n: ['kWh bir enerji birimidir: 1 kWh = 3,6 · 10<sup>6</sup> J.'] } },
+      s: ['Günlük: 2 kW · 3 h = 6 kWh', '30 gün: 180 kWh → 180 · 3 = <em>540 TL</em> ✓'], n: ['kWh bir enerji birimidir: 1 kWh = 1000 W · 3600 s.'] } },
     { q: { t: 'Bir tel aynı maddeden, boyu iki katı ve kesit alanı yarısı olan bir telle değiştiriliyor. Direnci kaç katına çıkar?', o: ['4', '2', '1', F('1', '2')],
       s: [`R = ρ ${F('L', 'A')} → ${F('2L', 'A/2')} = 4 ${F('L', 'A')}`, '<em>4 katı</em> ✓'], n: ['Direnç boyla doğru, kesit alanıyla ters orantılıdır.'] } },
   ] });
@@ -8035,12 +8033,12 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   ] });
   const gIs = gorev(sIs, { yk: 'TYT5-g5', no: 5, icon: '🧊', name: 'Isı laboratuvarı soruları', task: 'Isınma eğrisi, gizli ısı, X termometresi, ısıl denge, genleşme ve suyun 4 °C davranışı.', data: [['c<sub>su</sub>', '1 cal/g·°C'], ['c<sub>buz</sub>', '0,5 cal/g·°C'], ['L<sub>erime</sub>', '80 cal/g']], steps: [
     { do: S => egriK(S, QS[3]), sub: '100 g buz, −20 °C.', go: '▶︎ Başlat' },
-    { do: S => { S.kos = 1; }, q: { t: '−20 °C\'deki 100 g buzun tamamını 0 °C\'de su yapmak için kaç kalori gerekir?', o: ['9000', '8000', '1000', '10000', '18000'], f: ['hsT'],
+    { do: S => { S.kos = 1; }, q: { t: '−20 °C\'deki 100 g buzun tamamını 0 °C\'de su yapmak için kaç kalori gerekir?', o: ['9000', '8000', '1000', '4500', '2000'], f: ['hsT'],
       s: ['Isınma: 100 · 0,5 · 20 = 1000 cal', 'Erime: 100 · 80 = 8000 cal', 'Toplam: <em>9000 cal</em> ✓'], n: ['Erime sırasında sıcaklık sabit kalır ama ısı alınmaya devam eder.', 'Buzun öz ısısı suyunkinin yarısıdır: aynı ısıyla iki kat ısınır.'] } },
     { q: { t: 'X termometresinde buz 10 °X\'te eriyor, su 160 °X\'te kaynıyor. 40 °C kaç °X\'tir?', o: ['70', '60', '50', '80', '140'],
       s: [`${F('X − 10', '160 − 10')} = ${F('40', '100')}`, `X − 10 = 150 · 0,4 = 60 → <em>X = 70 °X</em> ✓`], n: ['Her termometrede donma–kaynama arası orantı aynıdır.'] } },
     { q: { t: '80 °C\'deki 200 g su ile 20 °C\'deki 100 g su karıştırılıyor. Isı kaybı yoksa denge sıcaklığı kaç °C olur?', o: ['60', '50', '40', '70', '120'],
-      s: [`§1. YOL`, 'Verilen = alınan: 200 · (80 − T) = 100 · (T − 20)', '16000 − 200T = 100T − 2000 → 300T = 18000 → <em>T = 60 °C</em> ✓', '§2. YOL', `Ağırlıklı ortalama: T = ${F('200 · 80 + 100 · 20', '200 + 100')} = <em>60 °C</em> ✓`], n: ['Aynı madde karışırsa denge sıcaklığı kütlelere göre ağırlıklı ortalamadır; kütlesi büyük olana yakın çıkar.'] } },
+      s: [`§1. YOL`, 'Verilen = alınan: 200 · (80 − T) = 100 · (T − 20)', 'Her iki yanı 100\'e bölelim: 2 · (80 − T) = T − 20', '160 − 2T = T − 20 → 3T = 180 → <em>T = 60 °C</em> ✓', '§2. YOL', `Ağırlıklı ortalama: T = ${F('200 · 80 + 100 · 20', '200 + 100')} = <em>60 °C</em> ✓`], n: ['Aynı madde karışırsa denge sıcaklığı kütlelere göre ağırlıklı ortalamadır; kütlesi büyük olana yakın çıkar.'] } },
     { do: S => Object.assign(S, { mod: 'bimetal', T: 20, isit: 1 }), q: { t: 'Genleşme katsayısı λ<sub>K</sub> > λ<sub>L</sub> olan K ve L metallerinden yapılmış bimetal şerit soğutulursa hangi tarafa bükülür?', o: ['K tarafına', 'L tarafına', 'Bükülmez', 'Önce L sonra K tarafına'], f: ['hsA', 'hsB'],
       s: ['Soğuyunca K daha çok kısalır.', 'Çok kısalan iç yayda kalır: şerit <em>K tarafına</em> bükülür ✓'], n: ['Isıtınca tersi olur: çok uzayan (K) dış yayda kalır, şerit L tarafına bükülür.'] } },
     { do: S => Object.assign(S, { mod: 'gol' }), q: { t: 'Su 0 °C\'den 4 °C\'ye ısıtılıyor. Hangisi doğrudur?', o: ['Hacmi azalır, özkütlesi artar', 'Hacmi artar, özkütlesi azalır', 'Hacmi ve özkütlesi artar', 'Hiçbiri değişmez'], f: ['hsT'],
@@ -8188,7 +8186,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const ak = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), SIVI(0x60a5fa, 0.8)); a.add(ak); a.akis = ak; return a; };
 
   // ---------------- 3D BASINÇ LABORATUVARI (7 düzenek) ----------------
-  const BR = [[2, 0.5, 1, 0.02], [2, 1, 0.5, 0.01], [1, 2, 0.5, 0.005]];   // tuğla konumları: genişlik x, yükseklik, derinlik z (birim; 1 birim = 10 cm), taban alanı m²
+  const BR = [[2, 0.5, 1, 0.02], [2, 1, 0.5, 0.01], [1, 2, 0.5, 0.005]];   // tuğla konumları: genişlik x, yükseklik, derinlik z (birim; 1 birim = 10 cm), taban alanı m² (ekranda cm²)
   const KAP = [0.5, 0.85, 0.28], KX = [-2.6, 0, 2.6], KH = 2;          // kapların taban/üst yarıçapı (1 birim = 20 cm), boyu
   const rAt = (i, y) => 0.5 + (KAP[i] - 0.5) * y / KH;
   const hacim = (i, h) => { const r = rAt(i, h); return 3 * h * (r * r + r * 0.5 + 0.25) / 3; };   // π = 3 alınır
@@ -8196,9 +8194,9 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const AKY = x => { const u = Math.min(1, Math.max(0, (Math.abs(x) - 0.6) / 0.6)); return 0.3 + 0.3 * (u * u * (3 - 2 * u)); };   // borunun yarıçapı
   const BARO = { 0: 76, 1000: 67, 2000: 60 };
   const MODLAR = ['kati', 'sivi', 'ubor', 'hid', 'akis', 'gaz', 'kald'];
-  const sBs = sahne({ icon: '🧱', cam: [[0, 3.4, 10.5], [0, 1.5, 0]], plate: [12, 5, 0, 0], data: [['g', '10 m/s²'], ['Suyun özkütlesi', '1000 kg/m³ (1 g/cm³)']],
+  const sBs = sahne({ icon: '🧱', cam: [[0, 3.4, 10.5], [0, 1.5, 0]], plate: [12, 5, 0, 0], data: [['g', '10 m/s²'], ['Suyun özkütlesi', '1 g/cm³']],
     cam2: S => ({ kati: [[2.3, 3.2, 10.2], [2.3, 0.9, 0]], sivi: [[2.3, 3.6, 12.2], [2.3, 2.1, 0]], ubor: [[2.9, 3, 10.7], [2.9, 1.9, 0]], hid: [[2.6, 3.2, 11.2], [2.6, 1.5, 0]], akis: [[2.3, 2.8, 11.2], [2.3, 1.6, 0]], gaz: [[0.9, 3.4, 13.5], [0.9, 2.1, 0]], kald: [[2.9, 3.6, 13], [2.9, 2.4, 0]] })[S.mod],
-    S0: () => ({ mod: 'kati', o: 0, ust: 0, dongu: 0, kes: 0, karis: 0, yagH: 1, s1: 0.01, s2: 0.25, mk: 1000, x1: 50, V: 1, dt: 0.6, indH: 1, h: 1.5, dolum: 0, tt: 0, hs: [0, 0, 0], iz: [[], [], []], iki: 0, yag: 0, itis: 0, hiz: 1, irt: 0, gazP: 86, cis: 'demir', ind: 0, kos: 0 }),
+    S0: () => ({ mod: 'kati', o: 0, ust: 0, dongu: 0, kes: 0, karis: 0, yagH: 1, s1: 10, s2: 200, mk: 800, x1: 40, V: 1, dt: 0.6, indH: 1, h: 1.5, dolum: 0, tt: 0, hs: [0, 0, 0], iz: [[], [], []], iki: 0, yag: 0, itis: 0, hiz: 1, irt: 0, gazP: 86, cis: 'demir', ind: 0, kos: 0 }),
     kur(g) {
       const G = {}; MODLAR.forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
       const ece = FZ.kiz(g, 0xdb2777, 1.15);
@@ -8276,7 +8274,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         o.ece.position.set(-2.6, 0, 0.3); o.ece.rotation.y = -0.4;
         const top_ = yb + h * (1 + S.ust), c = V3(0.4, yb + h * (1 + S.ust) / 2, d / 2 + 0.05);
         A(o.oG, c.clone().add(V3(-0.2, 0, 0)), V3(0, -1, 0), Gt * KN, 'bsG', -0.55); A(o.oN, V3(0.75, yb, d / 2 + 0.05), V3(0, 1, 0), Gt * KN, 'bsN', 0.35);
-        FZ.setTag('bsK', `G = ${Gt} N · S = ${String(Sm).replace('.', ',')} m² · P = ${F('G', 'S')} = <b>${Math.round(P)} Pa</b>`); FZ.show('bsK', V3(0.4, 3.1, 0), 1);
+        FZ.setTag('bsK', `G = ${Gt} N · S = ${Math.round(Sm * 10000)} cm² · P = <b>${Math.round(P)} Pa</b>`); FZ.show('bsK', V3(0.4, 3.1, 0), 1);
       } else if (S.mod === 'sivi') {
         if (S.dolum) { if (S.kos) S.tt += dt; const Q = 0.55;
           for (let i = 0; i < 3; i++) { S.hs[i] = Math.min(KH, hBul(i, Q * S.tt)); if (S.kos) { const L = S.iz[i]; if (!L.length || S.tt - L[L.length - 1][0] > 0.05) L.push([S.tt, S.hs[i]]); } }
@@ -8317,9 +8315,9 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         o.ece.position.set(-3.1, 0, 0); o.ece.rotation.y = 0; FZ.koluUzat(o.ece, 0, V3(-2.3, y1 + 1.3, 0.05)); FZ.koluUzat(o.ece, 1, V3(-2.3, y1 + 1.3, -0.05));
         const F1 = S.mk * 10 * S.s1 / S.s2; A(o.oT, V3(-2.3, y1 + 1.4 + F1 * 0.0025, 0.3), V3(0, -1, 0), F1 * 0.0025, 'bsT', 0.4); /* ok boyu F1 ile orantılı, ucu kola değer */ FZ.setTag('bsT', `F<sub>1</sub> = ${Math.round(F1)} N`);
         A(o.oG, V3(1.2, y2 + 1.1, 1.0), V3(0, -1, 0), S.mk * 10 * 0.0025 * 0.1, 'bsG', 0.6); FZ.setTag('bsG', `G = ${S.mk * 10} N (ölçek ⅒)`);
-        FZ.setTag('bsA', `S<sub>1</sub> = ${String(S.s1).replace('.', ',')} m² · iniş ${Math.round(x1 * 60)} cm`); FZ.show('bsA', V3(-2.3, -0.35, 0.5), 1);
-        FZ.setTag('bsB', `S<sub>2</sub> = ${String(S.s2).replace('.', ',')} m² · çıkış ${fs(x2 * 60)} cm`); FZ.show('bsB', V3(1.2, -0.35, 1.3), 1);
-        FZ.setTag('bsK', `${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')} → ${F(String(Math.round(F1)), String(S.s1).replace('.', ','))} = ${F(String(S.mk * 10), String(S.s2).replace('.', ','))}`); FZ.show('bsK', V3(0.3, 3.7, 0), 1);
+        FZ.setTag('bsA', `S<sub>1</sub> = ${S.s1} cm² · iniş ${Math.round(x1 * 60)} cm`); FZ.show('bsA', V3(-2.3, -0.35, 0.5), 1);
+        FZ.setTag('bsB', `S<sub>2</sub> = ${S.s2} cm² · çıkış ${fs(x2 * 60)} cm`); FZ.show('bsB', V3(1.2, -0.35, 1.3), 1);
+        FZ.setTag('bsK', `${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')} → ${F(String(Math.round(F1)), String(S.s1))} = ${F(String(S.mk * 10), String(S.s2))}`); FZ.show('bsK', V3(0.3, 3.7, 0), 1);
       } else if (S.mod === 'akis') {
         o.tan.forEach(m => { const u = m.userData, r = AKY(u.x), v = S.hiz * (0.6 / r) ** 2 * 0.6; u.x += v * dt; if (u.x > 3.6) u.x -= 7.2; const rr = AKY(u.x) * 0.8 * u.r; m.position.set(u.x, 0.9 + Math.sin(u.a) * rr, Math.cos(u.a) * rr); });
         const hs = [-2.4, 0, 2.4].map(x => { const v = S.hiz * (0.6 / AKY(x)) ** 2; return Math.max(0.15, 2.4 - 0.11 * v * v); });
@@ -8364,11 +8362,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { k: { tur: 'merak', b: 'Aynı tuğla, aynı ağırlık… ama neden bazen derin, bazen sığ iz bırakıyor?', m: ['Ece tuğlayı üç farklı yüzü üstüne koyup süngerdeki izi karşılaştıracak.'], dugme: 'İzleyelim ▶︎' } },
     { k: { tur: 'kavram', b: 'Basınç kuvveti ve basınç', f: ['bsG', 'bsN'], m: ['Tuğla süngere ağırlığı kadar kuvvet uygular: buna <em>basınç kuvveti</em> (F) denir. Burada F = G = 20 N.', `Birim yüzeye düşen kuvvete <em>basınç</em> denir: ${FM(`P = ${F('F', 'S')}`)} · birimi N/m² = pascal (Pa).`] } },
     { do: S => { S.o = 1; }, sub: 'Ece tuğlayı yan yüzüne çevirdi: yere değen yüzey yarıya indi.', wait: 2.5 },
-    { p: { t: 'Tuğla en küçük yüzü (0,005 m²) üstüne dikilirse süngerdeki iz nasıl olur?', o: ['En sığ iz', 'Aynı iz', 'En derin iz', 'İz oluşmaz'], d: 2, b: ['Tuğlanın ağırlığı her konumda aynıdır (F = G).', 'Süngerdeki izin derinliği basınca bağlıdır: P = F / A'] } },
+    { p: { t: 'Tuğla en küçük yüzü (50 cm²) üstüne dikilirse süngerdeki iz nasıl olur?', o: ['En sığ iz', 'Aynı iz', 'En derin iz', 'İz oluşmaz'], d: 2, b: ['Tuğlanın ağırlığı her konumda aynıdır (F = G).', 'Süngerdeki izin derinliği basınca bağlıdır: P = F / A'] } },
     { do: S => { S.o = 2; }, sub: 'Tuğla dik konuldu…', wait: 2.5 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Yüzey küçüldü, basınç büyüdü', f: ['bsK'], m: ['Üç konumda da F = 20 N (ağırlık değişmedi). Basınçlar: 1000 Pa, 2000 Pa, <em>4000 Pa</em>.', 'Neden? Aynı kuvvet daha küçük bir alana dağılınca her santimetrekareye düşen pay artar.'] } },
     { do: S => { S.ust = 1; }, sub: 'Ece dik tuğlanın üstüne özdeş bir tuğla daha koydu.', wait: 2.5 },
-    { k: { tur: 'ornek', b: 'Küçük örnek', f: ['bsK'], m: ['Ağırlık 40 N oldu, yüzey aynı (0,005 m²): P = 40 / 0,005 = <em>8000 Pa</em> → basınç 2 katına çıktı.', 'Kural: P, G ile doğru, S ile ters orantılıdır.'] } },
+    { k: { tur: 'ornek', b: 'Küçük örnek', f: ['bsK'], m: ['Ağırlık 20 N\'dan 40 N\'a çıktı, yüzey aynı (50 cm²): basınç 4000 Pa\'dan <em>8000 Pa</em>\'a, yani 2 katına çıktı.', 'Kural: P, G ile doğru, S ile ters orantılıdır.'] } },
     { k: { tur: 'gunluk', b: 'Günlük hayatta', m: ['Bıçak ve iğnenin ucu sivridir (S küçük → P büyük, kolay keser).', 'Kar ayakkabısı, tankların paleti, kamyonların çok tekerleği yüzeyi büyütür (P küçük → batmaz).'] } },
     { k: { tur: 'dikkat', b: 'UYARI · Kesme ve çevirme', m: ['Düzgün (dik kenarlı) bir cisim düşey kesilip yarısı alınırsa G ve S yarıya iner: <em>P değişmez</em>.', 'Katılar basıncı yalnız kuvvet doğrultusunda iletir; sıvılar ise her yöne iletir.'] } },
     { do: S => md(S, 'sivi', { h: 1.5, dolum: 0, iki: 0 }), sub: 'Hafta sonu Ece babasıyla bir barajı gezdi. Barajın duvarı tabana doğru kalınlaşıyordu. Eve dönünce üç farklı kapla deney kurdu.', go: '▶︎ Devam' },
@@ -8392,15 +8390,15 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => { S.kos = 1; }, sub: 'Yağ dökülüyor; su sağ kolda yükseliyor…', until: S => S.yag >= 1 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Eşit basınç düzlemi', f: ['bsA', 'bsB', 'bsC'], m: ['Yağ–su sınırından geçen yatay düzlemde iki koldaki basınçlar eşittir:', `${FM('h<sub>yağ</sub> · d<sub>yağ</sub> = h<sub>su</sub> · d<sub>su</sub>')} → 10 · 0,8 = h<sub>su</sub> · 1 → h<sub>su</sub> = <em>8 cm</em>.`, 'Yağ daha az yoğun olduğu için daha uzun sütun gerekir: yağ yüzeyi suyunkinden <em>2 cm</em> yüksekte.'] } },
     { do: S => md(S, 'hid', { itis: 0 }), sub: 'Ece babasıyla oto tamircisine gitti. Usta, küçük bir pistonu iterek koca arabayı kaldırıyordu.', go: '▶︎ Pistonu it' },
-    { do: S => { S.kos = 1; }, sub: 'Usta küçük pistonu 50 cm aşağı itiyor…', until: S => S.itis >= 1 },
-    { k: { tur: 'kavram', b: 'Pascal ilkesi ve hidrolik lift', f: ['bsK', 'bsT', 'bsG'], m: ['Kapalı kaptaki sıvı, üzerine uygulanan basıncı <em>her yöne aynen</em> iletir.', `${FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)} → 400 N ile 10 000 N\'luk araba kaldırılır (25 kat).`] } },
-    { k: { tur: 'dikkat', b: 'Kuvvetten kazanç, yoldan kayıp', f: ['bsA', 'bsB'], m: ['Sıvının hacmi değişmez: S<sub>1</sub> · x<sub>1</sub> = S<sub>2</sub> · x<sub>2</sub> → 50 cm iniş, yalnız <em>2 cm</em> çıkış.', 'Yapılan iş aynıdır (400 · 0,5 = 10 000 · 0,02 = 200 J): hidrolik makine enerji kazandırmaz.'] } },
+    { do: S => { S.kos = 1; }, sub: 'Usta küçük pistonu 40 cm aşağı itiyor…', until: S => S.itis >= 1 },
+    { k: { tur: 'kavram', b: 'Pascal ilkesi ve hidrolik lift', f: ['bsK', 'bsT', 'bsG'], m: ['Kapalı kaptaki sıvı, üzerine uygulanan basıncı <em>her yöne aynen</em> iletir.', `${FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)} → S<sub>1</sub> = 10 cm², S<sub>2</sub> = 200 cm²: 400 N ile 8000 N\'luk araba kaldırılır (20 kat).`] } },
+    { k: { tur: 'dikkat', b: 'Kuvvetten kazanç, yoldan kayıp', f: ['bsA', 'bsB'], m: ['Sıvının hacmi değişmez: S<sub>1</sub> · x<sub>1</sub> = S<sub>2</sub> · x<sub>2</sub> → 40 cm iniş, yalnız <em>2 cm</em> çıkış.', 'Yapılan iş aynıdır (400 N · 40 cm = 8000 N · 2 cm): hidrolik makine enerji kazandırmaz.'] } },
     { do: S => md(S, 'akis', { hiz: 1 }), sub: 'Eve dönerken hortumun ucunu sıktı: su daha hızlı ve uzağa fışkırdı. Laboratuvarda daralan bir cam boruya üç ince boru taktı.', wait: 3 },
     { p: { t: 'Borunun dar kısmındaki manometre borusunda su seviyesi diğerlerine göre nasıldır?', o: ['Daha yüksek', 'Daha alçak', 'Aynı', 'Su hiç çıkmaz'], d: 1 } },
     { k: { tur: 'gozlem', sonuc: true, b: 'Hızın büyük olduğu yerde basınç küçük', f: ['bsv0', 'bsv1', 'bsK'], m: ['Dar kesitte su hızlanır (kesit yarıçapı yarıya inince hız 4 katı). Hızlanan akışkanın basıncı düşer: orta borudaki su <em>alçak</em>.', 'Neden? Akışkan hızlanırken enerjisinin bir kısmı hıza harcanır; duvara yaptığı basınç azalır (Bernoulli ilkesi).'] } },
     { k: { tur: 'gunluk', b: 'Bernoulli günlük hayatta', m: ['Uçak kanadının üstünde hava hızlı, altında yavaş akar: alttaki basınç büyük → kaldırma.', 'Fırtınada çatı uçar, açık camdan perde dışarı çıkar, yanından hızlı tren geçen kişi trene doğru çekilir.'] } },
     { do: S => md(S, 'gaz', { irt: 0, gazP: 86 }), sub: 'Yaz tatilinde Ece ailesiyle deniz kenarından dağa çıktı. Yanında bir cıvalı barometre vardı.', wait: 2 },
-    { k: { tur: 'kavram', b: 'Açık hava basıncı (Torricelli)', f: ['bsA'], m: ['Atmosferin ağırlığı her yere basınç yapar. Torricelli, cıvalı tüpte cıvanın deniz seviyesinde <em>76 cm</em> yükseldiğini buldu: P<sub>0</sub> = 76 cmHg ≈ 10<sup>5</sup> Pa.', 'Tüp eğilse ya da kalınlaşsa da düşey cıva yüksekliği değişmez.'] } },
+    { k: { tur: 'kavram', b: 'Açık hava basıncı (Torricelli)', f: ['bsA'], m: ['Atmosferin ağırlığı her yere basınç yapar. Torricelli, cıvalı tüpte cıvanın deniz seviyesinde <em>76 cm</em> yükseldiğini buldu: P<sub>0</sub> = 76 cmHg ≈ 100 kPa.', 'Tüp eğilse ya da kalınlaşsa da düşey cıva yüksekliği değişmez.'] } },
     { do: S => { S.irt = 1000; }, sub: '1000 metreye çıktılar…', wait: 2.5 },
     { do: S => { S.irt = 2000; }, sub: '2000 metreye çıktılar…', wait: 2.5 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Yükseldikçe açık hava basıncı azalır', f: ['bsA', 'bsK'], m: ['Üstümüzdeki hava sütunu kısaldıkça basınç azalır: 76 → 67 → 60 cmHg.', 'Bu yüzden dağda su 100 °C\'nin altında kaynar ve kulaklarımız tıkanır.'] } },
@@ -8412,10 +8410,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const h3 = ders(sBs, { yk: 'TYT8-d4', no: 4, icon: '⚓', name: 'Hikâye: Taş batar, tahta yüzer, balık askıda', task: 'Kaldırma kuvveti, dinamometreyle ölçme, yüzme–askıda kalma–batma, batan hacim oranı.', notlar: ['Kaldırma kuvveti cisme sıvı tarafından yukarı doğru uygulanır; büyüklüğü taşırılan sıvının ağırlığına eşittir.', 'Kaldırma kuvveti cismin özkütlesine değil, batan hacmine ve sıvının özkütlesine bağlıdır.'], steps: [
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0 }), sub: 'Ece, havuzda ağır bir taşı su içindeyken kolayca kaldırabildiğini fark etti. Laboratuvarda bunu ölçmeye karar verdi.', go: '▶︎ Hikâyeyi başlat' },
     { k: { tur: 'kavram', b: 'Havada ölçüm', f: ['bsT', 'bsG'], m: ['1 L hacimli metal blok dinamometreye asıldı: 30 N gösteriyor. Havadayken ip gerilmesi T = G = 30 N.'] } },
-    { p: { t: 'Blok tamamen suya batırılırsa dinamometre kaç N gösterir?', o: ['30 N', '20 N', '40 N', '0'], d: 1, b: ['Blok: hacim V = 1 L = 0,001 m³, ağırlık G = 30 N', 'Su: d = 1000 kg/m³ · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
+    { p: { t: 'Blok tamamen suya batırılırsa dinamometre kaç N gösterir?', o: ['30 N', '20 N', '40 N', '0'], d: 1, b: ['Blok: hacim V = 1 L = 1000 cm³, ağırlık G = 30 N', 'Su: d = 1 g/cm³ (1 L su 1 kg gelir) · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
     { sub: 'Bloğu yavaşça suya indirelim.', go: '▶︎ İndir' },
     { do: S => { S.kos = 1; }, sub: 'Blok batıyor; dinamometre değeri azalıyor, su seviyesi yükseliyor…', until: S => S.ind >= 1 },
-    { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['bsF', 'bsT', 'bsG'], m: ['Dinamometre 20 N gösterdi: su bloğu <em>10 N</em> ile yukarı itiyor.', `${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} = 0,001 · 1000 · 10 = 10 N`, 'Neden? Bloğun alt yüzü üst yüzünden daha derinde: alttan gelen sıvı basıncı daha büyük, farkı yukarı doğru net kuvvettir.'] } },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['bsF', 'bsT', 'bsG'], m: ['Dinamometre 20 N gösterdi: su bloğu <em>10 N</em> ile yukarı itiyor.', `${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} → 1 L su yerinden çıktı: 1 kg su, ağırlığı <em>10 N</em>`, 'Neden? Bloğun alt yüzü üst yüzünden daha derinde: alttan gelen sıvı basıncı daha büyük, farkı yukarı doğru net kuvvettir.'] } },
     { k: { tur: 'dikkat', b: 'UYARI', m: ['Tamamen batan cisim daha derine indirilse de F<sub>k</sub> <em>değişmez</em> (batan hacim aynı).', 'Kaldırma kuvveti cismin ağırlığına ya da özkütlesine bağlı değildir; batan hacim ve sıvının özkütlesine bağlıdır.', 'Taşma kabında taşan suyun ağırlığı F<sub>k</sub>\'ya eşittir (Arşimet).'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 0 }), sub: 'Şimdi aynı hacimde tahta blok (d = 0,6 g/cm³) suya bırakılıyor.', go: '▶︎ Bırak' },
     { do: S => { S.kos = 1; }, sub: 'Tahta yüzüyor…', until: S => S.ind >= 1 },
@@ -8430,10 +8428,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // ======================= SORU SİSTEMLERİ (kitaptaki bütün soru çeşitleri) =======================
   const s1 = gorev(sBs, { yk: 'TYT8-g2', no: 2, icon: '🧱', name: 'Soru sistemi: katı ve sıvı basıncı', task: 'Tuğla ve sünger, üç kap, musluk grafikleri, karışmayan sıvılar, basınç kuvveti ile ağırlık.', notlar: [...NT.kati, ...NT.sivi], steps: [
     { do: S => md(S, 'kati', { o: 0, ust: 0 }), sub: '20 N ağırlığındaki tuğla süngerin üstünde.', go: '▶︎ Başlat' },
-    { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.dongu = 1; S.t = 0; }, t: '20 N\'luk tuğla 0,02 m², 0,01 m² ve 0,005 m²\'lik yüzleri üzerine konuluyor. Süngere uyguladığı basınç kuvvetleri F ve basınçlar P için hangisi doğrudur?', o: ['F\'ler eşit; P en küçük yüzde en büyüktür', 'F ve P üç konumda eşittir', 'F en küçük yüzde en büyüktür; P\'ler eşit', 'P en büyük yüzde en büyüktür'], f: ['bsK', 'bsG'],
-      s: ['Basınç kuvveti ağırlıktır: F = 20 N, üçünde eşit.', 'P = F / S → S küçüldükçe P büyür: 1000, 2000, <em>4000 Pa</em> ✓'], n: ['Kuvvet ile basıncı karıştırmamak gerekir: kuvvet aynı kalabilir, basınç alanla değişir.'] } },
-    { do: S => md(S, 'kati', { o: 2, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.ust = 1; }, t: 'Dik duran tuğlanın (S = 0,005 m²) üstüne özdeş bir tuğla daha konursa süngere yapılan basınç kaç Pa olur?', o: ['8000', '4000', '2000', '16 000'], f: ['bsK'],
-      s: ['G = 40 N, S = 0,005 m²', `P = ${F('40', '0,005')} = <em>8000 Pa</em> ✓`], n: ['Aynı yüzeyde ağırlık 2 katına çıkınca basınç da 2 katına çıkar.'] } },
+    { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.dongu = 1; S.t = 0; }, t: '20 N\'luk tuğla 200 cm², 100 cm² ve 50 cm²\'lik yüzleri üzerine konuluyor. Süngere uyguladığı basınç kuvvetleri F ve basınçlar P için hangisi doğrudur?', o: ['F\'ler eşit; P en küçük yüzde en büyüktür', 'F ve P üç konumda eşittir', 'F en küçük yüzde en büyüktür; P\'ler eşit', 'P en büyük yüzde en büyüktür'], f: ['bsK', 'bsG'],
+      s: ['Basınç kuvveti ağırlıktır: F = 20 N, üçünde eşit.', 'P = F / S → S küçüldükçe P büyür: en küçük yüzde (50 cm²) <em>en büyük</em> ✓'], n: ['Kuvvet ile basıncı karıştırmamak gerekir: kuvvet aynı kalabilir, basınç alanla değişir.'] } },
+    { do: S => md(S, 'kati', { o: 2, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.ust = 1; }, t: 'Dik duran tuğlanın süngere yaptığı basınç P\'dir. Üstüne özdeş bir tuğla daha konursa süngere yapılan basınç kaç P olur?', o: ['2P', 'P', '4P', 'P/2'], f: ['bsK'],
+      s: ['Yüzey aynı (S), ağırlık 2G oldu.', `P' = ${F('2G', 'S')} = <em>2P</em> ✓`], n: ['Aynı yüzeyde ağırlık 2 katına çıkınca basınç da 2 katına çıkar.'] } },
     { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.kes = 1; }, t: 'Dik kenarlı düzgün bir tuğla düşey doğrultuda tam ortadan kesilip bir yarısı kaldırılırsa kalan parçanın yere yaptığı basınç ve basınç kuvveti nasıl değişir?', o: ['P değişmez, F yarıya iner', 'P yarıya iner, F değişmez', 'İkisi de yarıya iner', 'İkisi de değişmez'],
       s: ['G yarıya iner → F yarıya iner.', 'S de yarıya iner → P = F / S <em>değişmez</em> ✓'], n: ['Düzgün katılarda P = h · d · g olarak da yazılabilir; h ve d değişmediği için P değişmez.'] } },
     { do: S => md(S, 'sivi', { h: 1.5, dolum: 0, iki: 0, karis: 0 }), q: { gizle: ['bsA', 'bsB', 'bsC'], t: 'Taban alanları eşit üç kapta (düz, ağzı geniş, ağzı dar) 30 cm yüksekliğinde su vardır. Tabandaki su basınçları P<sub>1</sub>, P<sub>2</sub>, P<sub>3</sub> arasındaki ilişki nedir?', o: ['P<sub>1</sub> = P<sub>2</sub> = P<sub>3</sub>', 'P<sub>2</sub> > P<sub>1</sub> > P<sub>3</sub>', 'P<sub>3</sub> > P<sub>1</sub> > P<sub>2</sub>', 'P<sub>1</sub> > P<sub>2</sub> = P<sub>3</sub>'], f: ['bsA', 'bsB', 'bsC'],
@@ -8455,10 +8453,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Sınır düzleminde basınçlar eşit: 15 · 0,8 = h · 1', '<em>h = 12 cm</em> ✓'], n: ['Az yoğun sıvının sütunu daha uzun olur.'] } },
     { do: S => md(S, 'ubor', { yag: 1, yagH: 1.5 }), q: { gizle: ['bsB', 'bsC'], t: 'Aynı durumda sağ koldaki su seviyesi başlangıçtaki seviyesine göre kaç cm yükselmiştir? (Kolların kesitleri eşit)', o: ['6', '12', '3', '15', '18'], f: ['bsB'],
       s: ['Sınır sol kolda x iner, sağda su x yükselir: sınırın üstündeki su 2x = 12 cm', '<em>x = 6 cm</em> ✓'], n: ['Kesitler eşitse bir kolda inen sıvı kadar öteki kolda çıkar.'] } },
-    { do: S => md(S, 'hid', { itis: 0, s1: 0.02, s2: 0.5, mk: 1200, x1: 75 }), q: { gizle: ['bsT', 'bsK'], goster: S => { S.kos = 1; }, t: 'Hidrolik liftte küçük pistonun alanı 0,02 m², büyük pistonun alanı 0,5 m²\'dir. 1200 kg\'lık aracı dengede tutmak için küçük pistona kaç N kuvvet uygulanmalıdır?', o: ['480', '12 000', '300', '600'], f: ['bsK'],
-      s: [`${F('F<sub>1</sub>', '0,02')} = ${F('12 000', '0,5')}`, 'F<sub>1</sub> = 12 000 · 0,04 = <em>480 N</em> ✓'], n: ['Pistonlar aynı yükseklikte değilse yükseklik farkının sıvı basıncı da hesaba katılır.'] } },
-    { do: S => md(S, 'hid', { itis: 0, s1: 0.02, s2: 0.5, mk: 1200, x1: 75 }), q: { gizle: ['bsB'], goster: S => { S.kos = 1; }, t: 'Aynı lifte küçük piston 75 cm itilirse araç kaç cm yükselir?', o: ['3', '75', '30', '1,5', '6'], f: ['bsA', 'bsB'],
-      s: ['S<sub>1</sub> x<sub>1</sub> = S<sub>2</sub> x<sub>2</sub>: 0,02 · 75 = 0,5 · x<sub>2</sub>', '<em>x<sub>2</sub> = 3 cm</em> ✓'], n: ['İş korunur: F<sub>1</sub> · x<sub>1</sub> = F<sub>2</sub> · x<sub>2</sub>.'] } },
+    { do: S => md(S, 'hid', { itis: 0, s1: 20, s2: 500, mk: 600, x1: 75 }), q: { gizle: ['bsT', 'bsK'], goster: S => { S.kos = 1; }, t: 'Hidrolik liftte küçük pistonun alanı 20 cm², büyük pistonun alanı 500 cm²\'dir. 600 kg\'lık aracı dengede tutmak için küçük pistona kaç N kuvvet uygulanmalıdır?', o: ['240', '6000', '120', '300'], f: ['bsK'],
+      s: [`${F('F<sub>1</sub>', '20')} = ${F('6000', '500')}`, `F<sub>1</sub> = ${F('6000 · 20', '500')} = <em>240 N</em> ✓`], n: ['Pistonlar aynı yükseklikte değilse yükseklik farkının sıvı basıncı da hesaba katılır.'] } },
+    { do: S => md(S, 'hid', { itis: 0, s1: 20, s2: 500, mk: 600, x1: 75 }), q: { gizle: ['bsB'], goster: S => { S.kos = 1; }, t: 'Aynı lifte küçük piston 75 cm itilirse araç kaç cm yükselir?', o: ['3', '75', '30', '1,5', '6'], f: ['bsA', 'bsB'],
+      s: ['S<sub>1</sub> x<sub>1</sub> = S<sub>2</sub> x<sub>2</sub>: 20 · 75 = 500 · x<sub>2</sub>', '<em>x<sub>2</sub> = 3 cm</em> ✓'], n: ['İş korunur: F<sub>1</sub> · x<sub>1</sub> = F<sub>2</sub> · x<sub>2</sub>.'] } },
     { do: S => md(S, 'akis', { hiz: 0.0001 }), q: { gizle: ['bsK', 'bsv0', 'bsv1', 'bsv2'], goster: S => { S.hiz = 1; }, t: 'Su, kesiti daralan yatay borudan akıyor. Dar kısımda suyun hızı ve basıncı geniş kısma göre nasıldır?', o: ['Hız büyük, basınç küçük', 'Hız küçük, basınç büyük', 'İkisi de büyük', 'İkisi de aynı'], f: ['bsv0', 'bsv1'],
       s: ['Birim zamanda geçen hacim aynı: A<sub>1</sub>v<sub>1</sub> = A<sub>2</sub>v<sub>2</sub> → dar kısımda <em>hız büyük</em>.', 'Bernoulli: hızın büyük olduğu yerde <em>basınç küçük</em> ✓'], n: ['Manometre borusundaki su yüksekliği o noktadaki basıncı gösterir.'] } },
     { q: { t: 'I. Fırtınada çatıların uçması<br>II. Hızlı geçen kamyonun yanındaki bisikletlinin kamyona doğru çekilmesi<br>III. Suya bırakılan tahtanın yüzmesi<br>olaylarından hangileri akışkanların hızı ile basıncı arasındaki ilişkiyle açıklanır?', o: ['I ve II', 'Yalnız I', 'I ve III', 'I, II ve III', 'II ve III'],
@@ -8471,11 +8469,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const s3 = gorev(sBs, { yk: 'TYT8-g4', no: 4, icon: '⚓', name: 'Soru sistemi: kaldırma kuvveti', task: 'Dinamometreyle kaldırma kuvveti, özkütle bulma, kısmen batma, yüzme ve askıda kalma.', steps: [
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1.5, indH: 1 }), sub: 'Dinamometreye asılı blok.', go: '▶︎ Başlat' },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1.5, indH: 1 }), q: { gizle: ['bsF', 'bsK'], goster: S => { S.kos = 1; }, t: 'Havada 45 N gösteren dinamometreye asılı cisim tamamen suya batırılınca dinamometre 30 N gösteriyor. Cismin hacmi kaç dm³\'tür? (d<sub>su</sub> = 1 kg/dm³)', o: ['1,5', '3', '4,5', '1', '0,75'], f: ['bsT', 'bsF'],
-      s: ['F<sub>k</sub> = 45 − 30 = 15 N', 'V = F<sub>k</sub> / (d g) = 15 / (1000 · 10) m³ = 0,0015 m³ = <em>1,5 dm³</em> ✓'], n: ['Cisim tamamen battığı için batan hacim cismin hacmidir.'] } },
+      s: ['F<sub>k</sub> = 45 − 30 = 15 N', '1 dm³ su 1 kg gelir, ağırlığı 10 N.', 'F<sub>k</sub> = 15 N → yer değiştiren su 1,5 kg → V = <em>1,5 dm³</em> ✓'], n: ['Cisim tamamen battığı için batan hacim cismin hacmidir.'] } },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 1, V: 1.5, indH: 1 }), q: { gizle: ['bsK'], t: 'Aynı cismin özkütlesi kaç g/cm³\'tür?', o: ['3', '1,5', '2', '4,5', '6'], f: ['bsG', 'bsF'],
       s: ['§1. YOL', 'm = 4,5 kg, V = 1,5 dm³ → d = 4,5 / 1,5 = <em>3 g/cm³</em> ✓', '§2. YOL', `${F('d<sub>cisim</sub>', 'd<sub>su</sub>')} = ${F('G', 'F<sub>k</sub>')} = ${F('45', '15')} = 3 → <em>3 g/cm³</em> ✓`], n: ['Tamamen batan cisimde G / F<sub>k</sub> oranı özkütleler oranına eşittir.'] } },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1, indH: 0.767 }), q: { gizle: ['bsT', 'bsF', 'bsK'], goster: S => { S.kos = 1; }, t: 'Havada 30 N gelen 1 dm³\'lük cisim hacminin yarısı suya batacak şekilde tutuluyor. Dinamometre kaç N gösterir?', o: ['25', '20', '15', '30', '50'], f: ['bsT', 'bsF'],
-      s: ['F<sub>k</sub> = 0,5 · 0,001 · 1000 · 10 = 5 N', 'T = 30 − 5 = <em>25 N</em> ✓'], n: ['Kaldırma kuvveti batan hacimle doğru orantılıdır.'] } },
+      s: ['Batan hacim 0,5 dm³ → yer değiştiren su 0,5 kg → F<sub>k</sub> = 5 N', 'T = 30 − 5 = <em>25 N</em> ✓'], n: ['Kaldırma kuvveti batan hacimle doğru orantılıdır.'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 0, V: 1, dt: 0.7, indH: 1 }), q: { gizle: ['bsK'], goster: S => { S.kos = 1; }, t: 'Özkütlesi 0,7 g/cm³ olan bir tahta blok suda yüzüyor. Hacminin yüzde kaçı su içindedir?', o: ['70', '30', '100', '50', '140'], f: ['bsF', 'bsG'],
       s: [`Yüzen cisimde F<sub>k</sub> = G → ${F('V<sub>batan</sub>', 'V')} = ${F('0,7', '1')}`, '<em>%70</em> ✓'], n: ['Buz (0,92) suda hacminin %92\'si batık yüzer: buzdağının görünen kısmı küçüktür.'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 1, V: 1, dt: 0.7, indH: 1 }), q: { t: 'Tatlı suda yüzen tahta blok tuzlu suya (d = 1,1 g/cm³) konursa kaldırma kuvveti ve batan hacmi nasıl değişir?', o: ['F<sub>k</sub> değişmez, batan hacim azalır', 'F<sub>k</sub> artar, batan hacim azalır', 'F<sub>k</sub> değişmez, batan hacim artar', 'İkisi de değişmez'],
@@ -8645,7 +8643,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { q: { t: 'Öz ısıları: alüminyum 0,22, demir 0,11, bakır 0,09 cal/g·°C.<br>I. Eşit kütleli alüminyum ve demire eşit ısı verilirse demir daha çok ısınır.<br>II. 100 g demirin ısı sığası 11 cal/°C\'dir.<br>III. Eşit kütleli bakır ve demir eşit ısı verirse bakır daha çok soğur.<br>yargılarından hangileri doğrudur?', o: ['I, II ve III', 'Yalnız I', 'I ve II', 'II ve III', 'I ve III'],
       s: ['I: c küçük → ΔT büyük ✓ · II: C = m c = 100 · 0,11 = 11 ✓', 'III: bakırın c\'si küçük → aynı ısıda daha çok sıcaklık değişimi ✓ → <em>I, II ve III</em>'], n: ['Tablo sorularında önce formülü yaz, sabitleri belirle, sonra orantı kur.'] } },
     { do: S => md(S, 'karisim', { mk: [200, 100], Tk: [80, 20], kar: 1 }), q: { t: '70 °C\'deki 300 g su ile 10 °C\'deki 100 g su karıştırılıyor. Isı kaybı yoksa denge sıcaklığı kaç °C\'dir?', o: ['55', '40', '50', '60', '110'], f: ['k2c'],
-      s: ['§1. YOL', '300 (70 − T) = 100 (T − 10) → 21000 − 300T = 100T − 1000 → <em>T = 55 °C</em> ✓', '§2. YOL', `T = ${F('300 · 70 + 100 · 10', '400')} = ${F('22 000', '400')} = <em>55 °C</em> ✓`], n: ['Aynı madde karıştırılınca denge sıcaklığı kütlelere göre ağırlıklı ortalamadır.'] } },
+      s: ['§1. YOL', '300 (70 − T) = 100 (T − 10) → 100\'e bölelim: 3 (70 − T) = T − 10 → 4T = 220 → <em>T = 55 °C</em> ✓', '§2. YOL', `T = ${F('300 · 70 + 100 · 10', '300 + 100')} = ${F('3 · 70 + 1 · 10', '4')} = ${F('220', '4')} = <em>55 °C</em> ✓`], n: ['Aynı madde karıştırılınca denge sıcaklığı kütlelere göre ağırlıklı ortalamadır.'] } },
     { q: { t: '0 °C\'deki 50 g buz, 60 °C\'deki 200 g suya atılıyor. Isı kaybı yoksa denge sıcaklığı kaç °C olur?', o: ['32', '48', '30', '0', '64'],
       s: ['Buzun erimesi: 50 · 80 = 4000 cal → su 4000 = 200 · ΔT → 20 °C soğur, 40 °C\'ye iner (buz tamamen erir).', 'Sonra 50 g (0 °C) ile 200 g (40 °C): T = (50 · 0 + 200 · 40) / 250 = <em>32 °C</em> ✓'], n: ['Önce buzun erimesi için yeterli ısı olup olmadığına bakılır; yoksa denge 0 °C olur ve bir kısım buz kalır.'] } },
     { q: { t: 'Başlangıç sıcaklıkları farklı K ve L cisimleri yalıtılmış kapta ısıl dengeye geliyor.<br>I. Isı alışverişi sıcaklıklar eşitlenince durur.<br>II. Isı her zaman iç enerjisi büyük olandan küçük olana akar.<br>III. Verilen ısı alınan ısıya eşittir.<br>yargılarından hangileri kesinlikle doğrudur?', o: ['I ve III', 'Yalnız I', 'I ve II', 'I, II ve III', 'II ve III'],
@@ -8663,8 +8661,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Aynı madde, aynı ΔT: oran korunur → geçemez.', 'Yalnız halka ısınırsa iç çapı büyür → <em>geçer</em> ✓'], n: ['Yalnız küreyi soğutmak da işe yarar.'] } },
     { do: S => { S.kos = 1; }, q: { t: 'Ortasında delik bulunan metal levha ısıtılıyor. Levhanın dış yarıçapı r<sub>1</sub>, delik yarıçapı r<sub>2</sub> ve levha kalınlığı x nasıl değişir?', o: ['Üçü de artar', 'r<sub>1</sub> artar, r<sub>2</sub> azalır, x artar', 'r<sub>1</sub> artar, r<sub>2</sub> ve x değişmez', 'Üçü de değişmez'], f: ['k2b'],
       s: ['Isınan cisim her boyutunda genleşir; delik de büyür.', '<em>Üçü de artar</em> ✓'], n: ['Deliğin küçüldüğünü sanmak en sık yapılan yanlıştır.'] } },
-    { q: { t: '2 m uzunluğundaki metal çubuğun genleşme katsayısı 1,2 · 10<sup>−5</sup> 1/°C\'dir. Sıcaklığı 50 °C artırılırsa çubuk kaç mm uzar?', o: ['1,2', '0,6', '12', '2,4', '3,6'],
-      s: ['ΔL = L<sub>0</sub> λ ΔT = 2 · 1,2 · 10<sup>−5</sup> · 50 = 1,2 · 10<sup>−3</sup> m', '<em>1,2 mm</em> ✓'], n: ['Birim dönüştürmeye dikkat: 10<sup>−3</sup> m = 1 mm.'] } },
+    { q: { t: '2 m uzunluğundaki metal çubuğun sıcaklığı 50 °C artırılınca çubuk 1 mm uzuyor. Aynı metalden 4 m\'lik çubuğun sıcaklığı 100 °C artırılırsa kaç mm uzar?', o: ['4', '2', '1', '8', '16'],
+      s: [`${FM('ΔL = L<sub>0</sub> · λ · ΔT')} · aynı metal → λ aynı`, 'Boy 2 katı, ΔT 2 katı → ΔL = 1 · 2 · 2 = <em>4 mm</em> ✓'], n: ['Uzama, ilk boy ve sıcaklık değişimiyle doğru orantılıdır.'] } },
     { q: { t: 'Aynı maddeden yapılmış K (L, ΔT), L (2L, ΔT/2), M (L/2, 4ΔT) çubuklarının uzama miktarları arasındaki ilişki nedir?', o: ['ΔL<sub>M</sub> > ΔL<sub>K</sub> = ΔL<sub>L</sub>', 'ΔL<sub>K</sub> = ΔL<sub>L</sub> = ΔL<sub>M</sub>', 'ΔL<sub>L</sub> > ΔL<sub>K</sub> > ΔL<sub>M</sub>', 'ΔL<sub>K</sub> > ΔL<sub>L</sub> > ΔL<sub>M</sub>'],
       s: ['ΔL ∝ L<sub>0</sub> · ΔT: K → 1, L → 2 · ½ = 1, M → ½ · 4 = 2', '<em>ΔL<sub>M</sub> > ΔL<sub>K</sub> = ΔL<sub>L</sub></em> ✓'], n: ['Aynı madde → λ aynı; yalnız L<sub>0</sub> · ΔT çarpımına bak.'] } },
     { q: { t: 'Boyları eşit X ve Y çubukları eşit ısıtılınca X\'in uzaması Y\'ninkinin 2 katı oluyor. Bu iki metalden yapılan bimetal şerit ısıtılırsa nasıl bükülür?', o: ['Y tarafına (X dış yayda)', 'X tarafına (Y dış yayda)', 'Bükülmez', 'Önce X sonra Y tarafına'],
@@ -9006,8 +9004,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Kayıp = mg(2 − 1,5) / mg · 2 = 0,5 / 2', '<em>%25</em> ✓'], n: ['Kaybolan enerji ısıya ve sese dönüşür.'] } },
     { q: { t: '600 N ağırlığındaki Ahmet 3 m yüksekliğindeki merdiveni 4 s\'de, Mehmet (600 N) aynı merdiveni 6 s\'de çıkıyor. Hangisi doğrudur?', o: ['İşleri eşit, Ahmet\'in gücü büyük', 'Ahmet daha çok iş yapar', 'Güçleri eşit', 'Mehmet\'in gücü büyük'],
       s: ['W = mgh = 1800 J ikisinde de.', 'P = W/t → Ahmet 450 W, Mehmet 300 W ✓'], n: ['İş süreye bağlı değildir; güç süreye bağlıdır.'] } },
-    { q: { t: 'Gücü 2 kW olan bir motor 200 kg\'lık yükü 10 s\'de 8 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
-      s: ['Yararlı iş = 200 · 10 · 8 = 16 000 J', 'Harcanan = 2000 · 10 = 20 000 J → verim <em>%80</em> ✓'], n: ['Verim her zaman %100\'den küçüktür.'] } },
+    { q: { t: 'Gücü 500 W olan bir motor 40 kg\'lık yükü 10 s\'de 10 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
+      s: ['Yararlı iş = m g h = 40 · 10 · 10 = 4000 J', 'Harcanan = P · t = 500 · 10 = 5000 J', `Verim = ${F('4000', '5000')} · 100 = <em>%80</em> ✓`], n: ['Verim her zaman %100\'den küçüktür.'] } },
   ] });
 
   // ======================= TUZAK SORULAR (her konunun en sonunda) =======================
@@ -9172,7 +9170,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     },
     qp: () => V3(0, 1, -2) });
   const dv = (S, x) => Object.assign(S, { mod: 'seri', V: 12, R1: 4, R2: 4, ac: 1, pil: 1, ters: 0 }, x || {});
-  const hd = ders(sEl, { yk: 'TYT7-d3', no: 3, icon: '🔦', name: 'Hikâye: Ece\'nin el feneri ve buzdolabı mıknatısı', task: 'Akım, potansiyel farkı, direnç, Ohm yasası, seri–paralel bağlama, üreteç bağlama, ampermetre–voltmetre, elektrik enerjisi ve güç, mıknatıslar.', notlar: ['V = I · R · seri: R toplanır, akım aynı · paralel: 1/R toplanır, gerilim aynı.', 'P = V·I = I²R = V²/R · E = P · t · 1 kWh = 3,6·10⁶ J', 'Ampermetre seri, voltmetre paralel bağlanır.'], steps: [
+  const hd = ders(sEl, { yk: 'TYT7-d3', no: 3, icon: '🔦', name: 'Hikâye: Ece\'nin el feneri ve buzdolabı mıknatısı', task: 'Akım, potansiyel farkı, direnç, Ohm yasası, seri–paralel bağlama, üreteç bağlama, ampermetre–voltmetre, elektrik enerjisi ve güç, mıknatıslar.', notlar: ['V = I · R · seri: R toplanır, akım aynı · paralel: 1/R toplanır, gerilim aynı.', 'P = V·I = I²R = V²/R · E = P · t · 1 kWh = 1000 W · 3600 s', 'Ampermetre seri, voltmetre paralel bağlanır.'], steps: [
     { do: S => dv(S, { ac: 0 }), sub: 'Elektrik kesildi. Ece el fenerinin pilini, iki ampulünü ve tellerini bir tahtaya dizip kendi lambasını kurmaya karar verdi.', go: '▶︎ Hikâyeyi başlat' },
     { k: { tur: 'kavram', b: 'Akım, gerilim, direnç', m: ['<em>Akım</em> (I, amper): birim zamanda geçen yük. Elektronlar (kırmızı) pilin (−) ucundan (+) ucuna akar; akım yönü (+)\'dan (−)\'ye kabul edilir.', '<em>Potansiyel farkı</em> (V, volt): yükleri iten "elektriksel basınç". <em>Direnç</em> (R, ohm): akıma karşı koyma.'] } },
     { sub: 'Anahtarı kapatalım.', go: '▶︎ Anahtarı kapat' },
@@ -9183,12 +9181,12 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => dv(S, { pil: 2 }), sub: 'Bir pil daha ekledi: önce seri (aynı yönde)…', wait: 2.5 },
     { do: S => { S.ters = 1; }, sub: '…sonra ters bağladı.', wait: 2.5 },
     { k: { tur: 'dikkat', b: 'UYARI · Üreteç bağlama', f: ['k5e', 'k5a'], m: ['Seri (aynı yönde) bağlı üreteçlerin gerilimleri <em>toplanır</em>; ters bağlananlar <em>çıkarılır</em> (özdeşlerse ε = 0).', 'Paralel bağlı özdeş üreteçlerin gerilimi bir üreteçinkine eşittir ama daha uzun süre dayanırlar.'] } },
-    { k: { tur: 'kavram', b: 'Elektrik enerjisi ve güç', m: [`${FM('P = V · I = I<sup>2</sup> R')} · ${FM('E = P · t')} · lambanın parlaklığı gücüyle orantılıdır.`, '1 kWh = 1000 W · 3600 s = 3,6 · 10<sup>6</sup> J. 2000 W ısıtıcı 3 saatte 6 kWh harcar.'] } },
+    { k: { tur: 'kavram', b: 'Elektrik enerjisi ve güç', m: [`${FM('P = V · I = I<sup>2</sup> R')} · ${FM('E = P · t')} · lambanın parlaklığı gücüyle orantılıdır.`, '1 kWh = 1000 W · 3600 s. 2000 W ısıtıcı 3 saatte 6 kWh harcar.'] } },
     { do: S => Object.assign(S, { mod: 'mikn', it: 0, ayr: 0.6 }), sub: 'Işıklar gelince Ece buzdolabındaki iki mıknatısı aldı ve etrafına pusulalar dizdi.', wait: 2.5 },
     { k: { tur: 'kavram', b: 'Mıknatıslar', f: ['k5K'], m: ['Her mıknatısın N ve S kutbu vardır; mıknatıs kırılsa da her parça yine N ve S kutuplu olur.', 'Zıt kutuplar çeker, aynı kutuplar iter. Alan çizgileri N\'den çıkar, S\'ye girer; pusula iğnesinin N ucu alan yönünü gösterir.'] } },
     { do: S => { S.it = 1; }, sub: 'Mıknatıslardan birini çevirdi: N kutupları karşı karşıya.', wait: 2.5 },
     { k: { tur: 'gunluk', b: 'Mıknatıs türleri ve kullanım', m: ['Doğal (manyetit), yapay kalıcı (çubuk, U, halka), elektromıknatıs (bobin + demir çekirdek, akım kesilince mıknatıslık biter).', 'Hurda ayırma, kapı zilleri, MR, hoparlör elektromıknatıs kullanır. Demir, nikel, kobalt çekilir; tahta, bakır, alüminyum çekilmez.'] } },
-    { k: { tur: 'ozet', b: 'Özet', m: [`${FM('V = I R')} · seri: akım aynı · paralel: gerilim aynı · ${FM('P = V I')} · 1 kWh = 3,6·10<sup>6</sup> J · N–S çeker, N–N iter.`] } },
+    { k: { tur: 'ozet', b: 'Özet', m: [`${FM('V = I R')} · seri: akım aynı · paralel: gerilim aynı · ${FM('P = V I')} · 1 kWh = 1000 W · 3600 s · N–S çeker, N–N iter.`] } },
   ] });
   const gd = gorev(sEl, { yk: 'TYT7-g3', no: 3, icon: '🔌', name: 'Soru sistemi: akım, direnç, Ohm, üreteç, güç', task: 'Direnç tablosu, eşdeğer direnç, ampermetre–voltmetre okuma, üreteç bağlama, lamba parlaklığı, kWh, mıknatıslar.', data: [['Üreteç iç direnci', 'önemsiz']], steps: [
     { do: S => dv(S), sub: 'Seri devre.', go: '▶︎ Başlat' },
@@ -10180,7 +10178,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: D(lab(4)), q: { t: 'Kuvvet hangi aletle ölçülür ve SI birimi nedir?', o: ['Dinamometre, newton', 'Terazi, kilogram', 'Barometre, pascal', 'Ampermetre, amper'],
       b: ['Her büyüklüğün kendine özgü ölçü aleti ve birimi vardır.'], s: ['Kuvvet → <em>dinamometre</em>, birimi <em>newton (N)</em> ✓'], n: ['Kütle eşit kollu terazi ile ölçülür ve değişmez; ağırlık (kuvvet) dinamometreyle ölçülür ve yere göre değişir.'] } },
     { do: D(lab(1)), q: { t: 'Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', o: ['Enerji', 'Güç', 'Akım', 'Gerilim'],
-      b: [FM('Enerji = Güç · Zaman') + ' · 1 kWh = 1000 W · 3600 s'], s: ['kW (güç) × h (zaman) → <em>enerji</em> ✓ (1 kWh = 3,6 · 10⁶ J)'] } },
+      b: [FM('Enerji = Güç · Zaman') + ' · 1 kWh = 1000 W · 3600 s'], s: ['kW (güç) × h (zaman) → <em>enerji</em> ✓ (1 kWh = 1000 W · 3600 s)'] } },
     { do: D(lab(3)), q: { t: 'Bilimsel bilgi için hangisi doğrudur?', o: ['Yeni kanıtlarla değişebilir', 'Bir kez kanıtlanınca hiç değişmez', 'Yalnız gözleme dayanır, deney gerekmez', 'Kişiden kişiye değişir'],
       b: ['Bilimsel bilgi gözlem, deney ve akıl yürütmeyle elde edilir; sınanabilir ve yanlışlanabilir.'], s: ['Bilimsel bilgi kesin değildir; yeni kanıtlarla <em>değişebilir</em> ✓ (ör. atom modelleri)'] } },
   ], [
@@ -10247,8 +10245,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const kr = (qa, qb, ra = 0.6, rb = 0.6, d = 4) => ({ qa, qb, ra, rb, d, dok: 0, faz: 0, paylasti: 0 }), krG = S => { S.dok = 1; };
   bank('TYT', 'Elektrostatik', SH.statik, 'TYT6', '⚡', 'elektrostatik', 'Yükün kaynağı, sivri uç, topraklama, iki elektroskobun bağlanması, ortamın kuvvete etkisi, alan çizgileri, iletkende yük dağılımı.', [
     BAS(kr(4, -2), 'İki iletken küre yalıtkan ayaklar üzerinde.'),
-    { do: D(kr(4, 0)), q: { t: 'Nötr bir cisimden 5 · 10¹² elektron alınırsa cismin yükü kaç C olur? (e = 1,6 · 10⁻¹⁹ C)', o: ['+8 · 10⁻⁷', '−8 · 10⁻⁷', '+3,1 · 10⁻⁷', '−5 · 10¹²'],
-      b: [FM('q = n · e') + ' · elektron kaybeden cisim (+) yüklenir.'], s: ['q = 5 · 10¹² · 1,6 · 10⁻¹⁹ = 8 · 10⁻⁷ C', 'Elektron verdi → <em>+8 · 10⁻⁷ C</em> ✓'] } },
+    { do: D(kr(4, 0)), q: { t: 'Nötr bir cisimden 20 elektron alınırsa cismin yükü ne olur? (e: bir elektronun yükünün büyüklüğü)', o: ['+20e', '−20e', '+10e', '0'],
+      b: [FM('q = n · e') + ' · elektron kaybeden cisim (+) yüklenir.'], s: ['q = n · e = 20e', 'Elektron verdi (proton fazlası) → <em>+20e</em> ✓'] } },
     { do: D(kr(6, 0)), q: { t: 'Yüklü bir iletkende yükler en çok nerede toplanır?', o: ['Sivri uçlarda', 'İletkenin merkezinde', 'Düz yüzeylerde', 'Her yerde eşit'],
       b: ['İletkende yükler birbirini iterek dış yüzeye yerleşir; yüzeyin eğriliği büyük (sivri) yerlerde yük yoğunluğu büyüktür.'], s: ['<em>Sivri uçlarda</em> ✓'], n: ['Paratoner (yıldırımsavar) sivri uçlu yapılır: yükü toprağa akıtır.'] } },
     { do: D(kr(-6, 0)), q: { t: 'Nötr iletken küreyi etki ile (+) yüklemek için doğru işlem sırası hangisidir? I. (−) çubuk yaklaştırılır. II. Küre topraklanır. III. Toprak bağlantısı kesilir. IV. Çubuk uzaklaştırılır.', o: ['I – II – III – IV', 'I – II – IV – III', 'II – I – IV – III', 'I – IV – II – III'],
@@ -10282,8 +10280,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       b: [FM('V = I · R') + ' · V–I grafiğinin eğimi dirençtir.'], s: ['R = 6 / 1,5 = 4 Ω', 'I = 10 / 4 = <em>2,5 A</em> ✓'] } },
     { do: D(dv({ pil: 2 })), q: { t: 'Özdeş iki pil seri yerine paralel bağlanırsa lambanın parlaklığı ve pillerin tükenme süresi nasıl değişir? (iç direnç önemsiz)', o: ['Parlaklık azalır, piller daha uzun dayanır', 'Parlaklık artar, süre kısalır', 'İkisi de değişmez', 'Parlaklık artar, süre uzar'],
       b: ['Seri: ε<sub>eş</sub> = ε₁ + ε₂ · Paralel (özdeş): ε<sub>eş</sub> = ε, akım pillere paylaştırılır.'], s: ['Paralelde gerilim yarıya iner → akım ve parlaklık <em>azalır</em>; her pilden yarım akım çekilir ve akım da azalmıştır → piller <em>çok daha uzun</em> dayanır ✓'] } },
-    { do: D(dv({ R1: 4, R2: 4 })), q: { t: '220 V\'luk kettle\'ın direnci 44 Ω. 2 dakikada ürettiği ısı kaç J\'dür?', o: ['132 000', '1100', '5280', '26 400'],
-      b: [FM(`W = ${F('V<sup>2</sup>', 'R')} · t`) + ' = I² R t'], s: [`P = ${F('220²', '44')} = 1100 W`, 'W = 1100 · 120 = <em>132 000 J</em> ✓'] } },
+    { do: D(dv({ R1: 4, R2: 4 })), q: { t: 'Direnci 20 Ω olan kettle\'dan 5 A akım geçiyor. 10 saniyede ürettiği ısı kaç J\'dür?', o: ['5000', '1000', '500', '2500'],
+      b: [FM(`W = ${F('V<sup>2</sup>', 'R')} · t`) + ' = I² R t'], s: ['P = I² · R = 5² · 20 = 500 W', 'W = P · t = 500 · 10 = <em>5000 J</em> ✓'] } },
     { do: D(dv({ mod: 'paralel', R1: 4, R2: 4 })), q: { t: 'Özdeş üç lambadan K tek başına bir kolda, L ve M birbirine seri olarak ikinci kolda; iki kol aynı üretece paralel bağlı. Parlaklık sıralaması nedir?', o: ['K > L = M', 'L = M > K', 'K = L = M', 'K < L < M', 'K > M = L'],
       b: [FM(`P = ${F('V<sup>2</sup>', 'R')}`) + ' · paralel kolların gerilimi eşittir; seri lambalar gerilimi paylaşır.'], s: ['K\'nin gerilimi V, L ve M\'nin her biri V/2', 'P ∝ V² → <em>K > L = M</em> ✓'] } },
     { do: D(mk({ it: 1, ayr: 0.6 })), q: { t: 'İki mıknatıs arasındaki uzaklık 2 katına çıkarılırsa aralarındaki manyetik kuvvet ne olur?', o: [`${F('1', '4')}'üne iner`, 'Yarıya iner', '2 katına çıkar', 'Değişmez'],
@@ -10372,10 +10370,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       b: ['Aynı yatay düzlemde, aynı sıvının içindeki noktalarda basınç eşittir.'], s: ['Gaz tarafı alçakta → P<sub>gaz</sub> = P<sub>0</sub> + h = 76 + 10 = <em>86 cmHg</em> ✓'] } },
     { do: D(md('gaz', { irt: 2000, gazP: 86 })), q: { t: 'Torricelli barometresi deniz kenarından 2000 m yükseklikteki bir dağa çıkarılıyor. Borudaki cıva yüksekliği ne olur?', o: ['Azalır', 'Artar', 'Değişmez', 'Sıfır olur', 'Önce artar, sonra azalır'],
       b: ['Açık hava basıncı, üstteki hava sütununun ağırlığından kaynaklanır.'], s: ['Yükseklik arttıkça üstteki hava azalır → P<sub>0</sub> azalır → cıva <em>alçalır</em> ✓'], n: ['Bu yüzden yüksekte su daha düşük sıcaklıkta kaynar.'] } },
-    { do: D(md('hid', { itis: 0, s1: 0.01, s2: 0.25, mk: 1000, x1: 50 })), goster: S => { S.itis = 0; S.kos = 1; }, q: { t: 'Hidrolik krikoda küçük pistonun alanı 0,01 m², büyük pistonun alanı 0,25 m². 1000 kg\'lık otomobili kaldırmak için küçük pistona kaç N kuvvet uygulanmalıdır? (g = 10 m/s²)', o: ['400', '10 000', '250', '40'],
-      b: ['Pascal ilkesi: ' + FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)], s: [`F<sub>1</sub> = 10 000 · ${F('0,01', '0,25')} = <em>400 N</em> ✓`], n: ['Kuvvetten kazanç yoldan kayıptır: küçük piston 25 kat fazla yol alır.'] } },
-    { do: D(md('kald', { cis: 'demir', ind: 1, V: 2, indH: 1 })), q: { t: 'Havada 60 N gelen, hacmi 2 L olan cisim tamamen suya daldırılıyor. Dinamometre kaç N gösterir? (d<sub>su</sub> = 1000 kg/m³, g = 10 m/s²)', o: ['40', '20', '60', '80', '120'],
-      b: [`${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} · dinamometre = G − F<sub>k</sub> · 1 L = 0,001 m³`], s: ['F<sub>k</sub> = 0,002 · 1000 · 10 = 20 N', 'Dinamometre = 60 − 20 = <em>40 N</em> ✓'] } },
+    { do: D(md('hid', { itis: 0, s1: 100, s2: 2500, mk: 900, x1: 50 })), goster: S => { S.itis = 0; S.kos = 1; }, q: { t: 'Hidrolik krikoda küçük pistonun alanı 100 cm², büyük pistonun alanı 2500 cm². 900 kg\'lık otomobili kaldırmak için küçük pistona kaç N kuvvet uygulanmalıdır? (g = 10 m/s²)', o: ['360', '9000', '225', '36'],
+      b: ['Pascal ilkesi: ' + FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)], s: [`F<sub>1</sub> = 9000 · ${F('100', '2500')} = ${F('9000', '25')} = <em>360 N</em> ✓`], n: ['Kuvvetten kazanç yoldan kayıptır: küçük piston 25 kat fazla yol alır.'] } },
+    { do: D(md('kald', { cis: 'demir', ind: 1, V: 2, indH: 1 })), q: { t: 'Havada 60 N gelen, hacmi 2 L olan cisim tamamen suya daldırılıyor. Dinamometre kaç N gösterir? (d<sub>su</sub> = 1 g/cm³, g = 10 m/s²)', o: ['40', '20', '60', '80', '120'],
+      b: [`${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} · dinamometre = G − F<sub>k</sub> · 1 L su 1 kg gelir`], s: ['2 L su yerinden çıkar: 2 kg → F<sub>k</sub> = 20 N', 'Dinamometre = 60 − 20 = <em>40 N</em> ✓'] } },
     { do: D(md('kald', { cis: 'tahta', ind: 1, V: 1, dt: 0.6, indH: 1 })), q: { t: 'Özkütlesi 0,6 g/cm³ olan tahta suda yüzüyor. Hacminin yüzde kaçı su içindedir?', o: ['60', '40', '100', '6', '120'],
       b: ['Yüzen cisimde F<sub>k</sub> = G: ' + FM('V<sub>batan</sub> · d<sub>sıvı</sub> = V · d<sub>cisim</sub>')], s: [`${F('V<sub>batan</sub>', 'V')} = ${F('0,6', '1')} = <em>%60</em> ✓`] } },
     { do: D(md('akis', { hiz: 1 })), q: { t: 'Aralarında birkaç cm boşluk olan iki kâğıdın arasına üflenirse kâğıtlar ne yapar?', o: ['Birbirine yaklaşır', 'Birbirinden uzaklaşır', 'Hareket etmez', 'Yukarı kalkar'],
@@ -10398,20 +10396,20 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       b: [FM(`${F('C', '100')} = ${F('F − 32', '180')}`)], s: ['C = F = x: 180x = 100x − 3200 → x = <em>−40</em> ✓'] } },
     { do: D(is2('termo', { Tx: [20, 120], Ty: [-10, 140], Tc: 27 })), q: { t: '27 °C kaç kelvindir?', o: ['300', '246', '27', '273', '600'],
       b: [FM('T(K) = t(°C) + 273')], s: ['27 + 273 = <em>300 K</em> ✓'], n: ['Kelvin ölçeğinde negatif değer yoktur; 0 K mutlak sıfırdır.'] } },
-    { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), goster: S => { S.Qmax = 6000; S.kos = 1; }, q: { t: '500 g su 20 °C\'den 60 °C\'ye ısıtılıyor. Suya kaç kalori ısı verilmiştir? (c<sub>su</sub> = 1 cal/g·°C)', o: ['20 000', '40 000', '10 000', '30 000', '60 000'],
-      b: [FM('Q = m · c · ΔT')], s: ['Q = 500 · 1 · 40 = <em>20 000 cal</em> ✓'] } },
-    { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), q: { t: '0 °C\'deki 200 g buzu tamamen eritmek için kaç kalori ısı gerekir? (L<sub>erime</sub> = 80 cal/g)', o: ['16 000', '200', '80', '1600'],
-      b: [FM('Q = m · L')], s: ['Q = 200 · 80 = <em>16 000 cal</em> ✓'], n: ['Erime süresince sıcaklık 0 °C\'de sabit kalır.'] } },
+    { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), goster: S => { S.Qmax = 6000; S.kos = 1; }, q: { t: '200 g su 20 °C\'den 60 °C\'ye ısıtılıyor. Suya kaç kalori ısı verilmiştir? (c<sub>su</sub> = 1 cal/g·°C)', o: ['8000', '4000', '6000', '2000', '800'],
+      b: [FM('Q = m · c · ΔT')], s: ['Q = 200 · 1 · 40 = <em>8000 cal</em> ✓'] } },
+    { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), q: { t: '0 °C\'deki 100 g buzu tamamen eritmek için kaç kalori ısı gerekir? (L<sub>erime</sub> = 80 cal/g)', o: ['8000', '100', '80', '800'],
+      b: [FM('Q = m · L')], s: ['Q = 100 · 80 = <em>8000 cal</em> ✓'], n: ['Erime süresince sıcaklık 0 °C\'de sabit kalır.'] } },
     { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), q: { t: 'Düdüklü tencerede yemeklerin daha çabuk pişmesinin nedeni nedir?', o: ['Basınç artar, kaynama sıcaklığı yükselir', 'Su daha düşük sıcaklıkta kaynar', 'Ocak daha çok ısı verir', 'Buhar dışarı kaçmaz, sıcaklık düşer'],
       b: ['Kaynama sıcaklığı, sıvının üzerindeki basınca bağlıdır.'], s: ['Kapalı tencerede buhar basıncı artar → su 100 °C\'nin üstünde kaynar → yemek <em>daha yüksek sıcaklıkta</em> pişer ✓'], n: ['Dağda (düşük basınç) su 100 °C\'nin altında kaynar; yemek geç pişer.'] } },
     { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), q: { t: 'Islak çamaşırın daha çabuk kuruması için hangisi YAPILMAMALIDIR?', o: ['Katlanıp üst üste konması', 'Rüzgârlı yere asılması', 'Güneşli yere asılması', 'Açık serilmesi'],
       b: ['Buharlaşma hızı: sıcaklık, açık yüzey alanı ve rüzgârla artar; ortamın nemi arttıkça azalır.'], s: ['Katlamak açık yüzeyi küçültür → buharlaşma <em>yavaşlar</em> ✓'] } },
-    { do: D(is2('ray', { gun: 1 })), q: { t: 'Boyu 20 m olan çelik ray 40 °C ısınıyor. Boyca uzama katsayısı 1,2 · 10⁻⁵ 1/°C ise ray kaç mm uzar?', o: ['9,6', '0,96', '96', '4,8', '19,2'],
-      b: [FM('ΔL = L<sub>0</sub> · λ · ΔT')], s: ['ΔL = 20 · 1,2 · 10⁻⁵ · 40 = 9,6 · 10⁻³ m = <em>9,6 mm</em> ✓'], n: ['Raylar arasında bu yüzden boşluk bırakılır.'] } },
+    { do: D(is2('ray', { gun: 1 })), q: { t: 'Boyu 20 m olan çelik ray 40 °C ısınınca 8 mm uzuyor. Aynı çelikten yapılmış 30 m\'lik ray 80 °C ısınırsa kaç mm uzar?', o: ['24', '12', '16', '48', '8'],
+      b: [FM('ΔL = L<sub>0</sub> · λ · ΔT')], s: ['ΔL, L<sub>0</sub> ve ΔT ile doğru orantılı (λ aynı).', 'Boy 1,5 katı, ΔT 2 katı → ΔL = 8 · 1,5 · 2 = <em>24 mm</em> ✓'], n: ['Raylar arasında bu yüzden boşluk bırakılır.'] } },
     { do: D(is2('halka', { isi: 0 })), goster: S => { S.isi = 1; S.kos = 1; }, q: { t: 'Delikli metal levha ısıtılırsa deliğin çapı nasıl değişir?', o: ['Büyür', 'Küçülür', 'Değişmez', 'Önce küçülür, sonra büyür'],
       b: ['Isınan katının bütün boyutları aynı oranda büyür.'], s: ['Delik, levhanın "eksik parçası" gibi genleşir → <em>büyür</em> ✓'] } },
     { do: D(is2('karisim', { mk: [300, 100], Tk: [70, 10], kar: 0 })), goster: S => { S.kar = 0; S.kos = 1; }, q: { t: '70 °C\'deki 300 g su ile 10 °C\'deki 100 g su ısı yalıtımlı kapta karıştırılıyor. Denge sıcaklığı kaç °C olur?', o: ['55', '40', '50', '60', '110'],
-      b: [FM('Q<sub>verilen</sub> = Q<sub>alınan</sub>') + ' · ' + FM('Q = m c ΔT')], s: ['300 · (70 − T) = 100 · (T − 10)', '21 000 + 1000 = 400T → T = <em>55 °C</em> ✓'] } },
+      b: [FM('Q<sub>verilen</sub> = Q<sub>alınan</sub>') + ' · ' + FM('Q = m c ΔT')], s: ['300 · (70 − T) = 100 · (T − 10)', '100\'e bölelim: 3 · (70 − T) = T − 10 → 210 + 10 = 4T → T = <em>55 °C</em> ✓'] } },
     { do: D(is2('tencere', { ms: [1, 2, 3], cs: [1, 1, 1], T0: [20, 20, 20], Q: 0 })), q: { t: 'Kışın aynı sıcaklıktaki metal bank ile tahta banka dokunulduğunda metal daha soğuk hissedilir. Nedeni nedir?', o: ['Metal ısıyı elden daha hızlı iletir', 'Metalin sıcaklığı daha düşüktür', 'Tahta ısı üretir', 'Metal soğuğu iletir'],
       b: ['Isı iletim hızı maddenin cinsine bağlıdır: metaller iyi, tahta kötü iletkendir.'], s: ['Sıcaklıkları aynıdır; metal elden ısıyı <em>daha hızlı</em> çeker ✓'], n: ['"Soğuk" bir enerji türü değildir; aktarılan şey ısıdır.'] } },
   ], [
@@ -10547,8 +10545,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // ---------------- BASINÇ · P–V ve P–h grafikleri ----------------
   banka('TYT', 'Basınç ve Kaldırma Kuvveti', 'TYT8-gr', '📈', 'basınç', 'Sıvı basıncı–derinlik, gaz basıncı–hacim grafikleri.', [
     BASLA({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }),
-    { do: G({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }), q: { t: 'X ve Y sıvılarında derinliğe bağlı sıvı basıncı grafikleri veriliyor. Y sıvısının özkütlesi kaç kg/m³\'tür? (g = 10 m/s²)', o: ['800', '1000', '400', '8000', '1600'],
-      b: [FM('P = h · d · g') + ' → P–h grafiğinin eğimi d · g\'dir.'], s: [`Y: eğim = ${F('40 000 Pa', '5 m')} = 8000 = d · 10`, 'd = <em>800 kg/m³</em> ✓ (X: 1000 kg/m³, su)'] } },
+    { do: G({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }), q: { t: 'X ve Y sıvılarında derinliğe bağlı sıvı basıncı grafikleri veriliyor. Y sıvısının özkütlesi kaç g/cm³\'tür? (g = 10 m/s²)', o: ['0,8', '1', '0,4', '8', '1,6'],
+      b: [FM('P = h · d · g') + ' → P–h grafiğinin eğimi d · g\'dir.'], s: [`Y: eğim = ${F('40 kPa', '5 m')} = 8 kPa/m = d · 10`, 'd = 800 kg/m³ = <em>0,8 g/cm³</em> ✓ (X: 1 g/cm³, su)'] } },
     { do: G({ tur: 'PV', araba: 0, eg: [Array.from({ length: 51 }, (_, i) => { const V = 1 + i * 0.1; return [V, 12 / V]; })], etk: [[2, 6, '(2 L, 6 atm)'], [4, 3, '(4 L, ?)']], tmax: 6, ymax: 12, yA: 2, xEt: 'V (L)', yEt: 'P (atm)' }), q: { t: 'Sabit sıcaklıkta kapalı kaptaki gazın basınç–hacim grafiği veriliyor. Hacim 2 L iken basınç 6 atm ise 4 L iken basınç kaç atm olur?', o: ['3', '12', '6', '1,5', '9'],
       b: ['Boyle–Mariotte yasası (sabit sıcaklık): ' + FM('P<sub>1</sub> V<sub>1</sub> = P<sub>2</sub> V<sub>2</sub>')], s: ['6 · 2 = P · 4 → P = <em>3 atm</em> ✓'] } },
   ]);
@@ -11082,7 +11080,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   ekle('TYT', 'Dalgalar', [
     OQ('Gergin bir ipte ilerleyen dalga için,', [['Enerji taşır.', true, 'Dalga enerji taşır.'], ['İpin tanecikleri dalga ile birlikte ilerler.', false, 'Tanecikler yalnız yerinde titreşir; madde taşınmaz.'], ['İpin gerginliği artırılırsa dalganın hızı artar.', true, 'v = √(F/μ).']],
       [`Yaydaki dalga hızı: ${FM(`v = √${F('F', 'μ')}`)}`]),
-    OQ('Ses dalgaları ile ilgili,', [['Boşlukta yayılamaz.', true, 'Mekanik dalgadır; ortam gerekir.'], ['Havada boyuna dalgadır.', true, 'Tanecikler yayılma doğrultusunda titreşir.'], ['Havada ışıktan daha hızlı yayılır.', false, 'Ses ≈ 340 m/s, ışık ≈ 3 · 10⁸ m/s.']],
+    OQ('Ses dalgaları ile ilgili,', [['Boşlukta yayılamaz.', true, 'Mekanik dalgadır; ortam gerekir.'], ['Havada boyuna dalgadır.', true, 'Tanecikler yayılma doğrultusunda titreşir.'], ['Havada ışıktan daha hızlı yayılır.', false, 'Ses havada ≈ 340 m/s; ışık sesten yaklaşık bir milyon kat hızlıdır.']],
       ['Mekanik dalgalar maddesel ortamda yayılır; ışık elektromanyetik dalgadır.']),
   ]);
   ekle('TYT', 'Optik', [
@@ -11516,7 +11514,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       ['Kim · birim · ölçme', ['Bilimsel yöntemi deneyle kuran ilk büyük isimlerden biri <em>Galileo Galilei</em>dir (1600\'ler); İbn-i Heysem (965–1040) de optikte deneyi temel almıştır.', 'Ölçme: bir büyüklüğü aynı cinsten bir birimle karşılaştırmaktır. Uluslararası birim sistemi <em>SI</em> 1960\'ta kabul edildi; 7 temel birimi vardır (m, kg, s, A, K, mol, cd).']]],
     'TYT|Madde ve Özellikleri': [
       ['Madde ve özkütle', ['<em>Madde</em>: kütlesi ve hacmi olan, tanecikli yapıdaki her şeydir.', `<em>Özkütle (yoğunluk)</em>: birim hacimdeki kütle → ${FM(`d = ${F('m', 'V')}`)} · maddeyi tanıtan (ayırt edici) bir özelliktir.`]],
-      ['Kim · birim · ölçme', ['Altın tacın sahte olup olmadığını taşırılan suyla ilk anlayan <em>Arşimet</em>tir (MÖ 3. yy).', 'Birim: kg/m³ (SI). Kütle eşit kollu terazi ile, hacim dereceli silindir veya taşırma kabıyla ölçülür.']]],
+      ['Kim · birim · ölçme', ['Altın tacın sahte olup olmadığını taşırılan suyla ilk anlayan <em>Arşimet</em>tir (MÖ 3. yy).', 'Birim: g/cm³ (SI birimi kg/m³). Kütle eşit kollu terazi ile, hacim dereceli silindir veya taşırma kabıyla ölçülür.']]],
     'TYT|Hareket ve Kuvvet': [
       ['Hareket ve kuvvet nedir?', ['<em>Hareket</em>: bir cismin konumunun zamanla, bir gözlem noktasına göre değişmesidir.', `<em>Hız</em>: birim zamandaki yer değiştirme ${FM(`v = ${F('Δx', 'Δt')}`)} · <em>Kuvvet</em>: cismin hareket durumunu ya da şeklini değiştiren etki ${FM('F = m · a')}`]],
       ['Kim · birim · ölçme', ['Hareket yasalarını <em>Isaac Newton</em> 1687\'de <em>Principia</em> adlı kitabında yayımladı; eylemsizlik fikrini önce Galileo ortaya attı.', 'Birimler: hız m/s, ivme m/s², kuvvet <em>newton (N)</em> = kg · m/s². Kuvvet dinamometre ile ölçülür.']]],
@@ -11528,7 +11526,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       ['Kim · birim · ölçme', ['Celsius ölçeğini <em>Anders Celsius</em> (1742), mutlak (Kelvin) ölçeğini <em>Lord Kelvin</em> (1848) önerdi. Galileo ilk termoskobu yaptı.', 'Birimler (SI): sıcaklık kelvin (K) · ısı joule (J). (Sorularda sıcaklık °C ile verilirse: T = t + 273.) Isı kalorimetre kabıyla ölçülür.']]],
     'TYT|Elektrostatik': [
       ['Elektrik yükü nedir?', ['<em>Elektrik yükü</em>: maddenin, elektriksel kuvvet uygulamasını ve hissetmesini sağlayan temel özelliğidir. Proton (+), elektron (−) yüklüdür; yalnız elektronlar yer değiştirir.', `Aynı işaretli yükler iter, zıt işaretliler çeker. Kuvvet: ${FM(`F = k ${F('q<sub>1</sub> · q<sub>2</sub>', 'd<sup>2</sup>')}`)}`]],
-      ['Kim · birim · ölçme', ['Sürtünmeyle yüklenmeyi ilk Thales (MÖ 600, kehribar) gözledi. Kuvvet yasasını <em>Charles-Augustin de Coulomb</em> 1785\'te burulma terazisiyle buldu.', 'Birim: <em>coulomb (C)</em> · bir elektronun yükü e = 1,6 · 10<sup>−19</sup> C. Yükün varlığı ve işareti <em>elektroskop</em>la anlaşılır.']]],
+      ['Kim · birim · ölçme', ['Sürtünmeyle yüklenmeyi ilk Thales (MÖ 600, kehribar) gözledi. Kuvvet yasasını <em>Charles-Augustin de Coulomb</em> 1785\'te burulma terazisiyle buldu.', 'Birim: <em>coulomb (C)</em> · en küçük yük miktarı bir elektronun yüküdür (temel yük, e). Yükün varlığı ve işareti <em>elektroskop</em>la anlaşılır.']]],
     'TYT|Elektrik ve Manyetizma': [
       ['Akım, gerilim, direnç', [`<em>Akım</em>: iletkenin kesitinden birim zamanda geçen yük miktarı ${FM(`I = ${F('q', 't')}`)} · <em>Gerilim (potansiyel farkı)</em>: yükleri harekete geçiren "itiş".`, `<em>Direnç</em>: iletkenin akıma karşı koyması · Ohm yasası ${FM('V = I · R')}`]],
       ['Kim · birim · ölçme', ['Pili <em>Alessandro Volta</em> (1800), direnç yasasını <em>Georg Ohm</em> (1827) buldu. Akımın pusulayı saptırdığını <em>Hans Christian Ørsted</em> (1820) gördü: elektrik ile manyetizma bağlıdır.', 'Birimler: akım amper (A), gerilim volt (V), direnç ohm (Ω). Akım <em>ampermetre</em> (seri), gerilim <em>voltmetre</em> (paralel) ile ölçülür.']]],
@@ -11539,7 +11537,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       ['Dalga nedir?', ['<em>Dalga</em>: bir ortamda oluşan titreşimin (enerjinin) madde taşımadan yayılmasıdır.', `<em>Dalga boyu (λ)</em>: art arda iki tepe arası · <em>frekans (f)</em>: 1 saniyedeki titreşim sayısı · ${FM('v = λ · f')}`]],
       ['Kim · birim · ölçme', ['Dalgaların girişimini <em>Thomas Young</em> (1801) gösterdi; frekans birimi, elektromanyetik dalgaları üreten <em>Heinrich Hertz</em>\'in adını taşır.', 'Birimler: frekans hertz (Hz) = s<sup>−1</sup> (saniyedeki titreşim), dalga boyu m, hız m/s. Dalgalar leğende (dalga leğeni) ve yay/ip üzerinde incelenir.']]],
     'TYT|Optik': [
-      ['Işık ve yansıma', ['<em>Işık</em>: gözümüzün algıladığı elektromanyetik dalgadır; boşlukta c = 3 · 10<sup>8</sup> m/s hızla düz çizgide yayılır.', '<em>Yansıma</em>: ışığın yüzeye çarpıp geri dönmesi · gelme açısı = yansıma açısı (normale göre). <em>Kırılma</em>: ortam değiştirirken yön değiştirmesi.']],
+      ['Işık ve yansıma', ['<em>Işık</em>: gözümüzün algıladığı elektromanyetik dalgadır; boşlukta saniyede yaklaşık 300 bin km hızla düz çizgide yayılır.', '<em>Yansıma</em>: ışığın yüzeye çarpıp geri dönmesi · gelme açısı = yansıma açısı (normale göre). <em>Kırılma</em>: ortam değiştirirken yön değiştirmesi.']],
       ['Kim · birim · ölçme', ['Görmenin, cisimden göze gelen ışıkla olduğunu <em>İbn-i Heysem</em> (1021, <em>Kitâbü\'l-Menâzır</em>) deneylerle gösterdi. Kırılma yasası <em>Snell</em> (1621) adıyla bilinir.', 'Işık şiddeti birimi kandela (cd), aydınlanma lüks (lx), mercek gücü diyoptri (D). Açılar iletki ile ölçülür.']]],
     'AYT|Vektörler': [
       ['Vektör nedir?', ['<em>Skaler büyüklük</em>: yalnız sayı ve birimle anlatılır (kütle, zaman). <em>Vektörel büyüklük</em>: büyüklüğü yanında yönü de olan büyüklüktür (kuvvet, hız).', `Vektör okla gösterilir: ok boyu büyüklük, ok ucu yön. Dik iki vektörün bileşkesi ${FM('R<sup>2</sup> = A<sup>2</sup> + B<sup>2</sup>')}`]],

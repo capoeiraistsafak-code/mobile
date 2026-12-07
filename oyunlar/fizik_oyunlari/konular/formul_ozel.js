@@ -31,7 +31,7 @@
   O("Düzgün çembersel hareket yapan bir cisim için,I. Hız vektörü sabittir.", ['hız teğet; büyüklüğü (sürat) sabit, yönü sürekli değişir', `${s('a', 'm')} = ${F(k2('v'), 'r')} · yönü her an merkeze`]);
   O("Bir mobilya ustası aynı tahtadan bir tabure ve bütün boyutları 2 katı", ['boyutlar k katı → hacim (ağırlık) k³ katı · kesit alanı k² katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);
   // ---- Fizik bilimine giriş / madde ----
-  O('Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', ['E = P · t (enerji = güç · zaman)', '1 kWh = 1000 W · 3600 s = 3,6 · 10⁶ J']);
+  O('Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', ['E = P · t (enerji = güç · zaman)', '1 kWh = 1000 W · 3600 s']);
   O("Hangi madde suya (1 g/cm³) bırakılınca yüzer?", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
   O("Tablodaki maddelerden hangisi suda yüzer? (d_su = 1 g/cm³)", [`${s('d', 'cisim')} < ${s('d', 'sıvı')} → yüzer · eşitse askıda · büyükse batar`, `d = ${F('m', 'V')}`]);
   O("Yarıçapı r, yüksekliği h olan silindirin r ve h değerleri 4 katına çık", ['bütün boyutlar k katı → kesit k² katı · hacim k³ katı', `dayanıklılık ∝ ${F('kesit alanı', 'hacim')} ∝ ${F('1', 'k')}`]);

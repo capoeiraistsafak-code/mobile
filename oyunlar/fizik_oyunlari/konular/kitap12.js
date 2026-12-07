@@ -124,8 +124,8 @@
   // ---------------- BASINÇ · P–V ve P–h grafikleri ----------------
   banka('TYT', 'Basınç ve Kaldırma Kuvveti', 'TYT8-gr', '📈', 'basınç', 'Sıvı basıncı–derinlik, gaz basıncı–hacim grafikleri.', [
     BASLA({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }),
-    { do: G({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }), q: { t: 'X ve Y sıvılarında derinliğe bağlı sıvı basıncı grafikleri veriliyor. Y sıvısının özkütlesi kaç kg/m³\'tür? (g = 10 m/s²)', o: ['800', '1000', '400', '8000', '1600'],
-      b: [FM('P = h · d · g') + ' → P–h grafiğinin eğimi d · g\'dir.'], s: [`Y: eğim = ${F('40 000 Pa', '5 m')} = 8000 = d · 10`, 'd = <em>800 kg/m³</em> ✓ (X: 1000 kg/m³, su)'] } },
+    { do: G({ tur: 'Ph', araba: 0, eg: [[[0, 0], [5, 50]], [[0, 0], [5, 40]]], tmax: 5, ymax: 50, yA: 10, xEt: 'h (m)', yEt: 'P (kPa)', adlar: [[4.6, 46, 'X'], [4.6, 37, 'Y']] }), q: { t: 'X ve Y sıvılarında derinliğe bağlı sıvı basıncı grafikleri veriliyor. Y sıvısının özkütlesi kaç g/cm³\'tür? (g = 10 m/s²)', o: ['0,8', '1', '0,4', '8', '1,6'],
+      b: [FM('P = h · d · g') + ' → P–h grafiğinin eğimi d · g\'dir.'], s: [`Y: eğim = ${F('40 kPa', '5 m')} = 8 kPa/m = d · 10`, 'd = 800 kg/m³ = <em>0,8 g/cm³</em> ✓ (X: 1 g/cm³, su)'] } },
     { do: G({ tur: 'PV', araba: 0, eg: [Array.from({ length: 51 }, (_, i) => { const V = 1 + i * 0.1; return [V, 12 / V]; })], etk: [[2, 6, '(2 L, 6 atm)'], [4, 3, '(4 L, ?)']], tmax: 6, ymax: 12, yA: 2, xEt: 'V (L)', yEt: 'P (atm)' }), q: { t: 'Sabit sıcaklıkta kapalı kaptaki gazın basınç–hacim grafiği veriliyor. Hacim 2 L iken basınç 6 atm ise 4 L iken basınç kaç atm olur?', o: ['3', '12', '6', '1,5', '9'],
       b: ['Boyle–Mariotte yasası (sabit sıcaklık): ' + FM('P<sub>1</sub> V<sub>1</sub> = P<sub>2</sub> V<sub>2</sub>')], s: ['6 · 2 = P · 4 → P = <em>3 atm</em> ✓'] } },
   ]);

@@ -17,7 +17,7 @@
   // TYT 8 · BASINÇ VE KALDIRMA KUVVETİ — dinamometreye asılı blok suya iner
   // =====================================================================
   const s8 = sahne({ icon: '🌊', cam: [[2.6, 4.8, 14], [0.2, 3.0, 0]], plate: [12, 7, 0, 0],
-    data: [['Suyun özkütlesi', '1000 kg/m³'], ['g', '10 m/s²']],
+    data: [['Suyun özkütlesi', '1 g/cm³'], ['g', '10 m/s²']],
     S0: () => ({ bat: 0, hedef: 0, G: 15, V: 500, dSiv: 1000 }),
     kur(g) {
       silindir(g, 1.8, 1.8, 3, 0xbfdbfe, 0, 1.5, 0, { op: 0.25, edge: false });
@@ -48,8 +48,8 @@
     qp: (at, S, o) => o.blok.position.clone().add(V3(1.6, 0.6, 0)) });
   const d8 = ders(s8, { yk: 'TYT8-d1', no: 1, icon: '🤿', name: 'Su neden yukarı iter?', task: 'Katı ve sıvı basıncı, kaldırma kuvveti, yüzme ve batma.', steps: [
     { k: { tur: 'merak', b: 'Suda arkadaşımızı kaldırmak neden kolaydır?', m: ['Havuzda insanlar daha hafif gibidir. Su onları yukarı mı itiyor?', 'Önce basıncı, sonra kaldırma kuvvetini inceleyelim.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Basınç', m: [`Katı basıncı: ${FM(`P = ${F('F', 'A')}`)} (Pa) · bıçağın keskin tarafı az alan → büyük basınç`, `Sıvı basıncı: ${FM('P = h · d · g')} · derinlik arttıkça artar, kabın şekline bağlı değildir.`, 'Örnek: 2 m derinlikte suyun basıncı 2 · 1000 · 10 = 20 000 Pa'] } },
-    { p: { t: 'Hacmi 500 cm³, ağırlığı 15 N olan blok suya <b>yarısına kadar</b> batırılıyor. Dinamometre ne gösterir?', o: ['15 N', '12,5 N', '7,5 N', '0'], d: 1, b: ['Blok: V = 500 cm³, G = 15 N · yarısı batıyor → V<sub>batan</sub> = 250 cm³', 'Su: d = 1 g/cm³ = 1000 kg/m³ · g = 10 m/s² · 1 cm³ = 10<sup>−6</sup> m³', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
+    { k: { tur: 'kavram', b: 'Basınç', m: [`Katı basıncı: ${FM(`P = ${F('F', 'A')}`)} (Pa) · bıçağın keskin tarafı az alan → büyük basınç`, `Sıvı basıncı: ${FM('P = h · d · g')} · derinlik arttıkça artar, kabın şekline bağlı değildir.`, 'Örnek: 50 cm (0,5 m) derinlikte suyun basıncı 0,5 · 1000 · 10 = 5000 Pa (d<sub>su</sub> = 1 g/cm³ = 1000 kg/m³)'] } },
+    { p: { t: 'Hacmi 500 cm³, ağırlığı 15 N olan blok suya <b>yarısına kadar</b> batırılıyor. Dinamometre ne gösterir?', o: ['15 N', '12,5 N', '7,5 N', '0'], d: 1, b: ['Blok: V = 500 cm³, G = 15 N · yarısı batıyor → V<sub>batan</sub> = 250 cm³', 'Su: d = 1 g/cm³ (1 cm³ su 1 g gelir) · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
     { do: S => { S.hedef = 0.4; }, sub: 'Bloğu suya indirelim.', go: '▶︎ İndir' },
     { sub: 'Blok yarısına kadar batıyor…', until: S => Math.abs(S.bat - S.hedef) < 0.002 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['e8k', 'e8d', 'e8G'], m: [`Su bloğu yukarı iter: ${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')}`, 'V<sub>batan</sub> = 250 cm³ → F<sub>k</sub> = 2,5 N → dinamometre 15 − 2,5 = 12,5 N', 'Kaldırma kuvveti, batan kısmın yer değiştirdiği sıvının ağırlığına eşittir (Arşimet).'] } },
@@ -62,13 +62,13 @@
     { k: { tur: 'gunluk', b: 'Yüzme ve batma', m: ['Yüzen cisimde F<sub>k</sub> = G → batan oran = d<sub>cisim</sub> / d<sub>sıvı</sub>.', 'Buz (0,9 g/cm³) suda hacminin %90\'ı batık yüzer: buzdağının çoğu su altındadır.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`P = ${F('F', 'A')}`)} · ${FM('P = h d g')} · ${FM('F<sub>k</sub> = V<sub>batan</sub> d g')}`, 'Dinamometre: G − F<sub>k</sub>. Yüzende F<sub>k</sub> = G.'] } },
   ] });
-  const g8 = gorev(s8, { yk: 'TYT8-g1', no: 1, icon: '⚓', name: 'Bloğu sudan çıkar', task: 'Sıvı basıncını, kaldırma kuvvetini ve dinamometre değerini bulun.', data: [['Bloğun ağırlığı', 'G = 12 N'], ['Bloğun hacmi', 'V = 400 cm³'], ['Suyun özkütlesi', '1000 kg/m³']], steps: [
+  const g8 = gorev(s8, { yk: 'TYT8-g1', no: 1, icon: '⚓', name: 'Bloğu sudan çıkar', task: 'Sıvı basıncını, kaldırma kuvvetini ve dinamometre değerini bulun.', data: [['Bloğun ağırlığı', 'G = 12 N'], ['Bloğun hacmi', 'V = 400 cm³'], ['Suyun özkütlesi', '1 g/cm³']], steps: [
     { do: S => { S.G = 12; S.V = 400; }, sub: '12 N ağırlığında, 400 cm³ hacminde blok.', go: '▶︎ Başlat' },
-    { q: { t: 'Havuzda 2 m derinlikte suyun basıncı kaç Pa\'dır? (açık hava basıncını hesaba katmayın)', o: ['20 000 Pa', '2 000 Pa', '200 Pa', '500 Pa'],
-      s: [`${FM('P = h · d · g')} = 2 · 1000 · 10 = <em>20 000 Pa</em> ✓`], n: ['Sıvı basıncı yalnız derinliğe ve sıvının özkütlesine bağlıdır; kabın şekli ve genişliği önemli değildir.'] } },
+    { q: { t: 'Havuzda 50 cm derinlikte suyun basıncı kaç Pa\'dır? (açık hava basıncını hesaba katmayın)', o: ['5000 Pa', '500 Pa', '50 Pa', '2500 Pa'],
+      s: [`${FM('P = h · d · g')} = 0,5 · 1000 · 10 = <em>5000 Pa</em> ✓`, 'h = 50 cm = 0,5 m · d = 1 g/cm³ = 1000 kg/m³'], n: ['Sıvı basıncı yalnız derinliğe ve sıvının özkütlesine bağlıdır; kabın şekli ve genişliği önemli değildir.'] } },
     { do: S => { S.hedef = 0.8; }, sub: 'Blok tamamen batırılıyor…', until: S => Math.abs(S.bat - S.hedef) < 0.002 },
     { q: { t: '400 cm³ hacimli blok tamamen battığında kaldırma kuvveti kaç N\'dur?', o: ['4 N', '12 N', '40 N', '0,4 N', '8 N'], lab: 'F<sub>k</sub> = ?', f: ['e8k'],
-      s: ['V = 400 cm³ = 4 · 10⁻⁴ m³', `${FM('F<sub>k</sub> = V · d · g')} = 4 · 10⁻⁴ · 1000 · 10 = <em>4 N</em> ✓`], n: ['Birimleri SI\'a çevirin: 1 cm³ = 10⁻⁶ m³.'] } },
+      s: [`${FM('F<sub>k</sub> = V · d · g')}`, 'Yer değiştiren su: 400 cm³ · 1 g/cm³ = 400 g = 0,4 kg', 'F<sub>k</sub> = 0,4 · 10 = <em>4 N</em> ✓'], n: ['Kaldırma kuvveti, yerinden çıkan suyun ağırlığıdır.'] } },
     { q: { t: 'Bu durumda dinamometre kaç N gösterir?', o: ['8 N', '12 N', '16 N', '4 N', '24 N'], f: ['e8d', 'e8T', 'e8G', 'e8k'],
       s: ['Blok dengede: T + F<sub>k</sub> = G', `T = 12 − 4 = <em>8 N</em> ✓`], n: ['Dinamometre ipteki gerilmeyi (T) gösterir; suda "görünür ağırlık" azalır.'] } },
     { q: { t: 'Özkütlesi 0,6 g/cm³ olan tahta suda (1 g/cm³) yüzüyor. Hacminin yüzde kaçı su içindedir?', o: ['%60', '%40', '%100', '%6'],

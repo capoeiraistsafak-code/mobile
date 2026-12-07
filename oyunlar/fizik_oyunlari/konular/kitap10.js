@@ -39,7 +39,7 @@
     { do: D(lab(4)), q: { t: 'Kuvvet hangi aletle ölçülür ve SI birimi nedir?', o: ['Dinamometre, newton', 'Terazi, kilogram', 'Barometre, pascal', 'Ampermetre, amper'],
       b: ['Her büyüklüğün kendine özgü ölçü aleti ve birimi vardır.'], s: ['Kuvvet → <em>dinamometre</em>, birimi <em>newton (N)</em> ✓'], n: ['Kütle eşit kollu terazi ile ölçülür ve değişmez; ağırlık (kuvvet) dinamometreyle ölçülür ve yere göre değişir.'] } },
     { do: D(lab(1)), q: { t: 'Evlerdeki elektrik sayacında okunan "kWh" hangi büyüklüğün birimidir?', o: ['Enerji', 'Güç', 'Akım', 'Gerilim'],
-      b: [FM('Enerji = Güç · Zaman') + ' · 1 kWh = 1000 W · 3600 s'], s: ['kW (güç) × h (zaman) → <em>enerji</em> ✓ (1 kWh = 3,6 · 10⁶ J)'] } },
+      b: [FM('Enerji = Güç · Zaman') + ' · 1 kWh = 1000 W · 3600 s'], s: ['kW (güç) × h (zaman) → <em>enerji</em> ✓ (1 kWh = 1000 W · 3600 s)'] } },
     { do: D(lab(3)), q: { t: 'Bilimsel bilgi için hangisi doğrudur?', o: ['Yeni kanıtlarla değişebilir', 'Bir kez kanıtlanınca hiç değişmez', 'Yalnız gözleme dayanır, deney gerekmez', 'Kişiden kişiye değişir'],
       b: ['Bilimsel bilgi gözlem, deney ve akıl yürütmeyle elde edilir; sınanabilir ve yanlışlanabilir.'], s: ['Bilimsel bilgi kesin değildir; yeni kanıtlarla <em>değişebilir</em> ✓ (ör. atom modelleri)'] } },
   ], [
@@ -106,8 +106,8 @@
   const kr = (qa, qb, ra = 0.6, rb = 0.6, d = 4) => ({ qa, qb, ra, rb, d, dok: 0, faz: 0, paylasti: 0 }), krG = S => { S.dok = 1; };
   bank('TYT', 'Elektrostatik', SH.statik, 'TYT6', '⚡', 'elektrostatik', 'Yükün kaynağı, sivri uç, topraklama, iki elektroskobun bağlanması, ortamın kuvvete etkisi, alan çizgileri, iletkende yük dağılımı.', [
     BAS(kr(4, -2), 'İki iletken küre yalıtkan ayaklar üzerinde.'),
-    { do: D(kr(4, 0)), q: { t: 'Nötr bir cisimden 5 · 10¹² elektron alınırsa cismin yükü kaç C olur? (e = 1,6 · 10⁻¹⁹ C)', o: ['+8 · 10⁻⁷', '−8 · 10⁻⁷', '+3,1 · 10⁻⁷', '−5 · 10¹²'],
-      b: [FM('q = n · e') + ' · elektron kaybeden cisim (+) yüklenir.'], s: ['q = 5 · 10¹² · 1,6 · 10⁻¹⁹ = 8 · 10⁻⁷ C', 'Elektron verdi → <em>+8 · 10⁻⁷ C</em> ✓'] } },
+    { do: D(kr(4, 0)), q: { t: 'Nötr bir cisimden 20 elektron alınırsa cismin yükü ne olur? (e: bir elektronun yükünün büyüklüğü)', o: ['+20e', '−20e', '+10e', '0'],
+      b: [FM('q = n · e') + ' · elektron kaybeden cisim (+) yüklenir.'], s: ['q = n · e = 20e', 'Elektron verdi (proton fazlası) → <em>+20e</em> ✓'] } },
     { do: D(kr(6, 0)), q: { t: 'Yüklü bir iletkende yükler en çok nerede toplanır?', o: ['Sivri uçlarda', 'İletkenin merkezinde', 'Düz yüzeylerde', 'Her yerde eşit'],
       b: ['İletkende yükler birbirini iterek dış yüzeye yerleşir; yüzeyin eğriliği büyük (sivri) yerlerde yük yoğunluğu büyüktür.'], s: ['<em>Sivri uçlarda</em> ✓'], n: ['Paratoner (yıldırımsavar) sivri uçlu yapılır: yükü toprağa akıtır.'] } },
     { do: D(kr(-6, 0)), q: { t: 'Nötr iletken küreyi etki ile (+) yüklemek için doğru işlem sırası hangisidir? I. (−) çubuk yaklaştırılır. II. Küre topraklanır. III. Toprak bağlantısı kesilir. IV. Çubuk uzaklaştırılır.', o: ['I – II – III – IV', 'I – II – IV – III', 'II – I – IV – III', 'I – IV – II – III'],
@@ -141,8 +141,8 @@
       b: [FM('V = I · R') + ' · V–I grafiğinin eğimi dirençtir.'], s: ['R = 6 / 1,5 = 4 Ω', 'I = 10 / 4 = <em>2,5 A</em> ✓'] } },
     { do: D(dv({ pil: 2 })), q: { t: 'Özdeş iki pil seri yerine paralel bağlanırsa lambanın parlaklığı ve pillerin tükenme süresi nasıl değişir? (iç direnç önemsiz)', o: ['Parlaklık azalır, piller daha uzun dayanır', 'Parlaklık artar, süre kısalır', 'İkisi de değişmez', 'Parlaklık artar, süre uzar'],
       b: ['Seri: ε<sub>eş</sub> = ε₁ + ε₂ · Paralel (özdeş): ε<sub>eş</sub> = ε, akım pillere paylaştırılır.'], s: ['Paralelde gerilim yarıya iner → akım ve parlaklık <em>azalır</em>; her pilden yarım akım çekilir ve akım da azalmıştır → piller <em>çok daha uzun</em> dayanır ✓'] } },
-    { do: D(dv({ R1: 4, R2: 4 })), q: { t: '220 V\'luk kettle\'ın direnci 44 Ω. 2 dakikada ürettiği ısı kaç J\'dür?', o: ['132 000', '1100', '5280', '26 400'],
-      b: [FM(`W = ${F('V<sup>2</sup>', 'R')} · t`) + ' = I² R t'], s: [`P = ${F('220²', '44')} = 1100 W`, 'W = 1100 · 120 = <em>132 000 J</em> ✓'] } },
+    { do: D(dv({ R1: 4, R2: 4 })), q: { t: 'Direnci 20 Ω olan kettle\'dan 5 A akım geçiyor. 10 saniyede ürettiği ısı kaç J\'dür?', o: ['5000', '1000', '500', '2500'],
+      b: [FM(`W = ${F('V<sup>2</sup>', 'R')} · t`) + ' = I² R t'], s: ['P = I² · R = 5² · 20 = 500 W', 'W = P · t = 500 · 10 = <em>5000 J</em> ✓'] } },
     { do: D(dv({ mod: 'paralel', R1: 4, R2: 4 })), q: { t: 'Özdeş üç lambadan K tek başına bir kolda, L ve M birbirine seri olarak ikinci kolda; iki kol aynı üretece paralel bağlı. Parlaklık sıralaması nedir?', o: ['K > L = M', 'L = M > K', 'K = L = M', 'K < L < M', 'K > M = L'],
       b: [FM(`P = ${F('V<sup>2</sup>', 'R')}`) + ' · paralel kolların gerilimi eşittir; seri lambalar gerilimi paylaşır.'], s: ['K\'nin gerilimi V, L ve M\'nin her biri V/2', 'P ∝ V² → <em>K > L = M</em> ✓'] } },
     { do: D(mk({ it: 1, ayr: 0.6 })), q: { t: 'İki mıknatıs arasındaki uzaklık 2 katına çıkarılırsa aralarındaki manyetik kuvvet ne olur?', o: [`${F('1', '4')}'üne iner`, 'Yarıya iner', '2 katına çıkar', 'Değişmez'],

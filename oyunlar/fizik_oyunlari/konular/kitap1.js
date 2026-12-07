@@ -26,7 +26,7 @@
     const ak = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), SIVI(0x60a5fa, 0.8)); a.add(ak); a.akis = ak; return a; };
 
   // ---------------- 3D BASINÇ LABORATUVARI (7 düzenek) ----------------
-  const BR = [[2, 0.5, 1, 0.02], [2, 1, 0.5, 0.01], [1, 2, 0.5, 0.005]];   // tuğla konumları: genişlik x, yükseklik, derinlik z (birim; 1 birim = 10 cm), taban alanı m²
+  const BR = [[2, 0.5, 1, 0.02], [2, 1, 0.5, 0.01], [1, 2, 0.5, 0.005]];   // tuğla konumları: genişlik x, yükseklik, derinlik z (birim; 1 birim = 10 cm), taban alanı m² (ekranda cm²)
   const KAP = [0.5, 0.85, 0.28], KX = [-2.6, 0, 2.6], KH = 2;          // kapların taban/üst yarıçapı (1 birim = 20 cm), boyu
   const rAt = (i, y) => 0.5 + (KAP[i] - 0.5) * y / KH;
   const hacim = (i, h) => { const r = rAt(i, h); return 3 * h * (r * r + r * 0.5 + 0.25) / 3; };   // π = 3 alınır
@@ -34,9 +34,9 @@
   const AKY = x => { const u = Math.min(1, Math.max(0, (Math.abs(x) - 0.6) / 0.6)); return 0.3 + 0.3 * (u * u * (3 - 2 * u)); };   // borunun yarıçapı
   const BARO = { 0: 76, 1000: 67, 2000: 60 };
   const MODLAR = ['kati', 'sivi', 'ubor', 'hid', 'akis', 'gaz', 'kald'];
-  const sBs = sahne({ icon: '🧱', cam: [[0, 3.4, 10.5], [0, 1.5, 0]], plate: [12, 5, 0, 0], data: [['g', '10 m/s²'], ['Suyun özkütlesi', '1000 kg/m³ (1 g/cm³)']],
+  const sBs = sahne({ icon: '🧱', cam: [[0, 3.4, 10.5], [0, 1.5, 0]], plate: [12, 5, 0, 0], data: [['g', '10 m/s²'], ['Suyun özkütlesi', '1 g/cm³']],
     cam2: S => ({ kati: [[2.3, 3.2, 10.2], [2.3, 0.9, 0]], sivi: [[2.3, 3.6, 12.2], [2.3, 2.1, 0]], ubor: [[2.9, 3, 10.7], [2.9, 1.9, 0]], hid: [[2.6, 3.2, 11.2], [2.6, 1.5, 0]], akis: [[2.3, 2.8, 11.2], [2.3, 1.6, 0]], gaz: [[0.9, 3.4, 13.5], [0.9, 2.1, 0]], kald: [[2.9, 3.6, 13], [2.9, 2.4, 0]] })[S.mod],
-    S0: () => ({ mod: 'kati', o: 0, ust: 0, dongu: 0, kes: 0, karis: 0, yagH: 1, s1: 0.01, s2: 0.25, mk: 1000, x1: 50, V: 1, dt: 0.6, indH: 1, h: 1.5, dolum: 0, tt: 0, hs: [0, 0, 0], iz: [[], [], []], iki: 0, yag: 0, itis: 0, hiz: 1, irt: 0, gazP: 86, cis: 'demir', ind: 0, kos: 0 }),
+    S0: () => ({ mod: 'kati', o: 0, ust: 0, dongu: 0, kes: 0, karis: 0, yagH: 1, s1: 10, s2: 200, mk: 800, x1: 40, V: 1, dt: 0.6, indH: 1, h: 1.5, dolum: 0, tt: 0, hs: [0, 0, 0], iz: [[], [], []], iki: 0, yag: 0, itis: 0, hiz: 1, irt: 0, gazP: 86, cis: 'demir', ind: 0, kos: 0 }),
     kur(g) {
       const G = {}; MODLAR.forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
       const ece = FZ.kiz(g, 0xdb2777, 1.15);
@@ -114,7 +114,7 @@
         o.ece.position.set(-2.6, 0, 0.3); o.ece.rotation.y = -0.4;
         const top_ = yb + h * (1 + S.ust), c = V3(0.4, yb + h * (1 + S.ust) / 2, d / 2 + 0.05);
         A(o.oG, c.clone().add(V3(-0.2, 0, 0)), V3(0, -1, 0), Gt * KN, 'bsG', -0.55); A(o.oN, V3(0.75, yb, d / 2 + 0.05), V3(0, 1, 0), Gt * KN, 'bsN', 0.35);
-        FZ.setTag('bsK', `G = ${Gt} N · S = ${String(Sm).replace('.', ',')} m² · P = ${F('G', 'S')} = <b>${Math.round(P)} Pa</b>`); FZ.show('bsK', V3(0.4, 3.1, 0), 1);
+        FZ.setTag('bsK', `G = ${Gt} N · S = ${Math.round(Sm * 10000)} cm² · P = <b>${Math.round(P)} Pa</b>`); FZ.show('bsK', V3(0.4, 3.1, 0), 1);
       } else if (S.mod === 'sivi') {
         if (S.dolum) { if (S.kos) S.tt += dt; const Q = 0.55;
           for (let i = 0; i < 3; i++) { S.hs[i] = Math.min(KH, hBul(i, Q * S.tt)); if (S.kos) { const L = S.iz[i]; if (!L.length || S.tt - L[L.length - 1][0] > 0.05) L.push([S.tt, S.hs[i]]); } }
@@ -155,9 +155,9 @@
         o.ece.position.set(-3.1, 0, 0); o.ece.rotation.y = 0; FZ.koluUzat(o.ece, 0, V3(-2.3, y1 + 1.3, 0.05)); FZ.koluUzat(o.ece, 1, V3(-2.3, y1 + 1.3, -0.05));
         const F1 = S.mk * 10 * S.s1 / S.s2; A(o.oT, V3(-2.3, y1 + 1.4 + F1 * 0.0025, 0.3), V3(0, -1, 0), F1 * 0.0025, 'bsT', 0.4); /* ok boyu F1 ile orantılı, ucu kola değer */ FZ.setTag('bsT', `F<sub>1</sub> = ${Math.round(F1)} N`);
         A(o.oG, V3(1.2, y2 + 1.1, 1.0), V3(0, -1, 0), S.mk * 10 * 0.0025 * 0.1, 'bsG', 0.6); FZ.setTag('bsG', `G = ${S.mk * 10} N (ölçek ⅒)`);
-        FZ.setTag('bsA', `S<sub>1</sub> = ${String(S.s1).replace('.', ',')} m² · iniş ${Math.round(x1 * 60)} cm`); FZ.show('bsA', V3(-2.3, -0.35, 0.5), 1);
-        FZ.setTag('bsB', `S<sub>2</sub> = ${String(S.s2).replace('.', ',')} m² · çıkış ${fs(x2 * 60)} cm`); FZ.show('bsB', V3(1.2, -0.35, 1.3), 1);
-        FZ.setTag('bsK', `${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')} → ${F(String(Math.round(F1)), String(S.s1).replace('.', ','))} = ${F(String(S.mk * 10), String(S.s2).replace('.', ','))}`); FZ.show('bsK', V3(0.3, 3.7, 0), 1);
+        FZ.setTag('bsA', `S<sub>1</sub> = ${S.s1} cm² · iniş ${Math.round(x1 * 60)} cm`); FZ.show('bsA', V3(-2.3, -0.35, 0.5), 1);
+        FZ.setTag('bsB', `S<sub>2</sub> = ${S.s2} cm² · çıkış ${fs(x2 * 60)} cm`); FZ.show('bsB', V3(1.2, -0.35, 1.3), 1);
+        FZ.setTag('bsK', `${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')} → ${F(String(Math.round(F1)), String(S.s1))} = ${F(String(S.mk * 10), String(S.s2))}`); FZ.show('bsK', V3(0.3, 3.7, 0), 1);
       } else if (S.mod === 'akis') {
         o.tan.forEach(m => { const u = m.userData, r = AKY(u.x), v = S.hiz * (0.6 / r) ** 2 * 0.6; u.x += v * dt; if (u.x > 3.6) u.x -= 7.2; const rr = AKY(u.x) * 0.8 * u.r; m.position.set(u.x, 0.9 + Math.sin(u.a) * rr, Math.cos(u.a) * rr); });
         const hs = [-2.4, 0, 2.4].map(x => { const v = S.hiz * (0.6 / AKY(x)) ** 2; return Math.max(0.15, 2.4 - 0.11 * v * v); });
@@ -202,11 +202,11 @@
     { k: { tur: 'merak', b: 'Aynı tuğla, aynı ağırlık… ama neden bazen derin, bazen sığ iz bırakıyor?', m: ['Ece tuğlayı üç farklı yüzü üstüne koyup süngerdeki izi karşılaştıracak.'], dugme: 'İzleyelim ▶︎' } },
     { k: { tur: 'kavram', b: 'Basınç kuvveti ve basınç', f: ['bsG', 'bsN'], m: ['Tuğla süngere ağırlığı kadar kuvvet uygular: buna <em>basınç kuvveti</em> (F) denir. Burada F = G = 20 N.', `Birim yüzeye düşen kuvvete <em>basınç</em> denir: ${FM(`P = ${F('F', 'S')}`)} · birimi N/m² = pascal (Pa).`] } },
     { do: S => { S.o = 1; }, sub: 'Ece tuğlayı yan yüzüne çevirdi: yere değen yüzey yarıya indi.', wait: 2.5 },
-    { p: { t: 'Tuğla en küçük yüzü (0,005 m²) üstüne dikilirse süngerdeki iz nasıl olur?', o: ['En sığ iz', 'Aynı iz', 'En derin iz', 'İz oluşmaz'], d: 2, b: ['Tuğlanın ağırlığı her konumda aynıdır (F = G).', 'Süngerdeki izin derinliği basınca bağlıdır: P = F / A'] } },
+    { p: { t: 'Tuğla en küçük yüzü (50 cm²) üstüne dikilirse süngerdeki iz nasıl olur?', o: ['En sığ iz', 'Aynı iz', 'En derin iz', 'İz oluşmaz'], d: 2, b: ['Tuğlanın ağırlığı her konumda aynıdır (F = G).', 'Süngerdeki izin derinliği basınca bağlıdır: P = F / A'] } },
     { do: S => { S.o = 2; }, sub: 'Tuğla dik konuldu…', wait: 2.5 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Yüzey küçüldü, basınç büyüdü', f: ['bsK'], m: ['Üç konumda da F = 20 N (ağırlık değişmedi). Basınçlar: 1000 Pa, 2000 Pa, <em>4000 Pa</em>.', 'Neden? Aynı kuvvet daha küçük bir alana dağılınca her santimetrekareye düşen pay artar.'] } },
     { do: S => { S.ust = 1; }, sub: 'Ece dik tuğlanın üstüne özdeş bir tuğla daha koydu.', wait: 2.5 },
-    { k: { tur: 'ornek', b: 'Küçük örnek', f: ['bsK'], m: ['Ağırlık 40 N oldu, yüzey aynı (0,005 m²): P = 40 / 0,005 = <em>8000 Pa</em> → basınç 2 katına çıktı.', 'Kural: P, G ile doğru, S ile ters orantılıdır.'] } },
+    { k: { tur: 'ornek', b: 'Küçük örnek', f: ['bsK'], m: ['Ağırlık 20 N\'dan 40 N\'a çıktı, yüzey aynı (50 cm²): basınç 4000 Pa\'dan <em>8000 Pa</em>\'a, yani 2 katına çıktı.', 'Kural: P, G ile doğru, S ile ters orantılıdır.'] } },
     { k: { tur: 'gunluk', b: 'Günlük hayatta', m: ['Bıçak ve iğnenin ucu sivridir (S küçük → P büyük, kolay keser).', 'Kar ayakkabısı, tankların paleti, kamyonların çok tekerleği yüzeyi büyütür (P küçük → batmaz).'] } },
     { k: { tur: 'dikkat', b: 'UYARI · Kesme ve çevirme', m: ['Düzgün (dik kenarlı) bir cisim düşey kesilip yarısı alınırsa G ve S yarıya iner: <em>P değişmez</em>.', 'Katılar basıncı yalnız kuvvet doğrultusunda iletir; sıvılar ise her yöne iletir.'] } },
     { do: S => md(S, 'sivi', { h: 1.5, dolum: 0, iki: 0 }), sub: 'Hafta sonu Ece babasıyla bir barajı gezdi. Barajın duvarı tabana doğru kalınlaşıyordu. Eve dönünce üç farklı kapla deney kurdu.', go: '▶︎ Devam' },
@@ -230,15 +230,15 @@
     { do: S => { S.kos = 1; }, sub: 'Yağ dökülüyor; su sağ kolda yükseliyor…', until: S => S.yag >= 1 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Eşit basınç düzlemi', f: ['bsA', 'bsB', 'bsC'], m: ['Yağ–su sınırından geçen yatay düzlemde iki koldaki basınçlar eşittir:', `${FM('h<sub>yağ</sub> · d<sub>yağ</sub> = h<sub>su</sub> · d<sub>su</sub>')} → 10 · 0,8 = h<sub>su</sub> · 1 → h<sub>su</sub> = <em>8 cm</em>.`, 'Yağ daha az yoğun olduğu için daha uzun sütun gerekir: yağ yüzeyi suyunkinden <em>2 cm</em> yüksekte.'] } },
     { do: S => md(S, 'hid', { itis: 0 }), sub: 'Ece babasıyla oto tamircisine gitti. Usta, küçük bir pistonu iterek koca arabayı kaldırıyordu.', go: '▶︎ Pistonu it' },
-    { do: S => { S.kos = 1; }, sub: 'Usta küçük pistonu 50 cm aşağı itiyor…', until: S => S.itis >= 1 },
-    { k: { tur: 'kavram', b: 'Pascal ilkesi ve hidrolik lift', f: ['bsK', 'bsT', 'bsG'], m: ['Kapalı kaptaki sıvı, üzerine uygulanan basıncı <em>her yöne aynen</em> iletir.', `${FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)} → 400 N ile 10 000 N\'luk araba kaldırılır (25 kat).`] } },
-    { k: { tur: 'dikkat', b: 'Kuvvetten kazanç, yoldan kayıp', f: ['bsA', 'bsB'], m: ['Sıvının hacmi değişmez: S<sub>1</sub> · x<sub>1</sub> = S<sub>2</sub> · x<sub>2</sub> → 50 cm iniş, yalnız <em>2 cm</em> çıkış.', 'Yapılan iş aynıdır (400 · 0,5 = 10 000 · 0,02 = 200 J): hidrolik makine enerji kazandırmaz.'] } },
+    { do: S => { S.kos = 1; }, sub: 'Usta küçük pistonu 40 cm aşağı itiyor…', until: S => S.itis >= 1 },
+    { k: { tur: 'kavram', b: 'Pascal ilkesi ve hidrolik lift', f: ['bsK', 'bsT', 'bsG'], m: ['Kapalı kaptaki sıvı, üzerine uygulanan basıncı <em>her yöne aynen</em> iletir.', `${FM(`${F('F<sub>1</sub>', 'S<sub>1</sub>')} = ${F('F<sub>2</sub>', 'S<sub>2</sub>')}`)} → S<sub>1</sub> = 10 cm², S<sub>2</sub> = 200 cm²: 400 N ile 8000 N\'luk araba kaldırılır (20 kat).`] } },
+    { k: { tur: 'dikkat', b: 'Kuvvetten kazanç, yoldan kayıp', f: ['bsA', 'bsB'], m: ['Sıvının hacmi değişmez: S<sub>1</sub> · x<sub>1</sub> = S<sub>2</sub> · x<sub>2</sub> → 40 cm iniş, yalnız <em>2 cm</em> çıkış.', 'Yapılan iş aynıdır (400 N · 40 cm = 8000 N · 2 cm): hidrolik makine enerji kazandırmaz.'] } },
     { do: S => md(S, 'akis', { hiz: 1 }), sub: 'Eve dönerken hortumun ucunu sıktı: su daha hızlı ve uzağa fışkırdı. Laboratuvarda daralan bir cam boruya üç ince boru taktı.', wait: 3 },
     { p: { t: 'Borunun dar kısmındaki manometre borusunda su seviyesi diğerlerine göre nasıldır?', o: ['Daha yüksek', 'Daha alçak', 'Aynı', 'Su hiç çıkmaz'], d: 1 } },
     { k: { tur: 'gozlem', sonuc: true, b: 'Hızın büyük olduğu yerde basınç küçük', f: ['bsv0', 'bsv1', 'bsK'], m: ['Dar kesitte su hızlanır (kesit yarıçapı yarıya inince hız 4 katı). Hızlanan akışkanın basıncı düşer: orta borudaki su <em>alçak</em>.', 'Neden? Akışkan hızlanırken enerjisinin bir kısmı hıza harcanır; duvara yaptığı basınç azalır (Bernoulli ilkesi).'] } },
     { k: { tur: 'gunluk', b: 'Bernoulli günlük hayatta', m: ['Uçak kanadının üstünde hava hızlı, altında yavaş akar: alttaki basınç büyük → kaldırma.', 'Fırtınada çatı uçar, açık camdan perde dışarı çıkar, yanından hızlı tren geçen kişi trene doğru çekilir.'] } },
     { do: S => md(S, 'gaz', { irt: 0, gazP: 86 }), sub: 'Yaz tatilinde Ece ailesiyle deniz kenarından dağa çıktı. Yanında bir cıvalı barometre vardı.', wait: 2 },
-    { k: { tur: 'kavram', b: 'Açık hava basıncı (Torricelli)', f: ['bsA'], m: ['Atmosferin ağırlığı her yere basınç yapar. Torricelli, cıvalı tüpte cıvanın deniz seviyesinde <em>76 cm</em> yükseldiğini buldu: P<sub>0</sub> = 76 cmHg ≈ 10<sup>5</sup> Pa.', 'Tüp eğilse ya da kalınlaşsa da düşey cıva yüksekliği değişmez.'] } },
+    { k: { tur: 'kavram', b: 'Açık hava basıncı (Torricelli)', f: ['bsA'], m: ['Atmosferin ağırlığı her yere basınç yapar. Torricelli, cıvalı tüpte cıvanın deniz seviyesinde <em>76 cm</em> yükseldiğini buldu: P<sub>0</sub> = 76 cmHg ≈ 100 kPa.', 'Tüp eğilse ya da kalınlaşsa da düşey cıva yüksekliği değişmez.'] } },
     { do: S => { S.irt = 1000; }, sub: '1000 metreye çıktılar…', wait: 2.5 },
     { do: S => { S.irt = 2000; }, sub: '2000 metreye çıktılar…', wait: 2.5 },
     { k: { tur: 'gozlem', sonuc: true, b: 'Yükseldikçe açık hava basıncı azalır', f: ['bsA', 'bsK'], m: ['Üstümüzdeki hava sütunu kısaldıkça basınç azalır: 76 → 67 → 60 cmHg.', 'Bu yüzden dağda su 100 °C\'nin altında kaynar ve kulaklarımız tıkanır.'] } },
@@ -250,10 +250,10 @@
   const h3 = ders(sBs, { yk: 'TYT8-d4', no: 4, icon: '⚓', name: 'Hikâye: Taş batar, tahta yüzer, balık askıda', task: 'Kaldırma kuvveti, dinamometreyle ölçme, yüzme–askıda kalma–batma, batan hacim oranı.', notlar: ['Kaldırma kuvveti cisme sıvı tarafından yukarı doğru uygulanır; büyüklüğü taşırılan sıvının ağırlığına eşittir.', 'Kaldırma kuvveti cismin özkütlesine değil, batan hacmine ve sıvının özkütlesine bağlıdır.'], steps: [
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0 }), sub: 'Ece, havuzda ağır bir taşı su içindeyken kolayca kaldırabildiğini fark etti. Laboratuvarda bunu ölçmeye karar verdi.', go: '▶︎ Hikâyeyi başlat' },
     { k: { tur: 'kavram', b: 'Havada ölçüm', f: ['bsT', 'bsG'], m: ['1 L hacimli metal blok dinamometreye asıldı: 30 N gösteriyor. Havadayken ip gerilmesi T = G = 30 N.'] } },
-    { p: { t: 'Blok tamamen suya batırılırsa dinamometre kaç N gösterir?', o: ['30 N', '20 N', '40 N', '0'], d: 1, b: ['Blok: hacim V = 1 L = 0,001 m³, ağırlık G = 30 N', 'Su: d = 1000 kg/m³ · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
+    { p: { t: 'Blok tamamen suya batırılırsa dinamometre kaç N gösterir?', o: ['30 N', '20 N', '40 N', '0'], d: 1, b: ['Blok: hacim V = 1 L = 1000 cm³, ağırlık G = 30 N', 'Su: d = 1 g/cm³ (1 L su 1 kg gelir) · g = 10 m/s²', 'Dinamometre = G − F<sub>k</sub> · F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g'] } },
     { sub: 'Bloğu yavaşça suya indirelim.', go: '▶︎ İndir' },
     { do: S => { S.kos = 1; }, sub: 'Blok batıyor; dinamometre değeri azalıyor, su seviyesi yükseliyor…', until: S => S.ind >= 1 },
-    { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['bsF', 'bsT', 'bsG'], m: ['Dinamometre 20 N gösterdi: su bloğu <em>10 N</em> ile yukarı itiyor.', `${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} = 0,001 · 1000 · 10 = 10 N`, 'Neden? Bloğun alt yüzü üst yüzünden daha derinde: alttan gelen sıvı basıncı daha büyük, farkı yukarı doğru net kuvvettir.'] } },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Kaldırma kuvveti', f: ['bsF', 'bsT', 'bsG'], m: ['Dinamometre 20 N gösterdi: su bloğu <em>10 N</em> ile yukarı itiyor.', `${FM('F<sub>k</sub> = V<sub>batan</sub> · d<sub>sıvı</sub> · g')} → 1 L su yerinden çıktı: 1 kg su, ağırlığı <em>10 N</em>`, 'Neden? Bloğun alt yüzü üst yüzünden daha derinde: alttan gelen sıvı basıncı daha büyük, farkı yukarı doğru net kuvvettir.'] } },
     { k: { tur: 'dikkat', b: 'UYARI', m: ['Tamamen batan cisim daha derine indirilse de F<sub>k</sub> <em>değişmez</em> (batan hacim aynı).', 'Kaldırma kuvveti cismin ağırlığına ya da özkütlesine bağlı değildir; batan hacim ve sıvının özkütlesine bağlıdır.', 'Taşma kabında taşan suyun ağırlığı F<sub>k</sub>\'ya eşittir (Arşimet).'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 0 }), sub: 'Şimdi aynı hacimde tahta blok (d = 0,6 g/cm³) suya bırakılıyor.', go: '▶︎ Bırak' },
     { do: S => { S.kos = 1; }, sub: 'Tahta yüzüyor…', until: S => S.ind >= 1 },
@@ -268,10 +268,10 @@
   // ======================= SORU SİSTEMLERİ (kitaptaki bütün soru çeşitleri) =======================
   const s1 = gorev(sBs, { yk: 'TYT8-g2', no: 2, icon: '🧱', name: 'Soru sistemi: katı ve sıvı basıncı', task: 'Tuğla ve sünger, üç kap, musluk grafikleri, karışmayan sıvılar, basınç kuvveti ile ağırlık.', notlar: [...NT.kati, ...NT.sivi], steps: [
     { do: S => md(S, 'kati', { o: 0, ust: 0 }), sub: '20 N ağırlığındaki tuğla süngerin üstünde.', go: '▶︎ Başlat' },
-    { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.dongu = 1; S.t = 0; }, t: '20 N\'luk tuğla 0,02 m², 0,01 m² ve 0,005 m²\'lik yüzleri üzerine konuluyor. Süngere uyguladığı basınç kuvvetleri F ve basınçlar P için hangisi doğrudur?', o: ['F\'ler eşit; P en küçük yüzde en büyüktür', 'F ve P üç konumda eşittir', 'F en küçük yüzde en büyüktür; P\'ler eşit', 'P en büyük yüzde en büyüktür'], f: ['bsK', 'bsG'],
-      s: ['Basınç kuvveti ağırlıktır: F = 20 N, üçünde eşit.', 'P = F / S → S küçüldükçe P büyür: 1000, 2000, <em>4000 Pa</em> ✓'], n: ['Kuvvet ile basıncı karıştırmamak gerekir: kuvvet aynı kalabilir, basınç alanla değişir.'] } },
-    { do: S => md(S, 'kati', { o: 2, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.ust = 1; }, t: 'Dik duran tuğlanın (S = 0,005 m²) üstüne özdeş bir tuğla daha konursa süngere yapılan basınç kaç Pa olur?', o: ['8000', '4000', '2000', '16 000'], f: ['bsK'],
-      s: ['G = 40 N, S = 0,005 m²', `P = ${F('40', '0,005')} = <em>8000 Pa</em> ✓`], n: ['Aynı yüzeyde ağırlık 2 katına çıkınca basınç da 2 katına çıkar.'] } },
+    { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.dongu = 1; S.t = 0; }, t: '20 N\'luk tuğla 200 cm², 100 cm² ve 50 cm²\'lik yüzleri üzerine konuluyor. Süngere uyguladığı basınç kuvvetleri F ve basınçlar P için hangisi doğrudur?', o: ['F\'ler eşit; P en küçük yüzde en büyüktür', 'F ve P üç konumda eşittir', 'F en küçük yüzde en büyüktür; P\'ler eşit', 'P en büyük yüzde en büyüktür'], f: ['bsK', 'bsG'],
+      s: ['Basınç kuvveti ağırlıktır: F = 20 N, üçünde eşit.', 'P = F / S → S küçüldükçe P büyür: en küçük yüzde (50 cm²) <em>en büyük</em> ✓'], n: ['Kuvvet ile basıncı karıştırmamak gerekir: kuvvet aynı kalabilir, basınç alanla değişir.'] } },
+    { do: S => md(S, 'kati', { o: 2, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.ust = 1; }, t: 'Dik duran tuğlanın süngere yaptığı basınç P\'dir. Üstüne özdeş bir tuğla daha konursa süngere yapılan basınç kaç P olur?', o: ['2P', 'P', '4P', 'P/2'], f: ['bsK'],
+      s: ['Yüzey aynı (S), ağırlık 2G oldu.', `P' = ${F('2G', 'S')} = <em>2P</em> ✓`], n: ['Aynı yüzeyde ağırlık 2 katına çıkınca basınç da 2 katına çıkar.'] } },
     { do: S => md(S, 'kati', { o: 0, ust: 0, dongu: 0, kes: 0 }), q: { gizle: ['bsK'], goster: S => { S.kes = 1; }, t: 'Dik kenarlı düzgün bir tuğla düşey doğrultuda tam ortadan kesilip bir yarısı kaldırılırsa kalan parçanın yere yaptığı basınç ve basınç kuvveti nasıl değişir?', o: ['P değişmez, F yarıya iner', 'P yarıya iner, F değişmez', 'İkisi de yarıya iner', 'İkisi de değişmez'],
       s: ['G yarıya iner → F yarıya iner.', 'S de yarıya iner → P = F / S <em>değişmez</em> ✓'], n: ['Düzgün katılarda P = h · d · g olarak da yazılabilir; h ve d değişmediği için P değişmez.'] } },
     { do: S => md(S, 'sivi', { h: 1.5, dolum: 0, iki: 0, karis: 0 }), q: { gizle: ['bsA', 'bsB', 'bsC'], t: 'Taban alanları eşit üç kapta (düz, ağzı geniş, ağzı dar) 30 cm yüksekliğinde su vardır. Tabandaki su basınçları P<sub>1</sub>, P<sub>2</sub>, P<sub>3</sub> arasındaki ilişki nedir?', o: ['P<sub>1</sub> = P<sub>2</sub> = P<sub>3</sub>', 'P<sub>2</sub> > P<sub>1</sub> > P<sub>3</sub>', 'P<sub>3</sub> > P<sub>1</sub> > P<sub>2</sub>', 'P<sub>1</sub> > P<sub>2</sub> = P<sub>3</sub>'], f: ['bsA', 'bsB', 'bsC'],
@@ -293,10 +293,10 @@
       s: ['Sınır düzleminde basınçlar eşit: 15 · 0,8 = h · 1', '<em>h = 12 cm</em> ✓'], n: ['Az yoğun sıvının sütunu daha uzun olur.'] } },
     { do: S => md(S, 'ubor', { yag: 1, yagH: 1.5 }), q: { gizle: ['bsB', 'bsC'], t: 'Aynı durumda sağ koldaki su seviyesi başlangıçtaki seviyesine göre kaç cm yükselmiştir? (Kolların kesitleri eşit)', o: ['6', '12', '3', '15', '18'], f: ['bsB'],
       s: ['Sınır sol kolda x iner, sağda su x yükselir: sınırın üstündeki su 2x = 12 cm', '<em>x = 6 cm</em> ✓'], n: ['Kesitler eşitse bir kolda inen sıvı kadar öteki kolda çıkar.'] } },
-    { do: S => md(S, 'hid', { itis: 0, s1: 0.02, s2: 0.5, mk: 1200, x1: 75 }), q: { gizle: ['bsT', 'bsK'], goster: S => { S.kos = 1; }, t: 'Hidrolik liftte küçük pistonun alanı 0,02 m², büyük pistonun alanı 0,5 m²\'dir. 1200 kg\'lık aracı dengede tutmak için küçük pistona kaç N kuvvet uygulanmalıdır?', o: ['480', '12 000', '300', '600'], f: ['bsK'],
-      s: [`${F('F<sub>1</sub>', '0,02')} = ${F('12 000', '0,5')}`, 'F<sub>1</sub> = 12 000 · 0,04 = <em>480 N</em> ✓'], n: ['Pistonlar aynı yükseklikte değilse yükseklik farkının sıvı basıncı da hesaba katılır.'] } },
-    { do: S => md(S, 'hid', { itis: 0, s1: 0.02, s2: 0.5, mk: 1200, x1: 75 }), q: { gizle: ['bsB'], goster: S => { S.kos = 1; }, t: 'Aynı lifte küçük piston 75 cm itilirse araç kaç cm yükselir?', o: ['3', '75', '30', '1,5', '6'], f: ['bsA', 'bsB'],
-      s: ['S<sub>1</sub> x<sub>1</sub> = S<sub>2</sub> x<sub>2</sub>: 0,02 · 75 = 0,5 · x<sub>2</sub>', '<em>x<sub>2</sub> = 3 cm</em> ✓'], n: ['İş korunur: F<sub>1</sub> · x<sub>1</sub> = F<sub>2</sub> · x<sub>2</sub>.'] } },
+    { do: S => md(S, 'hid', { itis: 0, s1: 20, s2: 500, mk: 600, x1: 75 }), q: { gizle: ['bsT', 'bsK'], goster: S => { S.kos = 1; }, t: 'Hidrolik liftte küçük pistonun alanı 20 cm², büyük pistonun alanı 500 cm²\'dir. 600 kg\'lık aracı dengede tutmak için küçük pistona kaç N kuvvet uygulanmalıdır?', o: ['240', '6000', '120', '300'], f: ['bsK'],
+      s: [`${F('F<sub>1</sub>', '20')} = ${F('6000', '500')}`, `F<sub>1</sub> = ${F('6000 · 20', '500')} = <em>240 N</em> ✓`], n: ['Pistonlar aynı yükseklikte değilse yükseklik farkının sıvı basıncı da hesaba katılır.'] } },
+    { do: S => md(S, 'hid', { itis: 0, s1: 20, s2: 500, mk: 600, x1: 75 }), q: { gizle: ['bsB'], goster: S => { S.kos = 1; }, t: 'Aynı lifte küçük piston 75 cm itilirse araç kaç cm yükselir?', o: ['3', '75', '30', '1,5', '6'], f: ['bsA', 'bsB'],
+      s: ['S<sub>1</sub> x<sub>1</sub> = S<sub>2</sub> x<sub>2</sub>: 20 · 75 = 500 · x<sub>2</sub>', '<em>x<sub>2</sub> = 3 cm</em> ✓'], n: ['İş korunur: F<sub>1</sub> · x<sub>1</sub> = F<sub>2</sub> · x<sub>2</sub>.'] } },
     { do: S => md(S, 'akis', { hiz: 0.0001 }), q: { gizle: ['bsK', 'bsv0', 'bsv1', 'bsv2'], goster: S => { S.hiz = 1; }, t: 'Su, kesiti daralan yatay borudan akıyor. Dar kısımda suyun hızı ve basıncı geniş kısma göre nasıldır?', o: ['Hız büyük, basınç küçük', 'Hız küçük, basınç büyük', 'İkisi de büyük', 'İkisi de aynı'], f: ['bsv0', 'bsv1'],
       s: ['Birim zamanda geçen hacim aynı: A<sub>1</sub>v<sub>1</sub> = A<sub>2</sub>v<sub>2</sub> → dar kısımda <em>hız büyük</em>.', 'Bernoulli: hızın büyük olduğu yerde <em>basınç küçük</em> ✓'], n: ['Manometre borusundaki su yüksekliği o noktadaki basıncı gösterir.'] } },
     { q: { t: 'I. Fırtınada çatıların uçması<br>II. Hızlı geçen kamyonun yanındaki bisikletlinin kamyona doğru çekilmesi<br>III. Suya bırakılan tahtanın yüzmesi<br>olaylarından hangileri akışkanların hızı ile basıncı arasındaki ilişkiyle açıklanır?', o: ['I ve II', 'Yalnız I', 'I ve III', 'I, II ve III', 'II ve III'],
@@ -309,11 +309,11 @@
   const s3 = gorev(sBs, { yk: 'TYT8-g4', no: 4, icon: '⚓', name: 'Soru sistemi: kaldırma kuvveti', task: 'Dinamometreyle kaldırma kuvveti, özkütle bulma, kısmen batma, yüzme ve askıda kalma.', steps: [
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1.5, indH: 1 }), sub: 'Dinamometreye asılı blok.', go: '▶︎ Başlat' },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1.5, indH: 1 }), q: { gizle: ['bsF', 'bsK'], goster: S => { S.kos = 1; }, t: 'Havada 45 N gösteren dinamometreye asılı cisim tamamen suya batırılınca dinamometre 30 N gösteriyor. Cismin hacmi kaç dm³\'tür? (d<sub>su</sub> = 1 kg/dm³)', o: ['1,5', '3', '4,5', '1', '0,75'], f: ['bsT', 'bsF'],
-      s: ['F<sub>k</sub> = 45 − 30 = 15 N', 'V = F<sub>k</sub> / (d g) = 15 / (1000 · 10) m³ = 0,0015 m³ = <em>1,5 dm³</em> ✓'], n: ['Cisim tamamen battığı için batan hacim cismin hacmidir.'] } },
+      s: ['F<sub>k</sub> = 45 − 30 = 15 N', '1 dm³ su 1 kg gelir, ağırlığı 10 N.', 'F<sub>k</sub> = 15 N → yer değiştiren su 1,5 kg → V = <em>1,5 dm³</em> ✓'], n: ['Cisim tamamen battığı için batan hacim cismin hacmidir.'] } },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 1, V: 1.5, indH: 1 }), q: { gizle: ['bsK'], t: 'Aynı cismin özkütlesi kaç g/cm³\'tür?', o: ['3', '1,5', '2', '4,5', '6'], f: ['bsG', 'bsF'],
       s: ['§1. YOL', 'm = 4,5 kg, V = 1,5 dm³ → d = 4,5 / 1,5 = <em>3 g/cm³</em> ✓', '§2. YOL', `${F('d<sub>cisim</sub>', 'd<sub>su</sub>')} = ${F('G', 'F<sub>k</sub>')} = ${F('45', '15')} = 3 → <em>3 g/cm³</em> ✓`], n: ['Tamamen batan cisimde G / F<sub>k</sub> oranı özkütleler oranına eşittir.'] } },
     { do: S => md(S, 'kald', { cis: 'demir', ind: 0, V: 1, indH: 0.767 }), q: { gizle: ['bsT', 'bsF', 'bsK'], goster: S => { S.kos = 1; }, t: 'Havada 30 N gelen 1 dm³\'lük cisim hacminin yarısı suya batacak şekilde tutuluyor. Dinamometre kaç N gösterir?', o: ['25', '20', '15', '30', '50'], f: ['bsT', 'bsF'],
-      s: ['F<sub>k</sub> = 0,5 · 0,001 · 1000 · 10 = 5 N', 'T = 30 − 5 = <em>25 N</em> ✓'], n: ['Kaldırma kuvveti batan hacimle doğru orantılıdır.'] } },
+      s: ['Batan hacim 0,5 dm³ → yer değiştiren su 0,5 kg → F<sub>k</sub> = 5 N', 'T = 30 − 5 = <em>25 N</em> ✓'], n: ['Kaldırma kuvveti batan hacimle doğru orantılıdır.'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 0, V: 1, dt: 0.7, indH: 1 }), q: { gizle: ['bsK'], goster: S => { S.kos = 1; }, t: 'Özkütlesi 0,7 g/cm³ olan bir tahta blok suda yüzüyor. Hacminin yüzde kaçı su içindedir?', o: ['70', '30', '100', '50', '140'], f: ['bsF', 'bsG'],
       s: [`Yüzen cisimde F<sub>k</sub> = G → ${F('V<sub>batan</sub>', 'V')} = ${F('0,7', '1')}`, '<em>%70</em> ✓'], n: ['Buz (0,92) suda hacminin %92\'si batık yüzer: buzdağının görünen kısmı küçüktür.'] } },
     { do: S => md(S, 'kald', { cis: 'tahta', ind: 1, V: 1, dt: 0.7, indH: 1 }), q: { t: 'Tatlı suda yüzen tahta blok tuzlu suya (d = 1,1 g/cm³) konursa kaldırma kuvveti ve batan hacmi nasıl değişir?', o: ['F<sub>k</sub> değişmez, batan hacim azalır', 'F<sub>k</sub> artar, batan hacim azalır', 'F<sub>k</sub> değişmez, batan hacim artar', 'İkisi de değişmez'],

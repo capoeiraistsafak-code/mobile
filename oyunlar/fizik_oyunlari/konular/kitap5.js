@@ -126,7 +126,7 @@
     },
     qp: () => V3(0, 1, -2) });
   const dv = (S, x) => Object.assign(S, { mod: 'seri', V: 12, R1: 4, R2: 4, ac: 1, pil: 1, ters: 0 }, x || {});
-  const hd = ders(sEl, { yk: 'TYT7-d3', no: 3, icon: '🔦', name: 'Hikâye: Ece\'nin el feneri ve buzdolabı mıknatısı', task: 'Akım, potansiyel farkı, direnç, Ohm yasası, seri–paralel bağlama, üreteç bağlama, ampermetre–voltmetre, elektrik enerjisi ve güç, mıknatıslar.', notlar: ['V = I · R · seri: R toplanır, akım aynı · paralel: 1/R toplanır, gerilim aynı.', 'P = V·I = I²R = V²/R · E = P · t · 1 kWh = 3,6·10⁶ J', 'Ampermetre seri, voltmetre paralel bağlanır.'], steps: [
+  const hd = ders(sEl, { yk: 'TYT7-d3', no: 3, icon: '🔦', name: 'Hikâye: Ece\'nin el feneri ve buzdolabı mıknatısı', task: 'Akım, potansiyel farkı, direnç, Ohm yasası, seri–paralel bağlama, üreteç bağlama, ampermetre–voltmetre, elektrik enerjisi ve güç, mıknatıslar.', notlar: ['V = I · R · seri: R toplanır, akım aynı · paralel: 1/R toplanır, gerilim aynı.', 'P = V·I = I²R = V²/R · E = P · t · 1 kWh = 1000 W · 3600 s', 'Ampermetre seri, voltmetre paralel bağlanır.'], steps: [
     { do: S => dv(S, { ac: 0 }), sub: 'Elektrik kesildi. Ece el fenerinin pilini, iki ampulünü ve tellerini bir tahtaya dizip kendi lambasını kurmaya karar verdi.', go: '▶︎ Hikâyeyi başlat' },
     { k: { tur: 'kavram', b: 'Akım, gerilim, direnç', m: ['<em>Akım</em> (I, amper): birim zamanda geçen yük. Elektronlar (kırmızı) pilin (−) ucundan (+) ucuna akar; akım yönü (+)\'dan (−)\'ye kabul edilir.', '<em>Potansiyel farkı</em> (V, volt): yükleri iten "elektriksel basınç". <em>Direnç</em> (R, ohm): akıma karşı koyma.'] } },
     { sub: 'Anahtarı kapatalım.', go: '▶︎ Anahtarı kapat' },
@@ -137,12 +137,12 @@
     { do: S => dv(S, { pil: 2 }), sub: 'Bir pil daha ekledi: önce seri (aynı yönde)…', wait: 2.5 },
     { do: S => { S.ters = 1; }, sub: '…sonra ters bağladı.', wait: 2.5 },
     { k: { tur: 'dikkat', b: 'UYARI · Üreteç bağlama', f: ['k5e', 'k5a'], m: ['Seri (aynı yönde) bağlı üreteçlerin gerilimleri <em>toplanır</em>; ters bağlananlar <em>çıkarılır</em> (özdeşlerse ε = 0).', 'Paralel bağlı özdeş üreteçlerin gerilimi bir üreteçinkine eşittir ama daha uzun süre dayanırlar.'] } },
-    { k: { tur: 'kavram', b: 'Elektrik enerjisi ve güç', m: [`${FM('P = V · I = I<sup>2</sup> R')} · ${FM('E = P · t')} · lambanın parlaklığı gücüyle orantılıdır.`, '1 kWh = 1000 W · 3600 s = 3,6 · 10<sup>6</sup> J. 2000 W ısıtıcı 3 saatte 6 kWh harcar.'] } },
+    { k: { tur: 'kavram', b: 'Elektrik enerjisi ve güç', m: [`${FM('P = V · I = I<sup>2</sup> R')} · ${FM('E = P · t')} · lambanın parlaklığı gücüyle orantılıdır.`, '1 kWh = 1000 W · 3600 s. 2000 W ısıtıcı 3 saatte 6 kWh harcar.'] } },
     { do: S => Object.assign(S, { mod: 'mikn', it: 0, ayr: 0.6 }), sub: 'Işıklar gelince Ece buzdolabındaki iki mıknatısı aldı ve etrafına pusulalar dizdi.', wait: 2.5 },
     { k: { tur: 'kavram', b: 'Mıknatıslar', f: ['k5K'], m: ['Her mıknatısın N ve S kutbu vardır; mıknatıs kırılsa da her parça yine N ve S kutuplu olur.', 'Zıt kutuplar çeker, aynı kutuplar iter. Alan çizgileri N\'den çıkar, S\'ye girer; pusula iğnesinin N ucu alan yönünü gösterir.'] } },
     { do: S => { S.it = 1; }, sub: 'Mıknatıslardan birini çevirdi: N kutupları karşı karşıya.', wait: 2.5 },
     { k: { tur: 'gunluk', b: 'Mıknatıs türleri ve kullanım', m: ['Doğal (manyetit), yapay kalıcı (çubuk, U, halka), elektromıknatıs (bobin + demir çekirdek, akım kesilince mıknatıslık biter).', 'Hurda ayırma, kapı zilleri, MR, hoparlör elektromıknatıs kullanır. Demir, nikel, kobalt çekilir; tahta, bakır, alüminyum çekilmez.'] } },
-    { k: { tur: 'ozet', b: 'Özet', m: [`${FM('V = I R')} · seri: akım aynı · paralel: gerilim aynı · ${FM('P = V I')} · 1 kWh = 3,6·10<sup>6</sup> J · N–S çeker, N–N iter.`] } },
+    { k: { tur: 'ozet', b: 'Özet', m: [`${FM('V = I R')} · seri: akım aynı · paralel: gerilim aynı · ${FM('P = V I')} · 1 kWh = 1000 W · 3600 s · N–S çeker, N–N iter.`] } },
   ] });
   const gd = gorev(sEl, { yk: 'TYT7-g3', no: 3, icon: '🔌', name: 'Soru sistemi: akım, direnç, Ohm, üreteç, güç', task: 'Direnç tablosu, eşdeğer direnç, ampermetre–voltmetre okuma, üreteç bağlama, lamba parlaklığı, kWh, mıknatıslar.', data: [['Üreteç iç direnci', 'önemsiz']], steps: [
     { do: S => dv(S), sub: 'Seri devre.', go: '▶︎ Başlat' },

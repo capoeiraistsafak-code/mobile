@@ -99,7 +99,7 @@
     { x: { b: 'Açıyı değiştir', m: ['Kutu 4 m ilerliyor; F = 50 N.'],
       kay: [{ ad: 'th', etiket: 'θ', min: 0, max: 180, adim: 1, deger: 37, birim: '°', set: (S, v) => { const L = [0, 37, 53, 90, 180]; const a = L.reduce((p, c) => Math.abs(c - v) < Math.abs(p - v) ? c : p, 0); isK(S, a); S._th = a; S.kos = 1; } }],
       olc: S => { const W = 50 * 4 * { 0: 1, 37: 0.8, 53: 0.6, 90: 0, 180: -1 }[S._th]; return `W = 50 · 4 · cos${S._th}° = <em>${fs(W)} J</em>${S._th === 90 ? '<br>Kuvvet yer değiştirmeye dik: iş yapmaz.' : S._th > 90 ? '<br>Kuvvet harekete zıt: negatif iş.' : ''}`; } } },
-    { do: S => gucK(S, 50, 3, 5), k: { tur: 'kavram', b: 'Güç', f: ['enT'], m: [`${FM(`P = ${F('W', 't')}`)} · birim watt (W = J/s). 50 kg\'lık yükü 3 m, 5 s\'de kaldıran motor: P = ${F('50 · 10 · 3', '5')} = <em>300 W</em>.`, 'Aynı işi daha kısa sürede yapan motor daha güçlüdür. 1 kWh = 3,6 · 10<sup>6</sup> J (enerji birimidir, güç değil!).'] } },
+    { do: S => gucK(S, 50, 3, 5), k: { tur: 'kavram', b: 'Güç', f: ['enT'], m: [`${FM(`P = ${F('W', 't')}`)} · birim watt (W = J/s). 50 kg\'lık yükü 3 m, 5 s\'de kaldıran motor: P = ${F('50 · 10 · 3', '5')} = <em>300 W</em>.`, 'Aynı işi daha kısa sürede yapan motor daha güçlüdür. 1 kWh = 1000 W · 3600 s (enerji birimidir, güç değil!).'] } },
     { sub: 'Motoru çalıştıralım.', go: '▶︎ Kaldır' },
     { do: S => { S.kos = 1; }, sub: 'Yük yükseliyor…', until: S => S.gy >= 1 },
     { k: { tur: 'dikkat', b: 'Verim', m: [`${FM(`Verim = ${F('yararlı iş', 'harcanan enerji')} · 100`)} · hiçbir makinenin verimi %100 olamaz (sürtünme, ısı).`, 'Motor 400 W harcayıp 300 W iş yapıyorsa verimi %75.'] } },
@@ -198,7 +198,7 @@
     { do: S => dvK(S, 's60'), q: { t: '220 V için yapılmış 60 W ve 100 W lambalar seri bağlanıp 220 V\'a takılıyor. Hangisi daha parlak yanar ve neden?', o: ['60 W; direnci büyüktür ve akımlar eşittir', '100 W; gücü büyüktür', 'Eşit; gerilimleri aynıdır', '100 W; direnci büyüktür'], f: ['dvL0', 'dvL1'],
       s: [`R = ${F('V<sup>2</sup>', 'P')}: 60 W lambanın direnci büyük.`, 'Seride I aynı, P = I²R → <em>60 W daha parlak</em> ✓'], n: ['Etiketteki güç, lamba 220 V\'a tek başına bağlanınca harcadığı güçtür.'] } },
     { q: { t: '2000 W\'lık ısıtıcı günde 3 saat çalışıyor. 1 kWh 3 TL ise 30 günlük ücret kaç TL olur?', o: ['540', '180', '18', '5400', '1080'],
-      s: ['Günlük: 2 kW · 3 h = 6 kWh', '30 gün: 180 kWh → 180 · 3 = <em>540 TL</em> ✓'], n: ['kWh bir enerji birimidir: 1 kWh = 3,6 · 10<sup>6</sup> J.'] } },
+      s: ['Günlük: 2 kW · 3 h = 6 kWh', '30 gün: 180 kWh → 180 · 3 = <em>540 TL</em> ✓'], n: ['kWh bir enerji birimidir: 1 kWh = 1000 W · 3600 s.'] } },
     { q: { t: 'Bir tel aynı maddeden, boyu iki katı ve kesit alanı yarısı olan bir telle değiştiriliyor. Direnci kaç katına çıkar?', o: ['4', '2', '1', F('1', '2')],
       s: [`R = ρ ${F('L', 'A')} → ${F('2L', 'A/2')} = 4 ${F('L', 'A')}`, '<em>4 katı</em> ✓'], n: ['Direnç boyla doğru, kesit alanıyla ters orantılıdır.'] } },
   ] });

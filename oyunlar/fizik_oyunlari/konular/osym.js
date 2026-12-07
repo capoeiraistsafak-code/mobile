@@ -84,7 +84,7 @@
   ekle('TYT', 'Dalgalar', [
     OQ('Gergin bir ipte ilerleyen dalga için,', [['Enerji taşır.', true, 'Dalga enerji taşır.'], ['İpin tanecikleri dalga ile birlikte ilerler.', false, 'Tanecikler yalnız yerinde titreşir; madde taşınmaz.'], ['İpin gerginliği artırılırsa dalganın hızı artar.', true, 'v = √(F/μ).']],
       [`Yaydaki dalga hızı: ${FM(`v = √${F('F', 'μ')}`)}`]),
-    OQ('Ses dalgaları ile ilgili,', [['Boşlukta yayılamaz.', true, 'Mekanik dalgadır; ortam gerekir.'], ['Havada boyuna dalgadır.', true, 'Tanecikler yayılma doğrultusunda titreşir.'], ['Havada ışıktan daha hızlı yayılır.', false, 'Ses ≈ 340 m/s, ışık ≈ 3 · 10⁸ m/s.']],
+    OQ('Ses dalgaları ile ilgili,', [['Boşlukta yayılamaz.', true, 'Mekanik dalgadır; ortam gerekir.'], ['Havada boyuna dalgadır.', true, 'Tanecikler yayılma doğrultusunda titreşir.'], ['Havada ışıktan daha hızlı yayılır.', false, 'Ses havada ≈ 340 m/s; ışık sesten yaklaşık bir milyon kat hızlıdır.']],
       ['Mekanik dalgalar maddesel ortamda yayılır; ışık elektromanyetik dalgadır.']),
   ]);
   ekle('TYT', 'Optik', [

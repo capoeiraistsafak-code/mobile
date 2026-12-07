@@ -77,12 +77,10 @@
   // =====================================================================
   // Gerçek ölçek: küp 0,9 birim = 10 cm → 1 cm = 0,09 birim. Küpler stanttan iple asılı; "bırak" deyince ip çözülür.
   const CMU = 0.09, KAP_X = -1, SU_Y0 = 2.32, BEH_X = 1.15, BEH_R = 0.42, CY = 3.55, IP_Y = 4.35;
-  const MD = { buz: 917, tahta: 600, plastik: 950, aluminyum: 2700, demir: 7870, altin: 19300 };
+  const MD = { buz: 920, tahta: 600, plastik: 950, aluminyum: 2700, demir: 7900, altin: 19300 };   // kg/m³ (ekranda g/cm³ yazılır)
+  const gcm = d => fs(d / 1000);
   const MDL = ['buz', 'tahta', 'plastik', 'aluminyum', 'demir', 'altin'];
   const behH = Vcm3 => Vcm3 / (Math.PI * (BEH_R / CMU) ** 2) * CMU;        // behere dolan suyun yüksekliği (gerçek oranla)
-  const kg = x => fs(x);
-  const UST = '⁰¹²³⁴⁵⁶⁷⁸⁹', bil = x => { if (!(x > 0)) return '0'; let e = Math.floor(Math.log10(x)), m = x / 10 ** e; m = Math.round(m * 10) / 10; if (m >= 10) { m /= 10; e++; }
-    return `${fs(m)} · 10${e < 0 ? '⁻' : ''}${String(Math.abs(e)).split('').map(c => UST[c]).join('')}`; };
   function gemiTick(S, dt, o) {
       if (S.gKos) S.gIn = Math.min(1, S.gIn + dt * 0.35);
       const k = S.gIn, gb = o.gemi.userData.boy, taban = o.HS - gb.su;
@@ -90,7 +88,7 @@
       o.gemi.position.y = taban + dal; o.hac.position.set(-1, o.gemi.position.y + gb.H / 2, 0); o.hac.visible = k >= 1;
       const b = Math.min(1, k * 1.25), by = 3.2 - (3.2 - 0.33) * (b < 0.35 ? (b / 0.35) ** 2 * 0.45 : 0.45 + (b - 0.35) / 0.65 * 0.55);   // havada hızlı düşer, suda yavaşlar
       o.blok.position.set(3.3, by, 0);
-      FZ.setTag('gm2', `Gemi: d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')} < 1000 kg/m³ → yüzer`);
+      FZ.setTag('gm2', `Gemi: d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')} < 1 g/cm³ → yüzer`);
       FZ.show('gm1', V3(3.3, 2.1, 0), k > 0.6 ? 1 : 0, 0, -10); FZ.show('gm2', V3(-1, 3.4, 0), k >= 1 ? 1 : 0, 0, -10); FZ.show('gm3', V3(-1, 0.45, 1.6), k >= 1 ? 1 : 0);   // sarı kutunun önünde, gemiyi örtmez
   }
   function karTick(S, dt, o) {
@@ -102,13 +100,13 @@
       C.material.color.setHex(p2 > 0 ? 0x9fd3ea : 0x2f8fd8);
       [[o.akim[0], p1], [o.akim[1], p2]].forEach(([m, p]) => { m.visible = p > 0 && p < 1; const y1 = 2.2, y0 = 0.04 + Hc / 2 * (p1 + p2); m.scale.y = Math.max(0.01, y1 - y0); m.position.y = (y1 + y0) / 2; });
       o.akim[1].material.color.setHex(0xfde68a);
-      FZ.setTag('kr3', `Karışım · m = 0,36 kg · V = 4 · 10⁻⁴ m³`);
+      FZ.setTag('kr3', `Karışım · m = 360 g · V = 400 cm³`);
       FZ.show('kr1', V3(-1.9, 4.3, 0), 1, 0, -10); FZ.show('kr2', V3(1.9, 3.75, 0), 1, 0, -10); FZ.show('kr3', V3(0, 1.95, 1), S.kar >= 1 ? 1 : 0, 0, -10);
   }
   const s2 = sahne({ icon: '⚖️', cam: [[1.4, 3.9, 11.5], [0.9, 1.9, 0]], plate: [12, 8, 0, 0],
     takip: () => false,   // küçük düzenek: kamera sabit, bütün düzenek kadrajda
     cam2: S => S.mod === 'gemi' ? [[0.6, 5.2, 13.5], [0.6, 1.4, 0]] : S.mod === 'kar' ? [[0.4, 3.4, 11], [0.4, 1.9, 0]] : null,
-    data: [['Suyun özkütlesi', '1000 kg/m³'], ['Özkütle', 'd = m / V']],
+    data: [['Suyun özkütlesi', '1 g/cm³'], ['Özkütle', 'd = m / V']],
     S0: () => ({ mod: 'lab', in: 0, bas: 0, kes: 0, mGr: 540, V: 200, mad: 'aluminyum', a: Math.cbrt(200) * CMU, si: 0, bol: 0, bolKos: 0, yIn: 0, gIn: 0, gKos: 0, kar: 0, karKos: 0 }),
     kur(g) {
       const G = { lab: new FZ.THREE.Group(), gemi: new FZ.THREE.Group(), kar: new FZ.THREE.Group() }; Object.values(G).forEach(x => g.add(x));
@@ -136,7 +134,7 @@
       const { L: gL, B: gB, H: gH } = gemi.userData.boy;
       const hac = kutu(Gm, gL * 1.02, gH, gB * 1.04, 0xfacc15, -1, 0, 0, { op: 0.28, edge: true }); hac.material.depthWrite = false;   // V_top: gövdenin kapladığı hacim (içi hava dahil)
       const blok = FZ.maddeKup(Gm, 'demir', 0.55);
-      kart('gm1', 'Demir blok: d = 7870 kg/m³ > 1000 kg/m³ → batar', '#475569'); kart('gm2', '', '#16a34a'); etiket('gm3', 'V<sub>top</sub> (içindeki hava dahil)', '#a16207');
+      kart('gm1', 'Demir blok: d = 7,9 g/cm³ > 1 g/cm³ → batar', '#475569'); kart('gm2', '', '#16a34a'); etiket('gm3', 'V<sub>top</sub> (içindeki hava dahil)', '#a16207');
       // ---- KARIŞIM: rafta iki musluklu kap, altta karışım kabı ----
       const Kr = G.kar;
       kutu(Kr, 5.6, 0.12, 1.4, 0x8b5a2b, 0, 2.2, 0); [-2.6, 2.6].forEach(x => kutu(Kr, 0.12, 2.2, 0.12, 0x6b4423, x, 1.1, 0.5));
@@ -146,7 +144,7 @@
       [-1, 1].forEach(sx => { kutu(Kr, 0.45, 0.08, 0.08, 0x9ca3af, sx * 1.6 - sx * 0.7, 2.34, 0, { edge: false }); kutu(Kr, 0.08, 0.18, 0.08, 0x9ca3af, sx * 0.68, 2.25, 0, { edge: false }); });   // musluklar
       const sv = [[-1.6, 2.3, 0.52, 0x2f8fd8, 0.8], [1.6, 2.3, 0.52, 0xfde68a, 0.75], [0, 0.04, 0.77, 0x7cc4e8, 0.8]].map(([x, y, r, c, op]) => { const m = silindir(Kr, r, r, 1, c, x, y, 0, { op, edge: false }); m.userData.y0 = y; FZ.menisku(m, 'su'); return m; });
       const akim = [-1, 1].map(sx => { const m = silindir(Kr, 0.04, 0.04, 1, 0x60a5fa, sx * 0.68, 1, 0, { op: 0.8, edge: false }); return m; });
-      kart('kr1', 'Su: 2 · 10⁻⁴ m³ · 1000 kg/m³', '#2563eb'); kart('kr2', 'Alkol: 2 · 10⁻⁴ m³ · 800 kg/m³', '#a16207'); kart('kr3', '', '#F5C400');
+      kart('kr1', 'Su: 200 cm³ · 1 g/cm³', '#2563eb'); kart('kr2', 'Alkol: 200 cm³ · 0,8 g/cm³', '#a16207'); kart('kr3', '', '#F5C400');
       return { G, kap, kup, yar, ip, tsu, dama, UC, gemi, hac, blok, sv, akim, HS };
     },
     tick(S, dt, o) {
@@ -182,9 +180,9 @@
       const akiyor = (S.bas && S.in < 1) || (S.yIn > 0 && S.yIn < 1);
       o.dama.visible = !!(akiyor && Vcm > 1); if (o.dama.visible) { const q = (S.t * 2) % 1; o.dama.position.set(o.UC.x, o.UC.y - q * (o.UC.y - h - 0.05), 0); }
       // etiketler
-      const Vkup = (a / CMU) ** 3 * (S.bol || S.bolKos ? 0.5 : 1), mKg = d * Vkup * 1e-6;
+      const Vkup = (a / CMU) ** 3 * (S.bol || S.bolKos ? 0.5 : 1), mG = Math.round(d * Vkup / 1000);
       const ust = S.bol || S.bolKos ? o.yar.position : o.kup.position;
-      if (S.si) { FZ.setTag('f2m', `${FZ.MADDE_ADI[S.mad]} · m = ${kg(mKg)} kg`); FZ.setTag('f2v', `Taşan su: ${Vcm < 0.5 ? '0' : bil(Vcm * 1e-6)} m³`); }
+      if (S.si) { FZ.setTag('f2m', `${FZ.MADDE_ADI[S.mad]} · m = ${fs(mG)} g`); FZ.setTag('f2v', `Taşan su: ${Vcm < 0.5 ? '0' : fs(Math.round(Vcm))} cm³`); }
       else { FZ.setTag('f2m', `m = ${S.mGr} g`); FZ.setTag('f2v', `Taşan su: ${S.V} cm³`); }
       FZ.show('f2m', ust.clone().add(V3(0, a / 2 + 0.45, 0)), S.in < 0.3 || S.si ? 1 : 0, 0, -10);
       FZ.show('f2v', V3(BEH_X + 0.5, 2.75, 0), S.si ? (Vcm > 0.5 ? 1 : 0) : (Vcm > 0.5 && S.in > 0.99 ? 1 : 0), 0, -10);
@@ -194,24 +192,24 @@
   const lab = (S, mad = 'aluminyum', a = 0.9) => Object.assign(S, { mod: 'lab', in: 0, bas: 0, kes: 0, bol: 0, bolKos: 0, yIn: 0, mad, a, si: 1 });
   const d2 = ders(s2, { yk: 'TYT2-d1', no: 1, icon: '🧊', name: 'Batar mı, yüzer mi? Özkütle', task: 'Kütle, hacim, özkütle; taşırma kabıyla hacim ölçme; karışımın özkütlesi.', steps: [
     { do: S => lab(S), k: { tur: 'merak', b: 'Demir çivi batar, demir gemi neden yüzer?', m: ['İkisi de demir. Fark ne olabilir?', 'Önce bir cismin "yoğunluğunu", yani <em>özkütlesini</em> ölçmeyi öğrenelim.'], dugme: 'Başlayalım ▶︎' } },
-    { k: { tur: 'kavram', b: 'Kütle, hacim, özkütle', m: ['Kütle (m): madde miktarı · terazi ile ölçülür (kg).', 'Hacim (V): kapladığı yer (m³). Düzgün olmayan cismin hacmi taşırma kabıyla ölçülür.', `${FM(`d = ${F('m', 'V')}`)} · birimi kg/m³ (SI)`] } },
+    { k: { tur: 'kavram', b: 'Kütle, hacim, özkütle', m: ['Kütle (m): madde miktarı · terazi ile ölçülür (g, kg).', 'Hacim (V): kapladığı yer (cm³). Düzgün olmayan cismin hacmi taşırma kabıyla ölçülür.', `${FM(`d = ${F('m', 'V')}`)} · birimi g/cm³ (SI birimi kg/m³; 1 g/cm³ = 1000 kg/m³)`] } },
     { do: S => lab(S), p: { t: 'Ağzına kadar dolu taşırma kabına asılı küp bırakılırsa ne kadar su taşar?', o: ['Küpün kütlesi kadar', 'Küpün hacmi kadar', 'Hiç taşmaz', 'Kabın hacmi kadar'], d: 1 } },
     { sub: 'Küpü suya bırakalım.', go: '▶︎ Küpü bırak' },
     { do: S => { S.bas = 1; }, sub: 'Küp batarken su borudan behere taşıyor…', until: S => S.in >= 1 },
-    { k: { tur: 'gozlem', sonuc: true, b: 'Taşan su = batan hacim', m: ['Kenarı 10 cm olan küp: taşan su 1 · 10⁻³ m³ → küpün hacmi V = 1 · 10⁻³ m³', `d = ${F('2,7 kg', '1 · 10⁻³ m³')} = <em>2700 kg/m³</em> → küp alüminyumdur.`] } },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Taşan su = batan hacim', m: ['Kenarı 10 cm olan küp: taşan su 1000 cm³ → küpün hacmi V = 1000 cm³', `d = ${F('2700 g', '1000 cm³')} = <em>2,7 g/cm³</em> → küp alüminyumdur.`] } },
     { do: S => { lab(S, 'buz', 0.72); S.bas = 1; }, x: { b: 'Farklı maddeler dene', m: ['Maddeyi ve küpün kenarını değiştirin; küp her seferinde kaba yeniden bırakılır. Hangisi yüzüyor, hangisi batıyor?'],
       kay: [{ ad: 'mi', etiket: 'Madde', min: 0, max: 5, adim: 1, deger: 0, birim: '', yaz: v => FZ.MADDE_ADI[MDL[v]], set: (S, v) => { lab(S, MDL[v], S.a); S.bas = 1; } },
             { ad: 'ke', etiket: 'Kenar', min: 6, max: 10, adim: 1, deger: 8, birim: 'cm', set: (S, v) => { lab(S, S.mad, v * CMU); S.bas = 1; } }],
-      olc: S => { const d = MD[MDL[S._mi]], V = S._ke ** 3; return `<em>${FZ.MADDE_ADI[MDL[S._mi]]}</em> · d = ${d} kg/m³ · m = d · V = <em>${kg(d * V * 1e-6)} kg</em><br>${d < 1000 ? `d < 1000 kg/m³ → <em>yüzer</em> (hacminin ${Math.round(d / 10)}%'i suda)` : 'd > 1000 kg/m³ → <em>batar</em>'}<br>Kenarı büyütünce kütle ve hacim artar; yüzme ya da batma DEĞİŞMEZ.`; } } },
+      olc: S => { const d = MD[MDL[S._mi]], V = S._ke ** 3; return `<em>${FZ.MADDE_ADI[MDL[S._mi]]}</em> · d = ${gcm(d)} g/cm³ · V = ${V} cm³ · m = d · V = <em>${fs(Math.round(d * V / 1000))} g</em><br>${d < 1000 ? `d < 1 g/cm³ → <em>yüzer</em> (hacminin %${Math.round(d / 10)}'i suda)` : 'd > 1 g/cm³ → <em>batar</em>'}<br>Kenarı büyütünce kütle ve hacim artar; yüzme ya da batma DEĞİŞMEZ.`; } } },
     { do: S => lab(S), sub: 'Küpü ortadan ikiye bölüp yarısını kaba bırakalım.', go: '▶︎ Böl ve bırak' },
     { do: S => { S.bolKos = 1; }, sub: 'Yarım küp batıyor…', until: S => S.yIn >= 1 },
-    { k: { tur: 'dikkat', b: 'Özkütle miktara bağlı değildir', m: [`Yarım küp: m = 1,35 kg, taşan su V = 5 · 10⁻⁴ m³ → d = ${F('1,35', '5 · 10⁻⁴')} = <em>2700 kg/m³</em> (aynı)`, 'Kütle de hacim de yarıya indi; <em>özkütle aynı kaldı</em>. Özkütle maddeyi tanıtan <em>ayırt edici</em> özelliktir.'] } },
+    { k: { tur: 'dikkat', b: 'Özkütle miktara bağlı değildir', m: [`Yarım küp: m = 1350 g, taşan su V = 500 cm³ → d = ${F('1350', '500')} = <em>2,7 g/cm³</em> (aynı)`, 'Kütle de hacim de yarıya indi; <em>özkütle aynı kaldı</em>. Özkütle maddeyi tanıtan <em>ayırt edici</em> özelliktir.'] } },
     { do: S => Object.assign(S, { mod: 'gemi', gIn: 0, gKos: 0 }), sub: 'Demir blok ve demirden yapılmış gemi suya bırakılıyor.', go: '▶︎ Suya bırak' },
     { do: S => { S.gKos = 1; }, sub: 'Blok batıyor, gemi yüzüyor…', until: S => S.gIn >= 1 },
     { k: { tur: 'gunluk', b: 'Gemi neden yüzer?', m: ['Gemi içi boş bir kabuktur: demirin yanında içindeki <em>havayı</em> da kapsayan büyük bir hacim kaplar (sarı kutu).', `${FM(`d<sub>ort</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')}`)} · geminin <em>ortalama</em> özkütlesi sudan küçük olduğu için yüzer.`] } },
     { do: S => Object.assign(S, { mod: 'kar', kar: 0, karKos: 0 }), sub: 'Su ve alkol aynı kaba boşaltılacak.', go: '▶︎ Muslukları aç' },
     { do: S => { S.karKos = 1; }, sub: 'Sıvılar karışım kabına akıyor…', until: S => S.kar >= 1 },
-    { k: { tur: 'ornek', b: 'Çözümlü örnek: karışım', m: ['2 · 10⁻⁴ m³ su (1000 kg/m³) ile 2 · 10⁻⁴ m³ alkol (800 kg/m³) karıştırılıyor (hacimler korunuyor).', 'm = 0,2 + 0,16 = 0,36 kg · V = 4 · 10⁻⁴ m³', `${FM(`d<sub>k</sub> = ${F('m<sub>1</sub> + m<sub>2</sub>', 'V<sub>1</sub> + V<sub>2</sub>')}`)} = ${F('0,36', '4 · 10⁻⁴')} = <em>900 kg/m³</em>`] } },
+    { k: { tur: 'ornek', b: 'Çözümlü örnek: karışım', m: ['200 cm³ su (1 g/cm³) ile 200 cm³ alkol (0,8 g/cm³) karıştırılıyor (hacimler korunuyor).', 'm = 200 + 160 = 360 g · V = 400 cm³', `${FM(`d<sub>k</sub> = ${F('m<sub>1</sub> + m<sub>2</sub>', 'V<sub>1</sub> + V<sub>2</sub>')}`)} = ${F('360', '400')} = <em>0,9 g/cm³</em>`] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`d = ${F('m', 'V')}`)} · taşan su = batan hacim · ${FM(`d<sub>k</sub> = ${F('m<sub>top</sub>', 'V<sub>top</sub>')}`)}`, 'Özkütle ayırt edicidir; sudan az yoğun olan yüzer.'] } },
   ] });
   const g2 = gorev(s2, { yk: 'TYT2-g1', no: 1, icon: '🥽', name: 'Maddeyi tanı', task: 'Taşırma kabıyla hacmi ölçün, özkütleyi bulun ve maddeyi tanıyın.', data: [['Küpün kütlesi', 'm = 540 g'], ['Suyun özkütlesi', '1 g/cm³']], steps: [
@@ -286,7 +284,7 @@
     { do: S => { S.kos = 0; }, q: { t: 'Araba durgun hâlden 4 m/s² ivmeyle 5 s hızlanıyor. Bu sürede kaç metre yol alır?', o: ['50 m', '20 m', '100 m', '10 m', '25 m'],
       s: ['§1. YOL · formülle', `${FM(`x = ${F('1', '2')} · a · t<sup>2</sup>`)} = ${F('1', '2')} · 4 · 25 = <em>50 m</em> ✓`, '§2. YOL · hız-zaman grafiği alanı', `v = a · t = 20 m/s → alan = ${F('20 · 5', '2')} = <em>50 m</em> ✓`],
       n: ['Hız-zaman grafiğinin altındaki alan yer değiştirmeyi, eğimi ivmeyi verir.'] } },
-    { do: S => { S.F = 800; S.f = 800; S.a = 0; }, q: { t: 'Araba artık 20 m/s <b>sabit hızla</b> gidiyor ve sürtünme kuvveti 800 N. Motorun çekme kuvveti kaç N\'dur?', o: ['800 N', '0', '1600 N', '10000 N'], f: ['f3F', 'f3f'],
+    { do: S => { S.F = 800; S.f = 800; S.a = 0; }, q: { t: 'Araba artık 20 m/s <b>sabit hızla</b> gidiyor ve sürtünme kuvveti 800 N. Motorun çekme kuvveti kaç N\'dur?', o: ['800 N', '0', '1600 N', '400 N'], f: ['f3F', 'f3f'],
       s: ['Hız sabit → a = 0 → F<sub>net</sub> = 0', `F − f<sub>s</sub> = 0 → <em>F = 800 N</em> ✓`],
       n: ['Sabit hız "kuvvet yok" demek değildir; kuvvetlerin <em>dengelendiği</em> demektir.'] } },
   ] });

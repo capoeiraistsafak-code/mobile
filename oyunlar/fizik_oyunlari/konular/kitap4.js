@@ -161,8 +161,8 @@
       s: ['Kayıp = mg(2 − 1,5) / mg · 2 = 0,5 / 2', '<em>%25</em> ✓'], n: ['Kaybolan enerji ısıya ve sese dönüşür.'] } },
     { q: { t: '600 N ağırlığındaki Ahmet 3 m yüksekliğindeki merdiveni 4 s\'de, Mehmet (600 N) aynı merdiveni 6 s\'de çıkıyor. Hangisi doğrudur?', o: ['İşleri eşit, Ahmet\'in gücü büyük', 'Ahmet daha çok iş yapar', 'Güçleri eşit', 'Mehmet\'in gücü büyük'],
       s: ['W = mgh = 1800 J ikisinde de.', 'P = W/t → Ahmet 450 W, Mehmet 300 W ✓'], n: ['İş süreye bağlı değildir; güç süreye bağlıdır.'] } },
-    { q: { t: 'Gücü 2 kW olan bir motor 200 kg\'lık yükü 10 s\'de 8 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
-      s: ['Yararlı iş = 200 · 10 · 8 = 16 000 J', 'Harcanan = 2000 · 10 = 20 000 J → verim <em>%80</em> ✓'], n: ['Verim her zaman %100\'den küçüktür.'] } },
+    { q: { t: 'Gücü 500 W olan bir motor 40 kg\'lık yükü 10 s\'de 10 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
+      s: ['Yararlı iş = m g h = 40 · 10 · 10 = 4000 J', 'Harcanan = P · t = 500 · 10 = 5000 J', `Verim = ${F('4000', '5000')} · 100 = <em>%80</em> ✓`], n: ['Verim her zaman %100\'den küçüktür.'] } },
   ] });
 
   // ======================= TUZAK SORULAR (her konunun en sonunda) =======================

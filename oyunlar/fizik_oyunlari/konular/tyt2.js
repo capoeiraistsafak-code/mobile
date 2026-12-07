@@ -121,17 +121,17 @@
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('Q = m · c · ΔT')} · ${FM('Q = m · L')} · ısıl dengede: alınan ısı = verilen ısı`, 'Isı enerjidir; sıcaklık ortalama hareket enerjisinin göstergesidir.'] } },
   ] });
   const g5 = gorev(s5, { yk: 'TYT5-g1', no: 1, icon: '☕', name: 'Çayı doğru sıcaklıkta demle', task: 'Isı miktarını, sıcaklık değişimini ve karışım sıcaklığını hesaplayın.', data: [['Suyun öz ısısı', 'c = 1 cal/g·°C'], ['Buzun erime ısısı', 'L = 80 cal/g']], steps: [
-    { do: S => { S.m = 300; S.Th = 80; }, sub: 'Demlikte 300 g, 20 °C su var.', go: '▶︎ Başlat' },
-    { q: { t: '300 g su 20 °C\'tan 80 °C\'a ısıtılacak. Kaç cal ısı gerekir?', o: ['18 000 cal', '6 000 cal', '24 000 cal', '1 800 cal'], lab: 'Q = ?', f: ['e5T'],
-      s: [`${FM('Q = m · c · ΔT')} = 300 · 1 · (80 − 20) = <em>18 000 cal</em> ✓`], n: ['ΔT = son sıcaklık − ilk sıcaklık.'] } },
+    { do: S => { S.m = 100; S.Th = 80; }, sub: 'Demlikte 100 g, 20 °C su var.', go: '▶︎ Başlat' },
+    { q: { t: '100 g su 20 °C\'tan 80 °C\'a ısıtılacak. Kaç cal ısı gerekir?', o: ['6000 cal', '2000 cal', '8000 cal', '600 cal'], lab: 'Q = ?', f: ['e5T'],
+      s: [`${FM('Q = m · c · ΔT')} = 100 · 1 · (80 − 20) = <em>6000 cal</em> ✓`], n: ['ΔT = son sıcaklık − ilk sıcaklık.'] } },
     { do: S => { S.isit = 1; }, sub: 'Su ısınıyor…', until: S => !S.isit },
-    { q: { t: 'Aynı 18 000 cal ısı 600 g suya verilseydi sıcaklığı kaç °C artardı?', o: ['30 °C', '60 °C', '120 °C', '15 °C', '90 °C'],
-      s: [`ΔT = ${F('Q', 'm · c')} = ${F('18 000', '600 · 1')} = <em>30 °C</em> ✓`, 'Kütle 2 katına çıktı → ΔT yarıya indi.'], n: ['Aynı ısı, kütle arttıkça daha az sıcaklık artışı sağlar (ters orantı).'] } },
+    { q: { t: 'Aynı 6000 cal ısı 200 g suya verilseydi sıcaklığı kaç °C artardı?', o: ['30 °C', '60 °C', '120 °C', '15 °C', '90 °C'],
+      s: [`ΔT = ${F('Q', 'm · c')} = ${F('6000', '200 · 1')} = <em>30 °C</em> ✓`, 'Kütle 2 katına çıktı → ΔT yarıya indi.'], n: ['Aynı ısı, kütle arttıkça daha az sıcaklık artışı sağlar (ters orantı).'] } },
     { q: { t: '100 g 80 °C su ile 300 g 20 °C su karıştırılıyor. Isı kaybı yoksa denge sıcaklığı kaç °C\'tır?', o: ['35 °C', '50 °C', '40 °C', '30 °C', '70 °C'],
-      s: ['§1. YOL · alınan ısı = verilen ısı', '100 · 1 · (80 − T) = 300 · 1 · (T − 20) → <em>T = 35 °C</em> ✓', '§2. YOL · kütle ağırlıklı ortalama', `T = ${F('100 · 80 + 300 · 20', '400')} = ${F('14 000', '400')} = <em>35 °C</em> ✓`],
+      s: ['§1. YOL · alınan ısı = verilen ısı', '100 · 1 · (80 − T) = 300 · 1 · (T − 20) → <em>T = 35 °C</em> ✓', '§2. YOL · kütle ağırlıklı ortalama', `T = ${F('100 · 80 + 300 · 20', '100 + 300')} = ${F('1 · 80 + 3 · 20', '4')} = ${F('140', '4')} = <em>35 °C</em> ✓`],
       n: ['Aynı maddeler karışınca denge sıcaklığı kütle ağırlıklı ortalamadır; kütlesi büyük olanın sıcaklığına daha yakındır.'] } },
-    { do: S => { S.T = 0; S.Th = 0.001; S.Q = 0; S.buz = 50; S.buz0 = 50; }, q: { t: '0 °C\'taki 50 g buzu tamamen eritmek için kaç cal ısı gerekir? (L = 80 cal/g)', o: ['4 000 cal', '50 cal', '80 cal', '400 cal'],
-      s: [`${FM('Q = m · L')} = 50 · 80 = <em>4 000 cal</em> ✓`, 'Erime boyunca sıcaklık 0 °C\'ta sabit kalır.'], n: ['Hal değişiminde ΔT = 0 olduğu için Q = m·c·ΔT kullanılmaz.'] } },
+    { do: S => { S.T = 0; S.Th = 0.001; S.Q = 0; S.buz = 50; S.buz0 = 50; }, q: { t: '0 °C\'taki 50 g buzu tamamen eritmek için kaç cal ısı gerekir? (L = 80 cal/g)', o: ['4000 cal', '50 cal', '80 cal', '400 cal'],
+      s: [`${FM('Q = m · L')} = 50 · 80 = <em>4000 cal</em> ✓`, 'Erime boyunca sıcaklık 0 °C\'ta sabit kalır.'], n: ['Hal değişiminde ΔT = 0 olduğu için Q = m·c·ΔT kullanılmaz.'] } },
     { do: S => { S.isit = 1; }, sub: 'Buz eriyor…', until: S => S.buz <= 0 },
   ] });
   konuEkle('TYT', 'Isı ve Sıcaklık', { dersler: [d5], gorevler: [g5] });
