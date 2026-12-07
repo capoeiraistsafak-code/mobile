@@ -1307,3 +1307,12 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 .sinif-cip button { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; }
 .sinif-cip button:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .sinif-satir select { width: auto; min-width: 170px; padding: 5px 10px; border-radius: 999px; }
+
+/* Dağılım noktasına tıklayınca çıkan ad etiketi */
+.dg-kap { position: relative; }
+circle.dg-nokta { cursor: pointer; }
+circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opacity: 1; }
+.nokta-etiket { position: absolute; transform: translate(-50%, calc(-100% - 10px)); background: var(--card); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 5px 10px; box-shadow: 0 6px 18px var(--shadow); font-size: 12.5px; line-height: 1.35; pointer-events: none; white-space: nowrap; z-index: 6; }
+.nokta-etiket.alt { transform: translate(-50%, 10px); }
+.nokta-etiket b { display: block; font-size: 13.5px; }
+.nokta-etiket span { display: block; color: var(--muted); }

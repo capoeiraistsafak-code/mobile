@@ -1336,6 +1336,15 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 .sinif-cip button:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .sinif-satir select { width: auto; min-width: 170px; padding: 5px 10px; border-radius: 999px; }
 
+/* Dağılım noktasına tıklayınca çıkan ad etiketi */
+.dg-kap { position: relative; }
+circle.dg-nokta { cursor: pointer; }
+circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opacity: 1; }
+.nokta-etiket { position: absolute; transform: translate(-50%, calc(-100% - 10px)); background: var(--card); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 5px 10px; box-shadow: 0 6px 18px var(--shadow); font-size: 12.5px; line-height: 1.35; pointer-events: none; white-space: nowrap; z-index: 6; }
+.nokta-etiket.alt { transform: translate(-50%, 10px); }
+.nokta-etiket b { display: block; font-size: 13.5px; }
+.nokta-etiket span { display: block; color: var(--muted); }
+
 </style>
 </head>
 <body class="kilitli">
@@ -8316,7 +8325,7 @@ function cizAnalizModul(animasyon = false) {
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
-        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaların üstüne gelince ayrıntı yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
       </div>
       ${ozetHtml(donemler, ogrenciler)}
     </div>
@@ -8448,17 +8457,17 @@ function anDagilimCiz(kap) {
   // noktalar (seçili öğrenci en üstte)
   const r = mod === 'ogrenci' ? 5 : mod === 'sinif' ? 6.5 : 7.5;
   const secili = mod === 'ogrenci' && AN.ogr;
-  s += noktalar.filter(n => !secili || n.oid !== AN.ogr).map(n => `<circle cx="${(x(n.t) + kay(n)).toFixed(1)}" cy="${y(n.v).toFixed(1)}" r="${r}" fill="${renk.get(n.grup)}" fill-opacity="${secili ? .35 : .72}" stroke="var(--g-surface)" stroke-width="1"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
+  s += noktalar.filter(n => !secili || n.oid !== AN.ogr).map(n => `<circle class="dg-nokta" cx="${(x(n.t) + kay(n)).toFixed(1)}" cy="${y(n.v).toFixed(1)}" r="${r}" fill="${renk.get(n.grup)}" fill-opacity="${secili ? .35 : .72}" stroke="var(--g-surface)" stroke-width="1"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
   // ortalama çizgisi (sınav sınav) ve eğilim
   const oPts = sinavOrt.map(o => [x(o.t), y(o.v)]);
   if (oPts.length > 1) s += `<path d="${yol(oPts)}" fill="none" stroke="var(--g-ink)" stroke-width="2" stroke-linejoin="round"/>`;
-  s += sinavOrt.map(o => `<circle cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)} · ${tarihTr(o.s.tarih)}\nOrtalama: ${olcuFmt(o.v)} (${o.n} öğrenci)</title></circle>`).join('');
+  s += sinavOrt.map(o => `<circle class="dg-nokta" cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)} · ${tarihTr(o.s.tarih)}\nOrtalama: ${olcuFmt(o.v)} (${o.n} öğrenci)</title></circle>`).join('');
   const e = egilim(noktalar.map(n => ({ x: n.t, y: n.v })));
   if (e) s += `<line x1="${x(t0)}" y1="${y(e.a + e.b * t0)}" x2="${x(t1)}" y2="${y(e.a + e.b * t1)}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
   if (secili) {
     const l = noktalar.filter(n => n.oid === AN.ogr).sort((p, q) => p.t - q.t), pts = l.map(n => [x(n.t), y(n.v)]);
     if (pts.length > 1) s += `<path d="${yol(pts)}" fill="none" stroke="var(--g-2)" stroke-width="2.5"/>`;
-    s += l.map(n => `<circle cx="${x(n.t)}" cy="${y(n.v)}" r="6.5" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
+    s += l.map(n => `<circle class="dg-nokta" cx="${x(n.t)}" cy="${y(n.v)}" r="6.5" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
   }
   s += '</svg>';
   kap.innerHTML = s;
@@ -8536,10 +8545,10 @@ function anaGrafikCiz(kapIc) {
   } else if (dagilim) {
     // Dağılım: her öğrencinin dönem değeri bir nokta (aynı değerler üst üste binmesin diye yana sabit kaydırılır); çizgi ortalamadır.
     const yayil = Math.min(adim * .5, 34);
-    s += donemler.map((d, i) => [...d.ogrOrt].map(([id, v]) => `<circle cx="${(cx(i) + (kaydirma(id) - .5) * yayil).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--g-1)" fill-opacity=".32" class="${anim ? 'g-belir' : ''}"/>`).join('')).join('');
+    s += donemler.map((d, i) => [...d.ogrOrt].map(([id, v]) => { const o = ogrenciBul(id); return `<circle cx="${(cx(i) + (kaydirma(id) - .5) * yayil).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--g-1)" fill-opacity=".32" class="dg-nokta ${anim ? 'g-belir' : ''}"><title>${esc(o ? `${adSoyad(o)} (${sinifEtiket(sinifBul(o.sinifId))})` : 'Öğrenci')}\n${esc(d.ad)} · ${d.ogr.get(id)?.length || 0} sınav\n${olcuAd()}: ${olcuFmt(v)}</title></circle>`; }).join('')).join('');
     const pts = donemler.map((d, i) => [cx(i), y(d.ort)]);
     s += `<path d="${yol(pts)}" class="g-line ${anim ? 'g-ciz' : ''}" style="--uzun:${cizgiUzunluk(pts)}" stroke="var(--g-1)"/>`;
-    s += pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="5" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2"/>`).join('');
+    s += pts.map(([x, yy], i) => `<circle class="dg-nokta" cx="${x}" cy="${yy}" r="5" fill="var(--g-1)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(donemler[i].ad)} ortalaması\n${donemler[i].ogrOrt.size} öğrenci\n${olcuAd()}: ${olcuFmt(donemler[i].ort)}</title></circle>`).join('');
   } else if (sutun) {
     // Sütun: dönem ortalaması; öğrenci seçiliyse yanında öğrencinin değeri. Sütunlar sıfırdan (ya da eksenin altından) başlar.
     const taban = y(Math.min(Math.max(0, ol.a), ol.b));
@@ -10049,7 +10058,7 @@ Açılış ${ppFmt(acilis)} · Kapanış ${ppFmt(m.v)} · Sınıfların en yüks
     const { renk, lejant } = noktaRenkleri(nk);
     ppNoktaLejant = lejant;
     const yayil = Math.min(adim * .5, 30), r = PP.nokta === 'sinif' ? 6.5 : 4.5;
-    s += nk.map(q => `<circle cx="${(x(q.i) + (kaydirma(q.kay) - .5) * yayil).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${r}" fill="${renk.get(q.grup)}" fill-opacity=".72" stroke="var(--g-surface)" stroke-width="1"><title>${esc(q.baslik)}\n${ppFmt(q.v)}</title></circle>`).join('');
+    s += nk.map(q => `<circle class="dg-nokta" cx="${(x(q.i) + (kaydirma(q.kay) - .5) * yayil).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${r}" fill="${renk.get(q.grup)}" fill-opacity=".72" stroke="var(--g-surface)" stroke-width="1"><title>${esc(q.baslik)}\n${ppFmt(q.v)}</title></circle>`).join('');
     const e = egilim(nk.map(q => ({ x: q.i, y: q.v })));
     if (e && n > 1) s += `<line x1="${x(0)}" y1="${y(e.a)}" x2="${x(n - 1)}" y2="${y(e.a + e.b * (n - 1))}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4" opacity=".8"/>`;
     s += kurumCizgi(); seriler.forEach(o => { s += seriCizgi(o); });
@@ -10568,10 +10577,10 @@ function bosGrafikHtml(tip, kayit, a, W = 860) {
     const aylar = []; for (const d = new Date(ayBas); d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) aylar.push(new Date(d));
     const her = Math.max(1, Math.ceil(aylar.length * 64 / pw));
     s += aylar.map((d, i) => i % her ? '' : `<text class="g-tick" x="${x(d.getTime())}" y="${m.t + ph + 16}" text-anchor="middle">${AYLAR[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</text>`).join('');
-    s += nk.map(z => `<circle cx="${(x(z.t) + (kaydirma(z.o.id) - .5) * 12).toFixed(1)}" cy="${y(z.v).toFixed(1)}" r="4.5" fill="${renk.get(sinifEtiket(sinifBul(z.o.sinifId)))}" fill-opacity=".7" stroke="var(--g-surface)" stroke-width="1"><title>${esc(adSoyad(z.o))} · ${esc(z.s.ad)}\nBoş: %${fmt(z.v, 0)}</title></circle>`).join('');
+    s += nk.map(z => `<circle class="dg-nokta" cx="${(x(z.t) + (kaydirma(z.o.id) - .5) * 12).toFixed(1)}" cy="${y(z.v).toFixed(1)}" r="4.5" fill="${renk.get(sinifEtiket(sinifBul(z.o.sinifId)))}" fill-opacity=".7" stroke="var(--g-surface)" stroke-width="1"><title>${esc(adSoyad(z.o))} · ${esc(z.s.ad)}\nBoş: %${fmt(z.v, 0)}</title></circle>`).join('');
     const so = dl.flatMap(d => [...d.sinavlar.values()]).map(sv => ({ t: zamanMs(sv.s), v: bosOran(sv), s: sv.s })).sort((p, q) => p.t - q.t);
     if (so.length > 1) s += `<path d="${yol(so.map(o => [x(o.t), y(o.v)]))}" fill="none" stroke="var(--g-ink)" stroke-width="2"/>`;
-    s += so.map(o => `<circle cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)}\nOrtalama boş: %${fmt(o.v, 0)}</title></circle>`).join('');
+    s += so.map(o => `<circle class="dg-nokta" cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)} · ${tarihTr(o.s.tarih)}\nOrtalama boş: %${fmt(o.v, 0)}</title></circle>`).join('');
     const e = egilim(nk.map(z => ({ x: z.t, y: z.v })));
     if (e) s += `<line x1="${x(t0)}" y1="${y(Math.max(0, e.a + e.b * t0))}" x2="${x(t1)}" y2="${y(Math.max(0, e.a + e.b * t1))}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
     lj.push('<span class="muted small">Bir öğrencinin bir sınavdaki boş yüzdesi · renkler: sınıf</span>', ...lejant.map(([g, rk]) => `<span><i class="nokta" style="background:${rk}"></i>${esc(g)}</span>`), '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>', '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>');
@@ -11210,6 +11219,35 @@ function tamEkranOlaylari() {
   document.addEventListener('webkitfullscreenchange', tamEkranGuncelle);
   tamEkranGuncelle();
 }
+
+// --- Dağılım grafikleri: noktaya tıklayınca (dokununca) öğrencinin adı ve sonucu noktanın üstünde yazar ---
+document.addEventListener('click', e => {
+  let c = e.target.closest?.('circle.dg-nokta');
+  if (!c && e.target.closest?.('svg')) {   // küçük noktalar için: tıklanan yere 14 pikselden yakın en yakın nokta
+    let en = 14 * 14;
+    e.target.closest('svg').querySelectorAll('circle.dg-nokta').forEach(n => { const r = n.getBoundingClientRect(), dx = r.left + r.width / 2 - e.clientX, dy = r.top + r.height / 2 - e.clientY, u = dx * dx + dy * dy; if (u < en) { en = u; c = n; } });
+  }
+  document.querySelectorAll('.nokta-etiket').forEach(x => x.remove());
+  document.querySelectorAll('circle.dg-secik').forEach(x => x.classList.remove('dg-secik'));
+  if (!c) return;
+  const svg = c.ownerSVGElement, kap = svg?.parentElement;
+  const satir = (c.querySelector('title')?.textContent || '').split('\n').filter(Boolean);
+  if (!kap || !satir.length) return;
+  kap.classList.add('dg-kap');
+  const kr = kap.getBoundingClientRect(), cr = c.getBoundingClientRect();
+  const et = document.createElement('div');
+  et.className = 'nokta-etiket' + (cr.top - kr.top < 70 ? ' alt' : '');
+  et.innerHTML = `<b>${esc(satir[0])}</b>${satir.slice(1).map(s => `<span>${esc(s)}</span>`).join('')}`;
+  et.style.left = `${cr.left + cr.width / 2 - kr.left + kap.scrollLeft}px`;
+  et.style.top = `${(cr.top - kr.top) + (cr.top - kr.top < 70 ? cr.height : 0) + kap.scrollTop}px`;
+  kap.appendChild(et);
+  const sinir = kap.clientWidth + kap.scrollLeft, w = et.offsetWidth;   // kenarlardan taşmasın
+  const sol = parseFloat(et.style.left);
+  if (sol - w / 2 < kap.scrollLeft + 4) et.style.left = `${kap.scrollLeft + 4 + w / 2}px`;
+  else if (sol + w / 2 > sinir - 4) et.style.left = `${sinir - 4 - w / 2}px`;
+  c.classList.add('dg-secik');
+  svg.appendChild(c);   // seçilen nokta öbürlerinin üstünde görünsün
+});
 
 (async function baslat() {
   const v = await yukle();
