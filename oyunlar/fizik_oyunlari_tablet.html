@@ -1563,7 +1563,7 @@ document.querySelectorAll('#palet .renk').forEach(b => b.addEventListener('click
 
 // ======================= ŞİFRE VE AYARLAR =======================
 // Şifre cihazda (localStorage) özetlenmiş (hash) olarak saklanır. İlk şifrenin özeti aşağıdadır.
-const SIFRE_ILK = '2162242kid8';
+const SIFRE_ILK = 'qf85oq5jee';
 function sifreOzet(s) { let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7; s = 'fizik-oyunlari:' + s;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
