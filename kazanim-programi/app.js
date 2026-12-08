@@ -5897,7 +5897,7 @@ function olaylar() {
     try {
       const v = JSON.parse(await f.text());
       if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
-      if (!ARTIFACT && v.cihaz?.ozet && v.cihaz.ozet !== cihazOzet()) { dialogAc('Bu yedek başka bir cihaza kayıtlı', '<p>Bu yedek, kaydı olan başka bir cihazdan alınmış; bu cihazda açılamaz.</p><p class="muted small">Cihaz değiştirmek için eski cihazda Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla” deyin, sonra yeni bir yedek alıp onu yükleyin.</p>', [{ ad: 'Tamam', primary: true }]); return; }
+      if (!ARTIFACT && v.cihaz?.ozet && !cihazDogruMu(v.cihaz)) { dialogAc('Bu yedek başka bir cihaza kayıtlı', '<p>Bu yedek, kaydı olan başka bir cihazdan alınmış; bu cihazda açılamaz.</p><p class="muted small">Cihaz değiştirmek için eski cihazda Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla” deyin, sonra yeni bir yedek alıp onu yükleyin.</p>', [{ ad: 'Tamam', primary: true }]); return; }
       onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
@@ -9363,7 +9363,12 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------------------
-// CİHAZ KAYDI: program yalnız kaydedilen cihazda çalışır. Tarayıcı MAC adresini vermediği için ilk kayıtta
+// CİHAZ KAYDI (sürüm 2): cihaz kimliği (ekran kartı, işlemci, bellek, platform, saat dilimi; tablette ekran) okunur, DOĞRUDAN
+// kullanılmaz: gizli anahtarla HMAC-SHA256'dan geçirilip XXXX-XXXX-XXXX-XXXX-XXXX cihaz koduna dönüştürülür. Kod da saklanmaz:
+// veride yalnız kodun ikinci dönüşümü (ozet) durur; her açılışta kod yeniden üretilip dönüştürülür ve karşılaştırılır.
+// Güvenlik payı: tarayıcı/sürücü güncellemesi kodu değiştirirse veriler yanlışlıkla silinmesin diye eski cihaz anahtarının
+// özeti (ozetA) de saklanır; ikisinden biri tutarsa cihaz doğru sayılır ve tutmayan özet sessizce yenilenir.
+// (Eski açıklama) Tarayıcı MAC adresini vermediği için ilk kayıtta
 // cihaza özel rastgele bir anahtar üretilir; anahtar yalnız bu cihazda (tarayıcının deposunda) durur, veride (ve yedekte)
 // yalnız özeti durur. Yanlış cihazda doğru şifre de "Şifre yanlış" görünür; 3. denemede veriler silinir ve program
 // o cihazda kalıcı olarak kapanır (yalnız giriş ekranı kalır). Soru yalnız ilk açılışta ve Ayarlar'dan "Cihaz kaydını sıfırla"dan sonra sorulur.
@@ -9387,10 +9392,47 @@ async function imhaEdildiMi() {
   let x = null; try { x = localStorage.getItem(IMHA_LS); } catch (e) { /* yok say */ }
   return x === '1' || (await kvOku('imha')) === '1';
 }
-const cihazOzet = () => sifreOzet('cihaz|' + cihazAnahtari);
+const CK_SIR = 'b7e3c1a95d2f4e60', CK_SIR2 = '9a41d7c2e8f03b56';
+function sha256Hex(msg) { const b = typeof msg === 'string' ? new TextEncoder().encode(msg) : msg; return [...sha256(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function sha256(data) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const l = data.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(data); m[l] = 0x80;
+  const bits = l * 8; for (let i = 0; i < 4; i++) m[n - 1 - i] = (bits >>> (8 * i)) & 255; m[n - 5] = Math.floor(bits / 2 ** 32) & 255;
+  const w = new Uint32Array(64), r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (m[o + 4 * i] << 24) | (m[o + 4 * i + 1] << 16) | (m[o + 4 * i + 2] << 8) | m[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) { const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const out = new Uint8Array(32); H.forEach((v, i) => { out[4 * i] = v >>> 24; out[4 * i + 1] = (v >>> 16) & 255; out[4 * i + 2] = (v >>> 8) & 255; out[4 * i + 3] = v & 255; }); return out;
+}
+function hmacHex(anahtar, mesaj) { const enc = new TextEncoder(); let k = enc.encode(anahtar); if (k.length > 64) k = sha256(k);
+  const ip = new Uint8Array(64 + enc.encode(mesaj).length), op = new Uint8Array(96);
+  for (let i = 0; i < 64; i++) { ip[i] = (k[i] || 0) ^ 0x36; op[i] = (k[i] || 0) ^ 0x5c; } ip.set(enc.encode(mesaj), 64); op.set(sha256(ip), 64); return sha256Hex(op); }
+function cihazKimligi() {
+  const n = navigator, par = [n.platform || '', n.hardwareConcurrency || 0, n.deviceMemory || 0, n.maxTouchPoints || 0, Intl.DateTimeFormat().resolvedOptions().timeZone || ''];
+  try { const gl = document.createElement('canvas').getContext('webgl'); const d = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    par.push(gl ? (d ? gl.getParameter(d.UNMASKED_VENDOR_WEBGL) + '|' + gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'gl-yok'); } catch (e) { par.push('gl-hata'); }
+  if (n.maxTouchPoints > 1) { const a = [screen.width, screen.height].sort((x, y) => x - y); par.push(a.join('x') + '@' + (devicePixelRatio || 1)); }
+  return par.join('#');
+}
+let CIHAZ_KODU = '';
+function cihazKodu() { if (CIHAZ_KODU) return CIHAZ_KODU; const h = hmacHex(CK_SIR, 'cihaz|' + cihazKimligi()), A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; let k = '';
+  for (let i = 0; i < 20; i++) k += A[parseInt(h.substr(i * 2, 2), 16) & 31];
+  return (CIHAZ_KODU = k.match(/.{4}/g).join('-')); }
+const cihazOzet = () => hmacHex(CK_SIR2, 'izin|' + cihazKodu()).slice(0, 40);      // cihaz kodunun ikinci dönüşümü (saklanan)
+const eskiCihazOzet = () => sifreOzet('cihaz|' + cihazAnahtari);                     // sürüm 1 (cihaza özel rastgele anahtar)
 const cihazKayitli = () => !!S.cihaz?.ozet;
-const cihazYanlisMi = () => !ARTIFACT && cihazKayitli() && S.cihaz.ozet !== cihazOzet();
-function cihazKaydet() { S.cihaz = { ozet: cihazOzet(), tarih: bugun() }; kaydetHemen(); cihazAyarCiz(); }
+const cihazDogruMu = o => !!o && (o.ozet === cihazOzet() || o.ozet === eskiCihazOzet() || (!!o.ozetA && o.ozetA === eskiCihazOzet()));
+const cihazYanlisMi = () => !ARTIFACT && cihazKayitli() && !cihazDogruMu(S.cihaz);
+/** Doğru cihazda eski biçimli ya da tutmayan özeti yeniler (sürüm 1 → 2 geçişi; sürücü güncellemesi). */
+function cihazGecis() { if (ARTIFACT || !cihazKayitli() || !cihazDogruMu(S.cihaz)) return;
+  if (S.cihaz.ozet !== cihazOzet() || S.cihaz.ozetA !== eskiCihazOzet() || S.cihaz.surum !== 2) { S.cihaz = { ...S.cihaz, ozet: cihazOzet(), ozetA: eskiCihazOzet(), surum: 2 }; kaydetHemen(); } }
+function cihazKaydet() { S.cihaz = { ozet: cihazOzet(), ozetA: eskiCihazOzet(), surum: 2, tarih: bugun() }; kaydetHemen(); cihazAyarCiz(); }
 function cihazSifirla() { delete S.cihaz; kaydetHemen(); cihazAyarCiz(); }
 /** Yanlış cihazda 3. denemeden sonra: veriler silinir, program bu cihazda kalıcı olarak kapanır. */
 async function cihazImha() {
@@ -9472,6 +9514,7 @@ function cihazOlaylari() {
   S = v ? { ...bosDurum(), ...v } : bosDurum();
   if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
+  cihazGecis();   // kayıtlı ve doğru cihazda: eski biçimli özeti yeni cihaz koduna taşı
   kurumlariYukle();
   if (!S.lgsDersDuzeltildi) { if (k12OrtaokulDuzelt()) { if (typeof eslesmeDegisti === 'function') eslesmeDegisti(); } S.lgsDersDuzeltildi = true; kaydet(); }   // LGS / ortaokul listelerinin dersleri (bir kez)
   if (!S.soruDersK12Uyumlandi) { k12SoruDersUyumla(); S.soruDersK12Uyumlandi = true; kaydet(); }   // soru dersi = K12 kazanımının dersi (bir kez)
