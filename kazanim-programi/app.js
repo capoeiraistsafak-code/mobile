@@ -134,6 +134,7 @@ function bosDurum() {
   return {
     surum: 1,
     siniflar: [],    // {id, kurum, seviye, sube}
+    gruplar: [],     // kullanıcı tanımlı sınıf kümeleri {id, ad, sinifIds:[...]}
     ogrenciler: [],  // {id, no, ad, soyad, sinifId}
     kazanimlar: [],  // {id, kod, ders, seviye, unite, konu, metin}
     sinavlar: [],    // {id, ad, tarih, kurum, seviye, sorular:[{no, ders, kazanimId, cevap}]}
@@ -342,6 +343,53 @@ function sinifGetirVeyaOlustur(kurum, seviye, sube) {
 }
 const sinifOgrencileri = sinifId => S.ogrenciler.filter(o => o.sinifId === sinifId)
   .sort((a, b) => cmpTr(a.no, b.no) || cmpTr(adSoyad(a), adSoyad(b)));
+
+// --- Sınıf grupları (kullanıcı tanımlı sınıf kümeleri; her yerde sınıf seçici içinde kullanılır) ---
+function grupBul(id) { return (S.gruplar || []).find(g => g.id === id); }
+/** Gruptaki (hâlâ var olan) sınıflar, sıralı. g: grup nesnesi ya da id. */
+function grupSiniflari(g) {
+  const gr = typeof g === 'string' ? grupBul(g) : g;
+  return gr ? gr.sinifIds.map(sinifBul).filter(Boolean).sort(sinifSirala) : [];
+}
+/** Tekli sınıf seçici değeri → kapsadığı sınıf id kümesi. '' → null (hepsi), 'g:ID' → gruptaki sınıflar, aksi → tek sınıf. */
+function sinifSecimCoz(val) {
+  if (!val) return null;
+  if (val.startsWith('g:')) return new Set(grupSiniflari(val.slice(2)).map(c => c.id));
+  return new Set([val]);
+}
+/** Seçime (sınıf ya da grup) giren öğrenciler, sınıf + no sıralı. */
+function secimOgrencileri(val) {
+  const set = sinifSecimCoz(val);
+  if (!set) return [];
+  return S.ogrenciler.filter(o => set.has(o.sinifId))
+    .sort((a, b) => sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(a.no, b.no) || cmpTr(adSoyad(a), adSoyad(b)));
+}
+/** Tekli seçici için seçenekler: üstte (varsa) Gruplar, altında Sınıflar. siniflar: gösterilecek sınıf listesi. */
+function sinifSecOptlar(siniflar, secili, { adFn = c => sinifAdi(c, true) } = {}) {
+  const siniflarHtml = siniflar.map(c => opt(c.id, adFn(c), secili === c.id)).join('');
+  const varSet = new Set(siniflar.map(c => c.id));
+  const gl = (S.gruplar || []).filter(g => g.sinifIds.some(id => varSet.has(id)));
+  if (!gl.length) return siniflarHtml;
+  const grupHtml = gl.map(g => opt('g:' + g.id, `${g.ad} (${g.sinifIds.filter(id => varSet.has(id)).length} sınıf)`, secili === 'g:' + g.id)).join('');
+  return `<optgroup label="Gruplar">${grupHtml}</optgroup><optgroup label="Sınıflar">${siniflarHtml}</optgroup>`;
+}
+/** Çoklu seçici (Genel Analiz / Etüt) "+ ekle" listesine eklenecek Gruplar optgroup'u; kalan: eklenebilir sınıflar. */
+function grupEkleOptgroup(kalan) {
+  const varSet = new Set(kalan.map(c => c.id));
+  const gl = (S.gruplar || []).filter(g => g.sinifIds.some(id => varSet.has(id)));
+  return gl.length ? `<optgroup label="Gruplar (hepsini ekle)">${gl.map(g => opt('g:' + g.id, `${g.ad} (${g.sinifIds.filter(id => varSet.has(id)).length} sınıf)`)).join('')}</optgroup>` : '';
+}
+/** '+ ekle' değerini çöz: 'g:ID' → aday sınıflar içinden gruptaki id'ler; aksi → [val]. */
+function grupEkleCoz(val, adaylar) {
+  if (!val) return [];
+  if (!val.startsWith('g:')) return [val];
+  const set = new Set(adaylar.map(c => c.id));
+  return grupSiniflari(val.slice(2)).map(c => c.id).filter(id => set.has(id));
+}
+/** Bir sınıf silinince onu bütün gruplardan çıkarır. */
+function grupSinifSil(sinifId) {
+  (S.gruplar || []).forEach(g => { g.sinifIds = g.sinifIds.filter(id => id !== sinifId); });
+}
 function kazanimEtiket(k) {
   if (!k) return '—';
   return (k.kod ? k.kod + ' – ' : '') + k.metin;
@@ -3119,8 +3167,8 @@ function cizOgrenci() {
   if (!seviyeler.includes(filtre.seviye)) filtre.seviye = '';
   $('#fSeviye').innerHTML = opt('', 'Tüm seviyeler') + seviyeler.map(s => opt(s, seviyeAdi(s), filtre.seviye === s)).join('');
   const siniflar = S.siniflar.filter(s => (!filtre.kurum || s.kurum === filtre.kurum) && (!filtre.seviye || s.seviye === filtre.seviye)).sort(sinifSirala);
-  if (filtre.sinif && !siniflar.some(s => s.id === filtre.sinif)) filtre.sinif = '';
-  $('#fSinif').innerHTML = opt('', 'Tüm sınıflar') + siniflar.map(s => opt(s.id, sinifAdi(s, !!filtre.kurum), filtre.sinif === s.id)).join('');
+  if (filtre.sinif && (filtre.sinif.startsWith('g:') ? !grupBul(filtre.sinif.slice(2)) : !siniflar.some(s => s.id === filtre.sinif))) filtre.sinif = '';
+  $('#fSinif').innerHTML = opt('', 'Tüm sınıflar') + sinifSecOptlar(siniflar, filtre.sinif, { adFn: s => sinifAdi(s, !!filtre.kurum) });
   $('#fAra').value = filtre.ara;
 
   // Sınıf listesi gruplu
@@ -3134,12 +3182,13 @@ function cizOgrenci() {
       <span><span class="chip">${S.ogrenciler.filter(o => o.sinifId === s.id).length}</span>
       <button class="btn small" data-sinif-duz="${s.id}" title="Düzenle">Düzenle</button></span></div>`).join('');
   }
-  $('#sinifListe').innerHTML = h || '<p class="muted">Henüz sınıf yok. Öğrenci listesi içe aktarın veya “+ Sınıf ekle” ile oluşturun.</p>';
+  $('#sinifListe').innerHTML = h || '<p class="muted">Henüz sınıf yok. Öğrenci listesi içe aktarın veya “Sınıf” düğmesiyle oluşturun.</p>';
+  cizGrupListe();
 
-  const ara = norm(filtre.ara);
+  const ara = norm(filtre.ara), selSet = sinifSecimCoz(filtre.sinif);
   const ogr = S.ogrenciler.filter(o => {
     const s = sinifBul(o.sinifId);
-    if (filtre.sinif && o.sinifId !== filtre.sinif) return false;
+    if (selSet && !selSet.has(o.sinifId)) return false;
     if (filtre.kurum && s?.kurum !== filtre.kurum) return false;
     if (filtre.seviye && s?.seviye !== filtre.seviye) return false;
     if (ara && !norm(adSoyad(o) + o.no).includes(ara)) return false;
@@ -3167,9 +3216,10 @@ function sinifDialog(sinif) {
     ...(sinif ? [{
       ad: 'Sınıfı sil', danger: true, tikla: () => {
         const ids = S.ogrenciler.filter(o => o.sinifId === sinif.id).map(o => o.id);
-        if (!ids.length) { S.siniflar = S.siniflar.filter(x => x.id !== sinif.id); kaydet(); ciz(); return; }
+        if (!ids.length) { grupSinifSil(sinif.id); S.siniflar = S.siniflar.filter(x => x.id !== sinif.id); kaydet(); ciz(); return; }
         setTimeout(() => onayla(`${sinifAdi(sinif)} sınıfı ve içindeki ${ids.length} öğrenci (sınav sonuçları ve ödev planlarıyla birlikte) silinsin mi?`, () => {
           ogrencileriSil(ids);
+          grupSinifSil(sinif.id);
           S.siniflar = S.siniflar.filter(x => x.id !== sinif.id);
           kaydet(); ciz(); toast('Sınıf silindi.');
         }), 0);
@@ -3188,6 +3238,55 @@ function sinifDialog(sinif) {
     },
   ]);
   $('#dKurum').onchange = e => { s.seviye = ''; $('#dSeviye').innerHTML = seviyeSecenek(e.target.value); };
+}
+/** Öğrenci sekmesinde sınıf listesinin altındaki grup listesi. */
+function cizGrupListe() {
+  const el = $('#grupBolum');
+  if (!el) return;
+  const gl = (S.gruplar || []).slice().sort((a, b) => cmpTr(a.ad, b.ad));
+  if (!gl.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="group-title" style="margin-top:14px">Gruplar</div>` + gl.map(g => {
+    const sn = grupSiniflari(g), sel = filtre.sinif === 'g:' + g.id;
+    const ogrSay = S.ogrenciler.filter(o => sn.some(c => c.id === o.sinifId)).length;
+    return `<div class="list-item ${sel ? 'sel' : ''}" data-grup="${g.id}">
+      <span>${esc(g.ad)} <span class="muted small">(${sn.length} sınıf · ${ogrSay} öğrenci)</span></span>
+      <span><button class="btn small" data-grup-duz="${g.id}" title="Grubu düzenle">Düzenle</button></span></div>`;
+  }).join('');
+}
+/** Grup oluştur / düzenle: ad + sınıf seçimi (teker teker işaretlenir). */
+function grupDialog(grup) {
+  const siniflar = S.siniflar.filter(c => !c.ornek).sort(sinifSirala);
+  if (!siniflar.length) { toast('Önce sınıf oluşturun.'); return; }
+  const g = grup || { ad: '', sinifIds: [] };
+  const sec = new Set(g.sinifIds);
+  let liste = '';
+  for (const k of KURUMLAR) {
+    const sn = siniflar.filter(s => s.kurum === k.key);
+    if (!sn.length) continue;
+    liste += `<div class="group-title">${esc(k.ad)}</div>` + sn.map(s =>
+      `<label class="grup-sec-satir"><input type="checkbox" class="grupSinif" value="${s.id}" ${sec.has(s.id) ? 'checked' : ''}> <span>${esc(sinifAdi(s, true))}</span> <span class="muted small">${S.ogrenciler.filter(o => o.sinifId === s.id).length} öğr.</span></label>`).join('');
+  }
+  dialogAc(grup ? 'Grubu düzenle' : 'Yeni grup', `<div class="form-grid">
+      <label>Grup adı<input id="gAd" value="${esc(g.ad)}" placeholder="ör. 9. Sınıflar, Sayısal grup"></label>
+    </div>
+    <p class="muted small" style="margin:10px 0 2px">Gruba girecek sınıfları işaretleyin:</p>
+    ${hepsiDugmeleri('.grupSinif')}
+    <div class="grup-sec-liste">${liste}</div>`, [
+    ...(grup ? [{ ad: 'Grubu sil', danger: true, tikla: () => { S.gruplar = S.gruplar.filter(x => x.id !== grup.id); kaydet(); ciz(); toast('Grup silindi.'); } }] : []),
+    { ad: 'Vazgeç' },
+    {
+      ad: 'Kaydet', primary: true, tikla: () => {
+        const ad = $('#gAd').value.trim();
+        if (!ad) { toast('Grup adı boş olamaz.'); return false; }
+        const ids = [...document.querySelectorAll('.grupSinif:checked')].map(x => x.value);
+        if (!ids.length) { toast('En az bir sınıf seçin.'); return false; }
+        if ((S.gruplar || []).some(x => norm(x.ad) === norm(ad) && x.id !== grup?.id)) { toast('Bu adda bir grup zaten var.'); return false; }
+        if (grup) Object.assign(grup, { ad, sinifIds: ids });
+        else (S.gruplar = S.gruplar || []).push({ id: uid(), ad, sinifIds: ids });
+        kaydet(); ciz(); toast(grup ? 'Grup güncellendi.' : 'Grup oluşturuldu.');
+      },
+    },
+  ]);
 }
 function ogrenciDialog(ogr) {
   if (!S.siniflar.length) { toast('Önce bir sınıf oluşturun.'); return; }
@@ -3452,10 +3551,11 @@ function cizSonuc() {
   if (!s) { $('#snSinif').innerHTML = ''; $('#sonucAlan').innerHTML = '<p class="muted">Önce “Sınavlar” sekmesinden bir sınav oluşturun.</p>'; return; }
   const siniflar = sinavSiniflari(s);
   const tumSiniflar = siniflar.length ? siniflar : S.siniflar.slice().sort(sinifSirala);
-  if (!tumSiniflar.some(c => c.id === filtre.snSinif)) filtre.snSinif = tumSiniflar[0]?.id || '';
-  $('#snSinif').innerHTML = tumSiniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.snSinif)).join('');
+  const gsn = !!filtre.snSinif && filtre.snSinif.startsWith('g:');
+  if (gsn ? !grupBul(filtre.snSinif.slice(2)) : !tumSiniflar.some(c => c.id === filtre.snSinif)) filtre.snSinif = tumSiniflar[0]?.id || '';
+  $('#snSinif').innerHTML = sinifSecOptlar(tumSiniflar, filtre.snSinif, { adFn: c => sinifAdi(c) });
   if (!s.sorular.length) { $('#sonucAlan').innerHTML = '<p class="muted">Bu sınavda soru yok. “Sınavlar” sekmesinden soru ekleyin.</p>'; return; }
-  const ogr = sinifOgrencileri(filtre.snSinif);
+  const ogr = secimOgrencileri(filtre.snSinif);
   if (!ogr.length) { $('#sonucAlan').innerHTML = '<p class="muted">Bu sınıfta öğrenci yok.</p>'; return; }
   const sn = S.sonuclar[s.id] || {};
   const dersGruplari = [];
@@ -3792,9 +3892,10 @@ function anDersAyarla(d, deger) {
 
 function cizAnaliz() {
   const siniflar = S.siniflar.filter(tipUygun).sort(sinifSirala);
-  if (!siniflar.some(c => c.id === filtre.anSinif)) filtre.anSinif = siniflar[0]?.id || '';
-  $('#anSinif').innerHTML = siniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.anSinif)).join('') || opt('', 'Sınıf yok');
-  const ogr = sinifOgrencileri(filtre.anSinif);
+  const gan = !!filtre.anSinif && filtre.anSinif.startsWith('g:');
+  if (gan ? !grupBul(filtre.anSinif.slice(2)) : !siniflar.some(c => c.id === filtre.anSinif)) filtre.anSinif = siniflar[0]?.id || '';
+  $('#anSinif').innerHTML = (siniflar.length ? sinifSecOptlar(siniflar, filtre.anSinif, { adFn: c => sinifAdi(c) }) : '') || opt('', 'Sınıf yok');
+  const ogr = secimOgrencileri(filtre.anSinif);
   if (!ogr.some(o => o.id === filtre.anOgrenci)) filtre.anOgrenci = ogr[0]?.id || '';
   $('#anOgrenci').innerHTML = ogr.map(o => opt(o.id, `${o.no ? o.no + ' – ' : ''}${adSoyad(o)}`, o.id === filtre.anOgrenci)).join('') || opt('', 'Öğrenci yok');
   const o = ogrenciBul(filtre.anOgrenci);
@@ -4148,7 +4249,8 @@ function sinifAnalizSinavlari() {
   const m = /^son:(\d+)$/.exec(filtre.saSinav || '');
   if (m) {
     // Sınıf seçiliyse o sınıfın girdiği sınavlardan son N tanesi
-    const l = filtre.saSinif ? sonuclu.filter(s => Object.keys(S.sonuclar[s.id]).some(id => ogrenciBul(id)?.sinifId === filtre.saSinif)) : sonuclu;
+    const saSet = sinifSecimCoz(filtre.saSinif);
+    const l = saSet ? sonuclu.filter(s => Object.keys(S.sonuclar[s.id]).some(id => saSet.has(ogrenciBul(id)?.sinifId))) : sonuclu;
     return sonSinavlar(l, +m[1]);
   }
   const s = sinavBul(filtre.saSinav);
@@ -4159,7 +4261,8 @@ function sinifAnaliziHesapla() {
   if (!sinavlar.length) return null;
   const ids = sinavlar.map(s => s.id);
   let ogr = [...new Set(ids.flatMap(id => Object.keys(S.sonuclar[id] || {})))].map(ogrenciBul).filter(Boolean);
-  if (filtre.saSinif) ogr = ogr.filter(o => o.sinifId === filtre.saSinif);
+  const saSet = sinifSecimCoz(filtre.saSinif);
+  if (saSet) ogr = ogr.filter(o => saSet.has(o.sinifId));
   else ogr = ogr.filter(o => tipUygun(sinifBul(o.sinifId)));
   const konular = new Map();
   for (const o of ogr) {
@@ -4189,8 +4292,9 @@ function cizSinifAnaliz() {
     : opt('', 'Sınav yok');
   const secSinavlar = (() => { const f = filtre.saSinif; filtre.saSinif = ''; const l = sinifAnalizSinavlari(); filtre.saSinif = f; return l; })();
   const girenSiniflar = [...new Set(secSinavlar.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(tipUygun).sort(sinifSirala);
-  if (filtre.saSinif && !girenSiniflar.some(c => c.id === filtre.saSinif)) filtre.saSinif = '';
-  $('#saSinif').innerHTML = opt('', 'Sınava giren tüm sınıflar') + girenSiniflar.map(c => opt(c.id, sinifAdi(c), c.id === filtre.saSinif)).join('');
+  const gsa = !!filtre.saSinif && filtre.saSinif.startsWith('g:');
+  if (filtre.saSinif && (gsa ? !grupBul(filtre.saSinif.slice(2)) : !girenSiniflar.some(c => c.id === filtre.saSinif))) filtre.saSinif = '';
+  $('#saSinif').innerHTML = opt('', 'Sınava giren tüm sınıflar') + sinifSecOptlar(girenSiniflar, filtre.saSinif, { adFn: c => sinifAdi(c) });
   const saDersler = [...new Set(secSinavlar.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.saDers, saDersler)) filtre.saDers = '';
   $('#saDers').innerHTML = dersSecimOpt(saDersler, filtre.saDers);
@@ -4235,9 +4339,9 @@ function sinifAnalizExcel() {
     return satir;
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tablo), 'Öğrenci x Konu %');
-  const sinif = sinifBul(filtre.saSinif);
+  const secAd = !filtre.saSinif ? '' : filtre.saSinif.startsWith('g:') ? (grupBul(filtre.saSinif.slice(2))?.ad || '') : sinifAdi(sinifBul(filtre.saSinif), true);
   const sinavAdi = filtre.saSinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0].ad);
-  excelIndir(wb, `Sinif_Konu_Analizi_${sinavAdi}${sinif ? '_' + dosyaAdi(sinifAdi(sinif, true)) : ''}${filtre.saDers ? '_' + dosyaAdi(dersSecimAdi(filtre.saDers)) : ''}.xlsx`);
+  excelIndir(wb, `Sinif_Konu_Analizi_${sinavAdi}${secAd ? '_' + dosyaAdi(secAd) : ''}${filtre.saDers ? '_' + dosyaAdi(dersSecimAdi(filtre.saDers)) : ''}.xlsx`);
 }
 
 // MEB 2026–2027 konu listesi (5–12. sınıflar, bütün dersler): MEB'in 2026–2027 taslak yıllık planlarındaki
@@ -4995,7 +5099,7 @@ function cizEtutFiltre() {
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
     ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : `<span class="chip green">Bütün sınıflar${f.tipler.length < tumTipler().length ? ` (${f.tipler.map(kurumTipAdi).join(', ')})` : ''}</span>`}
-    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
+    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${grupEkleOptgroup(kalan)}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
     ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
   const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
   const btn = $('#btnEtutSirala');
@@ -5308,7 +5412,7 @@ function etutOlaylari() {
   };
   ['focusin', 'pointerdown', 'mousedown'].forEach(t => { $('#tab-etut').addEventListener(t, doldur); $('#tab-eslestirme').addEventListener(t, doldur); });
   $('#tab-etut').addEventListener('change', e => {
-    if (e.target.id === 'etSinifEkle') { if (e.target.value) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), e.target.value])]; kaydet(); } cizEtutFiltre(); return; }
+    if (e.target.id === 'etSinifEkle') { const t = etutTaslak(); const kalan = S.siniflar.filter(c => !t.siniflar.includes(c.id) && t.tipler.includes(kurumTipi(c.kurum))); const ekle = grupEkleCoz(e.target.value, kalan); if (ekle.length) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), ...ekle])]; kaydet(); } cizEtutFiltre(); return; }
     if (e.target.id === 'etYanlis' || e.target.id === 'etBos') { S.ayarlar[e.target.id === 'etYanlis' ? 'etutYanlis' : 'etutBos'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
     if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
@@ -5633,6 +5737,7 @@ function olaylar() {
   $('#ogrFolder').addEventListener('change', e => { ogrenciIceAktar(e.target.files, true); e.target.value = ''; });
   $('#ogrFiles').addEventListener('change', e => { ogrenciIceAktar(e.target.files, false); e.target.value = ''; });
   $('#btnYeniSinif').onclick = () => sinifDialog(null);
+  $('#btnYeniGrup')?.addEventListener('click', () => grupDialog(null));
   $('#btnYeniOgrenci').onclick = () => ogrenciDialog(null);
   $('#fKurum').onchange = e => { filtre.kurum = e.target.value; filtre.sinif = ''; cizOgrenci(); };
   $('#fSeviye').onchange = e => { filtre.seviye = e.target.value; filtre.sinif = ''; cizOgrenci(); };
@@ -5641,6 +5746,10 @@ function olaylar() {
   $('#tab-ogrenci').addEventListener('click', e => {
     const duz = e.target.closest('[data-sinif-duz]');
     if (duz) { e.stopPropagation(); sinifDialog(sinifBul(duz.dataset.sinifDuz)); return; }
+    const gduz = e.target.closest('[data-grup-duz]');
+    if (gduz) { e.stopPropagation(); grupDialog(grupBul(gduz.dataset.grupDuz)); return; }
+    const gr = e.target.closest('[data-grup]');
+    if (gr) { const t = 'g:' + gr.dataset.grup; filtre.sinif = filtre.sinif === t ? '' : t; cizOgrenci(); return; }
     const sn = e.target.closest('[data-sinif]');
     if (sn) { filtre.sinif = filtre.sinif === sn.dataset.sinif ? '' : sn.dataset.sinif; cizOgrenci(); return; }
     const od = e.target.closest('[data-ogr-duz]');
@@ -6103,7 +6212,7 @@ function anSinifSecCiz() {
   const kalan = snf.filter(c => !AN.sinifSec.includes(c.id));
   $('#anSinifSec').innerHTML = `<span class="sinif-ad">Sınıflar:</span>
     ${sec.length ? sec.map(c => `<span class="sinif-cip">${esc(ad(c))}<button type="button" data-sinif-cikar="${c.id}" title="Sınıfı çıkar" aria-label="${esc(ad(c))} sınıfını çıkar">×</button></span>`).join('') : `<span class="sinif-cip hepsi">Bütün sınıflar (${snf.length})</span>`}
-    ${kalan.length ? `<select data-sinif-ekle aria-label="Sınıf ekle">${opt('', '+ Sınıf ekle…', true)}${kalan.map(c => opt(c.id, ad(c))).join('')}</select>` : ''}
+    ${kalan.length ? `<select data-sinif-ekle aria-label="Sınıf ekle">${opt('', '+ Sınıf ekle…', true)}${grupEkleOptgroup(kalan)}${kalan.map(c => opt(c.id, ad(c))).join('')}</select>` : ''}
     ${sec.length ? '<button type="button" class="btn small" data-sinif-temizle>Hepsini çıkar</button>' : ''}`;
 }
 function kapsamSecenekleri() {
@@ -6866,7 +6975,7 @@ function analizOlaylari() {
     degis('ogr', '');
   });
   // Sınıflar satırı: ekle (açılır liste), çıkar (×), hepsini çıkar
-  $('#anSinifSec').addEventListener('change', e => { const v = e.target.closest('[data-sinif-ekle]')?.value; if (v) { AN.sinifSec = [...AN.sinifSec, v]; AN.kapsam = 'tum'; anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); } });
+  $('#anSinifSec').addEventListener('change', e => { const v = e.target.closest('[data-sinif-ekle]')?.value; if (!v) return; const ekle = grupEkleCoz(v, anSinifListesi()); if (ekle.length) { AN.sinifSec = [...new Set([...AN.sinifSec, ...ekle])]; AN.kapsam = 'tum'; anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); } });
   $('#anSinifSec').addEventListener('click', e => {
     const c = e.target.closest('[data-sinif-cikar]'); if (c) { AN.sinifSec = AN.sinifSec.filter(x => x !== c.dataset.sinifCikar); anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); return; }
     if (e.target.closest('[data-sinif-temizle]')) { AN.sinifSec = []; degis('ogr', ''); }
@@ -9515,6 +9624,9 @@ function cihazOlaylari() {
   if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
   cihazGecis();   // kayıtlı ve doğru cihazda: eski biçimli özeti yeni cihaz koduna taşı
+  if (!Array.isArray(S.gruplar)) S.gruplar = [];
+  S.gruplar = S.gruplar.filter(g => g && g.id && typeof g.ad === 'string')
+    .map(g => ({ id: g.id, ad: g.ad, sinifIds: Array.isArray(g.sinifIds) ? g.sinifIds.filter(id => typeof id === 'string') : [] }));
   kurumlariYukle();
   if (!S.lgsDersDuzeltildi) { if (k12OrtaokulDuzelt()) { if (typeof eslesmeDegisti === 'function') eslesmeDegisti(); } S.lgsDersDuzeltildi = true; kaydet(); }   // LGS / ortaokul listelerinin dersleri (bir kez)
   if (!S.soruDersK12Uyumlandi) { k12SoruDersUyumla(); S.soruDersK12Uyumlandi = true; kaydet(); }   // soru dersi = K12 kazanımının dersi (bir kez)

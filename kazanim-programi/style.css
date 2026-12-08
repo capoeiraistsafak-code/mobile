@@ -523,6 +523,10 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .etut-siniflar select { width: auto; min-width: 150px; }
 .sinif-chip { display: inline-flex; align-items: center; gap: 4px; }
 .sinif-chip button { border: 0; background: none; color: var(--danger, #d64545); font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1; }
+.grup-sec-liste { max-height: 320px; overflow: auto; margin-top: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.grup-sec-satir { display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; }
+.grup-sec-satir input { width: 17px; height: 17px; flex: none; }
+.grup-sec-satir > span:first-of-type { flex: 1; }
 
 /* Eşleştirme: yazarak aranan konu kutusu ve konu düzenleme */
 .kz-ara { width: 100%; min-width: 0; }
