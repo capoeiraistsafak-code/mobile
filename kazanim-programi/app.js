@@ -5738,6 +5738,7 @@ function olaylar() {
   $('#ogrFiles').addEventListener('change', e => { ogrenciIceAktar(e.target.files, false); e.target.value = ''; });
   $('#btnYeniSinif').onclick = () => sinifDialog(null);
   $('#btnYeniGrup')?.addEventListener('click', () => grupDialog(null));
+  $('#btnGrupYap')?.addEventListener('click', () => grupDialog(null));
   $('#btnYeniOgrenci').onclick = () => ogrenciDialog(null);
   $('#fKurum').onchange = e => { filtre.kurum = e.target.value; filtre.sinif = ''; cizOgrenci(); };
   $('#fSeviye').onchange = e => { filtre.seviye = e.target.value; filtre.sinif = ''; cizOgrenci(); };
