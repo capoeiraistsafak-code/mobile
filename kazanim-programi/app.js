@@ -371,7 +371,7 @@ function sinifSecOptlar(siniflar, secili, { adFn = c => sinifAdi(c, true) } = {}
   const gl = (S.gruplar || []).filter(g => g.sinifIds.some(id => varSet.has(id)));
   if (!gl.length) return siniflarHtml;
   const grupHtml = gl.map(g => opt('g:' + g.id, `${g.ad} (${g.sinifIds.filter(id => varSet.has(id)).length} sınıf)`, secili === 'g:' + g.id)).join('');
-  return `<optgroup label="Gruplar">${grupHtml}</optgroup><optgroup label="Sınıflar">${siniflarHtml}</optgroup>`;
+  return `<optgroup label="Sınıflar">${siniflarHtml}</optgroup><optgroup label="Gruplar">${grupHtml}</optgroup>`;
 }
 /** Çoklu "Sınıf ekle" listesinin EN ÜSTÜNE konan Gruplar bölümü (gruplardan sonra sınıflar gelir).
  * kalan: eklenebilir sınıflar. Grup seçilince üyesi sınıfların hepsi eklenir. */
@@ -5106,7 +5106,7 @@ function cizEtutFiltre() {
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
     ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : `<span class="chip green">Bütün sınıflar${f.tipler.length < tumTipler().length ? ` (${f.tipler.map(kurumTipAdi).join(', ')})` : ''}</span>`}
-    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${grupEkleOptgroup(kalan)}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}</select>` : ''}
+    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
     ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
   const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
   const btn = $('#btnEtutSirala');
@@ -6220,7 +6220,7 @@ function anSinifSecCiz() {
   const kalan = snf.filter(c => !AN.sinifSec.includes(c.id));
   $('#anSinifSec').innerHTML = `<span class="sinif-ad">Sınıflar:</span>
     ${sec.length ? sec.map(c => `<span class="sinif-cip">${esc(ad(c))}<button type="button" data-sinif-cikar="${c.id}" title="Sınıfı çıkar" aria-label="${esc(ad(c))} sınıfını çıkar">×</button></span>`).join('') : `<span class="sinif-cip hepsi">Bütün sınıflar (${snf.length})</span>`}
-    ${kalan.length ? `<select data-sinif-ekle aria-label="Sınıf ekle">${opt('', '+ Sınıf ekle…', true)}${grupEkleOptgroup(kalan)}${kalan.map(c => opt(c.id, ad(c))).join('')}</select>` : ''}
+    ${kalan.length ? `<select data-sinif-ekle aria-label="Sınıf ekle">${opt('', '+ Sınıf ekle…', true)}${kalan.map(c => opt(c.id, ad(c))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
     ${sec.length ? '<button type="button" class="btn small" data-sinif-temizle>Hepsini çıkar</button>' : ''}`;
 }
 function kapsamSecenekleri() {
