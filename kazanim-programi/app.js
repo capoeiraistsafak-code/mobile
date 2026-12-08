@@ -3261,10 +3261,10 @@ function cizGrupListe() {
   }).join('');
 }
 /** Grup oluştur / düzenle: ad + sınıf seçimi (teker teker işaretlenir). */
-function grupDialog(grup) {
+function grupDialog(grup, onIds) {
   const siniflar = S.siniflar.filter(c => !c.ornek).sort(sinifSirala);
   if (!siniflar.length) { toast('Önce sınıf oluşturun.'); return; }
-  const g = grup || { ad: varsayilanGrupAdi(), sinifIds: [] };
+  const g = grup || { ad: varsayilanGrupAdi(), sinifIds: (onIds || []).filter(id => siniflar.some(c => c.id === id)) };
   const sec = new Set(g.sinifIds);
   let liste = '';
   for (const k of KURUMLAR) {
@@ -5106,7 +5106,7 @@ function cizEtutFiltre() {
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
     ${secili.length ? secili.map(c => `<span class="chip sinif-chip">${esc(sinifAdi(c, true))}<button type="button" data-et-sinif-cikar="${c.id}" title="Çıkar" aria-label="${esc(sinifAdi(c, true))} sınıfını çıkar">✕</button></span>`).join('') : `<span class="chip green">Bütün sınıflar${f.tipler.length < tumTipler().length ? ` (${f.tipler.map(kurumTipAdi).join(', ')})` : ''}</span>`}
-    ${kalan.length ? `<select id="etSinifEkle" aria-label="Sınıf ekle">${opt('', 'Sınıf ekle…')}${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
+    ${(kalan.length || secili.length) ? `<select id="etSinifEkle" aria-label="Sınıf / grup ekle">${opt('', 'Sınıf ekle…')}<option value="__grup_yeni__">+ Grup oluştur…</option>${kalan.map(c => opt(c.id, sinifAdi(c, true))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
     ${secili.length ? '<button type="button" class="btn small" id="etSinifHepsi">Bütün sınıflar</button>' : ''}`;
   const bekliyor = !!etutUyg && JSON.stringify(f) !== JSON.stringify(etutUyg);
   const btn = $('#btnEtutSirala');
@@ -5419,7 +5419,7 @@ function etutOlaylari() {
   };
   ['focusin', 'pointerdown', 'mousedown'].forEach(t => { $('#tab-etut').addEventListener(t, doldur); $('#tab-eslestirme').addEventListener(t, doldur); });
   $('#tab-etut').addEventListener('change', e => {
-    if (e.target.id === 'etSinifEkle') { const t = etutTaslak(); const kalan = S.siniflar.filter(c => !t.siniflar.includes(c.id) && t.tipler.includes(kurumTipi(c.kurum))); const ekle = grupEkleCoz(e.target.value, kalan); if (ekle.length) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), ...ekle])]; kaydet(); } cizEtutFiltre(); return; }
+    if (e.target.id === 'etSinifEkle') { if (e.target.value === '__grup_yeni__') { grupDialog(null, (S.ayarlar.etutSiniflar || []).slice()); cizEtutFiltre(); return; } const t = etutTaslak(); const kalan = S.siniflar.filter(c => !t.siniflar.includes(c.id) && t.tipler.includes(kurumTipi(c.kurum))); const ekle = grupEkleCoz(e.target.value, kalan); if (ekle.length) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), ...ekle])]; kaydet(); } cizEtutFiltre(); return; }
     if (e.target.id === 'etYanlis' || e.target.id === 'etBos') { S.ayarlar[e.target.id === 'etYanlis' ? 'etutYanlis' : 'etutBos'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
     if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
@@ -6220,7 +6220,7 @@ function anSinifSecCiz() {
   const kalan = snf.filter(c => !AN.sinifSec.includes(c.id));
   $('#anSinifSec').innerHTML = `<span class="sinif-ad">Sınıflar:</span>
     ${sec.length ? sec.map(c => `<span class="sinif-cip">${esc(ad(c))}<button type="button" data-sinif-cikar="${c.id}" title="Sınıfı çıkar" aria-label="${esc(ad(c))} sınıfını çıkar">×</button></span>`).join('') : `<span class="sinif-cip hepsi">Bütün sınıflar (${snf.length})</span>`}
-    ${kalan.length ? `<select data-sinif-ekle aria-label="Sınıf ekle">${opt('', '+ Sınıf ekle…', true)}${kalan.map(c => opt(c.id, ad(c))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
+    ${snf.length ? `<select data-sinif-ekle aria-label="Sınıf / grup ekle">${opt('', '+ Sınıf ekle…', true)}<option value="__grup_yeni__">+ Grup oluştur…</option>${kalan.map(c => opt(c.id, ad(c))).join('')}${grupEkleOptgroup(kalan)}</select>` : ''}
     ${sec.length ? '<button type="button" class="btn small" data-sinif-temizle>Hepsini çıkar</button>' : ''}`;
 }
 function kapsamSecenekleri() {
@@ -6983,7 +6983,7 @@ function analizOlaylari() {
     degis('ogr', '');
   });
   // Sınıflar satırı: ekle (açılır liste), çıkar (×), hepsini çıkar
-  $('#anSinifSec').addEventListener('change', e => { const v = e.target.closest('[data-sinif-ekle]')?.value; if (!v) return; const ekle = grupEkleCoz(v, anSinifListesi()); if (ekle.length) { AN.sinifSec = [...new Set([...AN.sinifSec, ...ekle])]; AN.kapsam = 'tum'; anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); } });
+  $('#anSinifSec').addEventListener('change', e => { const v = e.target.closest('[data-sinif-ekle]')?.value; if (!v) return; if (v === '__grup_yeni__') { const sel = e.target.closest('[data-sinif-ekle]'); if (sel) sel.value = ''; grupDialog(null, (AN.sinifSec || []).slice()); return; } const ekle = grupEkleCoz(v, anSinifListesi()); if (ekle.length) { AN.sinifSec = [...new Set([...AN.sinifSec, ...ekle])]; AN.kapsam = 'tum'; anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); } });
   $('#anSinifSec').addEventListener('click', e => {
     const c = e.target.closest('[data-sinif-cikar]'); if (c) { AN.sinifSec = AN.sinifSec.filter(x => x !== c.dataset.sinifCikar); anTurUyarla(new Set(AN.sinifSec)); degis('ogr', ''); return; }
     if (e.target.closest('[data-sinif-temizle]')) { AN.sinifSec = []; degis('ogr', ''); }
