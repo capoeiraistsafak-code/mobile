@@ -527,6 +527,9 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .grup-sec-satir { display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; }
 .grup-sec-satir input { width: 17px; height: 17px; flex: none; }
 .grup-sec-satir > span:first-of-type { flex: 1; }
+.grup-yonet-liste { display: flex; flex-direction: column; gap: 6px; }
+.grup-yonet-sat { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+.grup-yonet-sat:hover { background: var(--chip); }
 
 /* Eşleştirme: yazarak aranan konu kutusu ve konu düzenleme */
 .kz-ara { width: 100%; min-width: 0; }
