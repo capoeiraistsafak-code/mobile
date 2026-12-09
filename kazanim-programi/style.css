@@ -932,9 +932,6 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .izleme tr { cursor: pointer; }
 .izleme tr.secili td { background: var(--primary-soft); }
 .izleme .spark { width: 110px; height: 28px; display: block; }
-.izleme .gidis-bas { vertical-align: bottom; }
-.izleme .spark-tarih { width: 110px; height: 42px; display: block; overflow: visible; margin-top: 2px; }
-.spark-tarih-yazi { fill: #2f6bff; font-size: 8px; font-weight: 700; }
 .dg-tarih { fill: #2f6bff; font-size: 9px; font-weight: 700; }
 .dg-zaman { fill: var(--g-ink2); font-size: 9px; font-weight: 600; }
 .ders-tablo td { vertical-align: middle; }
