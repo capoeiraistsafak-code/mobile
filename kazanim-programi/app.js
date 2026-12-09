@@ -6465,7 +6465,7 @@ function cizAnalizModul(animasyon = false) {
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
-        <p class="grafik-alt">${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+        <p class="grafik-alt">${anKapsamOzeti(ogrenciler, sinavSayisi)}${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
       </div>
       <div class="an-yan">${ozetHtml(donemler, ogrenciler)}${AN.grafik === 'dagilim' ? `<aside class="card nokta-detay" id="anNoktaDetay" aria-label="Nokta ayrıntısı">${dgDetayHtml()}</aside>` : ''}</div>
     </div>
@@ -6476,6 +6476,11 @@ function cizAnalizModul(animasyon = false) {
     </div>`;
   anaGrafikCiz();
   if (anAnimasyon) sayacOynat(el);
+}
+/** Grafik/tablo açıklamasının başına konan kapsam özeti: noktalar ve tablo kaç öğrenci, kaç sınıf, kaç sınav üzerinden. */
+function anKapsamOzeti(ogrenciler, sinavSayisi) {
+  const sinifSay = new Set(ogrenciler.map(x => x.o?.sinifId).filter(Boolean)).size;
+  return `<b>${ogrenciler.length} öğrenci · ${sinifSay} sınıf · ${sinavSayisi} sınav</b> üzerinden. `;
 }
 /** Grafiğin yanındaki kısa durum özeti. */
 function ozetHtml(donemler, ogrenciler) {
