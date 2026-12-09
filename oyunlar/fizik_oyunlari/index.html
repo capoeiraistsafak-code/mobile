@@ -218,11 +218,14 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 #duzey button.on{background:#2563EB;color:#fff;box-shadow:0 8px 24px rgba(37,99,235,.45)}
 #konular{margin-top:16px;width:1840px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;align-content:start}
 .konu.k0{--k:#E10600}.konu.k1{--k:#FFD400;color:#141414}.konu.k2{--k:#0066FF}.konu.k3{--k:#00A63E}.konu.k4{--k:#8A00E6}
-.konu{display:grid;grid-template-columns:150px 1fr 150px;align-items:stretch;height:72px;background:var(--k,#2a303c);border:3px solid rgba(0,0,0,.35);border-radius:999px;color:#fff;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.konu{display:grid;grid-template-columns:128px 1fr 122px 128px;align-items:stretch;height:72px;background:var(--k,#2a303c);border:3px solid rgba(0,0,0,.35);border-radius:999px;color:#fff;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .konu.k1 .yl{color:#141414}
 .konu .yari{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.24);color:inherit;font:800 17px/1.1 Inter;text-align:left;padding:0 10px}
 .konu .yari.sol{padding-left:12px;border-right:3px solid rgba(255,255,255,.85)}
 .konu .yari.sag{justify-content:flex-end;text-align:right;padding-right:12px;border-left:3px solid rgba(255,255,255,.85)}
+.konu .yari.yor{justify-content:center;text-align:center;border-left:3px solid rgba(255,255,255,.85);font-size:16px;gap:6px;padding:0 6px}
+#konular.uc .konu{grid-template-columns:104px 1fr 88px 100px}#konular.uc .konu .yari.sol{padding-left:10px}#konular.uc .konu .yari.sag{padding-right:10px}#konular.uc .konu .yari{font-size:14px;gap:4px;padding:0 6px}#konular.uc .konu .dot{width:20px;height:20px;border-width:3px}
+#konular.uc .konu .ad{font-size:20px}#konular.uc .konu .yl{font-size:15px}#konular.uc .konu .orta{gap:6px;padding:0 8px}#konular.uc .konu .no{width:34px;height:34px;font-size:17px}
 .konu .yari:active{transform:scale(.95)}
 .konu .yari.var:hover{background:rgba(255,255,255,.22)}
 .konu .orta{display:flex;align-items:center;gap:10px;padding:0 12px;min-width:0}
@@ -403,7 +406,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <div class="a-alt">3D Görev Oyunu · <b>Lise (TYT · AYT) ve üniversite konuları tek programda</b></div>
     <div id="sekmeler"><div id="duzey"><button data-d="lise">🎒 Lise</button><button data-d="uni">🎓 Üniversite</button></div><div id="sekme"></div></div>
     <div id="konular"></div>
-    <div class="a-acik"><span>◀ Sol yarı: <b style="color:#fff">Konu anlatımı</b></span><span>Sağ yarı: <b style="color:#fff">Soru çözümü</b> ▶</span><span><i style="background:#00E05A"></i>Hazır</span><span><i style="background:#FF1A1A"></i>Yakında</span></div>
+    <div class="a-acik"><span>◀ Sol: <b style="color:#fff">Konu anlatımı</b></span><span>Orta: <b style="color:#fff">Sistemi yorumla</b></span><span>Sağ: <b style="color:#fff">Soru çözümü</b> ▶</span><span><i style="background:#00E05A"></i>Hazır</span><span><i style="background:#FF1A1A"></i>Yakında</span></div>
     <div class="m-logo"><i></i>Şafak Hoca · Fizik</div>
     <button class="m-ayar" id="bAyar">⚙ Ayarlar</button>
     <button class="m-fs" id="bFs2">⛶ Tam ekran</button>
@@ -1399,15 +1402,17 @@ function anaKur() {
   $('sekme').innerHTML = DUZEY[dz].map(([k, ad, alt]) => `<button data-s="${k}" class="${k === SINAV ? 'on' : ''}">${ad}<small>${alt}</small></button>`).join('');
   $('sekme').querySelectorAll('button').forEach(b => b.onclick = () => sinavSec(b.dataset.s));
   const L = KONULAR[SINAV], k = $('konular'); k.innerHTML = '';
-  k.style.gridTemplateColumns = `repeat(${L.length > 12 ? 3 : 2},1fr)`; k.style.width = L.length > 12 ? '1840px' : '1500px';
-  L.forEach((ad, i) => { const h = HAZIR[SINAV + '|' + ad], d = !!(h && h.dersler && h.dersler.length), q = !!(h && h.gorevler && h.gorevler.length), b = document.createElement('div');
+  k.style.gridTemplateColumns = `repeat(${L.length > 12 ? 3 : 2},1fr)`; k.classList.toggle('uc', L.length > 12); k.style.width = L.length > 12 ? '1840px' : '1500px';
+  L.forEach((ad, i) => { const h = HAZIR[SINAV + '|' + ad], d = !!(h && h.dersler && h.dersler.length), q = !!(h && h.gorevler && h.gorevler.length), yr = !!(h && h.yorum && h.yorum.length), b = document.createElement('div');
     b.className = 'konu k' + (i % 5) + ' ' + (d || q ? 'dolu' : 'bos');
     let yl = ''; if (q) { const [y, t] = konuYildiz(h); yl = `<span class="yl">${YSVG(true)} ${y}/${t}</span>`; }
     b.innerHTML = `<button class="yari sol ${d ? 'var' : ''}" title="Konu anlatımı"><span class="dot ${d ? 'dolu' : 'bos'}"></span><span>Konu<br>anlatımı</span></button>
       <div class="orta"><span class="no">${i + 1}</span><span class="ad">${ad}</span>${yl}</div>
+      <button class="yari yor ${yr ? 'var' : ''}" title="Sistemi yorumla"><span>Sistemi<br>yorumla</span><span class="dot ${yr ? 'dolu' : 'bos'}"></span></button>
       <button class="yari sag ${q ? 'var' : ''}" title="Soru çözümü"><span>Soru<br>çözümü</span><span class="dot ${q ? 'dolu' : 'bos'}"></span></button>`;
     const yakinda = tur => { $('ykAd').textContent = `${SAD[SINAV]} · ${ad} · ${tur}`; $('yakinda').classList.remove('hide'); };
     b.querySelector('.sol').onclick = () => { ac(); SFX.click(); d ? konuAc(SINAV, ad, 'ders') : yakinda('Konu anlatımı'); };
+    b.querySelector('.yor').onclick = () => { ac(); SFX.click(); yr && window.YORUM ? YORUM.ac(h.yorum, SINAV, ad) : yakinda('Sistemi yorumla'); };
     b.querySelector('.sag').onclick = () => { ac(); SFX.click(); q ? konuAc(SINAV, ad, 'soru') : yakinda('Soru çözümü'); };
     k.appendChild(b); });
 }
@@ -1767,7 +1772,7 @@ function ekranBekci() {
   const acik = id => { const e = $(id); return e && !e.classList.contains('hide'); };
   if (GAME.mode === 'game' && !GAME.M) { toMenu(); return; }
   if (GAME.mode === 'game') return;
-  if (acik('menu') || acik('ana') || acik('ov') || acik('kilit') || acik('yakinda') || acik('sifirSor')) return;
+  if (acik('menu') || acik('ana') || acik('ov') || acik('kilit') || acik('yorum') || acik('yakinda') || acik('sifirSor')) return;
   if (KONU) { try { buildMenu(); } catch (e) { console.error(e); } $('menu').classList.remove('hide'); } else { try { anaKur(); } catch (e) { console.error(e); } $('ana').classList.remove('hide'); }
 }
 let bekciBoy = '';
@@ -2336,4 +2341,5 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/bilgi.js"></script>
 <script src="konular/son.js"></script>
 <script src="konular/akis.js"></script>
+<script src="konular/yorum.js"></script>
 </body></html>
