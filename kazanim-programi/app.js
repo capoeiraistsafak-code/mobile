@@ -6472,7 +6472,7 @@ function cizAnalizModul(animasyon = false) {
     <div class="card an-sekmeli">
       <div class="sekmeler" role="tablist">${sekme('ogrenci', `Öğrenciler <small>${ogrenciler.length}</small>`)}${AN.ders ? '' : sekme('ders', 'Dersler')}<button type="button" class="btn small kutu-yazdir" data-an-yazdir="alt" title="Bu kutudaki açık sekmenin raporunu yazdır">🖨 Bu kısmı yazdır (PDF)</button></div>
       <div class="sekme-icerik">${alt === 'ders' && !AN.ders ? `<p class="grafik-alt">Bir derse tıklayınca grafik o derse geçer.</p>${dersTablo()}`
-        : `<p class="grafik-alt">Bir öğrenciye tıklayınca gelişimi yukarıdaki grafikte sınıf ortalamasıyla birlikte görünür.</p>${izlemeTablo(ogrenciler, donemler.length)}`}</div>
+        : `<p class="grafik-alt">Bir öğrenciye tıklayınca gelişimi yukarıdaki grafikte sınıf ortalamasıyla birlikte görünür.</p>${izlemeTablo(ogrenciler, donemler)}`}</div>
     </div>`;
   anaGrafikCiz();
   if (anAnimasyon) sayacOynat(el);
@@ -6625,7 +6625,19 @@ function dersTablo() {
     ${l.map(x => `<tr data-an-ders="${esc(x.ders)}" tabindex="0"><td><b>${esc(x.ders)}</b></td><td class="sag">${olcuFmt(x.son)}</td><td class="sag">${degisimHtml(x.degisim)}</td>
       <td>${spark(x.d.map((d, i) => [i + (n - x.d.length), d.ort]), n)}</td></tr>`).join('')}</tbody></table></div>`;
 }
-function izlemeTablo(ogrenciler, n) {
+/** İzleme/gidiş sparkline'ının üstünde, sütunla aynı hizada her dönemin (sınavın) tarihini mavi yazan şerit. */
+function anSparkTarih(donemler, n) {
+  if (!donemler || !donemler.length || n < 1) return '';
+  const W = 110, H = 42;
+  const px = i => n > 1 ? 4 + i / (n - 1) * (W - 8) : W / 2;
+  const kisa = iso => { const t = new Date(iso); return isNaN(t) ? '' : `${t.getDate()} ${AYLAR[t.getMonth()]}`; };
+  return `<svg class="spark-tarih" viewBox="0 0 ${W} ${H}" aria-hidden="true">${donemler.map((d, i) => {
+    const x = px(i).toFixed(1), yazi = kisa(d.s0 && d.s0.tarih) || d.ad || '';
+    return yazi ? `<text x="${x}" y="${H - 1}" transform="rotate(-90 ${x} ${H - 1})" text-anchor="start" dominant-baseline="central" class="spark-tarih-yazi">${esc(yazi)}</text>` : '';
+  }).join('')}</svg>`;
+}
+function izlemeTablo(ogrenciler, donemler) {
+  const n = Array.isArray(donemler) ? donemler.length : donemler;
   const sirala = {
     degisim: (a, b) => (Number.isFinite(b.degisim) ? b.degisim : -1e9) - (Number.isFinite(a.degisim) ? a.degisim : -1e9),
     son: (a, b) => b.son - a.son,
@@ -6634,7 +6646,7 @@ function izlemeTablo(ogrenciler, n) {
   const l = ogrenciler.slice().sort(sirala);
   const tekSinif = AN.kapsam.startsWith('sinif:');
   const th = (k, ad, cls = '') => `<th class="${cls}"><button type="button" class="sira-btn" data-an-sira="${k}">${ad}${AN.sira === k ? ' ↓' : ''}</button></th>`;
-  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>Gidiş</th><th></th></tr></thead><tbody>
+  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th class="gidis-bas">Gidiş${Array.isArray(donemler) ? anSparkTarih(donemler, n) : ''}</th><th></th></tr></thead><tbody>
     ${l.map(x => `<tr data-an-ogr="${x.o.id}" tabindex="0" class="${AN.ogr === x.o.id ? 'secili' : ''}"><td><b>${esc(adSoyad(x.o))}</b>${x.o.no ? ` <span class="muted small">${esc(x.o.no)}</span>` : ''}</td>
       ${tekSinif ? '' : `<td class="small muted">${esc(sinifKisa(sinifBul(x.o.sinifId) || {}))}</td>`}<td class="sag"><b>${olcuFmt(x.son)}</b></td>
       <td class="sag">${degisimHtml(x.degisim)}</td><td>${spark(x.seri, n)}</td>
