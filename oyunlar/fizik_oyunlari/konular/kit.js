@@ -46,7 +46,9 @@
   // Var olan bir konuya ek ders/görev ekler (konu anlatımı ve soru çözümü listelerinin sonuna)
   FZ.konuEk = (sinav, ad, ek) => { const h = FZ.HAZIR[sinav + '|' + ad]; if (!h) return FZ.konuEkle(sinav, ad, ek);
     (ek.dersler || []).forEach(m => { (h.dersler = h.dersler || []).push(m); FZ.GRUPLAR.add(m.group); });
-    (ek.gorevler || []).forEach(m => { (h.gorevler = h.gorevler || []).push(m); FZ.GRUPLAR.add(m.group); }); };
+    (ek.gorevler || []).forEach(m => { (h.gorevler = h.gorevler || []).push(m); FZ.GRUPLAR.add(m.group); });
+    (ek.yorum || []).forEach(m => { (h.yorum = h.yorum || []).push(m); FZ.GRUPLAR.add(m.group); });   // Sistemi yorumla (konu satırının ortası)
+    if (ek.yorum) try { FZ.anaKur(); } catch (e) {} };
   // Bir konunun var olan 3D sahnesini (taban) al: yeni ders/görevler aynı sahneyi kullanabilsin
   FZ.taban = (sinav, ad) => { const h = FZ.HAZIR[sinav + '|' + ad]; const m = h && ((h.gorevler && h.gorevler[0]) || (h.dersler && h.dersler[0])); return m ? Object.getPrototypeOf(m) : null; };
 

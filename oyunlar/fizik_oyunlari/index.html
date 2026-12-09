@@ -38,7 +38,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 .tb:active{transform:scale(.94)}
 
 /* veri tahtası */
-#board{position:absolute;left:24px;top:142px;width:max-content;min-width:360px;max-width:500px;background:rgba(36,41,52,.94);border:3px solid #4b5566;border-radius:20px;padding:16px 20px 18px;z-index:4}
+#board{position:absolute;left:24px;top:142px;max-height:calc(100% - 290px);overflow-y:auto;overscroll-behavior:contain;width:max-content;min-width:360px;max-width:500px;background:rgba(36,41,52,.94);border:3px solid #4b5566;border-radius:20px;padding:16px 20px 18px;z-index:4}
 #board h3{font:800 24px Inter;color:#94a3b8;letter-spacing:1px;margin:4px 0 8px}
 #bForm{max-height:300px;overflow-y:auto}#bForm .fm{display:inline-block;font:700 30px/1.15 Caveat;margin:3px 0;padding:2px 10px}
 .row{font:600 27px/1.35 Inter;color:#e5e7eb;white-space:nowrap}
@@ -98,7 +98,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 .nt-bas{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px 26px;background:#1e3a8a}
 .nt-bas span{font:900 30px Inter;color:#fff;letter-spacing:.5px}
 .nt-bas button{width:60px;height:60px;border-radius:14px;background:#0b1b3a;color:#fff;font:900 30px Inter;border:2px solid #60a5fa}
-.nt-ic{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 96px 22px 26px;scrollbar-color:#60a5fa #16213a}
+.nt-ic{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 40px 22px 26px;scrollbar-color:#60a5fa #16213a}
 .nt-k{font:800 26px Inter;color:#93c5fd;margin:6px 0 8px;letter-spacing:.5px}
 .nt-m{display:flex;gap:14px;font:600 29px/1.42 Inter;color:#e5e7eb;padding:14px 0;border-bottom:2px solid #2f4a80}
 .nt-k+.nt-m{padding-top:6px}
@@ -144,6 +144,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 .kk .ka{min-width:230px;color:#93c5fd}
 .kk button{width:70px;height:62px;border-radius:14px;background:#0891b2;color:#fff;font:900 38px Inter;border:2px solid #67e8f9}
 .kk button:active{transform:scale(.92)}
+.kes .kr{width:100%;height:44px;margin:-4px 0 4px;accent-color:#F5C400}
 .kk b{min-width:150px;text-align:center;font:900 32px Inter;color:#F5C400;background:#1f232c;border-radius:12px;padding:8px 10px}
 .kol{font:700 38px/1.3 Caveat;color:#8ec5ff;border-top:2px dashed #475569;padding-top:8px}
 .kol em{font-style:normal;color:#F5C400}
@@ -162,7 +163,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 .kay button{width:56px;height:56px;border-radius:14px;background:#3a4150;color:#F5C400;font:900 28px Inter;border:2px solid #556070}
 .kay button:active{transform:scale(.92)}
 #solWrap{position:relative;flex:1;min-height:0;display:flex}
-#solWrap #sol{flex:1;padding-right:90px}
+#solWrap #sol{flex:1;padding-right:34px}
 #solKay{top:10px;right:32px}
 #solKay.hide{display:none}
 #sol .sl{font:700 1em/1.22 Caveat;color:#8ec5ff;clip-path:inset(-10px 100% -10px 0);animation:yaz 1s forwards}
@@ -172,7 +173,15 @@ button{font-family:inherit;cursor:pointer;border:none}
 #sol .sl.yol:nth-child(2){border-top:none;margin-top:0}
 #sol .bas{font:800 24px Inter;color:#94a3b8;letter-spacing:1px;margin-bottom:2px}
 @keyframes yaz{to{clip-path:inset(-10px -10px -10px 0)}}
-#qnext{align-self:flex-end;font:800 40px Inter;background:#22c55e;color:#0b2b16;border-radius:20px;padding:18px 40px;animation:nabiz 1.4s infinite}
+/* soru kartı: gövde kayar (tekerlek, dokunma, yan çubuk); Devam şeridi HER ZAMAN kartın içinde görünür, ekranın altında kalmaz */
+#qGovde{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:16px;scrollbar-width:auto;scrollbar-color:#F5A300 #2a303c;margin-right:-10px;padding-right:10px}
+#qGovde::-webkit-scrollbar{width:14px}#qGovde::-webkit-scrollbar-thumb{background:#F5A300;border-radius:8px}#qGovde>*{flex-shrink:0}
+#qGovde>#solWrap{flex:1 0 auto;min-height:240px;max-height:calc(100vh - 330px)}#qGovde>#solWrap:has(>#sol:empty){min-height:0;display:none}
+#qAlt{flex:none;display:flex;align-items:center;gap:12px}#qAlt:has(>#qnext.hide){display:none}
+.kcb{position:fixed;width:18px;z-index:60;background:rgba(15,18,25,.75);border:1px solid #556070;border-radius:9px;touch-action:none;cursor:pointer}.kcb.hide{display:none}
+.kcb i{position:absolute;left:1px;right:1px;top:0;border-radius:8px;background:#F5A300;box-shadow:0 0 0 2px rgba(0,0,0,.25);touch-action:none;cursor:grab}.kcb.tut i{background:#FFC93C;cursor:grabbing}
+.kcbVar{scrollbar-width:none}.kcbVar::-webkit-scrollbar{display:none}
+#qnext{margin-left:auto;font:800 40px Inter;background:#22c55e;color:#0b2b16;border-radius:20px;padding:18px 40px;animation:nabiz 1.4s infinite}
 
 .ysv{display:inline-block;width:1em;height:1em;vertical-align:-0.14em;flex:none}
 /* matematik */
@@ -381,17 +390,19 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
   <div id="durRozet" class="hide">DURAKLATILDI</div>
   <button id="sesRozet" class="hide">🔇 Ses durdu · açmak için dokunun</button>
   <div id="notlar" class="hide"><div class="nt-bas"><span id="ntBaslik">NOTLAR · Neden böyle?</span><button id="ntKapat" title="Kapat">✕</button></div>
-    <div class="nt-ic" id="ntIc"></div><div class="kay" id="ntKay" style="bottom:22px"><button id="ntY">▲</button><button id="ntA">▼</button></div></div>
+    <div class="nt-ic" id="ntIc"></div><div class="hide" id="ntKay"></div></div>
   <div id="hizRozet" class="hide"></div>
 
   <div id="qc" class="hide">
     <button class="kucult" id="qcK" data-p="qc" title="Soruyu gizle (sağa kaydır) · Q">⟩</button>
+    <div id="qGovde">
     <div id="qn">SORU 1</div>
     <div id="qt"></div>
     <div id="opts"></div>
     <div id="fb"></div>
-    <div id="solWrap"><div id="sol"></div><div class="kay hide" id="solKay"><button id="solY" title="Yukarı">▲</button><button id="solA" title="Aşağı">▼</button></div></div>
-    <button id="qnext" class="hide">Devam ▶︎</button>
+    <div id="solWrap"><div id="sol"></div><div class="hide" id="solKay"></div></div>
+    </div>
+    <div id="qAlt"><button id="qnext" class="hide">Devam ▶︎</button></div>
   </div>
 
   <div id="ov" class="hide"></div>
@@ -431,7 +442,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button id="mGeri">← Konular</button>
     <div class="m-top"><span class="pill" style="font-size:40px;padding:10px 26px" id="mSinav">AYT FİZİK</span></div>
     <div class="m-bas" id="mKonu">ÇEMBERSEL HAREKET</div>
-    <div id="mMod"><button data-m="ders">📖 Konu anlatımı</button><button data-m="soru">✏️ Soru çözümü</button></div>
+    <div id="mMod"><button data-m="ders">📖 Konu anlatımı</button><button data-m="yorum">🔍 Sistemi yorumla</button><button data-m="soru">✏️ Soru çözümü</button></div>
     <div class="m-alt">3D Görev Oyunu · <b>Hesapla, cevapla, görevi tamamla!</b></div>
     <div id="cards"></div>
     <div class="m-not">
@@ -1412,15 +1423,15 @@ function anaKur() {
       <button class="yari sag ${q ? 'var' : ''}" title="Soru çözümü"><span>Soru<br>çözümü</span><span class="dot ${q ? 'dolu' : 'bos'}"></span></button>`;
     const yakinda = tur => { $('ykAd').textContent = `${SAD[SINAV]} · ${ad} · ${tur}`; $('yakinda').classList.remove('hide'); };
     b.querySelector('.sol').onclick = () => { ac(); SFX.click(); d ? konuAc(SINAV, ad, 'ders') : yakinda('Konu anlatımı'); };
-    b.querySelector('.yor').onclick = () => { ac(); SFX.click(); yr && window.YORUM ? YORUM.ac(h.yorum, SINAV, ad) : yakinda('Sistemi yorumla'); };
+    b.querySelector('.yor').onclick = () => { ac(); SFX.click(); yr ? konuAc(SINAV, ad, 'yorum') : yakinda('Sistemi yorumla'); };
     b.querySelector('.sag').onclick = () => { ac(); SFX.click(); q ? konuAc(SINAV, ad, 'soru') : yakinda('Soru çözümü'); };
     k.appendChild(b); });
 }
 function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR');
   try { modYaz(); buildMenu(); } catch (e) { console.error(e); } finally { $('ana').classList.add('hide'); $('menu').classList.remove('hide'); } }
 // konu menüsünde Konu anlatımı ⇄ Soru çözümü geçişi
-function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length) };
-  $('mSinav').textContent = (SAD[KONU.sinav] || KONU.sinav) + ' · ' + (KONU.mod === 'ders' ? 'KONU ANLATIMI' : 'SORU ÇÖZÜMÜ');
+function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length), yorum: !!(h.yorum && h.yorum.length) };
+  $('mSinav').textContent = (SAD[KONU.sinav] || KONU.sinav) + ' · ' + ({ ders: 'KONU ANLATIMI', yorum: 'SİSTEMİ YORUMLA', soru: 'SORU ÇÖZÜMÜ' }[KONU.mod] || 'SORU ÇÖZÜMÜ');
   document.querySelectorAll('#mMod button').forEach(b => { b.classList.toggle('on', b.dataset.m === KONU.mod); b.disabled = !var_[b.dataset.m]; }); }
 document.querySelectorAll('#mMod button').forEach(b => b.onclick = () => { if (!KONU || b.disabled || KONU.mod === b.dataset.m) return; SFX.click(); KONU.mod = b.dataset.m; modYaz(); buildMenu(); });
 function anaDon() { $('menu').classList.add('hide'); try { anaKur(); } catch (e) { console.error(e); } finally { $('ana').classList.remove('hide'); } }
@@ -1518,9 +1529,9 @@ function kartOkGuncelle() { const c = $('cards'); if (!c || !$('kOkSol')) return
 function buildMenu0() {
   $('cards').innerHTML = '';
   const h = KONU ? HAZIR[KONU.sinav + '|' + KONU.ad] : null;
-  if (KONU && KONU.mod === 'ders' && h) { h.dersler.forEach(M => {
+  if (KONU && (KONU.mod === 'ders' || KONU.mod === 'yorum') && h) { (KONU.mod === 'yorum' ? h.yorum || [] : h.dersler).forEach(M => {
     const b = document.createElement('button'); b.className = 'card'; const nk = M.steps.filter(s => s.k || s.p || s.x).length;
-    b.innerHTML = `<div class="c-no" style="background:#60a5fa">DERS ${M.no}</div><div class="c-ic">${M.icon}</div><div class="c-ad">${M.name}</div><div class="c-ac">${M.task}</div>
+    b.innerHTML = `<div class="c-no" style="background:${M.etiketRenk || '#60a5fa'}">${M.etiketAd || 'DERS'} ${M.no}</div><div class="c-ic">${M.icon}</div><div class="c-ad">${M.name}</div><div class="c-ac">${M.task}</div>
       <div class="c-st ${dersBitti[YK(M)] ? '' : 'yok'}">${dersBitti[YK(M)] ? '✓ İzlendi' : nk + ' adım'}</div>`;
     b.onclick = () => { ac(); SFX.click(); startMission(M); }; $('cards').appendChild(b); }); return; }
   (h ? h.gorevler : MISSIONS).forEach(M => {
@@ -1539,14 +1550,14 @@ function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 function startMission(M) {
   if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(false, true); }
   PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
-  showOnly(M); M.reset(); tagSifirla();
+  showOnly(M); M.reset(); tagSifirla(); if ($('ozelPanel')) $('ozelPanel').classList.add('hide');
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
-  $('tNo').textContent = (M.ders ? 'DERS ' : 'GÖREV ') + M.no; $('tYil').classList.toggle('hide', !!M.ders); $('tTitle').textContent = M.name; $('tTask').textContent = '';
+  $('tNo').textContent = (M.etiketAd ? M.etiketAd + ' ' : M.ders ? 'DERS ' : 'GÖREV ') + M.no; $('tYil').classList.toggle('hide', !!M.ders); $('tTitle').textContent = M.name; $('tTask').textContent = '';
   $('board').innerHTML = `<button class="kucult" id="bdK" data-p="board" title="Değerleri gizle (sola kaydır) · V">⟨</button><div class="gorev">🎯 ${M.kisa || M.task}</div>${M.data.length ? '<h3>VERİLENLER</h3>' : ''}${M.data.map(([k, v]) => `<div class="row">${k}: <b>${v}</b></div>`).join('')}<h3 id="bFoundH" class="hide" style="margin-top:14px">BULUNANLAR</h3><div id="bFound"></div>${M.ders ? '<h3 id="bFormH" class="hide" style="margin-top:14px">FORMÜLLER</h3><div id="bForm"></div>' : ''}`;
   $('qc').classList.add('hide'); $('go').classList.add('hide'); $('sub').classList.remove('q'); sub(''); CAM.gvo = -200; CAM.vo = -200;
   const nq = M.steps.filter(s => s.q).length, nk = M.steps.filter(s => s.k || s.p || s.x).length;
-  overlay(`<div class="ov-ic">${M.icon}</div><div class="pill" style="margin-top:18px${M.ders ? ';background:#2563eb' : ''}">${M.ders ? 'KONU ANLATIMI · DERS' : 'GÖREV'} ${M.no}</div><div class="ov-b">${M.name}</div><div class="ov-t">${M.task}</div>
-    <div class="ov-s">${M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.ders ? 'Derse' : 'Göreve'} başla</button></div>`);
+  overlay(`<div class="ov-ic">${M.icon}</div><div class="pill" style="margin-top:18px${M.ders ? ';background:' + (M.etiketRenk || '#2563eb') : ''}">${M.etiketAd ? 'SİSTEMİ YORUMLA · ' + M.etiketAd : M.ders ? 'KONU ANLATIMI · DERS' : 'GÖREV'} ${M.no}</div><div class="ov-b">${M.name}</div><div class="ov-t">${M.task}</div>
+    <div class="ov-s">${M.etiketAd ? (M.etiketAd === 'SİSTEM' ? 'Sistem verilir · Kalemle yorumlayın · Göster ile kontrol edin' : 'İbreleri değiştir · Ağırlığı ve basıncı gözle · Referansla karşılaştır') : M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.etiketAd ? 'Başla' : M.ders ? 'Derse başla' : 'Göreve başla'}</button></div>`);
   $('ovGo').onclick = () => { SFX.start(); closeOverlay(); next(); };
 }
 function overlay(html) { $('ov').innerHTML = `<div class="ov-k">${html}</div>`; $('ov').classList.remove('hide'); }
@@ -1567,6 +1578,7 @@ function next() {
   else if (st.k) anlat(st.k);
   else if (st.p) tahmin(st.p);
   else if (st.x) kesif(st.x);
+  else if (st.ozel) st.ozel(M.S, M);   // konunun kendi paneli (ör. Sistemi yorumla: ibrelerle gözlem); panel next() ile ilerletir
   else next();
 }
 
@@ -1646,13 +1658,14 @@ function kesif(x) {
   kartBasla('KEŞFET', '#0891b2', x.b);
   const S = GAME.M.S; x.kay.forEach(k => { if (S['_' + k.ad] == null) S['_' + k.ad] = k.deger; k.set(S, S['_' + k.ad]); });
   $('sol').innerHTML = x.m.map(l => `<div class="sl" style="animation:none;clip-path:none">${l}</div>`).join('') +
-    `<div class="kes">${x.kay.map((k, i) => `<div class="kk"><span class="ka">${k.etiket}</span><button data-i="${i}" data-d="-1">−</button><b id="kv${i}"></b><button data-i="${i}" data-d="1">+</button></div>`).join('')}</div><div class="kol" id="kesOlc"></div>`;
+    `<div class="kes">${x.kay.map((k, i) => `<div class="kk"><span class="ka">${k.etiket}</span><button data-i="${i}" data-d="-1">−</button><b id="kv${i}"></b><button data-i="${i}" data-d="1">+</button></div>${k.kaydir ? `<input type="range" class="kr" id="kr${i}" data-i="${i}" min="${k.min}" max="${k.max}" step="${k.adim}" aria-label="${k.etiket}">` : ''}`).join('')}</div><div class="kol" id="kesOlc"></div>`;
+  $('sol').querySelectorAll('.kes .kr').forEach(e => e.oninput = () => { const k = x.kay[+e.dataset.i]; const v = Math.round(clamp(+e.value, k.min, k.max) * 1000) / 1000; S['_' + k.ad] = v; k.set(S, v); kesYaz(); });
   $('sol').querySelectorAll('.kes button').forEach(b => b.onclick = () => { const k = x.kay[+b.dataset.i]; SFX.click();
     let v = S['_' + k.ad] + (+b.dataset.d) * k.adim; v = Math.round(clamp(v, k.min, k.max) * 1000) / 1000; S['_' + k.ad] = v; k.set(S, v); kesYaz(); });
   kesYaz(); $('qnext').textContent = 'Devam ▶︎'; $('qnext').classList.remove('hide'); kaySolGuncelle();
 }
 function kesYaz() { const Q = GAME.q; if (!Q || !Q.kesif) return; const x = Q.q, S = GAME.M.S;
-  x.kay.forEach((k, i) => { const e = $('kv' + i); if (e) e.innerHTML = k.yaz ? k.yaz(S['_' + k.ad]) : String(S['_' + k.ad]).replace('.', ',') + ' ' + (k.birim || ''); });
+  x.kay.forEach((k, i) => { const e = $('kv' + i); if (e) e.innerHTML = k.yaz ? k.yaz(S['_' + k.ad]) : String(S['_' + k.ad]).replace('.', ',') + ' ' + (k.birim || ''); const r = $('kr' + i); if (r && +r.value !== S['_' + k.ad]) r.value = S['_' + k.ad]; });
   const o = $('kesOlc'); if (o) o.innerHTML = x.olc(S); }
 // ---- Tahmin et: öğrenci bir şık seçer (puan yok); sonra sahnede olay gösterilir ----
 function tahmin(p) {
@@ -1706,7 +1719,7 @@ function answer(k) {
   while (sol.scrollHeight > sol.clientHeight + 2 && fs > 36) { fs -= 2; sol.style.fontSize = fs + 'px'; }
   sol.scrollTop = 0; kaySolGuncelle();
   sol.querySelectorAll('.sl').forEach(e => e.style.clipPath = '');
-  setTimeout(() => { if (GAME.q === Q) { $('qnext').textContent = ok ? 'Devam ▶︎' : 'Anladım, devam ▶︎'; $('qnext').classList.remove('hide'); } }, (0.3 + lines.length * gap) * 1000 + (ok ? 0 : 300));
+  setTimeout(() => { if (GAME.q === Q) { $('qnext').textContent = 'Devam ▶︎'; $('qnext').classList.remove('hide'); } }, (0.3 + lines.length * gap) * 1000 + (ok ? 0 : 300));
 }
 function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
@@ -1747,7 +1760,7 @@ function finish() {
   if (nx) $('ovN').onclick = () => { SFX.click(); startMission(nx); };
 }
 function dersBitir() {
-  const M = GAME.M, h = KONU ? HAZIR[KONU.sinav + '|' + KONU.ad] : null, L = h ? h.dersler : DERSLER, nx = L[L.indexOf(M) + 1];
+  const M = GAME.M, h = KONU ? HAZIR[KONU.sinav + '|' + KONU.ad] : null, L = h ? ((h.yorum || []).includes(M) ? h.yorum : h.dersler) : DERSLER, nx = L[L.indexOf(M) + 1];
   dersBitti[YK(M)] = 1; try { localStorage.setItem('ch_ders', JSON.stringify(dersBitti)); } catch (e) {}
   setTimeout(() => SFX.win(), 200);
   overlay(`<div class="ov-ic">📘</div><div class="ov-b">DERS TAMAMLANDI!</div><div class="ov-t">${M.name}</div>
@@ -1763,7 +1776,7 @@ function toMenu() {   // her adım ayrı korunur: bir hata menünün açılması
   const dene = f => { try { f(); } catch (e) { console.error(e); } };
   dene(() => { if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; } });
   dene(stopLoops); dene(closeOverlay); dene(() => { cizAc(false); cizTemizle(); });
-  ['top', 'board', 'qc', 'go', 'ctl', 'durRozet', 'hizRozet', 'notlar', 'akisBitir', 'akisGec'].forEach(id => dene(() => $(id) && $(id).classList.add('hide')));
+  ['top', 'board', 'qc', 'go', 'ctl', 'durRozet', 'hizRozet', 'notlar', 'akisBitir', 'akisGec', 'ozelPanel'].forEach(id => dene(() => $(id) && $(id).classList.add('hide')));
   CTL.dur = false; dene(() => oyunSesKanali(true)); dene(() => { sub(''); $('sub').classList.remove('q'); });
   dene(buildMenu); $('ana').classList.add('hide'); $('menu').classList.remove('hide'); dene(menuScene);
 }
@@ -1772,7 +1785,7 @@ function ekranBekci() {
   const acik = id => { const e = $(id); return e && !e.classList.contains('hide'); };
   if (GAME.mode === 'game' && !GAME.M) { toMenu(); return; }
   if (GAME.mode === 'game') return;
-  if (acik('menu') || acik('ana') || acik('ov') || acik('kilit') || acik('yorum') || acik('yakinda') || acik('sifirSor')) return;
+  if (acik('menu') || acik('ana') || acik('ov') || acik('kilit') || acik('yakinda') || acik('sifirSor')) return;
   if (KONU) { try { buildMenu(); } catch (e) { console.error(e); } $('menu').classList.remove('hide'); } else { try { anaKur(); } catch (e) { console.error(e); } $('ana').classList.remove('hide'); }
 }
 let bekciBoy = '';
@@ -1990,9 +2003,32 @@ function notAc(ac_) {
 function kayGuncelle(el, kay) { kay.classList.toggle('hide', el.scrollHeight <= el.clientHeight + 4); }
 function kaySolGuncelle() { setTimeout(() => kayGuncelle($('sol'), $('solKay')), 50); }
 const kaydir = (el, d) => el.scrollBy({ top: d * el.clientHeight * 0.6, behavior: 'smooth' });
-setInterval(() => { if (!$('qc').classList.contains('hide')) kayGuncelle($('sol'), $('solKay')); if (!$('notlar').classList.contains('hide')) kayGuncelle($('ntIc'), $('ntKay')); }, 400);   // yazı tipi geç yüklenirse de ▲▼ görünsün
-$('solY').onclick = () => kaydir($('sol'), -1); $('solA').onclick = () => kaydir($('sol'), 1);
-$('ntY').onclick = () => kaydir($('ntIc'), -1); $('ntA').onclick = () => kaydir($('ntIc'), 1);
+// ---- YAN KAYDIRMA ÇUBUĞU: taşan her kutunun sağ kenarında tutup sürüklenebilen, tabletlerde de hep görünen çubuk ----
+// (tekerlek ve dokunmayla birlikte çalışır; kutuya tıklanınca o noktaya atlar)
+const KCB = [];
+function kayCubuk(el, ust = 0, kutu = null) { if (!el || el._kcb) return; el._kcbUst = ust; el._kcbKutu = kutu;   /* kutu: çubuğun yapışacağı dış çerçeve (en sağ kenar) */ const t = document.createElement('div'); t.className = 'kcb hide'; t.innerHTML = '<i></i>'; document.body.appendChild(t);
+  const th = t.firstChild; el._kcb = t; el.classList.add('kcbVar'); KCB.push(el); let surY = null, surS = 0;
+  const oran = () => (el.scrollHeight - el.clientHeight) / Math.max(1, t.clientHeight - th.offsetHeight);
+  th.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); surY = e.clientY; surS = el.scrollTop; th.setPointerCapture(e.pointerId); t.classList.add('tut'); });
+  th.addEventListener('pointermove', e => { if (surY == null) return; el.scrollTop = surS + (e.clientY - surY) * oran(); });
+  const bir = () => { surY = null; t.classList.remove('tut'); }; th.addEventListener('pointerup', bir); th.addEventListener('pointercancel', bir);
+  t.addEventListener('pointerdown', e => { if (e.target !== t) return; e.preventDefault(); const r = t.getBoundingClientRect(); el.scrollTo({ top: ((e.clientY - r.top) / r.height) * el.scrollHeight - el.clientHeight / 2, behavior: 'smooth' }); });
+}
+window.kayCubuk = kayCubuk;
+(function kcbDongu() {
+  for (let i = KCB.length - 1; i >= 0; i--) if (!KCB[i].isConnected) { KCB[i]._kcb.remove(); KCB.splice(i, 1); }   // silinen kutunun çubuğu da gider
+  for (const el of KCB) { const t = el._kcb, r = el.getBoundingClientRect(), tas = el.scrollHeight > el.clientHeight + 4;
+    let gor = tas && el.isConnected && el.offsetParent && r.height > 60 && r.width > 60;
+    const K = el._kcbKutu || el, kr = K.getBoundingClientRect(), bw = el._kcbKutu ? parseFloat(getComputedStyle(K).borderRightWidth) || 0 : 0, sx = kr.right - bw - 21;
+    if (gor) { const ust = document.elementFromPoint(sx + 9, r.top + r.height / 2); gor = !!ust && (K.contains(ust) || ust === t || t.contains(ust)); }
+    t.classList.toggle('hide', !gor); if (!gor) continue;
+    t.style.left = sx + 'px'; const u = el._kcbUst || 0; t.style.top = (r.top + 4 + u) + 'px'; t.style.height = (r.height - 8 - u) + 'px';
+    const H = t.clientHeight, bh = Math.max(46, H * el.clientHeight / el.scrollHeight), y = (H - bh) * el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+    t.firstChild.style.height = bh + 'px'; t.firstChild.style.transform = `translateY(${y}px)`; }
+  requestAnimationFrame(kcbDongu); })();
+kayCubuk($('qGovde'), 44, $('qc')); kayCubuk($('sol')); kayCubuk($('ntIc'), 0, $('notlar'));
+
+
 $('bNot').onclick = () => { SFX.click(); notAc(); };
 $('ntKapat').onclick = () => { SFX.click(); notAc(false); };
 // birden fazla çözüm yolu olan sorular: '§' ile başlayan satır yol başlığıdır
@@ -2341,5 +2377,5 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/bilgi.js"></script>
 <script src="konular/son.js"></script>
 <script src="konular/akis.js"></script>
-<script src="konular/yorum.js"></script>
+<script src="konular/yorum_basinc.js"></script>
 </body></html>
