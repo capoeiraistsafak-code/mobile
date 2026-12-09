@@ -6696,7 +6696,7 @@ function anDagilimCiz(kap) {
   } else noktalar = sinavOrt.map(x => ({ t: x.t, v: x.v, sid: x.s.id, grup: sinavYayini(x.s) || sinavTuru(x.s), kay: x.s.id, baslik: `${sinavKisaAd(x.s)} · ${x.n} öğrenci\n${x.s.ad} · ${tarihTr(x.s.tarih)}` }));
   const { renk, lejant } = noktaRenkleri(noktalar);
   // ölçek
-  const genis = kap.clientWidth || 900, W = Math.max(320, genis), H = 330, m = { l: 46, r: 16, t: 14, b: 40 };
+  const genis = kap.clientWidth || 900, W = Math.max(320, genis), H = 360, m = { l: 46, r: 16, t: 14, b: 58 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   let t0 = Math.min(...noktalar.map(n => n.t)), t1 = Math.max(...noktalar.map(n => n.t));
   const pay = Math.max((t1 - t0) * .04, 3 * 864e5); t0 -= pay; t1 += pay;
@@ -6706,12 +6706,20 @@ function anDagilimCiz(kap) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kapsamAd())} ${olcuAd()} dağılım grafiği">`;
   s += ol.ticks.map(v => `<line class="g-grid" x1="${m.l}" x2="${m.l + pw}" y1="${y(v)}" y2="${y(v)}"/><text class="g-tick" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${AN.olcu === 'oran' ? fmt(v, 0) : fmt(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}</text>`).join('');
   s += `<line class="g-axis" x1="${m.l}" x2="${m.l + pw}" y1="${m.t + ph}" y2="${m.t + ph}"/>`;
-  // zaman ekseni: aylar (sığdığı kadar)
+  // zaman ekseni (alt şerit): ay etiketleri (beyaz) ile sınav tarihleri (mavi) aynı hizada dikey
+  const by = m.t + ph;
   const ayBas = new Date(t0); ayBas.setDate(1); ayBas.setHours(0, 0, 0, 0); if (ayBas.getTime() < t0) ayBas.setMonth(ayBas.getMonth() + 1);
   const aylar = []; for (const d = new Date(ayBas); d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) aylar.push(new Date(d));
-  const her = Math.max(1, Math.ceil(aylar.length * 64 / pw));
-  s += aylar.map((d, i) => i % her ? '' : `<line class="g-grid" x1="${x(d.getTime())}" x2="${x(d.getTime())}" y1="${m.t}" y2="${m.t + ph}" stroke-opacity=".5"/><text class="g-tick" x="${x(d.getTime())}" y="${m.t + ph + 16}" text-anchor="middle">${AYLAR[d.getMonth()]}${d.getMonth() === 0 || i === 0 ? ' ' + String(d.getFullYear()).slice(2) : ''}</text>`).join('');
-  s += `<text class="g-tick" x="${m.l + pw / 2}" y="${H - 4}" text-anchor="middle">Sınav tarihi</text>`;
+  const herAy = Math.max(1, Math.ceil(aylar.length * 48 / pw));
+  s += aylar.map((d, i) => i % herAy ? '' : `<line class="g-grid" x1="${x(d.getTime())}" x2="${x(d.getTime())}" y1="${m.t}" y2="${by}" stroke-opacity=".4"/><text class="dg-zaman" x="${x(d.getTime())}" y="${by + 7}" transform="rotate(-90 ${x(d.getTime())} ${by + 7})" text-anchor="end">${AYLAR[d.getMonth()]}${d.getMonth() === 0 || i === 0 ? ' ' + String(d.getFullYear()).slice(2) : ''}</text>`).join('');
+  // sınav tarihleri: aynı şeritte, aynı hizada, mavi (belirgin)
+  const tarihler = sinavOrt.filter(o => o.t);
+  s += tarihler.map(o => {
+    const d = new Date(o.t), bx = x(o.t);
+    return `<line x1="${bx}" x2="${bx}" y1="${by}" y2="${by + 4}" stroke="#2f6bff" stroke-width="1"/>`
+      + `<text class="dg-tarih" x="${bx}" y="${by + 7}" transform="rotate(-90 ${bx} ${by + 7})" text-anchor="end">${d.getDate()} ${AYLAR[d.getMonth()]}</text>`;
+  }).join('');
+  s += `<text class="g-tick" x="${m.l + pw / 2}" y="${H - 3}" text-anchor="middle">Zaman${tarihler.length ? ' (mavi: sınav tarihleri)' : ''}</text>`;
   // noktalar (seçili öğrenci en üstte)
   const r = mod === 'ogrenci' ? 5 : mod === 'sinif' ? 6.5 : 7.5;
   const secili = mod === 'ogrenci' && AN.ogr;
@@ -8830,8 +8838,9 @@ function bosGrafikHtml(tip, kayit, a, W = 860) {
   }
   const dl = bosDonemler(kayit);
   if (!dl.length) return '<p class="muted">Grafik için sonuç yok.</p>';
-  const H = 280, m = { l: 46, r: 14, t: 14, b: 34 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = dl.length;
-  const sutun = tip === 'sutun', mum = tip === 'mum', dag = tip === 'dagilim';
+  const dag = tip === 'dagilim';
+  const H = dag ? 300 : 280, m = { l: 46, r: 14, t: 14, b: dag ? 60 : 34 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = dl.length;
+  const sutun = tip === 'sutun', mum = tip === 'mum';
   const vals = sutun ? [0, 100] : mum ? dl.flatMap(d => [d.yuksek, d.dusuk]) : dag ? dl.flatMap(d => d.ogr.map(z => z.v)) : dl.flatMap(d => [d.q1, d.q3, d.bos]);
   const ol = olcek(0, Math.max(5, ...vals.filter(Number.isFinite)), 5, true);
   ol.b = Math.min(100, ol.b); ol.ticks = ol.ticks.filter(t => t <= ol.b);
@@ -8848,14 +8857,18 @@ function bosGrafikHtml(tip, kayit, a, W = 860) {
     const pay = Math.max((t1 - t0) * .04, 3 * 864e5); t0 -= pay; t1 += pay;
     const x = t => m.l + (t - t0) / (t1 - t0) * pw;
     const { renk, lejant } = noktaRenkleri(nk.map(z => ({ grup: sinifEtiket(sinifBul(z.o.sinifId)) })));
+    const by = m.t + ph;
     const ayBas = new Date(t0); ayBas.setDate(1); if (ayBas.getTime() < t0) ayBas.setMonth(ayBas.getMonth() + 1);
     const aylar = []; for (const d = new Date(ayBas); d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) aylar.push(new Date(d));
-    const her = Math.max(1, Math.ceil(aylar.length * 64 / pw));
-    s += aylar.map((d, i) => i % her ? '' : `<text class="g-tick" x="${x(d.getTime())}" y="${m.t + ph + 16}" text-anchor="middle">${AYLAR[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</text>`).join('');
+    const herAy = Math.max(1, Math.ceil(aylar.length * 48 / pw));
+    s += aylar.map((d, i) => i % herAy ? '' : `<line class="g-grid" x1="${x(d.getTime())}" x2="${x(d.getTime())}" y1="${m.t}" y2="${by}" stroke-opacity=".4"/><text class="dg-zaman" x="${x(d.getTime())}" y="${by + 7}" transform="rotate(-90 ${x(d.getTime())} ${by + 7})" text-anchor="end">${AYLAR[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</text>`).join('');
     s += nk.map(z => `<circle class="dg-nokta" cx="${(x(z.t) + (kaydirma(z.o.id) - .5) * 12).toFixed(1)}" cy="${y(z.v).toFixed(1)}" r="4.5" fill="${renk.get(sinifEtiket(sinifBul(z.o.sinifId)))}" fill-opacity=".7" stroke="var(--g-surface)" stroke-width="1"><title>${esc(adSoyad(z.o))} · ${esc(z.s.ad)}\nBoş: %${fmt(z.v, 0)}</title></circle>`).join('');
     const so = dl.flatMap(d => [...d.sinavlar.values()]).map(sv => ({ t: zamanMs(sv.s), v: bosOran(sv), s: sv.s })).sort((p, q) => p.t - q.t);
     if (so.length > 1) s += `<path d="${yol(so.map(o => [x(o.t), y(o.v)]))}" fill="none" stroke="var(--g-ink)" stroke-width="2"/>`;
     s += so.map(o => `<circle class="dg-nokta" cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)} · ${tarihTr(o.s.tarih)}\nOrtalama boş: %${fmt(o.v, 0)}</title></circle>`).join('');
+    // sınav tarihleri: ay etiketleriyle aynı şeritte, aynı hizada, mavi (belirgin)
+    s += so.filter(o => o.t).map(o => { const d = new Date(o.t); return `<line x1="${x(o.t)}" x2="${x(o.t)}" y1="${by}" y2="${by + 4}" stroke="#2f6bff" stroke-width="1"/><text class="dg-tarih" x="${x(o.t)}" y="${by + 7}" transform="rotate(-90 ${x(o.t)} ${by + 7})" text-anchor="end">${d.getDate()} ${AYLAR[d.getMonth()]}</text>`; }).join('');
+    s += `<text class="g-tick" x="${m.l + pw / 2}" y="${H - 3}" text-anchor="middle">Zaman (mavi: sınav tarihleri)</text>`;
     const e = egilim(nk.map(z => ({ x: z.t, y: z.v })));
     if (e) s += `<line x1="${x(t0)}" y1="${y(Math.max(0, e.a + e.b * t0))}" x2="${x(t1)}" y2="${y(Math.max(0, e.a + e.b * t1))}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
     lj.push('<span class="muted small">Bir öğrencinin bir sınavdaki boş yüzdesi · renkler: sınıf</span>', ...lejant.map(([g, rk]) => `<span><i class="nokta" style="background:${rk}"></i>${esc(g)}</span>`), '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>', '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>');
