@@ -6737,13 +6737,13 @@ function anDagilimCiz(kap) {
   // noktalar (seçili öğrenci en üstte)
   const r = mod === 'ogrenci' ? 5 : mod === 'sinif' ? 6.5 : 7.5;
   const secili = mod === 'ogrenci' && AN.ogr;
-  s += noktalar.filter(n => !secili || n.oid !== AN.ogr).map(n => `<circle class="dg-nokta" data-dg="${n.sid}|${n.oid || ''}|${n.cid || ''}" cx="${(x(n.t) + kay(n)).toFixed(1)}" cy="${y(n.v).toFixed(1)}" r="${r}" fill="${renk.get(n.grup)}" fill-opacity="${secili ? .35 : .72}" stroke="var(--g-surface)" stroke-width="1"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
+  s += noktalar.filter(n => !secili || n.oid !== AN.ogr).map(n => GRAFIK.nokta({ data: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, cx: (x(n.t) + kay(n)).toFixed(1), cy: y(n.v).toFixed(1), r, renk: renk.get(n.grup), opacity: secili ? .35 : .72, baslik: `${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}` })).join('');
   // ortalama çizgisi (sınav sınav) ve eğilim
   const oPts = sinavOrt.map(o => [x(o.t), y(o.v)]);
   if (oPts.length > 1) s += `<path d="${yol(oPts)}" fill="none" stroke="var(--g-ink)" stroke-width="2" stroke-linejoin="round"/>`;
   s += sinavOrt.map(o => `<circle class="dg-nokta" data-dg="${o.s.id}||" cx="${x(o.t)}" cy="${y(o.v)}" r="3.5" fill="var(--g-ink)"><title>${esc(o.s.ad)} · ${tarihTr(o.s.tarih)}\nOrtalama: ${olcuFmt(o.v)} (${o.n} öğrenci)</title></circle>`).join('');
   const e = egilim(noktalar.map(n => ({ x: n.t, y: n.v })));
-  if (e) s += `<line x1="${x(t0)}" y1="${y(e.a + e.b * t0)}" x2="${x(t1)}" y2="${y(e.a + e.b * t1)}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  if (e) s += GRAFIK.egilimCizgi({ x1: x(t0), y1: y(e.a + e.b * t0), x2: x(t1), y2: y(e.a + e.b * t1) });
   if (secili) {
     const l = noktalar.filter(n => n.oid === AN.ogr).sort((p, q) => p.t - q.t), pts = l.map(n => [x(n.t), y(n.v)]);
     if (pts.length > 1) s += `<path d="${yol(pts)}" fill="none" stroke="var(--g-2)" stroke-width="2.5"/>`;
@@ -6828,6 +6828,29 @@ const GRAFIK = {
       if (!document.hidden && veriSurum !== this._sonSurum) this.yenile();
     });
   },
+
+  // --- Ortak düşük düzey yardımcılar: grafik mantığı tek yerde toplansın diye motorun altına da bağlı ---
+  olcek, yol, cizgiUzunluk, sutunYolu, noktaRenkleri, kaydirma, egilim, pastaHtml,
+
+  // --- Ortak çizim parçaları (bütün modüller aynı işaretleri buradan üretir) ---
+
+  /** Dağılım noktası (saçılım). cx/cy önceden hesaplanmış piksel (metin), baslik hazır içerik,
+   *  opacity verildiği gibi yazılır, data verilirse data-dg eklenir. */
+  nokta(o) {
+    return `<circle class="dg-nokta"${o.data != null ? ` data-dg="${o.data}"` : ''} cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="${o.renk}" fill-opacity="${o.opacity}" stroke="var(--g-surface)" stroke-width="1"><title>${o.baslik}</title></circle>`;
+  },
+
+  /** Eğilim (genel yön) çizgisi: kesikli gri. opacity isteğe bağlı. */
+  egilimCizgi(o) {
+    return `<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4"${o.opacity ? ` opacity="${o.opacity}"` : ''}/>`;
+  },
+
+  /** Bir mum (fitil + gövde). yYuksek/yDusuk fitil uçları, yUst/yAlt gövde uçları (piksel).
+   *  gAttr: <g> etiketine eklenecek öznitelikler; baslik: title içeriği (boşsa yok);
+   *  ayrac: fitil ile gövde arasına konacak metin. */
+  mum(o) {
+    return `<g${o.gAttr || ''}>${o.baslik ? `<title>${o.baslik}</title>` : ''}<line x1="${o.cx}" x2="${o.cx}" y1="${o.yYuksek}" y2="${o.yDusuk}" stroke="${o.renk}" stroke-width="1.5"/>${o.ayrac || ''}<rect x="${o.cx - o.bw / 2}" y="${o.yUst}" width="${o.bw}" height="${Math.max(2, o.yAlt - o.yUst)}" rx="2" fill="${o.renk}"/></g>`;
+  },
 };
 function anaGrafikCiz(kapIc) {
   const kap = kapIc || $('#anAnaGrafik');
@@ -6878,8 +6901,8 @@ function anaGrafikCiz(kapIc) {
     s += donemler.map((d, i) => {
       const up = d.kapanis >= d.acilis, renk = up ? 'var(--g-up)' : 'var(--g-down)';
       const y1 = y(Math.max(d.acilis, d.kapanis)), y2 = y(Math.min(d.acilis, d.kapanis));
-      return `<g class="${anim ? 'g-belir' : ''}" style="animation-delay:${(i * 0.04).toFixed(2)}s"><line x1="${cx(i)}" x2="${cx(i)}" y1="${y(d.yuksek)}" y2="${y(d.dusuk)}" stroke="${renk}" stroke-width="1.5"/>
-        <rect x="${cx(i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${renk}"/></g>`;
+      return GRAFIK.mum({ cx: cx(i), bw, renk, yYuksek: y(d.yuksek), yDusuk: y(d.dusuk), yUst: y1, yAlt: y2,
+        gAttr: ` class="${anim ? 'g-belir' : ''}" style="animation-delay:${(i * 0.04).toFixed(2)}s"`, ayrac: '\n        ' });
     }).join('');
     const ho = donemler.map((d, i) => [cx(i), d.ho]).filter(p => Number.isFinite(p[1])).map(([x, v]) => [x, y(v)]);
     if (hoVar && ho.length > 1) s += `<path d="${yol(ho)}" class="g-line ${anim ? 'g-belir' : ''}" stroke="var(--g-ink2)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
@@ -8450,8 +8473,8 @@ Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}<
     s += kaynak.map((m, j) => {
       const acilis = j ? kaynak[j - 1].v : m.v, up = m.v >= acilis, renk = up ? 'var(--g-up)' : 'var(--g-down)';
       const hi = Math.max(m.hi, acilis, m.v), lo = Math.min(m.lo, acilis, m.v), y1 = y(Math.max(acilis, m.v)), y2 = y(Math.min(acilis, m.v));
-      return `<g><title>${baslik(m.z, tek ? tek.p.ad : 'Kurum')}
-Açılış ${ppFmt(acilis)} · Kapanış ${ppFmt(m.v)} · Sınıfların en yükseği ${ppFmt(m.hi)} · en düşüğü ${ppFmt(m.lo)}</title><line x1="${x(m.i)}" x2="${x(m.i)}" y1="${y(hi)}" y2="${y(lo)}" stroke="${renk}" stroke-width="1.5"/><rect x="${x(m.i) - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(2, y2 - y1)}" rx="2" fill="${renk}"/></g>`;
+      return GRAFIK.mum({ cx: x(m.i), bw, renk, yYuksek: y(hi), yDusuk: y(lo), yUst: y1, yAlt: y2,
+        baslik: `${baslik(m.z, tek ? tek.p.ad : 'Kurum')}\nAçılış ${ppFmt(acilis)} · Kapanış ${ppFmt(m.v)} · Sınıfların en yükseği ${ppFmt(m.hi)} · en düşüğü ${ppFmt(m.lo)}` });
     }).join('');
     if (tek) s += kurumCizgi(); else seriler.forEach(o => { s += seriCizgi(o); });
   } else if (tip === 'dagilim') {
@@ -8467,9 +8490,9 @@ Açılış ${ppFmt(acilis)} · Kapanış ${ppFmt(m.v)} · Sınıfların en yüks
     const { renk, lejant } = noktaRenkleri(nk);
     ppNoktaLejant = lejant;
     const yayil = Math.min(adim * .5, 30), r = PP.nokta === 'sinif' ? 6.5 : 4.5;
-    s += nk.map(q => `<circle class="dg-nokta" cx="${(x(q.i) + (kaydirma(q.kay) - .5) * yayil).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${r}" fill="${renk.get(q.grup)}" fill-opacity=".72" stroke="var(--g-surface)" stroke-width="1"><title>${esc(q.baslik)}\n${ppFmt(q.v)}</title></circle>`).join('');
+    s += nk.map(q => GRAFIK.nokta({ cx: (x(q.i) + (kaydirma(q.kay) - .5) * yayil).toFixed(1), cy: y(q.v).toFixed(1), r, renk: renk.get(q.grup), opacity: '.72', baslik: `${esc(q.baslik)}\n${ppFmt(q.v)}` })).join('');
     const e = egilim(nk.map(q => ({ x: q.i, y: q.v })));
-    if (e && n > 1) s += `<line x1="${x(0)}" y1="${y(e.a)}" x2="${x(n - 1)}" y2="${y(e.a + e.b * (n - 1))}" stroke="var(--g-ink2)" stroke-width="1.5" stroke-dasharray="6 4" opacity=".8"/>`;
+    if (e && n > 1) s += GRAFIK.egilimCizgi({ x1: x(0), y1: y(e.a), x2: x(n - 1), y2: y(e.a + e.b * (n - 1)), opacity: '.8' });
     s += kurumCizgi(); seriler.forEach(o => { s += seriCizgi(o); });
   } else {
     s += kurumCizgi(); seriler.forEach(o => { s += seriCizgi(o); });
