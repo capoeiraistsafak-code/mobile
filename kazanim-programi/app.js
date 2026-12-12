@@ -2566,7 +2566,7 @@ function raporGoster(kartlar) {
   document.addEventListener('keydown', esc_);
   p.addEventListener('click', e => {
     if (e.target === p || e.target.closest('[data-rp-kapat]')) return kapat();
-    if (e.target.closest('[data-rp-pdf]')) return yazdir(`<div class="rapor-yazdir">${icerik}</div>`);
+    if (e.target.closest('[data-rp-pdf]')) return yazdir(`<div class="rapor-yazdir">${icerik}</div>`, `Dosya Yükleme Raporu - ${tarihTr(bugun())}`);
     const o = e.target.closest('[data-rp-ornek]'); if (o) return ornekExcelIndir(kartlar[+o.dataset.rpOrnek].ornek);
     const el = e.target.closest('[data-rp-elle]'); if (el) { kapat(); kartlar[+el.dataset.rpElle].elle(); }
   });
@@ -4231,11 +4231,23 @@ function planExcel(p) {
 const dosyaAdi = s => String(s)
   .replace(/[çÇğĞıİöÖşŞüÜ]/g, c => ({ ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' }[c]))
   .replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '_');
-function yazdir(html) {
+/** PDF/çıktı dosya adı: okunaklı kalsın (Türkçe harfler durur), yalnız dosya adında
+ *  sorun çıkaran karakterler (/ \ : * ? " < > |) temizlenir. */
+const pdfAdi = s => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+function yazdir(html, dosyaIsmi) {
   $('#printArea').innerHTML = html;
   const dlg = $('#dlg');
   const acikti = dlg.open;
   if (acikti) dlg.close();
+  // Tarayıcının "PDF olarak kaydet" varsayılan adı sayfa başlığından gelir:
+  // yazdırmadan önce başlığı anlamlı dosya adına çevir, sonra geri al.
+  const eskiBaslik = document.title;
+  if (dosyaIsmi) {
+    document.title = pdfAdi(dosyaIsmi);
+    const geriAl = () => { document.title = eskiBaslik; window.removeEventListener('afterprint', geriAl); };
+    window.addEventListener('afterprint', geriAl);
+    setTimeout(geriAl, 10000);   // güvenlik: afterprint gelmezse
+  }
   setTimeout(() => {
     window.print();
     if (acikti) dlg.showModal();
@@ -4249,7 +4261,8 @@ function planYazdir(p) {
     ${p.gorevler.map(g => `<tr><td>${tarihTr(g.tarih)}<br>${gunAdi(g.tarih)}</td><td>${esc(g.ders)}</td><td><b>${esc(g.kod)}</b> ${esc(g.kazanim)}</td>
       <td><i>${esc(g.tur)}:</i> ${esc(g.gorev)}</td><td><span class="kutu"></span></td></tr>`).join('')}</table>
     ${p.not ? `<p><b>Öğretmen notu:</b> ${esc(p.not)}</p>` : ''}
-    <p style="margin-top:30px">Öğretmen: ____________________ &nbsp;&nbsp;&nbsp; Veli: ____________________</p>`);
+    <p style="margin-top:30px">Öğretmen: ____________________ &nbsp;&nbsp;&nbsp; Veli: ____________________</p>`,
+    `${p.baslik} - ${adSoyad(o)} - ${tarihTr(p.olusturma.slice(0, 10))}`);
 }
 function oneriSatirlari(o) {
   return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
@@ -4275,7 +4288,8 @@ function oneriYazdir(o) {
     <table><tr><th>Ders</th><th>Konu</th><th>Başarı</th><th>Ne yapmalı?</th><th>Soru</th><th>✓</th></tr>
     ${l.map(k => `<tr><td>${esc(k.ders)}</td><td><b>${esc(k.konu)}</b></td><td>%${k.basari}</td><td>${esc(k.durum.oneri)}</td><td>${k.durum.soru}</td><td><span class="kutu"></span></td></tr>`).join('')}
     <tr><td colspan="4"><b>Toplam</b></td><td><b>${l.reduce((t, k) => t + k.durum.soru, 0)}</b></td><td></td></tr></table>
-    <p style="margin-top:30px">Öğretmen: ____________________ &nbsp;&nbsp;&nbsp; Veli: ____________________</p>`);
+    <p style="margin-top:30px">Öğretmen: ____________________ &nbsp;&nbsp;&nbsp; Veli: ____________________</p>`,
+    `Soru Çözme Listesi - ${adSoyad(o)} - ${tarihTr(bugun())}`);
 }
 function kazanimListesiYazdir(o) {
   const { liste } = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
@@ -4285,7 +4299,8 @@ function kazanimListesiYazdir(o) {
     <p><b>Öğrenci:</b> ${esc(adSoyad(o))} (${esc(o.no)}) · <b>Sınıf:</b> ${esc(sinifAdi(sinifBul(o.sinifId)))}<br><b>Sınav:</b> ${esc(sinavAdlari)}</p>
     <table><tr><th>Ders</th><th>Kod</th><th>Kazanım</th><th>Yanlış</th><th>Boş</th><th>Sorular</th></tr>
     ${secili.map(e => `<tr><td>${esc(e.k.ders)}</td><td>${esc(e.k.kod)}</td><td>${esc(e.k.metin)}</td><td>${e.yanlis}</td><td>${e.bos}</td>
-      <td>${e.sorular.map(q => esc(q.sinav) + ' #' + esc(q.no)).join(', ')}</td></tr>`).join('')}</table>`);
+      <td>${e.sorular.map(q => esc(q.sinav) + ' #' + esc(q.no)).join(', ')}</td></tr>`).join('')}</table>`,
+    `Eksik Kazanımlar - ${adSoyad(o)} - ${tarihTr(bugun())}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -4981,7 +4996,8 @@ function esRaporYazdir() {
     ${gruplar.map(g => `<h3>${esc(g.ad)}</h3><table class="esr-yazdir"><tr><th style="width:4%">#</th><th style="width:46%">Kazanım</th><th style="width:25%">Eşleştiği konu</th><th style="width:25%">Doğru konu</th></tr>
       ${g.l.map(x => `<tr><td>${++i}</td><td><b>${esc(kazanimKodu(x.k))}</b> ${esc(esrMetin(x.k))}</td>
         <td>${x.t ? `${esc(x.t.ad)}${x.t.unite && x.t.unite !== x.t.ad ? `<br><small>${esc(x.t.unite)}</small>` : ''}` : '<span class="esr-bos"></span>'}</td><td></td></tr>`).join('')}</table>`).join('')}
-    <p style="margin-top:24px">Dolduran öğretmen: ____________________ &nbsp;&nbsp; İmza: ____________</p>`);
+    <p style="margin-top:24px">Dolduran öğretmen: ____________________ &nbsp;&nbsp; İmza: ____________</p>`,
+    `Kazanım-Konu Eşleştirme Raporu - ${tarihTr(bugun())}`);
 }
 /** Öğretmenin doldurduğu raporu okur, "Doğru konu" (ya da boş kutuya yazılan konu) ile eşleştirmeyi günceller. */
 async function esRaporYukle(file) {
@@ -5271,7 +5287,8 @@ function etutVer(key) {
 function verilenYazdir(v) {
   const ogr = v.ogrenciler.map(ogrenciBul).filter(Boolean).sort((a, b) => sinifSirala(sinifBul(a.sinifId), sinifBul(b.sinifId)) || cmpTr(adSoyad(a), adSoyad(b)));
   yazdir(`<h2>Etüt: ${esc(v.ders)} – ${esc(v.konu)}</h2><p><b>Tarih:</b> ${tarihTr(v.tarih)}${v.sinavlar?.length ? ` · <b>Sınav:</b> ${esc(v.sinavlar.join(', '))}` : ''}</p>
-    <table><tr><th>#</th><th>Adı Soyadı</th><th>Sınıfı</th></tr>${ogr.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(adSoyad(o))}</td><td>${esc(sinifAdi(sinifBul(o.sinifId), true))}</td></tr>`).join('')}</table>`);
+    <table><tr><th>#</th><th>Adı Soyadı</th><th>Sınıfı</th></tr>${ogr.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(adSoyad(o))}</td><td>${esc(sinifAdi(sinifBul(o.sinifId), true))}</td></tr>`).join('')}</table>`,
+    `Etüt - ${v.ders} ${v.konu} - ${tarihTr(v.tarih)}`);
 }
 function verilenExcel() {
   const wb = XLSX.utils.book_new();
@@ -5344,7 +5361,8 @@ function etutAyrintiYazdir(key) {
   if (!v) return;
   yazdir(`<h2>Etüt listesi: ${esc(v.e.t.ders)} – ${esc(v.e.t.ad)}</h2>
     <p class="small">Hazırlanma tarihi: ${esc(tarihTr(bugun()))} &nbsp; · &nbsp; Etüt tarihi: ................ &nbsp; Saati: ............</p>
-    ${etutAyrintiHtml(v, true)}`);
+    ${etutAyrintiHtml(v, true)}`,
+    `Etüt Listesi - ${v.e.t.ders} ${v.e.t.ad} - ${tarihTr(bugun())}`);
 }
 function etutAyrintiExcel(key) {
   const v = etutAyrintiVeri(key);
@@ -5385,7 +5403,8 @@ function etutYazdir() {
     <p><b>Sınav:</b> ${esc(sinavlar.map(s => s.ad).join(', '))}${sinifAd ? ` · <b>Sınıf:</b> ${esc(sinifAd)}` : ''}</p>
     ${liste.map(e => `<h3>${esc(e.t.ders)} – ${esc(e.t.ad)} <small>(${esc(seviyeAdi(e.t.seviye))}${e.t.unite ? ' · ' + esc(e.t.unite) : ''})</small></h3>
       <table><tr><th>#</th><th>Adı Soyadı</th><th>Sınıfı</th></tr>
-      ${e.ogrenciler.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(adSoyad(x.o))}</td><td>${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td></tr>`).join('')}</table>`).join('')}`);
+      ${e.ogrenciler.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(adSoyad(x.o))}</td><td>${esc(sinifAdi(sinifBul(x.o.sinifId), true))}</td></tr>`).join('')}</table>`).join('')}`,
+    `Etüt Listesi${sinifAd ? ' - ' + sinifAd : ''} - ${tarihTr(bugun())}`);
 }
 function etutOlaylari() {
   $('#konuDosya').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) etutKonuIceAktar(f); });
@@ -8059,7 +8078,8 @@ function haftaYazdirYap(o, tur, haftalar) {
     </div>`;
   };
   const parca = w => [tur !== 'yazi' && `<section class="hy-hafta">${baslik(w)}${tablo(w)}</section>`, tur !== 'tablo' && `<section class="hy-hafta">${baslik(w)}${yazi(w)}</section>`].filter(Boolean).join('');
-  yazdir(`<style>@page { size: A4 landscape; margin: 8mm; }</style>${haftalar.map(parca).join('')}`);
+  yazdir(`<style>@page { size: A4 landscape; margin: 8mm; }</style>${haftalar.map(parca).join('')}`,
+    `Haftalık Program - ${adSoyad(o)} - ${tarihTr(bugun())}`);
   const pa = $('#printArea'), eski = pa.getAttribute('style');
   pa.style.cssText = 'display:block;position:fixed;left:-20000px;top:0;width:1060px;visibility:hidden';
   try { yaziSigdir(pa, 5); } finally { if (eski === null) pa.removeAttribute('style'); else pa.setAttribute('style', eski); }
@@ -9237,7 +9257,7 @@ function problemRaporHazirla(onizle) {
   if (!sayfalar.length) { toast('Seçilen soru ve derslerde sonuç yok.'); return false; }
   const html = sayfalar.join('');
   if (onizle) { raporOnizle('Problem raporu · Önizleme', html, v.yon, () => problemRaporAc(v.sorular)); return false; }
-  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
+  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`, `Problem Raporu - ${tarihTr(bugun())}`), 0);
 }
 
 // --- Kutuların kendi yazdır düğmeleri ---
@@ -9302,7 +9322,7 @@ const raporYon = yon => `<style>@page { size: A4 ${yon === 'yatay' ? 'landscape'
 function raporOnizle(baslik, html, yon, geri) {
   const tam = `${raporYon(yon)}<div class="rapor">${html}</div>`;
   const dlg = $('#dlg');
-  const yazdirBtn = ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { setTimeout(() => yazdir(tam), 0); } }];
+  const yazdirBtn = ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { setTimeout(() => yazdir(tam, `${baslik.split('·')[0].trim()} Raporu - ${tarihTr(bugun())}`), 0); } }];
   dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Sayfalar A4 boyutundadır; her ders ayrı sayfaya basılır.</p><div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${yon === 'yatay' ? 'yatay' : ''}">${html}</div></div>`, [
     ...(geri ? [{ ad: '← Ölçütlere dön', tikla: () => { geri(); return false; } }] : []),
     ...yazdirBtn,
@@ -9430,7 +9450,7 @@ function anRaporHazirla(onizle) {
   const html = anRaporHtml(v);
   if (!html) { toast('Seçilen sınıf, ders ve dönemde sınav sonucu yok.'); return false; }
   if (onizle) { raporOnizle('Öğrenci Gelişim Analizi · Önizleme', html, v.yon, anRaporAc); return false; }
-  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
+  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`, `Öğrenci Gelişim Analizi Raporu - ${tarihTr(bugun())}`), 0);
 }
 function anRaporHtml(v) {
   const gruplar = v.sinifDuzen === 'ayri' ? v.siniflar.map(id => [id]) : [v.siniflar];
@@ -9581,7 +9601,7 @@ function ppRaporHazirla(onizle) {
   const html = ppRaporHtml(v);
   if (!html) { toast('Seçilen branşlarda ve sınav türünde sonuç yok.'); return false; }
   if (onizle) { raporOnizle('Personel Performans Analizi · Önizleme', html, v.yon, ppRaporAc); return false; }
-  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`), 0);
+  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`, `Personel Performans Raporu - ${tarihTr(bugun())}`), 0);
 }
 function ppRaporHtml(v) {
   const yedek = { ...PP };
