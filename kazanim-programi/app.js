@@ -44,7 +44,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1 };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, grafikYenileSn: 60 };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -5761,6 +5761,7 @@ function cizAyar() {
   $('#aGenelKonuBasi').value = S.ayarlar.genelKonuBasi;
   $('#aGenelEnAz').value = S.ayarlar.genelEnAz;
   const ao = $('#ayarOrnek'); if (ao) ao.innerHTML = ornekKutuHtml();
+  const gy = $('#aGrafikYenile'); if (gy) gy.value = String(GRAFIK.araligi());
   anAyarCiz();
   yeniModulAyarCiz();
 }
@@ -6409,6 +6410,7 @@ let anSon = null;           // son hesaplanan veri (üzerine gelince ipucu için
 let anAnimasyon = true;
 function cizAnalizModul(animasyon = false) {
   anAnimasyon = animasyon && !azHareket();
+  GRAFIK.goruldu();
   const varTipler = S.kurumTurleri.filter(t => S.siniflar.some(c => kurumTipi(c.kurum) === t.key && S.ogrenciler.some(o => o.sinifId === c.id)));
   if (AN.kurumTip && !varTipler.some(t => t.key === AN.kurumTip)) AN.kurumTip = '';
   // Öğretmen kutusu: Personel'de sınıfı seçili öğretmenler (kurum seçiliyse o kurumda sınıfı olanlar)
@@ -6769,6 +6771,64 @@ function sutunYolu(x, y, w, h, yukari = true) {
   if (yukari) return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
   return `M${x},${y}V${y + h - r}Q${x},${y + h} ${x + r},${y + h}H${x + w - r}Q${x + w},${y + h} ${x + w},${y + h - r}V${y}Z`;
 }
+/* =====================================================================
+   GRAFİK MODÜLÜ — arka planda çalışan dinamik grafik motoru
+   Bütün modüllerin (Gelişim Analizi, Personel, Sınıf Analizi, …) grafiklerini
+   tek elden yönetir. Bir modül grafiğini kaydeder (bir kap + onu çizen işlev);
+   motor grafiği çizer ve ayarlanabilir aralıkta (öntanımlı: dakikada bir),
+   yalnızca veri değiştiyse, kendiliğinden yeniden çizer. Böylece grafik
+   mantığı her modülde ayrı ayrı yönetilmez; aralık Ayarlar'dan değiştirilir.
+   Düşük düzey çizim parçaları (ızgara, mum, sütun, dağılım, çizgi, eğilim) de
+   bu motorun altında toplanır; her modül kendi verisini hazırlar, çizdirir. */
+const GRAFIK = {
+  _canli: new Map(),   // id -> { kap, ciz, modul }
+  _zaman: null,
+  _sonSurum: -1,
+
+  /** Yenileme aralığı (saniye); 0 = kapalı. Ayarlar'dan gelir. */
+  araligi() { const s = S && S.ayarlar ? S.ayarlar.grafikYenileSn : 60; return Number.isFinite(s) ? s : 60; },
+
+  /** Bir modülün grafiğini canlı kaydet. ciz(kap) grafiği (verisiyle) yeniden çizer.
+   *  modul verilirse grafik yalnız o modül etkinken yenilenir. Aynı id yeniden kaydı tazeler. */
+  kaydol(id, kap, ciz, modul) {
+    if (!kap || typeof ciz !== 'function') return;
+    this._canli.set(id, { kap, ciz, modul: modul || null });
+  },
+  birak(id) { this._canli.delete(id); },
+
+  /** Aktif modülün canlı grafiklerini yeniden çiz; kabı kopmuş kayıtlar atılır. */
+  yenile() {
+    this._sonSurum = veriSurum;
+    this._canli.forEach((c, id) => {
+      if (!c.kap || !c.kap.isConnected) { this._canli.delete(id); return; }
+      if (c.modul && c.modul !== aktifModul) return;
+      try { c.ciz(c.kap); } catch (e) { console.warn('GRAFIK yenilenemedi:', id, e); }
+    });
+  },
+
+  /** Modül kendi çizimini yaptıysa "güncel veriyi çizdim" diye işaretle (zamanlayıcı boşuna yenilemesin). */
+  goruldu() { this._sonSurum = veriSurum; },
+
+  /** Arka plan zamanlayıcısını (yeniden) kur. Aralık değişince de çağrılır. */
+  zamanla() {
+    clearInterval(this._zaman); this._zaman = null;
+    const sn = this.araligi();
+    if (sn > 0) this._zaman = setInterval(() => {
+      if (document.hidden) return;                // sekme arkadaysa bekle
+      if (veriSurum === this._sonSurum) return;    // veri değişmediyse dokunma (grafik titremesin)
+      this.yenile();
+    }, sn * 1000);
+  },
+
+  /** Uygulama açılışında bir kez. */
+  baslat() {
+    this._sonSurum = veriSurum;
+    this.zamanla();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && veriSurum !== this._sonSurum) this.yenile();
+    });
+  },
+};
 function anaGrafikCiz(kapIc) {
   const kap = kapIc || $('#anAnaGrafik');
   if (!kap || !anSon) return;
@@ -7189,6 +7249,13 @@ function temaOlaylari() {
     S.ayarlar.koyuMod = e.target.checked;
     kaydetHemen(); temaUygula();
     toast(e.target.checked ? 'Koyu mod açıldı ' : 'Açık mod açıldı ');
+  });
+  const gy = $('#aGrafikYenile');
+  if (gy) gy.addEventListener('change', e => {
+    const sn = parseInt(e.target.value, 10) || 0;
+    S.ayarlar.grafikYenileSn = sn;
+    kaydetHemen(); GRAFIK.zamanla();
+    toast(sn ? `Grafikler ${sn < 60 ? sn + ' saniyede' : (sn / 60) + ' dakikada'} bir yenilenecek.` : 'Grafik yenileme kapatıldı.');
   });
 }
 function girisSonrasi() {
@@ -8466,6 +8533,7 @@ function ppBransCiz(veri) {
     ${ppSeriGrafik(kurum, ogretmenler, el.clientWidth)}</div>`;
 }
 function cizPersonel() {
+  GRAFIK.goruldu();
   personelYukle();
   if (S.ayarlar.ppGrafik && PP_GRAFIKLER.some(g => g[0] === S.ayarlar.ppGrafik)) PP.grafik = S.ayarlar.ppGrafik;
   const branslar = [...new Set([...ppDersler(), ...S.personel.map(p => p.brans).filter(Boolean)])].sort(cmpTr);
@@ -9833,6 +9901,10 @@ function cihazOlaylari() {
   haftaOlaylari();
   anYukle();
   analizOlaylari();
+  // Grafik modülü: Gelişim Analizi ve Personel grafiklerini canlı kaydet, arka plan yenilemesini başlat
+  GRAFIK.kaydol('analiz', $('#modul-analiz'), () => { if (aktifModul === 'analiz') cizAnalizModul(false); }, 'analiz');
+  GRAFIK.kaydol('personel', $('#modul-personel'), () => { if (aktifModul === 'personel') cizPersonel(); }, 'personel');
+  GRAFIK.baslat();
   document.body.dataset.modul = aktifModul;
   ciz();
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
