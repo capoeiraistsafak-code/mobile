@@ -81,9 +81,9 @@
         const adlar = S.adlar || (L.length > 1 ? ['Referans', 'Şimdiki'] : ['']);
         S._kisa = L.length >= 3;   // 3 düzenek yan yana: etiketlerde yalnız değer (renk okun rengidir), ad etiketinde yalnız K/L/M (değerler panel tablosunda)
         const r = sp.ciz(o, L, Hs, S, adlar, dt) || { w: 6, h: 3 };
-        // kamera: düzenek sığsın; panel sağda olduğu için hedef biraz sağa (düzenek ekranın solunda) — yalnız boyut değişince
+        // kamera: düzenek sığsın (sigdir: görüş açısına göre tam sığdır — 36° dikey, 16:9, sağdaki panel ekranın %40'ı); panel sağda olduğu için hedef biraz sağa (düzenek ekranın solunda) — yalnız boyut değişince
         const key = L.length + '|' + Math.round(r.w * 2) + '|' + Math.round(r.h * 2);
-        if (key !== S._camKey) { S._camKey = key; const uz = Math.max(r.w + 3, r.h * 2.1 + 3) * (sp.uzak || 1.75), kx = S.panel ? uz * .22 : 0, cy = r.cy != null ? r.cy : r.h * .42;
+        if (key !== S._camKey) { S._camKey = key; const uz = sp.sigdir ? Math.max(r.w / .62, r.h / .44, 6) * 1.3 * (sp.uzak || 1) : Math.max(r.w + 3, r.h * 2.1 + 3) * (sp.uzak || 1.75), kx = S.panel ? uz * (sp.sigdir ? .25 : .22) : 0, cy = r.cy != null ? r.cy : r.h * .42;
           const cx = (r.cx || 0) + kx; S._cam = [[cx, cy + r.h * .2 + 1.4 + (sp.yukari || 0) * uz, uz], [cx, cy, 0]]; S._camYeni = true; } },
       cam2: S => { if (!S._camYeni) return null; S._camYeni = false; return S._cam; },
       takip: () => false,
