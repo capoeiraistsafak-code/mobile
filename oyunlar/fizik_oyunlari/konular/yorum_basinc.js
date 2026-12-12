@@ -73,52 +73,8 @@
     takip: () => false,                                              // kamera sabit: ibre değişince silindir izlenmez (öğretmen yakınlaştırır/döndürür)
     qp: () => V3(0, 3, 0) });
 
-  // ---------- PANEL (tek panel: ibreler + kartlar + formül; sahne oyunun 3D motorunda) ----------
-  const css = document.createElement('style');
-  css.textContent = `
-#ozelPanel{position:absolute;right:24px;top:140px;width:760px;bottom:24px;z-index:3;display:flex;flex-direction:column;overflow:hidden;background:rgba(31,35,44,.94);border:3px solid #F5C400;border-radius:22px;padding:14px 16px;color:#fff;font-family:Inter;box-shadow:0 16px 40px rgba(0,0,0,.45)}
-#ozGovde{flex:1;min-height:0;overflow-y:scroll;overscroll-behavior:contain;touch-action:pan-y;padding-right:28px;scrollbar-width:auto;scrollbar-color:#F5A300 #2b3240}
-#ozGovde::-webkit-scrollbar{width:16px}#ozGovde::-webkit-scrollbar-track{background:#2b3240;border-radius:8px}#ozGovde::-webkit-scrollbar-thumb{background:#F5A300;border-radius:8px}
-#ozAlt{flex:none;border-top:2px solid #3d4656;padding-top:8px;margin-top:4px}#ozAlt .alt{margin-top:0;margin-bottom:6px;align-items:center}#ozAlt .alt:last-child{margin-bottom:0}
-
-#ozelPanel .kut{background:rgba(15,18,25,.7);border:2px solid #3d4656;border-radius:16px;padding:10px 14px;margin-bottom:9px}
-#ozelPanel .sat{display:grid;grid-template-columns:200px 1fr 150px;align-items:center;gap:12px;font:800 22px Inter;min-height:44px}
-#ozelPanel .sat b{color:#F5C400;text-align:right;font:900 23px Inter;white-space:nowrap}
-#ozelPanel input[type=range]{width:100%;height:40px;accent-color:#F5C400;margin:0}
-#ozelPanel .hz{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
-#ozelPanel .hz button,#ozelPanel .dg button{font:800 19px Inter;color:#fff;background:#2b3240;border:2px solid #55627a;border-radius:999px;padding:6px 13px}
-#ozelPanel .hz button.on,#ozelPanel .dg button.on{background:#F5C400;color:#141414;border-color:#F5C400}
-#ozelPanel .dg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:800 20px Inter}
-#ozelPanel .kartlar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:9px}
-#ozelPanel .kart{background:rgba(15,18,25,.7);border:2px solid #3d4656;border-radius:16px;padding:6px 12px;min-width:0}
-#ozelPanel .kart i{display:block;font:800 16px Inter;color:#94a3b8;font-style:normal}
-#ozelPanel .kart b{display:block;font:900 26px Inter;white-space:nowrap}
-#ozelPanel .kart span{display:block;font:700 15px Inter;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ozelPanel .kart.p{border-color:#22c55e}#ozelPanel .kart.p b{color:#4ade80}#ozelPanel .kart.g b{color:#ff8a8a}
-#ozelPanel .kart.dg1{animation:ozDeg .7s}@keyframes ozDeg{0%{background:rgba(245,196,0,.35)}}
-#ozelPanel .cubuk{display:grid;grid-template-columns:180px 1fr 115px;gap:10px;align-items:center;font:800 19px Inter;margin:3px 0}
-#ozelPanel .cubuk i{display:block;position:relative;height:18px;border-radius:9px;background:#334155}
-#ozelPanel .cubuk i u{position:absolute;left:0;top:0;bottom:0;border-radius:9px;transition:width .3s}#ozelPanel .cubuk b{text-align:right;white-space:nowrap}
-#ozelPanel .bilgi{font:800 21px/1.35 Inter;border-color:#60a5fa;background:rgba(37,99,235,.18)}
-#ozelPanel .bilgi.vurgu{border-color:#F5C400;background:rgba(245,196,0,.18);animation:ozDeg 1s}#ozelPanel .bilgi:empty{display:none}
-#ozelPanel .form{font:700 23px/1.5 Inter}#ozelPanel .form .fm{margin:3px 0}
-#ozelPanel table{width:100%;border-collapse:collapse;font:800 21px Inter;margin:4px 0}
-#ozelPanel td,#ozelPanel th{border:2px solid #3d4656;padding:3px 8px;text-align:center}#ozelPanel th{color:#F5C400}
-#ozelPanel .yorumla{font:900 32px Inter;color:#F5C400;text-align:center;border-color:#F5C400;background:rgba(245,196,0,.1)}
-#ozelPanel .alt{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
-#ozelPanel .alt .btn{font-size:23px;padding:9px 18px}
-#ozelPanel .not-ic{font:700 21px/1.4 Inter}#ozelPanel .not-ic>div{padding:7px 0;border-top:2px solid #3d4656}#ozelPanel .not-ic>div:first-child{border-top:0}
-#ozelPanel .ust{display:flex;align-items:center;justify-content:space-between;font:900 26px Inter;color:#F5C400;margin:0 2px 8px}`;
-  document.head.appendChild(css);
-  const pan = document.createElement('div'); pan.id = 'ozelPanel'; pan.className = 'hide'; document.getElementById('stage').appendChild(pan);
-  const $p = id => document.getElementById(id);
-  const sfx = a => { try { FZ.SFX[a](); } catch (e) {} };
-  // panel: üstte kayan gövde (tekerlek, dokunma, yan kaydırma çubuğu), altta HER ZAMAN görünen düğme şeridi (ekranın altında kalmaz)
-  const panelAc = (S, html, alt = '', araclar = '') => { S.panel = true; S._camKey = null;
-    pan.innerHTML = `<div id="ozGovde">${html}</div><div id="ozAlt">${araclar ? `<div class="alt">${araclar}</div>` : ''}<div class="alt">${alt}</div></div>`;
-    pan.classList.remove('hide'); const gv = $p('ozGovde'); gv.scrollTop = 0; try { window.kayCubuk(gv, 0, pan); } catch (e) {}
-    ['board', 'qc', 'go'].forEach(id => $p(id) && $p(id).classList.add('hide')); };
-  const bitir = () => { sfx('click'); pan.classList.add('hide'); if (FZ.GAME.mode === 'game') window.__oyun.next(); };
+  // panel, kaydırma ve ortak düğmeler: konular/yorum_motor.js (FZ.YP)
+  const { pan, $p, sfx, panelAc, bitir } = FZ.YP;
 
   // ---------- 1) GÖZLEMLE: ibreleri değiştir, basıncın neye bağlı olduğunu gör ----------
   const ESAS = { d: 2.7, h: 20, A: 50, F: 0 };
