@@ -16,7 +16,7 @@
   const ayrinti = (S, L, i) => !S._kisa && i === L.length - 1;   // ayrıntılı etiketler yalnız tek / şimdiki düzenekte (Referans'ta kalabalık olmasın)
   const hayalet = (renk, op = .28) => new THREE.MeshLambertMaterial({ color: renk, transparent: true, opacity: op, depthWrite: false });
   const yorumKonu = sp => FZ.yorumKonu(Object.assign({ sigdir: true }, sp));
-  FZ.YP.yard = { et, adYaz, adKur, kenar, ip, ipYap, hayalet, FM_, G_ };
+  FZ.YP.yard = { et, adYaz, adKur, kenar, ip, ipYap, hayalet, FM_, G_, ayrinti: (S, L, i) => !S._kisa && i === L.length - 1, yorumKonu: sp => FZ.yorumKonu(Object.assign({ sigdir: true }, sp)) };
 
   // =====================================================================
   // 1) VEKTÖRLER — iki kuvvetin bileşkesi (kareli tahtada)
