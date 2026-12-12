@@ -8,7 +8,7 @@
   const zDiz = (i, n, ara) => (i - (n - 1) / 2) * ara;
   const HC = 1240;   // h · c = 1240 eV · nm
   // ışık renginin yaklaşık görünümü (nm → renk); morötesi mor, kızılötesi koyu kırmızı
-  const dalgaRengi = l => { const c = new THREE.Color(); if (l < 380) c.setHSL(.78, .9, .45); else if (l > 700) c.setHSL(0, .9, .3); else c.setHSL(Math.max(0, Math.min(.78, (700 - l) / 320 * .78)), 1, .5); return c; };
+  const DR = [[380, .78], [440, .66], [490, .5], [510, .33], [580, .16], [620, .07], [645, 0], [700, 0]], dalgaRengi = l => { const c = new THREE.Color(); if (l < 380) c.setHSL(.78, .9, .45); else if (l > 700) c.setHSL(0, .9, .3); else { let j = 0; while (l > DR[j + 1][0]) j++; const [a, ha] = DR[j], [b, hb] = DR[j + 1]; c.setHSL(ha + (hb - ha) * (l - a) / (b - a), 1, .5); } return c; };
 
   // =====================================================================
   // 17) DÖNME VE AÇISAL MOMENTUM — dönen tabla üzerinde kayabilen iki kütle
