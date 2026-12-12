@@ -3144,6 +3144,21 @@ function ornekVeriYukle(analizdeKal = false) {
   };
   ornekGecmisEkle(sinif, sinif2, sinav);
   ORNEK_EXCELLER.konu.satirlar.filter(r => r[0] !== 'Fizik').forEach(([ders, seviye, unite, ad], i) => S.konular.push({ id: uid(), ders, seviye, unite, ad, sira: i, ornek: true }));
+  // Örnek 10 personel: farklı nitelikler + saha puanları; öğretmenler örnek sınıflara bağlanır
+  personelYukle();
+  const ornekPers = [
+    { ad: 'Ahmet Yılmaz', nitelik: 'Öğretmen', brans: 'Matematik', siniflar: [sinif.id], saha: { devam: 5, iletisim: 4, ekip: 5, nobet: 4, etkinlik: 4, disiplin: 5 } },
+    { ad: 'Elif Demir', nitelik: 'Öğretmen', brans: 'Türkçe', siniflar: [sinif.id], saha: { devam: 4, iletisim: 5, ekip: 4, nobet: 3, etkinlik: 5, disiplin: 4 } },
+    { ad: 'Mehmet Kaya', nitelik: 'Öğretmen', brans: 'Matematik', siniflar: [sinif2.id], saha: { devam: 3, iletisim: 3, ekip: 3, nobet: 3, etkinlik: 2, disiplin: 4 } },
+    { ad: 'Zeynep Şahin', nitelik: 'Öğretmen', brans: 'Türkçe', siniflar: [sinif2.id], saha: { devam: 5, iletisim: 5, ekip: 5, nobet: 5, etkinlik: 4, disiplin: 5 } },
+    { ad: 'Hasan Çelik', nitelik: 'Öğretmen', brans: 'Fizik', siniflar: [sinif.id], saha: { devam: 4, iletisim: 3, ekip: 4, nobet: 4, etkinlik: 3, disiplin: 4 } },
+    { ad: 'Ayla Koç', nitelik: 'Müdür', saha: { devam: 5, iletisim: 5, ekip: 5, nobet: 4, etkinlik: 5, disiplin: 5 }, sahaNot: 'Kurum genelinde güçlü liderlik.' },
+    { ad: 'Burak Aydın', nitelik: 'Müdür Yardımcısı', saha: { devam: 5, iletisim: 4, ekip: 4, nobet: 5, etkinlik: 4, disiplin: 5 } },
+    { ad: 'Osman Arslan', nitelik: 'Hademe', saha: { devam: 5, iletisim: 3, ekip: 4, nobet: 5, etkinlik: 3, disiplin: 5 } },
+    { ad: 'Kemal Öztürk', nitelik: 'Yönetim Kurulu Başkanı', saha: { devam: 4, iletisim: 5, ekip: 4, nobet: 3, etkinlik: 5, disiplin: 4 } },
+    { ad: 'Derya Yıldız', nitelik: 'Yönetim Kurulu Başkan Yardımcısı', saha: { devam: 4, iletisim: 4, ekip: 5, nobet: 4, etkinlik: 4, disiplin: 4 } },
+  ];
+  ornekPers.forEach(x => S.personel.push({ id: uid(), tel: '', eposta: '', siniflar: [], ...x, ornek: true }));
   S.ornek = true;
   kaydet();
   filtre.anSinif = sinif.id; filtre.anOgrenci = og[1].id;
@@ -3160,16 +3175,20 @@ function ornekVeriSil(sessiz = false) {
   S.sinavlar.filter(x => x.ornek).forEach(x => { delete S.sonuclar[x.id]; });
   S.sinavlar = S.sinavlar.filter(x => !x.ornek);
   S.konular = (S.konular || []).filter(t => !t.ornek);
+  if (Array.isArray(S.personel)) S.personel = S.personel.filter(p => !p.ornek);
   S.ornek = false;
   if (sessiz) return;
   kaydet(); ciz(); toast('Örnek veriler silindi. Senin verilerin yerinde duruyor.');
 }
 
-function cizPanel() {
-  $('#panelOrnek').innerHTML = !S.ornek
-    ? `<div class="card deneme"><div><h2>Programı örnek verilerle inceleyin</h2><p class="muted">Örnek sınıflar, kazanımlar ve birkaç aylık deneme sonuçları yüklenir. Örnekler “(örnek)” olarak işaretlenir, kendi verilerinizle karışmaz ve tek tıkla kaldırılabilir.</p></div>
-       <button class="btn primary" id="btnOrnekYukle">Örnek verilerle dene</button></div>`
+/** Örnek veri yükle/kaldır kutusu (Ayarlar → Genel'de gösterilir). */
+function ornekKutuHtml() {
+  return !S.ornek
+    ? `<button class="btn primary" id="btnOrnekYukle">Örnek verilerle dene</button>`
     : `<div class="ornek-uyari">Örnek veriler yüklü. Kendi verileriniz yüklendiğinde örnekler ayrı tutulur. <button class="btn small" id="btnOrnekSil">Örnekleri kaldır</button></div>`;
+}
+function cizPanel() {
+  const po = $('#panelOrnek'); if (po) po.innerHTML = '';
   const sonucSayisi = Object.values(S.sonuclar).reduce((t, x) => t + Object.keys(x).length, 0);
   $('#panelStats').innerHTML = [
     ['Sınıf', S.siniflar.length], ['Öğrenci', S.ogrenciler.length], ['Kazanım', S.kazanimlar.length],
@@ -5741,6 +5760,7 @@ function cizAyar() {
   $('#aTekrarEnAz').value = S.ayarlar.tekrarEnAz;
   $('#aGenelKonuBasi').value = S.ayarlar.genelKonuBasi;
   $('#aGenelEnAz').value = S.ayarlar.genelEnAz;
+  const ao = $('#ayarOrnek'); if (ao) ao.innerHTML = ornekKutuHtml();
   anAyarCiz();
   yeniModulAyarCiz();
 }
@@ -6022,11 +6042,13 @@ function olaylar() {
   });
   $('#dlg').addEventListener('close', () => { if (aktifSekme === 'analiz') cizAnaliz(); });
 
-  // Panel
-  $('#panelOrnek').addEventListener('click', e => {
+  // Örnek veri butonu (Ayarlar → Genel)
+  const ornekTik = e => {
     if (e.target.id === 'btnOrnekYukle') ornekVeriYukle();
     else if (e.target.id === 'btnOrnekSil') onayla('Örnek veriler kaldırılsın mı? Senin yüklediğin veriler silinmez.', () => ornekVeriSil());
-  });
+  };
+  $('#ayarOrnek')?.addEventListener('click', ornekTik);
+  $('#panelOrnek')?.addEventListener('click', ornekTik);
 
   // Ayarlar
   $('#btnYedekAl').onclick = () => indir(new Blob([JSON.stringify(S)], { type: 'application/json' }), `kazanim_takip_yedek_${bugun()}.json`);
@@ -8175,12 +8197,59 @@ function haftaOlaylari() {
 // Sınavlar farklı zorlukta olduğu için gelişim, "kurum ortalamasına göre fark"ın değişimiyle ölçülür.
 // ---------------------------------------------------------------------------
 const PP_GOREVLER = ['Öğretmen', 'Rehber Öğretmen', 'Müdür / Müdür Yardımcısı', 'Koordinatör', 'Eğitim Danışmanı', 'İdari Personel', 'Diğer'];
-const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '', grafik: 'cizgi', nokta: 'ogrenci' };
+// Personelin niteliği (unvanı): değerlendirme ekranı buna göre şekillenir (öğretmene ders performansı gösterilir).
+const PP_NITELIKLER = ['Hademe', 'Öğretmen', 'Müdür', 'Müdür Yardımcısı', 'Yönetim Kurulu Başkanı', 'Yönetim Kurulu Başkan Yardımcısı'];
+// Saha performansı ölçütleri: her biri 1–5 arası elle puanlanır (0 = değerlendirilmedi).
+const PP_SAHA_KRITER = [
+  ['devam', 'Devam ve dakiklik', 'Zamanında gelme, derse/göreve düzenli katılım'],
+  ['iletisim', 'Veli ve öğrenci iletişimi', 'Geri dönüş hızı, üslup, bilgilendirme'],
+  ['ekip', 'Ekip çalışması ve uyum', 'Zümreyle iş birliği, paylaşım, yardımlaşma'],
+  ['nobet', 'Nöbet / etüt / görev katılımı', 'Verilen ek görevleri üstlenme ve yürütme'],
+  ['etkinlik', 'Kurum etkinliklerine katkı', 'Gezi, tören, proje, tanıtım gibi çalışmalara katkı'],
+  ['disiplin', 'Kurallara ve disipline uyum', 'Kurum kurallarına, kılık-kıyafet ve prosedürlere uyum'],
+];
+const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '', grafik: 'cizgi', nokta: 'ogrenci', sekme: 'ders' };
 /** Personel ve CRM kayıtları için boş listeler (eski yedeklerde yoktur). */
 function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
   if (!Array.isArray(S.crm)) S.crm = [];
+  // Eski kayıtlara nitelik ekle (görevden/branştan türet)
+  S.personel.forEach(p => {
+    if (p.nitelik) return;
+    const g = p.gorev || '';
+    p.nitelik = /müdür\s*yard/i.test(g) ? 'Müdür Yardımcısı' : /müdür/i.test(g) ? 'Müdür' : g === 'İdari Personel' ? 'Hademe' : p.brans || g.startsWith('Öğretmen') || g.includes('Öğretmen') ? 'Öğretmen' : 'Öğretmen';
+  });
 }
+/** Personel öğretmen mi (ders performansı yalnızca öğretmene gösterilir). */
+const ppOgretmenMi = p => (p.nitelik || '').startsWith('Öğretmen') || (!p.nitelik && !!p.brans);
+/** Saha performansı puanı (0–100): puanlanmış ölçütlerin ortalaması × 20. Hiç puan yoksa null. */
+function ppSahaPuan(p) {
+  const v = PP_SAHA_KRITER.map(([k]) => +((p.saha || {})[k] || 0)).filter(x => x > 0);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length * 20 : null;
+}
+/** Ders performansı puanı (0–100): son sınavda kuruma göre farktan türetilir (50 = ortalama). */
+function ppDersPuan(h) {
+  const son = h.sinavlar[h.sinavlar.length - 1];
+  if (!son || son.fark == null) return null;
+  const k = PP.olcu === 'oran' ? 2.5 : 10;   // oran: +20 puan fark → 100; net: +5 net → 100
+  return Math.max(0, Math.min(100, 50 + son.fark * k));
+}
+/** Toplam performans (0–100): öğretmende ders ve saha %50-%50; biri yoksa diğeri. */
+function ppToplamPuan(p, h) {
+  const d = ppOgretmenMi(p) ? ppDersPuan(h) : null, s = ppSahaPuan(p);
+  if (d == null && s == null) return null;
+  if (d == null) return s;
+  if (s == null) return d;
+  return d * 0.5 + s * 0.5;
+}
+function ppEtiket(v) {
+  if (v == null) return { ad: 'Değerlendirilmedi', k: 'yok' };
+  if (v >= 85) return { ad: 'Çok iyi', k: 'cokiyi' };
+  if (v >= 70) return { ad: 'İyi', k: 'iyi' };
+  if (v >= 50) return { ad: 'Orta', k: 'orta' };
+  return { ad: 'Geliştirilmeli', k: 'dusuk' };
+}
+const ppPuanFmt = v => (v == null ? '—' : Math.round(v) + ' / 100');
 const personelBul = id => (S.personel || []).find(p => p.id === id);
 const ppEsik = () => (PP.olcu === 'oran' ? +(S.ayarlar.ppEsikOran ?? 5) : +(S.ayarlar.ppEsikNet ?? 1));
 const ppFmt = v => (v == null ? '—' : PP.olcu === 'oran' ? `%${v.toFixed(1).replace('.', ',')}` : v.toFixed(2).replace('.', ','));
@@ -8199,7 +8268,7 @@ function ppHesap(p) {
   if (!p.brans || !ogr.length) return bos;
   const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[p.brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
   const ort = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
-  const sinavlar = S.sinavlar.filter(s => !s.ornek && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === p.brans))
+  const sinavlar = S.sinavlar.filter(s => (p.ornek || !s.ornek) && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === p.brans))
     .sort((a, b) => cmpTr(a.tarih || '', b.tarih || ''));
   bos.sinavlar = sinavlar.map(s => {
     const r = S.sonuclar[s.id];
@@ -8244,7 +8313,7 @@ ${k === 'kendi' ? 'Sınıflarının ortalaması' : 'Kurum ortalaması'}: ${ppFmt
 /** Branşın (dersin) kurum genelindeki sınav sınav ortalaması. */
 function ppBransHesap(brans) {
   const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
-  return S.sinavlar.filter(s => !s.ornek && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === brans))
+  return S.sinavlar.filter(s => (S.ornek || !s.ornek) && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === brans))
     .sort((x, y) => cmpTr(x.tarih || '', y.tarih || ''))
     .map(s => {
       const liste = Object.keys(S.sonuclar[s.id]).map(ogrenciBul).filter(Boolean).map(o => ({ o, v: deger(s, o) })).filter(x => x.v != null);
@@ -8433,65 +8502,113 @@ function cizPersonel() {
   const sinifYazi = p => { const l = (p.siniflar || []).map(sinifBul).filter(Boolean).sort(sinifSirala).map(c => sinifAdi(c, true).split(' · ')[0]); return l.length ? esc(l.slice(0, 4).join(', ')) + (l.length > 4 ? ` +${l.length - 4}` : '') : '<span class="muted">—</span>'; };
   veri.sort((a, b) => (b.son ? b.son.fark : -1e9) - (a.son ? a.son.fark : -1e9) || cmpTr(a.p.ad, b.p.ad));
   $('#ppListe').innerHTML = `<div class="card"><div class="tablewrap"><table class="pp-tablo">
-    <tr><th>Personel</th><th>Görev / branş</th><th>Sınıfları</th><th class="sag">Öğrenci</th><th>Son sınav</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th><th>Gelişim</th><th>Seyir</th><th class="sag">Açık talep</th><th></th></tr>
+    <tr><th>Personel</th><th>Nitelik / branş</th><th>Sınıfları</th><th class="sag">Öğrenci</th><th>Son sınav</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th><th>Gelişim</th><th>Seyir</th><th class="sag">Toplam</th><th class="sag">Açık talep</th><th></th></tr>
     ${veri.map(({ p, h, son, gelisim }) => {
       const d = ppDurum(son?.fark);
-      const neden = !p.brans ? 'Branş seçilmemiş' : !(p.siniflar || []).length ? 'Sınıf seçilmemiş' : !h.ogr ? 'Sınıflarında öğrenci yok' : 'Bu derste sonuç yok';
+      const ogrt = ppOgretmenMi(p);
+      const neden = !ogrt ? `${esc(p.nitelik || '')} · ders performansı yok` : !p.brans ? 'Branş seçilmemiş' : !(p.siniflar || []).length ? 'Sınıf seçilmemiş' : !h.ogr ? 'Sınıflarında öğrenci yok' : 'Bu derste sonuç yok';
+      const toplam = ppToplamPuan(p, h), te = ppEtiket(toplam);
       return `<tr class="pp-satir ${PP.sec === p.id ? 'sel' : ''}" data-pp="${p.id}" tabindex="0">
       <td><b>${esc(p.ad)}</b>${p.tel ? `<br><span class="small muted">${esc(p.tel)}</span>` : ''}</td>
-      <td>${esc(p.gorev || '')}${p.brans ? `<br><span class="small muted">${esc(p.brans)}</span>` : ''}</td>
+      <td>${esc(p.nitelik || p.gorev || '')}${p.brans ? `<br><span class="small muted">${esc(p.brans)}</span>` : ''}</td>
       <td class="small">${sinifYazi(p)}</td><td class="sag">${h.ogr || '—'}</td>
       ${son ? `<td class="small">${esc(son.s.ad)}<br><span class="muted">${tarihTr(son.s.tarih)}</span></td><td class="sag"><b>${ppFmt(son.kendi)}</b></td><td class="sag">${ppFmt(son.genel)}</td>
       <td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(son.fark)}</span><br><span class="small muted">${d.ad}</span></td>
       <td>${gelisim == null ? '<span class="muted small">En az iki sınav gerekir</span>' : `<span class="pp-gel ${gelisim > 0 ? 'ust' : gelisim < 0 ? 'alt' : ''}">${gelisim > 0 ? '↑' : gelisim < 0 ? '↓' : '→'} ${ppFarkFmt(gelisim)}</span>`}</td>
       <td>${ppGrafik(h.sinavlar.slice(-8))}</td>`
       : `<td colspan="6" class="muted small">${neden}</td>`}
+      <td class="sag">${toplam == null ? '<span class="muted">—</span>' : `<span class="pp-rozet ${te.k}">${Math.round(toplam)}</span><br><span class="small muted">${te.ad}</span>`}</td>
       <td class="sag">${crmSay(p.id) || '—'}</td>
       <td class="pp-eylem"><button type="button" class="btn small" data-pp-duz="${p.id}">Düzenle</button><button type="button" class="sil-x" data-pp-sil="${p.id}" title="Sil" aria-label="${esc(p.ad)} kaydını sil">×</button></td></tr>`;
     }).join('')}</table></div>
     <p class="muted small">Bir satıra tıklayınca öğretmenin sınavlara göre sonuçları açılır. “Kuruma göre”: öğretmenin sınıflarındaki öğrencilerin ortalaması ile aynı sınava giren bütün öğrencilerin ortalaması arasındaki fark. “Gelişim”: bu farkın ilk sınavdan son sınava değişimi (sınavların zorluğu farklı olsa da karşılaştırılabilir).</p></div>`;
   ppDetayCiz();
 }
+/** Küçük 0–100 puan rozeti (etikete göre renklenir). */
+const ppRozetHtml = v => `<span class="pp-rozet ${ppEtiket(v).k}">${v == null ? '—' : Math.round(v)}</span>`;
+/** Ders performansı sekmesinin içeriği (sınav-tabanlı). */
+function ppDersSekmeHtml(p, h) {
+  if (!ppOgretmenMi(p)) return '<p class="muted">Ders performansı yalnızca öğretmen niteliğindeki personele uygulanır.</p>';
+  if (!p.brans) return '<p class="muted">Önce “Düzenle” ile bu öğretmenin branşını seçin.</p>';
+  const dersP = ppDersPuan(h);
+  const bas = `<div class="pp-sekme-ozet"><div>Ders performansı puanı ${ppRozetHtml(dersP)}</div><span class="muted small">Son sınavda sınıflarının kurum ortalamasına göre durumundan hesaplanır (50 = ortalama düzeyi).</span></div>`;
+  if (!h.sinavlar.length) return bas + '<p class="muted">Bu öğretmenin branşında ve sınıflarında henüz sınav sonucu yok.</p>';
+  return bas + `${PP.ogretmen === p.id ? '' : ppSeriGrafik(ppBransHesap(p.brans), [{ p, h, renk: '--m-personel' }], $('#ppDetay').clientWidth)}
+    <div class="tablewrap"><table><tr><th>Sınav</th><th>Tarih</th><th class="sag">Öğrenci</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th></tr>
+    ${h.sinavlar.slice().reverse().map(x => { const d = ppDurum(x.fark); return `<tr><td>${esc(x.s.ad)}</td><td>${tarihTr(x.s.tarih)}</td><td class="sag">${x.n}</td><td class="sag"><b>${ppFmt(x.kendi)}</b></td><td class="sag">${ppFmt(x.genel)}</td><td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(x.fark)}</span></td></tr>`; }).join('')}</table></div>`;
+}
+/** Saha performansı sekmesi: ölçütleri elle 1–5 puanlama + not. */
+function ppSahaSekmeHtml(p) {
+  const sahaP = ppSahaPuan(p);
+  return `<div class="pp-sekme-ozet"><div>Saha performansı puanı ${ppRozetHtml(sahaP)}</div><span class="muted small">Ölçütleri 1 (zayıf) – 5 (çok iyi) arasında puanlayın; puan anında kaydedilir.</span></div>
+    <div class="pp-saha">${PP_SAHA_KRITER.map(([k, ad, ac]) => { const cur = +((p.saha || {})[k] || 0);
+      return `<div class="pp-kriter"><div class="pp-kriter-ad"><b>${esc(ad)}</b><span class="muted small">${esc(ac)}</span></div>
+        <div class="pp-puanlar" role="group" aria-label="${esc(ad)}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="pp-pbtn ${cur >= n ? 'dolu' : ''} ${cur === n ? 'sec' : ''}" data-pp-saha="${k}" data-pp-saha-v="${n}" aria-label="${n} puan" aria-pressed="${cur === n}">${n}</button>`).join('')}
+          <button type="button" class="pp-ptemiz ${cur ? '' : 'pasif'}" data-pp-saha="${k}" data-pp-saha-v="0" title="Temizle" aria-label="Puanı temizle">×</button></div></div>`;
+    }).join('')}</div>
+    <label class="pp-not">Değerlendirme notu (isteğe bağlı)<textarea data-pp-sahanot rows="3" maxlength="500" placeholder="Gözlemler, güçlü yönler, geliştirilecek alanlar…">${esc(p.sahaNot || '')}</textarea></label>`;
+}
+/** Toplam performans sekmesi: ders + saha birleşimi. */
+function ppToplamSekmeHtml(p, h) {
+  const ogrt = ppOgretmenMi(p), dersP = ogrt ? ppDersPuan(h) : null, sahaP = ppSahaPuan(p), toplam = ppToplamPuan(p, h), te = ppEtiket(toplam);
+  return `<div class="pp-toplam">
+      <div class="pp-skor-buyuk ${te.k}"><b>${ppPuanFmt(toplam)}</b><span>${te.ad}</span></div>
+      <div class="pp-skor-kalemler">
+        ${ogrt ? `<div class="pp-skor-kalem"><span>Ders performansı</span>${ppRozetHtml(dersP)}</div>` : ''}
+        <div class="pp-skor-kalem"><span>Saha performansı</span>${ppRozetHtml(sahaP)}</div>
+      </div></div>
+    <p class="muted small">${ogrt ? 'Toplam performans = ders performansı ile saha performansının ortalamasıdır (%50 – %50).' : `${esc(p.nitelik || 'Bu nitelik')} için ders performansı uygulanmaz; toplam performans saha performansına eşittir.`} Değerlendirme etiketi: 85+ Çok iyi · 70+ İyi · 50+ Orta · altı Geliştirilmeli.</p>
+    ${p.sahaNot ? `<div class="pp-not-goster"><b>Değerlendirme notu</b><p>${esc(p.sahaNot)}</p></div>` : ''}`;
+}
 function ppDetayCiz() {
   const p = personelBul(PP.sec);
   if (!p) { $('#ppDetay').innerHTML = ''; return; }
-  const h = ppHesap(p);
-  $('#ppDetay').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(p.ad)} · ${esc(p.brans || 'Branş yok')}</h2><button type="button" class="btn small" data-pp-kapat>Kapat</button></div>
-    ${h.sinavlar.length ? `${PP.ogretmen === p.id ? '' : ppSeriGrafik(ppBransHesap(p.brans), [{ p, h, renk: '--m-personel' }], $('#ppDetay').clientWidth)}
-    <div class="tablewrap"><table><tr><th>Sınav</th><th>Tarih</th><th class="sag">Öğrenci</th><th class="sag">Sınıflarının ort.</th><th class="sag">Kurum ort.</th><th>Kuruma göre</th></tr>
-    ${h.sinavlar.slice().reverse().map(x => { const d = ppDurum(x.fark); return `<tr><td>${esc(x.s.ad)}</td><td>${tarihTr(x.s.tarih)}</td><td class="sag">${x.n}</td><td class="sag"><b>${ppFmt(x.kendi)}</b></td><td class="sag">${ppFmt(x.genel)}</td><td><span class="pp-durum ${d.k}"><i aria-hidden="true">${d.ikon}</i>${ppFarkFmt(x.fark)}</span></td></tr>`; }).join('')}</table></div>`
-    : '<p class="muted">Bu öğretmenin branşında ve sınıflarında henüz sınav sonucu yok.</p>'}</div>`;
+  const h = ppHesap(p), ogrt = ppOgretmenMi(p);
+  let sekme = PP.sekme || 'ders';
+  if (sekme === 'ders' && !ogrt) sekme = 'saha';
+  const sekmeler = [['ders', 'Ders performansı', ogrt], ['saha', 'Saha performansı', true], ['toplam', 'Toplam performans', true]];
+  const icerik = sekme === 'saha' ? ppSahaSekmeHtml(p) : sekme === 'toplam' ? ppToplamSekmeHtml(p, h) : ppDersSekmeHtml(p, h);
+  $('#ppDetay').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(p.ad)} · <span class="muted">${esc(p.nitelik || 'Personel')}${ogrt && p.brans ? ' · ' + esc(p.brans) : ''}</span></h2><button type="button" class="btn small" data-pp-kapat>Kapat</button></div>
+    <div class="pp-sekmeler" role="tablist">${sekmeler.map(([k, ad, akt]) => `<button type="button" role="tab" class="pp-sekme ${sekme === k ? 'active' : ''}" data-pp-sekme="${k}" ${akt ? '' : 'disabled title="Yalnızca öğretmen"'} aria-selected="${sekme === k}">${ad}</button>`).join('')}</div>
+    <div class="pp-sekme-icerik">${icerik}</div></div>`;
 }
 function personelDialog(p) {
   const yeni = !p;
-  const v = p || { ad: '', gorev: 'Öğretmen', brans: PP.brans || '', tel: '', eposta: '', siniflar: [] };
+  const v = p || { ad: '', nitelik: 'Öğretmen', brans: PP.brans || '', tel: '', eposta: '', siniflar: [] };
   const siniflar = S.siniflar.filter(c => !c.ornek).sort(sinifSirala);
-  const gorevler = [...new Set([...(S.ayarlar.ppGorevler || PP_GOREVLER), v.gorev].filter(Boolean))];
+  const nitelikler = [...new Set([...PP_NITELIKLER, v.nitelik].filter(Boolean))];
   dialogAc(yeni ? 'Personel ekle' : 'Personeli düzenle', `<div class="form-grid">
       <label>Ad soyad<input id="ppAd" value="${esc(v.ad)}" maxlength="60"></label>
-      <label>Görev<select id="ppGorev">${gorevler.map(g => opt(g, g, g === v.gorev)).join('')}</select></label>
-      <label>Branş (ders)<select id="ppBrans">${opt('', '— (branşı yok)', !v.brans)}${ppDersler().map(d => opt(d, d, d === v.brans)).join('')}</select></label>
+      <label>Nitelik (unvan)<select id="ppNitelik">${nitelikler.map(g => opt(g, g, g === v.nitelik)).join('')}</select></label>
+      <label id="ppBransSatir">Branş (ders)<select id="ppBrans">${opt('', '— (branşı yok)', !v.brans)}${ppDersler().map(d => opt(d, d, d === v.brans)).join('')}</select></label>
       <label>Telefon<input id="ppTel" value="${esc(v.tel || '')}" maxlength="30"></label>
       <label>E-posta<input id="ppEposta" value="${esc(v.eposta || '')}" maxlength="80"></label>
     </div>
-    <p class="muted small" style="margin:12px 0 6px">Derse girdiği sınıflar</p>
+    <p class="muted small" id="ppSinifBas" style="margin:12px 0 6px">Derse girdiği sınıflar (öğretmen için)</p>
     ${siniflar.length ? hepsiDugmeleri('.pp-sinif input[type=checkbox]') + `<div class="seviye-sec pp-sinif">${siniflar.map(c => `<label class="cb"><input type="checkbox" value="${c.id}" ${(v.siniflar || []).includes(c.id) ? 'checked' : ''}> ${esc(sinifAdi(c, true))}</label>`).join('')}</div>` : '<p class="muted small">Henüz sınıf yok. Önce Rehberlik → Öğrenciler’den öğrenci listesi yükleyin.</p>'}`, [
     { ad: 'Vazgeç' },
     { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
       const ad = $('#ppAd').value.trim().replace(/\s+/g, ' ');
       if (!ad) { toast('Ad soyad yazın.'); return false; }
-      const yeniV = { ad, gorev: $('#ppGorev').value, brans: $('#ppBrans').value, tel: $('#ppTel').value.trim(), eposta: $('#ppEposta').value.trim(), siniflar: $$('.pp-sinif input:checked').map(x => x.value) };
+      const nitelik = $('#ppNitelik').value, ogrt = nitelik === 'Öğretmen';
+      const yeniV = { ad, nitelik, brans: ogrt ? $('#ppBrans').value : '', tel: $('#ppTel').value.trim(), eposta: $('#ppEposta').value.trim(), siniflar: ogrt ? $$('.pp-sinif input:checked').map(x => x.value) : [] };
       if (yeni) S.personel.push({ id: uid(), ...yeniV }); else Object.assign(p, yeniV);
       kaydet(); cizPersonel(); toast(yeni ? `“${ad}” eklendi.` : `“${ad}” kaydedildi.`);
     } },
   ]);
+  // Branş ve sınıf alanlarını yalnızca öğretmende göster
+  const nitelikGuncelle = () => { const ogrt = $('#ppNitelik').value === 'Öğretmen'; $('#ppBransSatir').style.display = ogrt ? '' : 'none'; $('#ppSinifBas').style.display = ogrt ? '' : 'none'; const sl = $('.pp-sinif'); if (sl) sl.style.display = ogrt ? '' : 'none'; const hd = sl?.previousElementSibling; if (hd && hd.classList.contains('secim-tb')) hd.style.display = ogrt ? '' : 'none'; };
+  $('#ppNitelik').addEventListener('change', nitelikGuncelle); nitelikGuncelle();
 }
 function personelExcel() {
   const wb = XLSX.utils.book_new();
+  const puan = v => (v == null ? '' : Math.round(v));
   const satir = S.personel.map(p => { const h = ppHesap(p), son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0];
-    return { 'Ad Soyad': p.ad, 'Görev': p.gorev, 'Branş': p.brans, 'Sınıfları': (p.siniflar || []).map(sinifBul).filter(Boolean).map(c => sinifAdi(c)).join(', '), 'Öğrenci': h.ogr,
+    const dersP = ppOgretmenMi(p) ? ppDersPuan(h) : null, sahaP = ppSahaPuan(p), toplam = ppToplamPuan(p, h);
+    return { 'Ad Soyad': p.ad, 'Nitelik': p.nitelik || p.gorev || '', 'Branş': p.brans, 'Sınıfları': (p.siniflar || []).map(sinifBul).filter(Boolean).map(c => sinifAdi(c)).join(', '), 'Öğrenci': h.ogr,
       'Son sınav': son ? son.s.ad : '', 'Tarih': son ? son.s.tarih : '', [`Sınıflarının ort. (${PP.olcu === 'oran' ? 'başarı %' : 'net'})`]: son ? +son.kendi.toFixed(2) : '', 'Kurum ort.': son ? +son.genel.toFixed(2) : '',
-      'Kuruma göre fark': son ? +son.fark.toFixed(2) : '', 'Durum': son ? ppDurum(son.fark).ad : 'Veri yok', 'Gelişim': h.sinavlar.length > 1 ? +(son.fark - ilk.fark).toFixed(2) : '' }; });
+      'Kuruma göre fark': son ? +son.fark.toFixed(2) : '', 'Durum': son ? ppDurum(son.fark).ad : 'Veri yok', 'Gelişim': h.sinavlar.length > 1 ? +(son.fark - ilk.fark).toFixed(2) : '',
+      'Ders performansı (/100)': puan(dersP), 'Saha performansı (/100)': puan(sahaP), 'Toplam performans (/100)': puan(toplam), 'Değerlendirme': ppEtiket(toplam).ad }; });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Personel Performans');
   excelIndir(wb, `Personel_Performans_${bugun()}.xlsx`);
 }
@@ -8507,7 +8624,12 @@ function personelOlaylari() {
   $('#modul-personel').addEventListener('pointerover', e => { const dl = e.target.closest('[data-dilim]'); if (dl) pastaOrta(dl.ownerSVGElement, dl); });
   $('#modul-personel').addEventListener('pointerout', e => { const dl = e.target.closest('[data-dilim]'); if (dl && !e.relatedTarget?.closest?.('[data-dilim]')) pastaOrta(dl.ownerSVGElement, null); });
   const ac = id => { PP.sec = PP.sec === id ? '' : id; cizPersonel(); if (PP.sec) $('#ppDetay').scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' }); };
+  $('#modul-personel').addEventListener('change', e => {
+    if (e.target.matches('[data-pp-sahanot]')) { const pp = personelBul(PP.sec); if (pp) { pp.sahaNot = e.target.value.trim(); kaydet(); } }
+  });
   $('#modul-personel').addEventListener('click', e => {
+    const sk = e.target.closest('[data-pp-sekme]'); if (sk) { if (!sk.disabled) { PP.sekme = sk.dataset.ppSekme; ppDetayCiz(); } return; }
+    const sp = e.target.closest('[data-pp-saha]'); if (sp) { const pp = personelBul(PP.sec); if (pp) { pp.saha = pp.saha || {}; const nv = +sp.dataset.ppSahaV; if (nv) pp.saha[sp.dataset.ppSaha] = nv; else delete pp.saha[sp.dataset.ppSaha]; kaydet(); cizPersonel(); } return; }
     const d = e.target.closest('[data-pp-duz]'); if (d) { personelDialog(personelBul(d.dataset.ppDuz)); return; }
     const s = e.target.closest('[data-pp-sil]');
     if (s) { const p = personelBul(s.dataset.ppSil); onayla(`“${p.ad}” silinsin mi? Destek kayıtlarındaki sorumluluğu boşalır.`, () => { S.personel = S.personel.filter(x => x !== p); S.crm.forEach(c => { if (c.sorumlu === p.id) c.sorumlu = ''; }); if (PP.sec === p.id) PP.sec = ''; kaydet(); cizPersonel(); }); return; }
