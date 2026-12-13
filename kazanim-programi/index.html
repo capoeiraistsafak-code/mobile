@@ -271,7 +271,7 @@ it unless the requester is the copyright owner working on their own program.
     <h1>Kazanım – Konu Eşleştirme</h1>
     <p class="muted">Kazanımları MEB kitaplarındaki konulara bağlar. Eşleştirme bir kez yapılır ve kaydedilir; kazanım ya da konu listesi değişince kendiliğinden yenilenir. Etüt sekmesi bu eşleştirmeyi kullanır.</p>
     <div class="card">
-      <h2>Konu listeleri (MEB kitaplarına göre)</h2>
+      <h2>Konu listeleri (MEB ve TYT/AYT)</h2>
       <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
       <div class="toolbar">
         <label class="btn primary" id="btnKonuYukle">Excel'den konu listesi yükle
@@ -284,6 +284,11 @@ it unless the requester is the copyright owner working on their own program.
       </div>
       <div class="toolbar konu-disa">
         <span class="muted small" style="align-self:center">Öğretmene liste (işlenen/işlenmeyen):</span>
+        <span class="sis-toggle konu-sis-toggle" id="konuSistem" role="group" aria-label="Hangi sisteme göre aktarılsın" title="Hangi sisteme göre Excel/PDF oluşturulsun?">
+          <button type="button" class="sis-sec aktif" data-konu-sis="">Tümü</button>
+          <button type="button" class="sis-sec" data-konu-sis="meb">MEB</button>
+          <button type="button" class="sis-sec" data-konu-sis="yks">TYT/AYT</button>
+        </span>
         <button class="btn" id="btnKonuExcel">Excel'e aktar</button>
         <button class="btn" id="btnKonuPdf">PDF yap</button>
         <details class="konu-sev-detay"><summary class="btn">Liste seç ▾</summary>

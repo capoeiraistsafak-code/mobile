@@ -3233,6 +3233,7 @@ function konuSecimAyarlari() {
     kazanimYaz: !!($('#konuKazanimYaz') && $('#konuKazanimYaz').checked),
     islendiListe: !!($('#konuIslendiListe') && $('#konuIslendiListe').checked),
     ayri: !!($('#konuAyri') && $('#konuAyri').checked),
+    sistem: (($('#konuSistem .sis-sec.aktif') || {}).dataset || {}).konuSis || '',
     seviyeler: $$('#konuSevSec input[type=checkbox]:checked').map(c => c.dataset.sev),
   };
 }
@@ -3240,11 +3241,19 @@ function konuSecimAyarlari() {
  * Programdaki konu listelerini Excel veya PDF olarak aktarır.
  * Seçeneklere göre: seçili seviyeler, kazanım sütunu, İşlendi (boş/Evet-Hayır), tek dosya ya da ders+sınıf ayrı dosyalar.
  */
-async function konuDisaAktar(tur) {
+async function konuDisaAktar(tur, sistem) {
   let l = S.konular.filter(t => !t.ornek);
   if (!l.length) { toast('Aktarılacak konu listesi yok.'); return; }
   const a = konuSecimAyarlari();
-  if (a.seviyeler.length) { const set = new Set(a.seviyeler); l = l.filter(t => set.has(String(t.seviye))); }
+  if (!sistem) sistem = a.sistem;
+  const yksSet = new Set(typeof YKS_SEVIYELER !== 'undefined' ? YKS_SEVIYELER : []);
+  if (sistem === 'yks') {
+    l = l.filter(t => yksSet.has(String(t.seviye)));
+    if (!l.length) { toast('TYT/AYT listesi yok. Önce “TYT/AYT konu listelerini yükle”ye basın.', 5000); return; }
+  } else if (sistem === 'meb') {
+    l = l.filter(t => !yksSet.has(String(t.seviye)));
+    if (!l.length) { toast('MEB listesi yok. Önce “MEB 2026–2027 listesini yükle”ye basın.', 5000); return; }
+  } else if (a.seviyeler.length) { const set = new Set(a.seviyeler); l = l.filter(t => set.has(String(t.seviye))); }
   if (!l.length) { toast('Seçtiğiniz listelerde konu yok.'); return; }
   const opt = { kazanimYaz: a.kazanimYaz, islendiListe: a.islendiListe };
   const aciklama = a.kazanimYaz
@@ -3281,7 +3290,8 @@ async function konuDisaAktar(tur) {
     for (const f of dosyalar) { await indir(new Blob([f.veri], { type: mime }), f.ad); await new Promise(r => setTimeout(r, 400)); }
     toast(`${dosyalar.length} dosya ayrı ayrı indirildi.`, 5000); return;
   }
-  await indir(new Blob([uret(konuSayfalari(l, aciklama, opt))], { type: mime }), `Konu_Listeleri_${bugun()}${uzanti}`);
+  const sisAd = sistem === 'yks' ? 'TYT-AYT_Sistemi_' : sistem === 'meb' ? 'MEB_Sistemi_' : '';
+  await indir(new Blob([uret(konuSayfalari(l, aciklama, opt))], { type: mime }), `Konu_Listeleri_${sisAd}${bugun()}${uzanti}`);
 }
 function konuListesiExcel() { return konuDisaAktar('excel'); }
 /** Dışa aktarma için seviye (liste) seçim kutularını doldurur; önceki seçim korunur, varsayılan hepsi işaretli. */
@@ -5910,6 +5920,8 @@ function etutOlaylari() {
     if (e.target.closest('#btnKonuPdf')) { konuDisaAktar('pdf'); return; }
     const sevTumu = e.target.closest('[data-sev-tumu]');
     if (sevTumu) { $$('#konuSevSec input[type=checkbox]').forEach(c => c.checked = sevTumu.dataset.sevTumu === '1'); return; }
+    const sisSec = e.target.closest('#konuSistem [data-konu-sis]');
+    if (sisSec) { $$('#konuSistem .sis-sec').forEach(b => b.classList.toggle('aktif', b === sisSec)); return; }
     if (e.target.closest('#btnKonuHepsiSil')) {
       onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
         S.konular = S.konular.filter(t => t.ornek); S.mebKonuSilindi = true; eslesmeDegisti(); kaydet(); ciz(); toast('Konu listeleri silindi.');
