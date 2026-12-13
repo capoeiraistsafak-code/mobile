@@ -182,6 +182,8 @@ function seviyeleriSirala() {
 const seviyeAdi = v => /^\d+$/.test(String(v)) ? `${v}. Sınıf` : String(v);
 const kurumAl = key => KURUM[key] || KURUMLAR[0];
 const kurumTipAdi = tip => S.kurumTurleri?.find(t => t.key === tip)?.ad || trBas(String(tip || ''));
+/** Bir kurum türünün son sınıf (12 ve Mezun) eğitim sistemi: 'meb' ya da 'yks' (TYT/AYT). Varsayılan MEB. */
+const kurumSistemi = tip => (S.kurumTurleri?.find(t => t.key === tip)?.sistem === 'yks') ? 'yks' : 'meb';
 const tumTipler = () => (S.kurumTurleri || VARSAYILAN_KURUM_TURLERI).map(t => t.key);
 const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : String(key).startsWith('dk') ? 'dk' : 'okul');
 /** Deneme Kulübü türünü ve kurumunu ekler (yoksa); şubesinde "DK" yazan eski sınıfları Deneme Kulübü'ne taşır. */
@@ -6075,9 +6077,18 @@ function kurumAyarCiz() {
   const tl = $('#kurumTurListe');
   if (tl) tl.innerHTML = S.kurumTurleri.map(t => {
     const n = KURUMLAR.filter(k => k.tip === t.key).length;
-    return `<span class="seviye-chip">${esc(t.ad)} <span class="muted small">(${n} kurum)</span>
-      <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
-      <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
+    const sis = kurumSistemi(t.key);
+    return `<div class="tur-chip">
+      <div class="tur-chip-ust"><b>${esc(t.ad)}</b> <span class="muted small">(${n} kurum)</span>
+        <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
+        <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></div>
+      <div class="tur-sistem" title="Bu kurum türündeki 12. sınıf ve mezunlar hangi müfredata göre değerlendirilsin?">
+        <span class="muted small">Son sınıf için eğitim sistemi:</span>
+        <span class="sis-toggle" data-tur-sistem="${esc(t.key)}">
+          <button type="button" class="sis-sec${sis === 'meb' ? ' aktif' : ''}" data-sistem="meb">MEB</button>
+          <button type="button" class="sis-sec${sis === 'yks' ? ' aktif' : ''}" data-sistem="yks">TYT/AYT</button>
+        </span></div>
+    </div>`;
   }).join('');
   yayinListesiCiz();
   const stl = $('#sinavTurListe');
@@ -6632,6 +6643,12 @@ function olaylar() {
     const sl = e.target.closest('[data-kurum-sil]'); if (sl) { kurumSil(sl.dataset.kurumSil); return; }
     const td = e.target.closest('[data-tur-duz]'); if (td) { kurumTuruDuzenle(td.dataset.turDuz); return; }
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
+    const tsis = e.target.closest('[data-sistem]');
+    if (tsis && tsis.closest('[data-tur-sistem]')) {
+      const tur = S.kurumTurleri.find(t => t.key === tsis.closest('[data-tur-sistem]').dataset.turSistem);
+      if (tur && kurumSistemi(tur.key) !== tsis.dataset.sistem) { tur.sistem = tsis.dataset.sistem; kaydet(); ciz(); toast(`${tur.ad}: son sınıf ${tsis.dataset.sistem === 'yks' ? 'TYT/AYT' : 'MEB'} sistemine ayarlandı.`, 3500); }
+      return;
+    }
     const sd = e.target.closest('[data-stur-duz]'); if (sd) { sinavTuruDuzenle(sd.dataset.sturDuz); return; }
     const ss = e.target.closest('[data-stur-sil]'); if (ss) { sinavTuruSil(ss.dataset.sturSil); return; }
     const yd = e.target.closest('[data-yayin-duz]'); if (yd) { yayinDuzenle(yd.dataset.yayinDuz); return; }
