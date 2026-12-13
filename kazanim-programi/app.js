@@ -182,8 +182,8 @@ function seviyeleriSirala() {
 const seviyeAdi = v => /^\d+$/.test(String(v)) ? `${v}. Sınıf` : String(v);
 const kurumAl = key => KURUM[key] || KURUMLAR[0];
 const kurumTipAdi = tip => S.kurumTurleri?.find(t => t.key === tip)?.ad || trBas(String(tip || ''));
-/** Bir kurum türünün son sınıf (12 ve Mezun) eğitim sistemi: 'meb' ya da 'yks' (TYT/AYT). Varsayılan MEB. */
-const kurumSistemi = tip => (S.kurumTurleri?.find(t => t.key === tip)?.sistem === 'yks') ? 'yks' : 'meb';
+/** Bir kurum türünün son sınıf (12 ve Mezun) eğitim sistemi: 'meb' ya da 'yks' (TYT/AYT). Varsayılan TYT/AYT. */
+const kurumSistemi = tip => (S.kurumTurleri?.find(t => t.key === tip)?.sistem === 'meb') ? 'meb' : 'yks';
 const tumTipler = () => (S.kurumTurleri || VARSAYILAN_KURUM_TURLERI).map(t => t.key);
 const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : String(key).startsWith('dk') ? 'dk' : 'okul');
 /** Bir kuruma/seviyeye karşılık gelen konu-kazanım seviyeleri. Kurum türünün son sınıf sistemi
