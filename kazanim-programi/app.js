@@ -2886,11 +2886,14 @@ function renkliExcel(sayfalar) {
   const kenarlar = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfler = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const bul = (l, x) => { let i = l.indexOf(x); if (i < 0) { l.push(x); i = l.length - 1; } return i; };
   const argb = h => 'FF' + h.slice(1).toUpperCase();
-  const stil = ({ kalin, italik, boy = 11, renk = '#333333', dolgu, kenar, kaydir, yatay, dikey = 'center' }) => {
+  let onayVar = false; // en az bir onay kutusu (Excel 2024 hücre checkbox'ı) var mı?
+  const ONAY_EXT = '<extLst><ext uri="{C7286773-470A-42A8-94C5-96B5CB345126}" xmlns:xfpb="http://schemas.microsoft.com/office/spreadsheetml/2022/featurepropertybag"><xfpb:xfComplement i="0"/></ext></extLst>';
+  const stil = ({ kalin, italik, boy = 11, renk = '#333333', dolgu, kenar, kaydir, yatay, dikey = 'center', onay }) => {
     const f = bul(fontlar, `<font>${kalin ? '<b/>' : ''}${italik ? '<i/>' : ''}<sz val="${boy}"/><color rgb="${argb(renk)}"/><name val="Calibri"/><family val="2"/></font>`);
     const d = dolgu ? bul(dolgular, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(dolgu)}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     const k = kenar ? bul(kenarlar, `<border>${['left', 'right', 'top', 'bottom'].map(y => `<${y} style="thin"><color rgb="${argb(kenar)}"/></${y}>`).join('')}<diagonal/></border>`) : 0;
-    return bul(xfler, `<xf numFmtId="0" fontId="${f}" fillId="${d}" borderId="${k}" xfId="0" applyFont="1"${d ? ' applyFill="1"' : ''}${k ? ' applyBorder="1"' : ''} applyAlignment="1"><alignment vertical="${dikey}"${yatay ? ` horizontal="${yatay}"` : ''}${kaydir ? ' wrapText="1"' : ''}/></xf>`);
+    if (onay) onayVar = true;
+    return bul(xfler, `<xf numFmtId="0" fontId="${f}" fillId="${d}" borderId="${k}" xfId="0" applyFont="1"${d ? ' applyFill="1"' : ''}${k ? ' applyBorder="1"' : ''} applyAlignment="1"><alignment vertical="${dikey}"${yatay ? ` horizontal="${yatay}"` : ''}${kaydir ? ' wrapText="1"' : ''}/>${onay ? ONAY_EXT : ''}</xf>`);
   };
   const adlar = new Set();
   const sayfaXml = sayfalar.map(sy => {
@@ -2899,12 +2902,18 @@ function renkliExcel(sayfalar) {
     const sBaslik = stil({ kalin: true, boy: 16, renk: '#ffffff', dolgu: renk, dikey: 'center' });
     const sAcik = stil({ italik: true, boy: 10, renk: '#4a4a4a', dolgu: acik, kaydir: true });
     const sSutun = stil({ kalin: true, renk: '#ffffff', dolgu: koyu, kenar: koyu, yatay: 'center', kaydir: true });
-    const sHucre = [stil({ kenar, kaydir: true }), stil({ kenar, kaydir: true, dolgu: cizgi })];
     const sBant = stil({ kalin: true, boy: 12, renk: koyu, dolgu: bantR, kenar });
+    // Her sütun için (çift/tek bant) hizalamalı hücre stilleri; sy.hizala ile sütun bazında yatay hizalama.
+    const hiz = sy.hizala || [];
+    const sHucreC = Array.from({ length: n }, (_, c) => [stil({ kenar, kaydir: true, yatay: hiz[c] || '' }), stil({ kenar, kaydir: true, dolgu: cizgi, yatay: hiz[c] || '' })]);
+    const sTik = [stil({ kenar, yatay: 'center', onay: true }), stil({ kenar, dolgu: cizgi, yatay: 'center', onay: true })];
     const toplamGen = (sy.genislik || []).reduce((a, x) => a + x, 0) || n * 14;
     const satirlar = [], birlestir = [];
     let r = 0;
     const hucre = (c, v, st) => `<c r="${sutunHarf(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+    const onayHucre = (c, on, st) => `<c r="${sutunHarf(c)}${r}" s="${st}" t="b"><v>${on ? 1 : 0}</v></c>`;
+    // Veri hücresi: değer {onay:bool} ise checkbox, değilse metin.
+    const veriHucre = (c, v, b) => (v && typeof v === 'object' && 'onay' in v) ? onayHucre(c, !!v.onay, sTik[b]) : hucre(c, v == null ? '' : v, sHucreC[c][b]);
     const satir = (icerik, ht) => satirlar.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${icerik}</row>`);
     const tumSatir = (v, st, ht) => { r++; satir(hucre(0, v, st) + Array.from({ length: n - 1 }, (_, i) => `<c r="${sutunHarf(i + 1)}${r}" s="${st}"/>`).join(''), ht); if (n > 1) birlestir.push(`A${r}:${son}${r}`); };
     tumSatir(sy.baslik, sBaslik, 30);
@@ -2914,8 +2923,15 @@ function renkliExcel(sayfalar) {
     const donmaSatiri = r;
     let z = 0;
     (sy.satirlar || []).forEach(x => {
-      if (!Array.isArray(x)) { tumSatir(x.bant, sBant, 22); z = 0; return; }
-      r++; satir(Array.from({ length: n }, (_, c) => hucre(c, x[c] ?? '', sHucre[z % 2])).join('')); z++;
+      if (x && !Array.isArray(x) && x.bant !== undefined) { tumSatir(x.bant, sBant, 22); z = 0; return; }
+      if (Array.isArray(x)) { r++; satir(Array.from({ length: n }, (_, c) => veriHucre(c, x[c], z % 2)).join('')); z++; return; }
+      // Konu bloğu: üst satır konu + ilk kazanım; alt satırlar yalnız kazanım; sol sütunlar dikey birleşir.
+      const b = z % 2, alt = x.alt || [], kazSut = n - 1;
+      r++; satir(x.h.map((v, c) => veriHucre(c, v, b)).join(''));
+      const ustSatir = r;
+      alt.forEach(txt => { r++; satir(Array.from({ length: n }, (_, c) => hucre(c, c === kazSut ? txt : '', sHucreC[c][b])).join('')); });
+      if (r > ustSatir) (x.dikSut || []).forEach(c => birlestir.push(`${sutunHarf(c)}${ustSatir}:${sutunHarf(c)}${r}`));
+      z++;
     });
     let ad = String(sy.ad || 'Sayfa').replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim() || 'Sayfa';
     for (let i = 2; adlar.has(ad); i++) ad = ad.slice(0, 28) + ' ' + i;
@@ -2937,20 +2953,23 @@ ${birlestir.length ? `<mergeCells count="${birlestir.length}">${birlestir.map(m 
 <fonts count="${fontlar.length}">${fontlar.join('')}</fonts><fills count="${dolgular.length}">${dolgular.join('')}</fills>
 <borders count="${kenarlar.length}">${kenarlar.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="${xfler.length}">${xfler.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const fpbRid = `rId${sayfaXml.length + 2}`;
   const dosyalar = [
     { ad: '[Content_Types].xml', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-${sayfaXml.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+${sayfaXml.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${onayVar ? '<Override PartName="/xl/featurePropertyBag/featurePropertyBag.xml" ContentType="application/vnd.ms-excel.featurepropertybag+xml"/>' : ''}</Types>` },
     { ad: '_rels/.rels', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
     { ad: 'xl/workbook.xml', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sayfaXml.map((x, i) => `<sheet name="${xmlEsc(x.ad)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
     { ad: 'xl/_rels/workbook.xml.rels', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sayfaXml.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sayfaXml.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sayfaXml.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sayfaXml.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${onayVar ? `<Relationship Id="${fpbRid}" Type="http://schemas.microsoft.com/office/2022/11/relationships/FeaturePropertyBag" Target="featurePropertyBag/featurePropertyBag.xml"/>` : ''}</Relationships>` },
     { ad: 'xl/styles.xml', veri: stiller },
     ...sayfaXml.map((x, i) => ({ ad: `xl/worksheets/sheet${i + 1}.xml`, veri: x.xml })),
   ];
+  if (onayVar) dosyalar.push({ ad: 'xl/featurePropertyBag/featurePropertyBag.xml', veri: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FeaturePropertyBags xmlns="http://schemas.microsoft.com/office/spreadsheetml/2022/featurepropertybag"><bag type="Checkbox"/><bag type="XFControls"><bagId k="CellControl">0</bagId></bag><bag type="XFComplement"><bagId k="XFControls">1</bagId></bag><bag type="XFComplements" extRef="XFComplementsMapperExtRef"><a k="MappedFeaturePropertyBags"><bagId>2</bagId></a></bag></FeaturePropertyBags>` });
   return zipYap(dosyalar);
 }
 function renkliExcelIndir(sayfalar, ad) {
@@ -2961,28 +2980,64 @@ const DERS_RENK = { 'Fen Bilimleri': '#2E9E6B', 'Sosyal Bilgiler': '#C98A2E', 'T
   'Biyoloji': '#3E9E4F', 'Tarih': '#B5793B', 'Coğrafya': '#2B8CB0', 'Felsefe': '#8E6C8A', 'Felsefe Grubu': '#A0607E', 'Din Kültürü ve Ahlak Bilgisi': '#5B8A72' };
 const dersRengi = d => DERS_RENK[d] || ['#E07A8B', '#7B5CD6', '#3F7DD8', '#1F9E8F', '#B5793B'][[...String(d)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
 const ORNEK_RENK = { ogrenci: '#E07A8B', kazanim: '#7B5CD6', anahtar: '#3F7DD8', sonuc: '#1F9E8F' };
-/** Konu listelerini ders ders sayfalara ayırır (her sınıf bir renkli bant). */
-function konuSayfalari(konular, aciklama) {
+/** Konu bandı (sınav/sınıf) sırası: önce sınıflar (5→12), sonra Mezun, sonra TYT/AYT, en son diğerleri. */
+function konuSeviyeSira(sv) {
+  const s = String(sv);
+  if (/^\d+$/.test(s)) return 10 + (+s);
+  if (norm(s) === 'mezun') return 90;
+  const yi = (typeof YKS_SEVIYELER !== 'undefined') ? YKS_SEVIYELER.indexOf(s) : -1;
+  if (yi >= 0) return 100 + yi;
+  return 200;
+}
+/** Her konunun eşleştiği (kendi, örnek olmayan) kazanımlar: konu.id → [kazanım]. */
+function konuKazanimHaritasi() {
+  eslesmeTazele();
+  const m = new Map();
+  S.kazanimlar.forEach(k => {
+    if (k.ornek) return;
+    const t = kazanimKonusu(k);
+    if (!t) return;
+    if (!m.has(t.id)) m.set(t.id, []);
+    m.get(t.id).push(k);
+  });
+  m.forEach(arr => arr.sort((a, b) => cmpTr(kazanimKodu(a) || a.metin || '', kazanimKodu(b) || b.metin || '')));
+  return m;
+}
+/**
+ * Konu listelerini ders ders sayfalara ayırır (her sınıf/sınav renkli bant; PDF/MEB sırasıyla).
+ * Sütunlar: Ders, Sınıf, Konu, İşlendi (dokunmalı onay kutusu). opt.kazanimYaz ise her konunun
+ * eşleştiği kazanımlar ek sütunda ayrı satırlarda listelenir; konunun sol hücreleri birleştirilip ortalanır.
+ */
+function konuSayfalari(konular, aciklama, opt = {}) {
+  const kazanimYaz = !!opt.kazanimYaz;
   const dersler = [...new Set(konular.map(t => t.ders))];
   const sira = Object.keys(MEB_KONU_2026);
   dersler.sort((a, b) => ((sira.indexOf(a) + 1) || 99) - ((sira.indexOf(b) + 1) || 99) || cmpTr(a, b));
+  const kazMap = kazanimYaz ? konuKazanimHaritasi() : null;
+  const basliklar = kazanimYaz ? ['Ders', 'Sınıf', 'Konu', 'İşlendi', 'Kazanımlar'] : ['Ders', 'Sınıf', 'Konu', 'İşlendi'];
+  const genislik = kazanimYaz ? [16, 8, 46, 10, 62] : [16, 8, 58, 12];
+  const hizala = kazanimYaz ? ['center', 'center', 'center', 'center', ''] : ['center', 'center', '', 'center'];
   return dersler.map(d => {
-    const l = konular.filter(t => t.ders === d).sort((a, b) => cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+    const l = konular.filter(t => t.ders === d)
+      .sort((a, b) => konuSeviyeSira(a.seviye) - konuSeviyeSira(b.seviye) || cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
     const satirlar = [];
     let sv = null;
     l.forEach(t => {
       if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
-      satirlar.push([d, t.seviye, t.unite || '', t.ad, konuIslendiMi(t) ? '✓' : '', (t.kodlar || []).join(' '), (t.anahtar || []).join(', ')]);
+      if (kazanimYaz) {
+        const ks = (kazMap.get(t.id) || []).map(k => kazanimEtiket(k));
+        satirlar.push({ h: [d, t.seviye, t.ad, { onay: konuIslendiMi(t) }, ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
+      } else {
+        satirlar.push([d, t.seviye, t.ad, { onay: konuIslendiMi(t) }]);
+      }
     });
     return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${MEB_KONU_KAYNAK})`, aciklama,
-      basliklar: ['Ders', 'Sınıf', 'Ünite / Tema', 'Konu', 'İşlendi', 'Kazanım Kodları', 'Anahtar Kelimeler'], satirlar, genislik: [16, 7, 30, 52, 9, 22, 40] };
+      basliklar, satirlar, genislik, hizala };
   });
 }
 const KONU_ACIKLAMA = [
-  'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar renkli bantlarla ayrılır. Konuları MEB ders kitabındaki sırayla yazın.',
-  'İşlendi sütunu: Bugüne kadar işlediğiniz konuların “İşlendi” hücresine çarpı (✓, x, evet veya 1) yazın. Dosyayı geri yüklediğinizde program bu konuları “işlendi” olarak tanır. Boş bırakılan konular işlenmemiş sayılır.',
-  'Kazanım Kodları: Bu konuya ait kazanımların kodları (ör. MAT.9.1.1, FİZ.10.2.1). Kodu aynı olan kazanım kendiliğinden bu konuya bağlanır. Birden çok kodu boşlukla ayırın.',
-  'Anahtar Kelimeler (isteğe bağlı): Yayınevi sınavlarında bu konu için kullanılan başka adlar (ör. “deltoid, yamuk”). Kazanım adında bu kelimeler geçerse kazanım bu konuya bağlanır.',
+  'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konular, yüklediğiniz listedeki (PDF) sırayla dizilidir.',
+  'İşlendi sütunu: Bir konuyu işlediğinizde hücredeki kutucuğa dokunun; onay işareti (✓) belirir, tekrar dokununca kalkar. (Eski Excel sürümlerinde kutu yerine DOĞRU/YANLIŞ yazısı görünür; yine çalışır.) Dosyayı geri yüklediğinizde işaretli konular “işlendi” sayılır.',
   'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. Gelecek yıl yeni listeyi yükleyip eskisini silebilirsiniz.',
 ];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
@@ -3008,7 +3063,11 @@ function ornekExcelIndir(tur) {
 function konuListesiExcel() {
   const l = S.konular.filter(t => !t.ornek);
   if (!l.length) { toast('Aktarılacak konu listesi yok.'); return; }
-  renkliExcelIndir(konuSayfalari(l, KONU_ACIKLAMA), `Konu_Listeleri_${bugun()}.xlsx`);
+  const kazanimYaz = !!($('#konuKazanimYaz') && $('#konuKazanimYaz').checked);
+  const aciklama = kazanimYaz
+    ? [...KONU_ACIKLAMA, 'Kazanımlar sütunu: Her konunun eşleştiği kazanımlar ayrı satırlarda listelenir; konunun Ders/Sınıf/Konu/İşlendi hücreleri tek büyük hücrede birleştirilip ortalanır.']
+    : KONU_ACIKLAMA;
+  renkliExcelIndir(konuSayfalari(l, aciklama, { kazanimYaz }), `Konu_Listeleri_${bugun()}.xlsx`);
 }
 
 // ---------------------------------------------------------------------------
@@ -4547,7 +4606,7 @@ const ALANLAR_KONU = {
   islendi: { ad: 'İşlendi', alias: ['islendi', 'islendimi', 'islenen', 'islenenkonu', 'islenmis', 'isaret', 'tik', 'durum'] },
 };
 /** Excel hücresi "işlendi" işareti mi? (✓, x, evet, 1, +, var …) */
-const islendiHucresi = v => { const s = String(v || '').trim(); return /^[✓✔√xX+1✅]$/.test(s) || /^(evet|var|islendi|islenmis|yes|ok|tamam|dogru|isaretli|tik)$/.test(norm(s)); };
+const islendiHucresi = v => { if (v === true) return true; if (v === false || v == null) return false; const s = String(v).trim(); return /^[✓✔√xX+1✅]$/.test(s) || /^(evet|var|islendi|islenmis|yes|ok|tamam|dogru|dogrudur|true|isaretli|tik)$/.test(norm(s)); };
 const konuAnahtari = t => `${norm(t.ders)}|${t.seviye}|${norm(t.ad)}`;
 // --- İşlenen konular (bugüne kadar işlenmiş konular) ---
 // Konu adına göre saklanır (konuAnahtari), böylece konu listesi yeniden yüklense de işaret korunur.
