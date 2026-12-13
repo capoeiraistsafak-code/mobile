@@ -6071,7 +6071,7 @@ function olaylar() {
   $('#panelOrnek')?.addEventListener('click', ornekTik);
 
   // Ayarlar
-  $('#btnYedekAl').onclick = () => indir(new Blob([JSON.stringify(S)], { type: 'application/json' }), `kazanim_takip_yedek_${bugun()}.json`);
+  $('#btnYedekAl').onclick = () => { const { cihaz, ...yedek } = S; const t = new Date(), z = n => String(n).padStart(2, '0'); const damga = `${bugun()}_${z(t.getHours())}-${z(t.getMinutes())}`; indir(new Blob([JSON.stringify(yedek)], { type: 'application/json' }), `kazanim_takip_yedek_${damga}.json`); };   // yedekte cihaz güvenliği yok; ad: tarih_saat
   $('#yedekDosya').addEventListener('change', async e => {
     if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); e.target.value = ''; return; }
     const f = e.target.files[0];
@@ -6080,8 +6080,9 @@ function olaylar() {
     try {
       const v = JSON.parse(await f.text());
       if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
-      if (!ARTIFACT && v.cihaz?.ozet && !cihazDogruMu(v.cihaz)) { dialogAc('Bu yedek başka bir cihaza kayıtlı', '<p>Bu yedek, kaydı olan başka bir cihazdan alınmış; bu cihazda açılamaz.</p><p class="muted small">Cihaz değiştirmek için eski cihazda Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla” deyin, sonra yeni bir yedek alıp onu yükleyin.</p>', [{ ad: 'Tamam', primary: true }]); return; }
-      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
+      // Yedeklerde cihaz güvenliği yok: her yedek her cihazda yüklenebilir. Yabancı yedekteki
+      // cihaz kaydı (varsa) içeri alınmaz; bu cihazın kaydı korunur ki yanlışlıkla veri silinmesin.
+      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre, cihaz = S.cihaz; S = { ...bosDurum(), ...v }; delete S.cihaz; if (cihaz) S.cihaz = cihaz; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
   $('#btnTumExcel').onclick = tumExcel;
