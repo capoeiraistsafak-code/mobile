@@ -6683,7 +6683,13 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { sinifSec: [], ustSekme: 'genel', problemSec: null, nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '' };
+const AN_VARSAYILAN = { sinifSec: [], ustSekme: 'genel', problemSec: null, nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '', islenme: 'tum' };
+/** Gelişim analizinde sınav türü süzgeci: 'TYT+AYT' ikisini birden kapsar. */
+function anTurUygun(s) {
+  if (!AN.tur) return true;
+  if (AN.tur === 'TYT+AYT') { const t = sinavTuru(s); return t === 'TYT' || t === 'AYT'; }
+  return sinavTuru(s) === AN.tur;
+}
 const AN = { ...AN_VARSAYILAN };
 /** Ayarlar > Analiz kartı */
 function anAyarCiz() {
@@ -6715,9 +6721,9 @@ function degisimHtml(v, d = 1) {
 
 const anOnbellek = { v: -1, m: new Map() };
 /** Öğrencinin bir sınavdaki doğru / yanlış / boş sayıları ve neti (toplam ve ders ders). */
-function sinavPuan(s, o) {
+function sinavPuan(s, o, islenme = 'tum') {
   if (anOnbellek.v !== veriSurum) { anOnbellek.v = veriSurum; anOnbellek.m.clear(); }
-  const key = s.id + '|' + o.id;
+  const key = s.id + '|' + o.id + (islenme !== 'tum' ? '|' + islenme : '');
   if (anOnbellek.m.has(key)) return anOnbellek.m.get(key);
   const r = S.sonuclar[s.id]?.[o.id];
   if (!r) return null;
@@ -6728,6 +6734,7 @@ function sinavPuan(s, o) {
   for (const q of s.sorular) {
     const v = r[q.no];
     if (v === 'X') continue;
+    if (islenme !== 'tum') { const isl = konuAdiIslendiMi(q.ders, soruKonu(q)); if (islenme === 'islenmis' ? !isl : isl) continue; }
     const x = dersler[q.ders || 'Diğer'] ||= { d: 0, y: 0, b: 0 };
     if (v === 'Y') { x.y++; Y++; } else if (v === 'B') { x.b++; B++; } else { x.d++; D++; }
   }
@@ -6789,7 +6796,7 @@ function kapsamAd(kisa = false) {
 /** Seçilebilir sınıflar: öğrencisi olan, kurum ve öğretmen seçimine uyan sınıflar. */
 /** Seçili sınav türünde bu sınıfların hiç sonucu yoksa, en çok sonucu olan türe geçer. */
 function anTurUyarla(ids) {
-  if (!ids.size || !AN.tur) return;
+  if (!ids.size || !AN.tur || AN.tur === 'TYT+AYT') return;
   const say = new Map();
   S.sinavlar.forEach(s => { const r = S.sonuclar[s.id]; if (r) { const n = Object.keys(r).filter(id => ids.has(ogrenciBul(id)?.sinifId)).length; if (n) say.set(sinavTuru(s), (say.get(sinavTuru(s)) || 0) + n); } });
   if (say.size && !say.has(AN.tur)) AN.tur = [...say].sort((x, y) => y[1] - x[1])[0][0];
@@ -6861,12 +6868,12 @@ function yuzdelik(sirali, p) {
 function anVeri(ders = AN.ders) {
   const bas = donemBaslangic();
   const kayit = [];
-  const sinavlar = S.sinavlar.filter(s => (!AN.tur || sinavTuru(s) === AN.tur) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id])
+  const sinavlar = S.sinavlar.filter(s => anTurUygun(s) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id])
     .sort((a, b) => cmpTr(a.tarih, b.tarih) || cmpTr(a.ad, b.ad));
   for (const s of sinavlar) for (const oid of Object.keys(S.sonuclar[s.id])) {
     const o = ogrenciBul(oid);
     if (!o || !kapsamUygun(o)) continue;
-    const v = anDeger(sinavPuan(s, o), ders);
+    const v = anDeger(sinavPuan(s, o, AN.islenme), ders);
     if (v != null) kayit.push({ s, o, v });
   }
   return kayit;
@@ -6911,7 +6918,7 @@ function anOgrenciler(donemler) {
 function anDersler() {
   const dersler = new Set();
   const bas = donemBaslangic();
-  for (const s of S.sinavlar) if ((!AN.tur || sinavTuru(s) === AN.tur) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id]) s.sorular.forEach(q => q.ders && dersler.add(q.ders));
+  for (const s of S.sinavlar) if (anTurUygun(s) && (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id]) s.sorular.forEach(q => q.ders && dersler.add(q.ders));
   return [...dersler].sort(cmpTr);
 }
 
@@ -6967,12 +6974,16 @@ function cizAnalizModul(animasyon = false) {
   if (k.value !== AN.kapsam) { AN.kapsam = 'tum'; k.value = 'tum'; }
   anSinifSecCiz();
   const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
-  if (AN.tur && !turler.includes(AN.tur)) AN.tur = null;
+  const tytAytVar = turler.includes('TYT') && turler.includes('AYT');
+  if (AN.tur && AN.tur !== 'TYT+AYT' && !turler.includes(AN.tur)) AN.tur = null;
+  if (AN.tur === 'TYT+AYT' && !tytAytVar) AN.tur = null;
   if (AN.tur == null) {   // ilk açılış: en çok sonucu olan sınav türü (farklı türlerin netleri karışmasın)
     const say = t => S.sinavlar.filter(s => sinavTuru(s) === t).reduce((n, s) => n + Object.keys(S.sonuclar[s.id] || {}).length, 0);
     AN.tur = turler.slice().sort((a, b) => say(b) - say(a))[0] || null;
   }
-  $('#anTur').innerHTML = opt('', 'Tümü', !AN.tur) + turler.map(t => opt(t, t, AN.tur === t)).join('');
+  $('#anTur').innerHTML = opt('', 'Tümü', !AN.tur)
+    + (tytAytVar ? opt('TYT+AYT', 'TYT + AYT (birlikte)', AN.tur === 'TYT+AYT') : '')
+    + turler.map(t => opt(t, t, AN.tur === t)).join('');
   const dersler = anDersler();
   if (!dersSecimGecerli(AN.ders, dersler)) AN.ders = '';
   $('#anDers').innerHTML = dersSecimOpt(dersler, AN.ders, 'Toplam (bütün dersler)');
@@ -6982,6 +6993,7 @@ function cizAnalizModul(animasyon = false) {
   $('#anNokta').hidden = AN.grafik !== 'dagilim';
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
+  $$('#anIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
 
   $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
   $$('#anSekmeler [data-an-ust]').forEach(b => b.classList.toggle('active', b.dataset.anUst === (AN.ustSekme || 'genel')));
@@ -7021,7 +7033,7 @@ function cizAnalizModul(animasyon = false) {
       ${kpi('--g-7', 'ogr', 'Yükselen / düşen', `<span class="degisim up">▲ ${yukselen}</span> <span class="degisim down">▼ ${dusen}</span>`, `${ogrenciler.length} öğrenci`)}
       ${kpi('--g-2', 'sinav', 'Sınav', String(sinavSayisi), `${donemler.length} dönemde`, sinavSayisi)}
     </div>
-    ${!AN.tur && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? '<p class="ornek-uyari">Farklı sınav türleri birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; sınav türü seçmeniz önerilir.</p>' : ''}
+    ${(!AN.tur || AN.tur === 'TYT+AYT') && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? `<p class="ornek-uyari">Farklı sınav türleri birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; ${AN.olcu === 'net' ? '“Başarı %” ölçüsüne geçmeniz ya da ' : ''}tek sınav türü seçmeniz önerilir.</p>` : ''}
     <div class="an-ana">
       <div class="card grafik-kart" id="anAnaKart">
         <div class="grafik-bas"><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${AN.grafik === 'pasta' ? 'dağılımı' : olcuAd() + ' gelişimi'}</h2>
@@ -7109,8 +7121,8 @@ function dgDetay(sec = dgSec) {
   const sorular = dgSoruSay(s, grup, AN.ders), herkes = dgSoruSay(s, tum, AN.ders);
   const konular = dgKonular(sorular), oKonular = oSinav ? dgKonular(dgSoruSay(oSinav, oGrup, AN.ders)) : new Map();
   const dersler = AN.ders ? [] : [...new Set(s.sorular.map(q => q.ders || 'Diğer'))].map(d => {
-    const v = ortalama(grup.map(k => anDeger(sinavPuan(s, k.o), d)).filter(x => x != null));
-    const ov = oSinav ? ortalama(oGrup.map(k => anDeger(sinavPuan(oSinav, k.o), d)).filter(x => x != null)) : NaN;
+    const v = ortalama(grup.map(k => anDeger(sinavPuan(s, k.o, AN.islenme), d)).filter(x => x != null));
+    const ov = oSinav ? ortalama(oGrup.map(k => anDeger(sinavPuan(oSinav, k.o, AN.islenme), d)).filter(x => x != null)) : NaN;
     return { ders: d, v, ov, deg: v - ov };
   }).filter(x => Number.isFinite(x.v)).sort((a, b) => (Number.isFinite(a.deg) ? a.deg : 0) - (Number.isFinite(b.deg) ? b.deg : 0) || cmpTr(a.ders, b.ders));
   const top = [...sorular.values()].reduce((a, x) => ({ d: a.d + x.d, y: a.y + x.y, b: a.b + x.b }), { d: 0, y: 0, b: 0 });
@@ -7685,6 +7697,7 @@ function analizOlaylari() {
   $('#anGrafik').addEventListener('click', e => { const b = e.target.closest('[data-grafik]'); if (b) degis('grafik', b.dataset.grafik); });
   $('#anNokta').addEventListener('click', e => { const b = e.target.closest('[data-nokta]'); if (b) degis('nokta', b.dataset.nokta); });
   $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
+  $('#anIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
   const ic = $('#anIcerik');
   ic.addEventListener('click', e => {
     const t = e.target;
