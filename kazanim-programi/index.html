@@ -278,6 +278,17 @@ it unless the requester is the copyright owner working on their own program.
       </div>
       <div id="konuListeleri"></div>
     </div>
+    <div class="card" id="islenenKart">
+      <h2>İşlenen konular (bugüne kadar işledikleriniz)</h2>
+      <p class="muted small">Bugüne kadar işlediğiniz konuların kutusuna tıklayıp <b>işlendi</b> olarak işaretleyin (tekrar tıklayınca işaret kalkar). Böylece etüt, ödev, soru çözümü ve grafiklerde konuları <b>işlenen / işlenmemiş</b> diye süzebilirsiniz. Aynı işaretleri Excel'de de yapabilirsiniz: yukarıdaki <b>“Konu listelerini Excel'e aktar”</b> ile indirip <b>İşlendi</b> sütununa çarpı (✓, x, evet) koyun, sonra <b>“Excel'den konu listesi yükle”</b> ile geri yükleyin; program tikli konuları işlenmiş sayar.</p>
+      <div class="filters">
+        <select id="inDers" aria-label="İşlenen konular: ders" title="Ders"></select>
+        <select id="inSinif" aria-label="İşlenen konular: sınıf" title="Sınıf"></select>
+      </div>
+      <p id="inOzet" class="muted small"></p>
+      <div class="toolbar" id="inAraclar"></div>
+      <div id="islenenListe"></div>
+    </div>
     <div class="card">
       <h2>Kazanım – konu eşleştirmesi</h2>
       <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
@@ -288,13 +299,14 @@ it unless the requester is the copyright owner working on their own program.
     </div>
     <div class="card" id="esRaporKart">
       <h2>Eşleştirme raporu (öğretmene göndermek için)</h2>
-      <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen “Doğru konu” sütununu doldurup geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>
+      <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen <b>“Eşleştiği konu”</b> sütununu düzeltip (yanlışsa değiştirerek, boşsa doldurarak) geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>
       <div class="filters">
         <label class="tur-tik"><input type="checkbox" id="esrEslesen"> Eşleşenler</label>
         <label class="tur-tik"><input type="checkbox" id="esrEslesmeyen"> Eşleşmeyenler</label>
         <select id="esrSinif" aria-label="Rapor: sınıf" title="Rapor: sınıf"></select>
         <select id="esrDers" aria-label="Rapor: ders" title="Rapor: ders"></select>
         <select id="esrSira" aria-label="Rapor: sıralama" title="Rapor: sıralama"></select>
+        <label class="tur-tik" title="Her ders ve sınıf için ayrı bir Excel dosyası oluşturur ve seçtiğiniz klasöre kaydeder"><input type="checkbox" id="esrAyri"> Dosyaları ders/sınıf ayrı Excel yap</label>
       </div>
       <p id="esrOzet"></p>
       <div class="toolbar">
