@@ -593,6 +593,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .sinav-tur { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 8px; }
 .tur-tik { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .tur-tik input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+.tik-ayrac { display: inline-block; width: 1px; align-self: stretch; min-height: 20px; background: var(--line-strong); margin: 0 4px; }
 .etut-filtre { align-items: center; }
 #btnEtutSirala { margin-left: auto; }
 #btnEtutSirala.bekliyor { animation: siralaNabiz 1.4s ease-in-out infinite; }

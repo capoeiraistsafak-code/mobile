@@ -3960,10 +3960,12 @@ function cizAnaliz() {
   const oaDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.oaDers, oaDersler)) filtre.oaDers = '';
   $('#oaDers').innerHTML = dersSecimOpt(oaDersler, filtre.oaDers);
+  if ($('#anIslenen')) { $('#anIslenen').checked = S.ayarlar.anIslenen !== false; $('#anIslenmemis').checked = S.ayarlar.anIslenmemis !== false; }
   const eksikHepsi = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
   const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers)), kazanimsiz = eksikHepsi.kazanimsiz;
   if (!analizSecim.kazanimlar) analizSecim.kazanimlar = new Set(liste.map(e => e.k.id));
-  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.oaDers));
+  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.oaDers))
+    .filter(k => islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis));
   if (!analizSecim.konular) analizSecim.konular = new Set(konular.filter(k => k.durum.kod !== 'iyi').map(k => k.key));
   const sayac = { eksik: 0, orta: 0, iyi: 0 };
   konular.forEach(k => { sayac[k.durum.kod]++; });
@@ -4267,7 +4269,8 @@ function planYazdir(p) {
     `${p.baslik} - ${adSoyad(o)} - ${tarihTr(p.olusturma.slice(0, 10))}`);
 }
 function oneriSatirlari(o) {
-  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
+  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)
+    && islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
 }
 function oneriExcel(o) {
   const sinavAdlari = S.sinavlar.filter(s => analizSecim.sinavlar.has(s.id)).map(s => s.ad).join(', ');
@@ -4333,6 +4336,7 @@ function sinifAnaliziHesapla() {
   for (const o of ogr) {
     for (const k of konuAnalizi(o.id, ids)) {
       if (!dersSecimUyar(k.ders, filtre.saDers)) continue;
+      if (!islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.saIslenen, S.ayarlar.saIslenmemis)) continue;
       if (!konular.has(k.key)) konular.set(k.key, { key: k.key, ders: k.ders, konu: k.konu, soru: 0, d: 0, n: 0, ogrenciler: [] });
       const e = konular.get(k.key);
       e.soru = Math.max(e.soru, k.toplam);
@@ -4363,6 +4367,7 @@ function cizSinifAnaliz() {
   const saDersler = [...new Set(secSinavlar.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.saDers, saDersler)) filtre.saDers = '';
   $('#saDers').innerHTML = dersSecimOpt(saDersler, filtre.saDers);
+  if ($('#saIslenen')) { $('#saIslenen').checked = S.ayarlar.saIslenen !== false; $('#saIslenmemis').checked = S.ayarlar.saIslenmemis !== false; }
   const sonuc = sinifAnaliziHesapla();
   if (!sonuc) { $('#sinifAnalizAlan').innerHTML = `<p class="muted">${sinavlar.length ? 'Seçili sınavlarda girilmiş sonuç yok.' : 'Önce bir sınav oluşturup sonuç girin.'}</p>`; return; }
   if (!sonuc.ogr.length) { $('#sinifAnalizAlan').innerHTML = '<p class="muted">Bu sınav için girilmiş sonuç yok.</p>'; return; }
@@ -4478,6 +4483,19 @@ function islenenSet() {
 }
 /** Konu bugüne kadar işlendi mi? */
 function konuIslendiMi(t) { return !!t && islenenSet().has(konuAnahtari(t)); }
+// Ad bazlı erişim (sınıf seviyesi bilinmeyen yerler için: ders + konu adı)
+const islenenAdOnbellek = { v: -1, set: new Set() };
+function islenenAdSet() {
+  if (islenenAdOnbellek.v !== veriSurum) {
+    islenenAdOnbellek.v = veriSurum;
+    islenenAdOnbellek.set = new Set((S.islenen || []).map(a => { const p = a.split('|'); return p[0] + '|' + p.slice(2).join('|'); }));
+  }
+  return islenenAdOnbellek.set;
+}
+/** Ders + konu adı işlenmiş mi? (herhangi bir sınıf seviyesinde işaretliyse) */
+function konuAdiIslendiMi(ders, ad) { return islenenAdSet().has(norm(ders) + '|' + norm(ad)); }
+/** Konu durumu süzgecinden geçiyor mu? (islenen / islenmemis tikleri) */
+function islenmeFiltresi(islendi, islenenAc, islenmemisAc) { return islendi ? islenenAc !== false : islenmemisAc !== false; }
 /** Kazanımın bağlı olduğu konu işlendi mi? */
 function kazanimIslendiMi(k) { return konuIslendiMi(kazanimKonusu(k)); }
 /** Konuyu işlendi / işlenmedi olarak işaretler. */
@@ -4759,6 +4777,8 @@ function etutTaslak() {
     enAz: Math.max(1, parseInt(S.ayarlar.etutEnAz, 10) || 1),
     yanlis: S.ayarlar.etutYanlis !== false,
     bos: S.ayarlar.etutBos !== false,
+    islenen: S.ayarlar.etutIslenen !== false,
+    islenmemis: S.ayarlar.etutIslenmemis !== false,
     turler: seciliTurler(),
     tipler: seciliTipler(),
   };
@@ -4856,8 +4876,9 @@ function etutHesapla() {
     return { key, t: e.t, cikarilan: [...cikar].filter(id => e.ogr.has(id)).length, duzenli: !!((dz.cikar || []).length || (dz.ekle || []).length),
       ogrenciler: ogr.sort((a, b) => (sira.get(a.o.id) ?? 1e9) - (sira.get(b.o.id) ?? 1e9)) };
   }).filter(e => e.ogrenciler.length || e.duzenli)
+    .filter(e => { const on = konuIslendiMi(e.t); return (on ? f.islenen !== false : f.islenmemis !== false); })
     .sort((a, b) => cmpTr(a.t.ders, b.t.ders) || cmpTr(a.t.seviye, b.t.seviye) || (a.t.sira ?? 0) - (b.t.sira ?? 0));
-  return { sinavlar: taban.sinavlar, enAz, yanlis: f.yanlis, bos: f.bos, liste, eslesmeyen: taban.eslesmeyen };
+  return { sinavlar: taban.sinavlar, enAz, yanlis: f.yanlis, bos: f.bos, islenen: f.islenen !== false, islenmemis: f.islenmemis !== false, liste, eslesmeyen: taban.eslesmeyen };
 }
 
 // --- Çizim: Kazanım–konu eşleştirme sekmesi ---
@@ -5259,6 +5280,7 @@ function cizEtutFiltre() {
   const nSinav = Math.max(1, etutSinavlari(f).length);
   $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav, f))).join('');
   $('#etYanlis').checked = f.yanlis; $('#etBos').checked = f.bos;
+  if ($('#etIslenen')) { $('#etIslenen').checked = f.islenen !== false; $('#etIslenmemis').checked = f.islenmemis !== false; }
   const secili = f.siniflar.map(sinifBul).filter(Boolean).sort(sinifSirala);
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
@@ -5284,6 +5306,7 @@ function cizEtutListe() {
   const alan = $('#etutAlan');
   if (!S.sinavlar.some(s => Object.keys(S.sonuclar[s.id] || {}).length)) { alan.innerHTML = '<p class="muted">Henüz sonuç girilmiş sınav yok. Önce sınav sonuçlarını gir.</p>'; return; }
   if (!sonuc.yanlis && !sonuc.bos) { alan.innerHTML = '<p class="muted">“Yanlış yapanlar” ya da “Boş bırakanlar” tiklerinden en az birini seçip “Etütleri sırala”ya bas.</p>'; return; }
+  if (!sonuc.islenen && !sonuc.islenmemis) { alan.innerHTML = '<p class="muted">“İşlenen konular” ya da “İşlenmemiş konular” tiklerinden en az birini seçip “Etütleri sırala”ya bas.</p>'; return; }
   const toplamOgr = new Set(sonuc.liste.flatMap(e => e.ogrenciler.map(x => x.o.id))).size;
   const neler = sonuc.yanlis && sonuc.bos ? 'yanlış yaptıysa ya da boş bıraktıysa' : sonuc.yanlis ? 'yanlış yaptıysa' : 'boş bıraktıysa';
   const kisa = S.ayarlar.etutKisa !== false;
@@ -5583,6 +5606,7 @@ function etutOlaylari() {
     if (e.target.id === 'etSinifEkle') { if (e.target.value) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), e.target.value])]; kaydet(); } cizEtutFiltre(); return; }
     if (e.target.id === 'etGrupMenu') { const v = e.target.value; e.target.value = ''; grupMenuUygula(v, { seciliIds: S.ayarlar.etutSiniflar || [], yenile: cizEtutFiltre, ekleFn: ids => { const izin = new Set(etutTaslak().tipler); const ek = ids.filter(id => izin.has(kurumTipi(sinifBul(id)?.kurum))); S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), ...ek])]; kaydet(); } }); return; }
     if (e.target.id === 'etYanlis' || e.target.id === 'etBos') { S.ayarlar[e.target.id === 'etYanlis' ? 'etutYanlis' : 'etutBos'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
+    if (e.target.id === 'etIslenen' || e.target.id === 'etIslenmemis') { S.ayarlar[e.target.id === 'etIslenen' ? 'etutIslenen' : 'etutIslenmemis'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
     if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
     if (!ek || !ek.value) return;
@@ -6135,6 +6159,7 @@ function olaylar() {
   $('#anSinif').onchange = e => { filtre.anSinif = e.target.value; filtre.anOgrenci = ''; cizAnaliz(); };
   $('#anOgrenci').onchange = e => { filtre.anOgrenci = e.target.value; cizAnaliz(); };
   $('#oaDers').onchange = e => { filtre.oaDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
+  ['anIslenen', 'anIslenmemis'].forEach(id => { const el = $('#' + id); if (el) el.onchange = e => { S.ayarlar[id] = e.target.checked; analizSecim.konular = null; kaydet(); const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); }; });
   $('#analizAlan').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.anSinav) {
@@ -6226,6 +6251,7 @@ function olaylar() {
   };
   $('#saSinif').onchange = e => { filtre.saSinif = e.target.value; cizSinifAnaliz(); };
   $('#saDers').onchange = e => { filtre.saDers = e.target.value; cizSinifAnaliz(); };
+  ['saIslenen', 'saIslenmemis'].forEach(id => { const el = $('#' + id); if (el) el.onchange = e => { S.ayarlar[id] = e.target.checked; kaydet(); const y = window.scrollY; cizSinifAnaliz(); window.scrollTo(0, y); }; });
   $('#sinifAnalizAlan').addEventListener('click', e => { if (e.target.id === 'btnSinifExcel') sinifAnalizExcel(); });
   $('#btnDersKaydet').onclick = () => {
     S.dersler = [...new Set($('#dersListesi').value.split(',').map(x => x.trim()).filter(Boolean))];

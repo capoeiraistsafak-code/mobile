@@ -240,6 +240,9 @@ it unless the requester is the copyright owner working on their own program.
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
       <select id="oaDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
+      <span class="tik-ayrac" aria-hidden="true"></span>
+      <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="anIslenen"> İşlenen konular</label>
+      <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="anIslenmemis"> İşlenmemiş konular</label>
       <span class="sinav-tur" data-tip-yer></span>
       <span class="sinav-tur" data-tur-yer></span>
     </div>
@@ -255,6 +258,9 @@ it unless the requester is the copyright owner working on their own program.
       <select id="saSinav" aria-label="Sınav"></select>
       <select id="saSinif" aria-label="Sınıf"></select>
       <select id="saDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
+      <span class="tik-ayrac" aria-hidden="true"></span>
+      <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="saIslenen"> İşlenen konular</label>
+      <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="saIslenmemis"> İşlenmemiş konular</label>
       <span class="sinav-tur" data-tip-yer></span>
     </div>
     <div id="sinifAnalizAlan"></div>
@@ -330,6 +336,9 @@ it unless the requester is the copyright owner working on their own program.
         <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
         <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
         <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="etIslenen"> İşlenen konular</label>
+        <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="etIslenmemis"> İşlenmemiş konular</label>
         <button type="button" class="btn primary" id="btnEtutSirala">Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
