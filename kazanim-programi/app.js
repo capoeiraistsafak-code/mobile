@@ -2906,14 +2906,16 @@ function renkliExcel(sayfalar) {
     // Her sütun için (çift/tek bant) hizalamalı hücre stilleri; sy.hizala ile sütun bazında yatay hizalama.
     const hiz = sy.hizala || [];
     const sHucreC = Array.from({ length: n }, (_, c) => [stil({ kenar, kaydir: true, yatay: hiz[c] || '' }), stil({ kenar, kaydir: true, dolgu: cizgi, yatay: hiz[c] || '' })]);
-    const sTik = [stil({ kenar, yatay: 'center', onay: true }), stil({ kenar, dolgu: cizgi, yatay: 'center', onay: true })];
+    // Onay kutusu stilleri yalnızca gerçekten bir {onay} hücresi varsa üretilir (yoksa boşuna FeaturePropertyBag eklenmesin).
+    let sTikCache = null;
+    const sTik = b => { if (!sTikCache) sTikCache = [stil({ kenar, yatay: 'center', onay: true }), stil({ kenar, dolgu: cizgi, yatay: 'center', onay: true })]; return sTikCache[b]; };
     const toplamGen = (sy.genislik || []).reduce((a, x) => a + x, 0) || n * 14;
     const satirlar = [], birlestir = [];
     let r = 0;
     const hucre = (c, v, st) => `<c r="${sutunHarf(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
     const onayHucre = (c, on, st) => `<c r="${sutunHarf(c)}${r}" s="${st}" t="b"><v>${on ? 1 : 0}</v></c>`;
     // Veri hücresi: değer {onay:bool} ise checkbox, değilse metin.
-    const veriHucre = (c, v, b) => (v && typeof v === 'object' && 'onay' in v) ? onayHucre(c, !!v.onay, sTik[b]) : hucre(c, v == null ? '' : v, sHucreC[c][b]);
+    const veriHucre = (c, v, b) => (v && typeof v === 'object' && 'onay' in v) ? onayHucre(c, !!v.onay, sTik(b)) : hucre(c, v == null ? '' : v, sHucreC[c][b]);
     const satir = (icerik, ht) => satirlar.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${icerik}</row>`);
     const tumSatir = (v, st, ht) => { r++; satir(hucre(0, v, st) + Array.from({ length: n - 1 }, (_, i) => `<c r="${sutunHarf(i + 1)}${r}" s="${st}"/>`).join(''), ht); if (n > 1) birlestir.push(`A${r}:${son}${r}`); };
     tumSatir(sy.baslik, sBaslik, 30);
@@ -3026,9 +3028,9 @@ function konuSayfalari(konular, aciklama, opt = {}) {
       if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
       if (kazanimYaz) {
         const ks = (kazMap.get(t.id) || []).map(k => kazanimEtiket(k));
-        satirlar.push({ h: [d, t.seviye, t.ad, { onay: konuIslendiMi(t) }, ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
+        satirlar.push({ h: [d, t.seviye, t.ad, konuIslendiMi(t) ? '1' : '', ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
       } else {
-        satirlar.push([d, t.seviye, t.ad, { onay: konuIslendiMi(t) }]);
+        satirlar.push([d, t.seviye, t.ad, konuIslendiMi(t) ? '1' : '']);
       }
     });
     return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${MEB_KONU_KAYNAK})`, aciklama,
@@ -3037,7 +3039,7 @@ function konuSayfalari(konular, aciklama, opt = {}) {
 }
 const KONU_ACIKLAMA = [
   'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konular, yüklediğiniz listedeki (PDF) sırayla dizilidir.',
-  'İşlendi sütunu: Bir konuyu işlediğinizde hücredeki kutucuğa dokunun; onay işareti (✓) belirir, tekrar dokununca kalkar. (Eski Excel sürümlerinde kutu yerine DOĞRU/YANLIŞ yazısı görünür; yine çalışır.) Dosyayı geri yüklediğinizde işaretli konular “işlendi” sayılır.',
+  'İşlendi sütunu: İşlediğiniz konuların “İşlendi” hücresine 1 yazın (✓, x veya evet da olur). Boş bıraktığınız konular işlenmemiş sayılır. Dosyayı geri yüklediğinizde 1 yazılan konular “işlendi” olarak tanınır.',
   'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. Gelecek yıl yeni listeyi yükleyip eskisini silebilirsiniz.',
 ];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
