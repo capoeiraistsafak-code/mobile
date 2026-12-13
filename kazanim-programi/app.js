@@ -5049,39 +5049,67 @@ function kazanimOtomatikKonuHesapla(k) {
 }
 /** Sınav TYT/AYT mı? (konular TYT/AYT sisteminden eşleştirilir) */
 function sinavYks(s) { const t = sinavTuru(s); return t === 'TYT' || t === 'AYT'; }
-/** Sınav sorusunu yalnız TYT/AYT konu havuzundan eşleştirir (ders + konu/kazanım metni). */
+/** Sınavın konu havuzu seviyeleri: TYT sınavı → yalnız TYT; AYT sınavı → AYT alanları (TYT karışmaz). */
+function sinavYksSeviyeleri(s) {
+  return sinavTuru(s) === 'TYT' ? new Set(['TYT']) : new Set(['AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık']);
+}
+/** Serbest konu adının MEB (sınıf) karşılığının ÜNİTESİ — kaba TYT/AYT konusuna köprü (ör. "Düzlem Aynalar" → "Optik"). */
+function yksKonuKopruUnite(ders, metinler, ornek, kod) {
+  const t = konuBul(ders, '', metinler, ornek, kod);   // seviye sınırı yok: MEB sınıf konusu da aday
+  return t && !YKS_SEVIYE_SET.has(String(t.seviye)) && t.unite ? t.unite : '';
+}
+/** Sınav sorusunu yalnız o sınavın TYT/AYT konu havuzundan eşleştirir. Doğrudan eşleşmezse MEB ünitesi üzerinden köprü kurar. */
 function soruYksKonu(s, q) {
   eslesmeTazele();
   const ders = soruDers(q);
+  const svSet = sinavYksSeviyeleri(s);
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
-  const konuAd = (q.konu || k?.konu || k?.unite || '').trim();
+  const konuAd = (q.konu || k?.konu || '').trim();
   const metin = k ? String(k.metin || '').replace(/^\S*\d\S*\s+/, '') : '';
-  if (!konuAd && !metin && !k?.unite) return null;
-  const a = `YKS|${ders}|${konuAd}|${metin}|${k?.unite || ''}|${s.ornek ? 1 : 0}`;
-  if (!esle.soruKonu.has(a)) esle.soruKonu.set(a, konuBul(ders, '', [[konuAd, 1], [metin, 0.75], [k?.unite || '', 0.65]], s.ornek, k?.kod || '', YKS_SEVIYE_SET));
+  const unite = (k?.unite || '').trim();
+  if (!konuAd && !metin && !unite) return null;
+  const svAd = [...svSet].join(',');
+  const a = `YKS|${svAd}|${ders}|${konuAd}|${metin}|${unite}|${s.ornek ? 1 : 0}`;
+  if (!esle.soruKonu.has(a)) {
+    const temel = [[konuAd, 1], [metin, 0.7], [unite, 0.85]];
+    // Doğrudan (kaba TYT/AYT adıyla) eşleş
+    let t = konuBul(ders, '', temel, s.ornek, k?.kod || '', svSet);
+    if (!t) {
+      // Köprü: serbest adın MEB ünitesini bul, onu TYT/AYT konusuna eşle (ör. "Düzlem Aynalar" → ünite "Optik" → TYT "Optik")
+      const kopru = unite || yksKonuKopruUnite(ders, [[konuAd, 1], [metin, 0.7]], s.ornek, k?.kod || '');
+      if (kopru) t = konuBul(ders, '', [[kopru, 1]], s.ornek, '', svSet);
+    }
+    esle.soruKonu.set(a, t || null);
+  }
   return esle.soruKonu.get(a);
 }
-/** Sınav sorusunun etüt konusu (kazanımdan; kazanım yoksa sorunun konu adından). */
+/** Sınav sorusunun etüt konusu (kazanımdan; kazanım yoksa sorunun konu adından). TYT/AYT sınavları yalnız TYT/AYT konularına bağlanır. */
 function soruEtutKonusu(s, q, seviye) {
   const yks = sinavYks(s);
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
   if (k) {
     const elle = kzElle(k);
     if (elle === '-') return null;
-    if (elle) return kazanimKonusu(k);        // elle eşleştirme her zaman geçerli
-    if (yks) { const y = soruYksKonu(s, q); if (y) return y; }   // TYT/AYT → TYT/AYT konusu
-    return kazanimOtomatikKonu(k);
+    if (elle) return kazanimKonusu(k);        // elle eşleştirme her zaman geçerli (hangi sınav olursa olsun)
+  } else {
+    const ad0 = (q.konu || '').trim();
+    if (ad0) {
+      eslesmeTazele();
+      // Karneden gelen sorularda kazanım bağlı değil, kazanımın ADI yazılı: Eşleştirme'deki ada göre elle seçim
+      const adA = `${norm(soruDers(q))}|${norm(ad0.replace(/^\S*\d\S*\s+/, ''))}`;
+      const elle = S.kazanimKonuAd?.[adA];
+      if (elle === '-') return null;
+      if (elle) { const l = esle.konuAnahtar.get(elle); if (l) return l.find(t => !!t.ornek === !!s.ornek) || l[0]; }
+    }
   }
-  const ad = q.konu || '';
+  // TYT/AYT sınavı: konu yalnız TYT/AYT havuzundan; MEB konusuna düşmez
+  if (yks) return soruYksKonu(s, q);
+  // Diğer sınavlar (LGS / ortaokul / MEB): kazanımın otomatik konusu, yoksa ada göre
+  if (k) return kazanimOtomatikKonu(k);
+  const ad = (q.konu || '').trim();
   if (!ad) return null;
   eslesmeTazele();
-  // Karneden gelen sorularda kazanım bağlı değil, kazanımın ADI yazılı: Eşleştirme'deki seçim ada göre kullanılır
-  const adA = `${norm(soruDers(q))}|${norm(String(ad).replace(/^\S*\d\S*\s+/, ''))}`;
-  const elle = S.kazanimKonuAd?.[adA];
-  if (elle === '-') return null;
-  if (elle) { const l = esle.konuAnahtar.get(elle); if (l) return l.find(t => !!t.ornek === !!s.ornek) || l[0]; }
-  if (yks) { const y = soruYksKonu(s, q); if (y) return y; }   // TYT/AYT → TYT/AYT konusu
-  // Aynı adlı kazanım listede varsa onun (Eşleştirme'de görünen) otomatik konusu
+  const adA = `${norm(soruDers(q))}|${norm(ad.replace(/^\S*\d\S*\s+/, ''))}`;
   if (!esle.adKazanim) { esle.adKazanim = new Map(); S.kazanimlar.forEach(x => { const xa = kzAdAnahtari(x); if (!esle.adKazanim.has(xa)) esle.adKazanim.set(xa, x); }); }
   const kAyni = esle.adKazanim.get(adA);
   if (kAyni) return kazanimKonusu(kAyni);
