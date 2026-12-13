@@ -373,9 +373,6 @@ dialog::backdrop { background: var(--backdrop); }
 .seviye-liste { display: flex; flex-wrap: wrap; gap: 8px; }
 .seviye-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); border: 2px solid var(--chip-line); border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 800; font-size: 14px; }
 /* Kurum türü kartı: ad + son sınıf eğitim sistemi toggle'ı */
-.tur-chip { background: var(--chip); border: 2px solid var(--chip-line); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
-.tur-chip-ust { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.tur-sistem { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sis-toggle { display: inline-flex; border: 1.5px solid var(--chip-line); border-radius: 999px; overflow: hidden; background: var(--card, #fff); }
 .sis-sec { border: 0; background: none; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--muted, #777); padding: 4px 12px; }
 .sis-sec + .sis-sec { border-left: 1.5px solid var(--chip-line); }
