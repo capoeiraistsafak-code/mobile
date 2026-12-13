@@ -674,6 +674,12 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .haftalik > summary::-webkit-details-marker { display: none; }
 .haftalik > summary::before { content: '▸'; color: var(--primary); font-weight: 900; transition: transform .2s; }
 .haftalik[open] > summary::before { transform: rotate(90deg); }
+.kart-katlanir > summary.kart-ozet { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+.kart-katlanir > summary.kart-ozet::-webkit-details-marker { display: none; }
+.kart-katlanir > summary.kart-ozet::before { content: '▸'; color: var(--primary); font-weight: 900; font-size: 16px; transition: transform .2s; }
+.kart-katlanir[open] > summary.kart-ozet::before { transform: rotate(90deg); }
+.kart-katlanir > summary.kart-ozet h2 { margin: 0; }
+.kart-katlanir:not([open]) { padding-bottom: 14px; }
 .hafta-baslik { font: 800 20px var(--font-baslik, inherit); }
 .hafta-palet { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 6px; }
 .hafta-palet-grup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1806,8 +1812,8 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
       </div>
       <div id="konuListeleri"></div>
     </div>
-    <div class="card" id="islenenKart">
-      <h2>İşlenen konular (bugüne kadar işledikleriniz)</h2>
+    <details class="card kart-katlanir" id="islenenKart" open>
+      <summary class="kart-ozet"><h2>İşlenen konular (bugüne kadar işledikleriniz)</h2></summary>
       <p class="muted small">Bugüne kadar işlediğiniz konuların kutusuna tıklayıp <b>işlendi</b> olarak işaretleyin (tekrar tıklayınca işaret kalkar). Böylece etüt, ödev, soru çözümü ve grafiklerde konuları <b>işlenen / işlenmemiş</b> diye süzebilirsiniz. Aynı işaretleri Excel'de de yapabilirsiniz: yukarıdaki <b>“Konu listelerini Excel'e aktar”</b> ile indirip <b>İşlendi</b> sütununa çarpı (✓, x, evet) koyun, sonra <b>“Excel'den konu listesi yükle”</b> ile geri yükleyin; program tikli konuları işlenmiş sayar.</p>
       <div class="filters">
         <select id="inDers" aria-label="İşlenen konular: ders" title="Ders"></select>
@@ -1816,7 +1822,7 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
       <p id="inOzet" class="muted small"></p>
       <div class="toolbar" id="inAraclar"></div>
       <div id="islenenListe"></div>
-    </div>
+    </details>
     <div class="card">
       <h2>Kazanım – konu eşleştirmesi</h2>
       <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
