@@ -673,7 +673,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .haftalik[open] > summary::before { transform: rotate(90deg); }
 .kart-katlanir > summary.kart-ozet { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
 .kart-katlanir > summary.kart-ozet::-webkit-details-marker { display: none; }
-.kart-katlanir > summary.kart-ozet::before { content: '▸'; color: var(--primary); font-weight: 900; font-size: 16px; transition: transform .2s; }
+.kart-katlanir > summary.kart-ozet::before { content: '▸'; color: var(--text); font-weight: 900; font-size: 16px; transition: transform .2s; }
 .kart-katlanir[open] > summary.kart-ozet::before { transform: rotate(90deg); }
 .kart-katlanir > summary.kart-ozet h2 { margin: 0; }
 .kart-katlanir:not([open]) { padding-bottom: 14px; }
@@ -1820,14 +1820,14 @@ circle.dg-secik { stroke: var(--g-ink) !important; stroke-width: 2.5px; fill-opa
       <div class="toolbar" id="inAraclar"></div>
       <div id="islenenListe"></div>
     </details>
-    <div class="card">
-      <h2>Kazanım – konu eşleştirmesi</h2>
+    <details class="card kart-katlanir" open>
+      <summary class="kart-ozet"><h2>Kazanım – konu eşleştirmesi</h2></summary>
       <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
       <p id="esOzet"></p>
       <div class="filters"><select id="esSinif" aria-label="Sınıf" title="Hangi sınıfın kazanımları"></select><select id="esDers" aria-label="Ders" title="Ders"></select><select id="esSira" aria-label="Sıralama" title="Sıralama"></select><button type="button" class="btn small" id="btnKonuDuzenle">Bu dersin konularını ekle / sil</button></div>
       <p id="esSecimOzet" class="muted small"></p>
       <div id="esTablo"></div>
-    </div>
+    </details>
     <div class="card" id="esRaporKart">
       <h2>Eşleştirme raporu (öğretmene göndermek için)</h2>
       <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen <b>“Eşleştiği konu”</b> sütununu düzeltip (yanlışsa değiştirerek, boşsa doldurarak) geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>

@@ -645,7 +645,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .haftalik[open] > summary::before { transform: rotate(90deg); }
 .kart-katlanir > summary.kart-ozet { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
 .kart-katlanir > summary.kart-ozet::-webkit-details-marker { display: none; }
-.kart-katlanir > summary.kart-ozet::before { content: '▸'; color: var(--primary); font-weight: 900; font-size: 16px; transition: transform .2s; }
+.kart-katlanir > summary.kart-ozet::before { content: '▸'; color: var(--text); font-weight: 900; font-size: 16px; transition: transform .2s; }
 .kart-katlanir[open] > summary.kart-ozet::before { transform: rotate(90deg); }
 .kart-katlanir > summary.kart-ozet h2 { margin: 0; }
 .kart-katlanir:not([open]) { padding-bottom: 14px; }
