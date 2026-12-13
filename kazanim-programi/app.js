@@ -2946,6 +2946,7 @@ function renkliExcel(sayfalar) {
 <cols>${(sy.genislik || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${satirlar.join('')}</sheetData>
 ${birlestir.length ? `<mergeCells count="${birlestir.length}">${birlestir.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}
+${(sy.dogrulama && r > donmaSatiri) ? `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${sutunHarf(sy.dogrulama.sut)}${donmaSatiri + 1}:${sutunHarf(sy.dogrulama.sut)}${r}"><formula1>&quot;${sy.dogrulama.secenekler.join(',')}&quot;</formula1></dataValidation></dataValidations>` : ''}
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
 </worksheet>`;
     return { ad, xml };
@@ -3028,18 +3029,18 @@ function konuSayfalari(konular, aciklama, opt = {}) {
       if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
       if (kazanimYaz) {
         const ks = (kazMap.get(t.id) || []).map(k => kazanimEtiket(k));
-        satirlar.push({ h: [d, t.seviye, t.ad, konuIslendiMi(t) ? '1' : '', ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
+        satirlar.push({ h: [d, t.seviye, t.ad, konuIslendiMi(t) ? 'Evet' : 'Hayır', ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
       } else {
-        satirlar.push([d, t.seviye, t.ad, konuIslendiMi(t) ? '1' : '']);
+        satirlar.push([d, t.seviye, t.ad, konuIslendiMi(t) ? 'Evet' : 'Hayır']);
       }
     });
     return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${MEB_KONU_KAYNAK})`, aciklama,
-      basliklar, satirlar, genislik, hizala };
+      basliklar, satirlar, genislik, hizala, dogrulama: { sut: 3, secenekler: ['Evet', 'Hayır'] } };
   });
 }
 const KONU_ACIKLAMA = [
   'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konular, yüklediğiniz listedeki (PDF) sırayla dizilidir.',
-  'İşlendi sütunu: İşlediğiniz konuların “İşlendi” hücresine 1 yazın (✓, x veya evet da olur). Boş bıraktığınız konular işlenmemiş sayılır. Dosyayı geri yüklediğinizde 1 yazılan konular “işlendi” olarak tanınır.',
+  'İşlendi sütunu: Hücreye dokunun/tıklayın; açılan listeden Evet ya da Hayır seçin (Evet = işlendi). Bu liste her Excel sürümünde, telefon ve tablette de çalışır. Dosyayı geri yüklediğinizde “Evet” olan konular işlendi sayılır.',
   'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. Gelecek yıl yeni listeyi yükleyip eskisini silebilirsiniz.',
 ];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
