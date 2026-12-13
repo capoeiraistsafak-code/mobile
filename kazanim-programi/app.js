@@ -4753,6 +4753,7 @@ function mebKonuYukle(sadeceEksik = false) {
 // ---------------------------------------------------------------------------
 const YKS_KONU_KAYNAK = 'YKS 2026';
 const YKS_SEVIYELER = ['TYT', 'AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık'];
+const YKS_SEVIYE_SET = new Set(YKS_SEVIYELER.map(String));
 const YKS_EDEBIYAT = ['Anlam Bilgisi (Sözcükte, Cümlede ve Paragrafta Anlam)', 'Edebi Bilgiler (Şiir Bilgisi)', 'Edebi Bilgiler (Düzyazı Türleri)', 'İslamiyet Öncesi Türk Edebiyatı', 'İslami Dönem İlk Dil ve Edebiyat Ürünleri', 'Divan Edebiyatı', 'Halk Edebiyatı', 'Edebi Akımlar', 'Tanzimat Edebiyatı', 'Servetifünun Edebiyatı', 'Fecr-i Ati Edebiyatı', 'Milli Edebiyat', 'Cumhuriyet Şiiri', 'Cumhuriyet Romanı', 'Cumhuriyet Dönemi', 'Dünya Edebiyatı', 'Çağdaş Türk Edebiyatı', 'Eser Özetleri'];
 const YKS_TARIH_AYT = ['Tarih Bilimine Giriş', 'İlk Çağ Medeniyetleri', 'İslam Öncesi Türk Tarihi', 'İslam Tarihi ve Medeniyeti', 'İlk Türk İslam Devletleri', 'Türkiye Tarihi', 'Orta Çağ\'da Avrupa', 'Beylikten Devlete', 'Dünya Gücü: Osmanlı Devleti', 'Arayış Yılları', 'Yeni ve Yakın Çağ\'da Avrupa', 'Yüzyıl Değişim ve Diploması', 'En Uzun Yüzyıl', 'Osmanlı Kültür ve Medeniyeti', 'Yüzyıl Başlarında Osmanlı Devleti', 'Birinci Dünya Savaşı', 'İnkılap Tarihi Tüm Konular', 'Yüzyıl Başlarında Dünya', 'İkinci Dünya Savaşı', 'Soğuk Savaş Dönemi', 'Yumuşama Dönemi', 'Küreselleşen Dünya'];
 const YKS_COGRAFYA_AYT = ['Beşeri Sistemler', 'Mekansal Bir Sentez: Türkiye', 'Türkiye\'de Tarım ve Hayvancılık', 'Türkiye\'nin Bölgeleri ve Bölgesel Kalkınma Projeleri', 'Küresel Ortam: Bölgeler ve Ülkeler', 'Ülkeler Coğrafyası', 'Ekosistem ve Madde Döngüleri', 'Çevre ve İnsan', 'Doğal Afetler'];
@@ -4857,6 +4858,11 @@ function islenenAdSet() {
 }
 /** Ders + konu adı işlenmiş mi? (herhangi bir sınıf seviyesinde işaretliyse) */
 function konuAdiIslendiMi(ders, ad) { return islenenAdSet().has(norm(ders) + '|' + norm(ad)); }
+/** Bir sınav sorusunun konusu işlenmiş mi? TYT/AYT sınavlarında TYT/AYT konusuna, diğerlerinde sorunun konu adına bakılır. */
+function soruKonuIslendiMi(s, q) {
+  if (sinavYks(s)) { const t = soruEtutKonusu(s, q); return t ? konuAdiIslendiMi(t.ders, t.ad) : false; }
+  return konuAdiIslendiMi(q.ders, soruKonu(q));
+}
 /** Konu durumu süzgecinden geçiyor mu? (islenen / islenmemis tikleri) */
 function islenmeFiltresi(islendi, islenenAc, islenmemisAc) { return islendi ? islenenAc !== false : islenmemisAc !== false; }
 /** Kazanımın bağlı olduğu konu işlendi mi? */
@@ -4931,7 +4937,7 @@ function benzerlikH(mN, mK, tN, tK) {
   return 0.8 * o / Math.min(mK.length, tK.size);
 }
 const dersHavuz = { surum: -1, n: -1, m: new Map() };
-function konuBul(ders, seviye, metinler, ornek, kod = '') {
+function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
   // Ders → konular dizini (konu listesi değişince yenilenir)
   if (dersHavuz.surum !== veriSurum || dersHavuz.n !== S.konular.length) {
     dersHavuz.surum = veriSurum; dersHavuz.n = S.konular.length; dersHavuz.m = new Map();
@@ -4939,6 +4945,8 @@ function konuBul(ders, seviye, metinler, ornek, kod = '') {
   }
   let havuz = dersHavuz.m.get(norm(ders)) || [];
   if (!havuz.length) return null;
+  // Konu havuzunu belirli seviyelerle sınırla (ör. TYT/AYT sınavları yalnız TYT/AYT konularına eşleşir)
+  if (svSet) { havuz = havuz.filter(t => svSet.has(String(t.seviye))); if (!havuz.length) return null; }
   const ayniTur = havuz.filter(t => !!t.ornek === !!ornek);
   if (ayniTur.length) havuz = ayniTur;
   const kn = kodNorm(kod);
@@ -5039,10 +5047,31 @@ function kazanimOtomatikKonuHesapla(k) {
   const metin = String(k.metin || '').replace(/^\S*\d\S*\s+/, '');   // baştaki kodu at
   return konuBul(k.ders, k.seviye, [[k.konu, 1], [metin, 0.75], [k.unite, 0.65]], k.ornek, k.kod);
 }
+/** Sınav TYT/AYT mı? (konular TYT/AYT sisteminden eşleştirilir) */
+function sinavYks(s) { const t = sinavTuru(s); return t === 'TYT' || t === 'AYT'; }
+/** Sınav sorusunu yalnız TYT/AYT konu havuzundan eşleştirir (ders + konu/kazanım metni). */
+function soruYksKonu(s, q) {
+  eslesmeTazele();
+  const ders = soruDers(q);
+  const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
+  const konuAd = (q.konu || k?.konu || k?.unite || '').trim();
+  const metin = k ? String(k.metin || '').replace(/^\S*\d\S*\s+/, '') : '';
+  if (!konuAd && !metin && !k?.unite) return null;
+  const a = `YKS|${ders}|${konuAd}|${metin}|${k?.unite || ''}|${s.ornek ? 1 : 0}`;
+  if (!esle.soruKonu.has(a)) esle.soruKonu.set(a, konuBul(ders, '', [[konuAd, 1], [metin, 0.75], [k?.unite || '', 0.65]], s.ornek, k?.kod || '', YKS_SEVIYE_SET));
+  return esle.soruKonu.get(a);
+}
 /** Sınav sorusunun etüt konusu (kazanımdan; kazanım yoksa sorunun konu adından). */
 function soruEtutKonusu(s, q, seviye) {
+  const yks = sinavYks(s);
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
-  if (k) return kazanimKonusu(k);
+  if (k) {
+    const elle = kzElle(k);
+    if (elle === '-') return null;
+    if (elle) return kazanimKonusu(k);        // elle eşleştirme her zaman geçerli
+    if (yks) { const y = soruYksKonu(s, q); if (y) return y; }   // TYT/AYT → TYT/AYT konusu
+    return kazanimOtomatikKonu(k);
+  }
   const ad = q.konu || '';
   if (!ad) return null;
   eslesmeTazele();
@@ -5051,6 +5080,7 @@ function soruEtutKonusu(s, q, seviye) {
   const elle = S.kazanimKonuAd?.[adA];
   if (elle === '-') return null;
   if (elle) { const l = esle.konuAnahtar.get(elle); if (l) return l.find(t => !!t.ornek === !!s.ornek) || l[0]; }
+  if (yks) { const y = soruYksKonu(s, q); if (y) return y; }   // TYT/AYT → TYT/AYT konusu
   // Aynı adlı kazanım listede varsa onun (Eşleştirme'de görünen) otomatik konusu
   if (!esle.adKazanim) { esle.adKazanim = new Map(); S.kazanimlar.forEach(x => { const xa = kzAdAnahtari(x); if (!esle.adKazanim.has(xa)) esle.adKazanim.set(xa, x); }); }
   const kAyni = esle.adKazanim.get(adA);
@@ -5910,6 +5940,15 @@ function etutOlaylari() {
       });
       return;
     }
+    if (e.target.closest('#btnKonuIkiSistem')) {
+      onayla('Konu listeleri yalnız iki sisteme indirilsin mi? Senin yüklediğin diğer bütün konu listeleri silinir; yerine MEB 2026–2027 ve TYT/AYT (Sayısal, Sözel, Eşit Ağırlık) listeleri yüklenir. Kazanımlar, sınavlar ve sonuçlar silinmez; elle yaptığın kazanım–konu seçimleri korunur.', () => {
+        S.konular = S.konular.filter(t => t.ornek);
+        const nMeb = mebKonuYukle(false), nYks = yksKonuYukle(false);
+        delete S.mebKonuSilindi; eslesmeDegisti(); kaydet(); ciz();
+        toast(`Konular iki sisteme sıfırlandı: ${nMeb} MEB + ${nYks} TYT/AYT konusu.`, 5000);
+      });
+      return;
+    }
     if (e.target.closest('#btnKonuExcel')) { konuDisaAktar('excel'); return; }
     if (e.target.closest('#btnKonuPdf')) { konuDisaAktar('pdf'); return; }
     const sevTumu = e.target.closest('[data-sev-tumu]');
@@ -6734,7 +6773,7 @@ function sinavPuan(s, o, islenme = 'tum') {
   for (const q of s.sorular) {
     const v = r[q.no];
     if (v === 'X') continue;
-    if (islenme !== 'tum') { const isl = konuAdiIslendiMi(q.ders, soruKonu(q)); if (islenme === 'islenmis' ? !isl : isl) continue; }
+    if (islenme !== 'tum') { const isl = soruKonuIslendiMi(s, q); if (islenme === 'islenmis' ? !isl : isl) continue; }
     const x = dersler[q.ders || 'Diğer'] ||= { d: 0, y: 0, b: 0 };
     if (v === 'Y') { x.y++; Y++; } else if (v === 'B') { x.b++; B++; } else { x.d++; D++; }
   }
