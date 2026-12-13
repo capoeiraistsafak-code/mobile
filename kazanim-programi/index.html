@@ -280,9 +280,18 @@ it unless the requester is the copyright owner working on their own program.
         <button class="btn" data-ornek="konu">Örnek Excel</button>
         <button class="btn" id="btnMebKonu">MEB 2026–2027 listesini yükle</button>
         <button class="btn" id="btnYksKonu">TYT/AYT konu listelerini yükle</button>
-        <button class="btn" id="btnKonuExcel">Konu listelerini Excel'e aktar</button>
-        <label class="tur-tik" title="İşaretlerseniz her konunun yanına eşleştiği kazanımlar da yazılır; konu hücresi birleştirilip ortalanır."><input type="checkbox" id="konuKazanimYaz"> Kazanımları yaz</label>
         <button class="btn danger" id="btnKonuHepsiSil">Tüm listeleri sil</button>
+      </div>
+      <div class="toolbar konu-disa">
+        <span class="muted small" style="align-self:center">Öğretmene liste (işlenen/işlenmeyen):</span>
+        <button class="btn" id="btnKonuExcel">Excel'e aktar</button>
+        <button class="btn" id="btnKonuPdf">PDF yap</button>
+        <details class="konu-sev-detay"><summary class="btn">Liste seç ▾</summary>
+          <div class="konu-sev-kutu"><div class="konu-sev-araclar"><button type="button" class="link-btn" data-sev-tumu="1">Tümü</button> · <button type="button" class="link-btn" data-sev-tumu="0">Hiçbiri</button></div><div id="konuSevSec" class="konu-sev"></div></div>
+        </details>
+        <label class="tur-tik" title="İşaretliyken her ders ve sınıf ayrı bir dosya olur (bir klasör seçersiniz); işaretsizken tek dosya."><input type="checkbox" id="konuAyri"> Ders/sınıf ayrı ayrı</label>
+        <label class="tur-tik" title="İşaretliyken İşlendi sütununda Evet/Hayır açılır listesi olur; işaretsizken İşlendi boş kalır (öğretmen 1 yazar)."><input type="checkbox" id="konuIslendiListe"> İşlendi: Evet/Hayır</label>
+        <label class="tur-tik" title="İşaretlerseniz her konunun yanına eşleştiği kazanımlar da yazılır; konu hücresi birleştirilip ortalanır."><input type="checkbox" id="konuKazanimYaz"> Kazanımları yaz</label>
       </div>
       <div id="konuListeleri"></div>
     </div>

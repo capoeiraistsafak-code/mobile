@@ -2978,6 +2978,157 @@ ${sayfaXml.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" 
 function renkliExcelIndir(sayfalar, ad) {
   indir(new Blob([renkliExcel(sayfalar)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ad);
 }
+// ---------------------------------------------------------------------------
+// Basit PDF üreteci (Türkçe destekli; gömülü yazı tipi gerektirmez: Helvetica + WinAnsi/Differences)
+// renkliExcel ile aynı "sayfalar" yapısını kullanır.
+// ---------------------------------------------------------------------------
+const PDF_KOD = (() => {
+  const m = {};
+  for (let c = 32; c <= 126; c++) m[String.fromCharCode(c)] = c;
+  Object.assign(m, { 'ç': 231, 'Ç': 199, 'ö': 246, 'Ö': 214, 'ü': 252, 'Ü': 220, 'â': 226, 'î': 238, 'û': 251, 'Â': 194, 'Î': 206, 'Û': 219, 'é': 233, 'è': 232, 'á': 225, 'à': 224, 'ñ': 241,
+    '–': 150, '—': 151, '“': 147, '”': 148, '‘': 145, '’': 146, '…': 133, '•': 149, '·': 183, '°': 176, '«': 171, '»': 187, '€': 128 });
+  Object.assign(m, { 'ı': 129, 'ğ': 130, 'Ğ': 141, 'ş': 143, 'Ş': 144, 'İ': 157 });
+  return m;
+})();
+function pdfStr(s) {
+  let o = '(';
+  for (const ch of String(s)) {
+    let b = PDF_KOD[ch];
+    if (b == null) { const c = ch.charCodeAt(0); b = (c >= 32 && c <= 126) ? c : 63; }
+    if (b === 40 || b === 41 || b === 92) o += '\\' + String.fromCharCode(b);
+    else if (b < 32 || b > 126) o += '\\' + ('00' + b.toString(8)).slice(-3);
+    else o += String.fromCharCode(b);
+  }
+  return o + ')';
+}
+function pdfGen(ch, bold) {
+  if (' iIljt.,:;\'’|!()[]'.includes(ch)) return 0.29;
+  if ('fr-'.includes(ch)) return 0.36;
+  if ('mMwW@%'.includes(ch)) return 0.87;
+  return bold ? 0.60 : 0.53;
+}
+function pdfOlc(s, size, bold) { let w = 0; for (const ch of String(s)) w += pdfGen(ch, bold) * size; return w; }
+function pdfSar(metin, gen, size, bold) {
+  const sonuc = [];
+  String(metin == null ? '' : metin).split('\n').forEach(blok => {
+    const kel = blok.split(/\s+/).filter(Boolean);
+    if (!kel.length) { sonuc.push(''); return; }
+    let cur = '';
+    for (let k of kel) {
+      while (pdfOlc(k, size, bold) > gen && k.length > 1) {
+        let p = '';
+        for (const ch of k) { if (p && pdfOlc(p + ch, size, bold) > gen) break; p += ch; }
+        if (cur) { sonuc.push(cur); cur = ''; }
+        sonuc.push(p); k = k.slice(p.length);
+      }
+      const dene = cur ? cur + ' ' + k : k;
+      if (!cur || pdfOlc(dene, size, bold) <= gen) cur = dene;
+      else { sonuc.push(cur); cur = k; }
+    }
+    if (cur) sonuc.push(cur);
+  });
+  return sonuc.length ? sonuc : [''];
+}
+/** sayfalar: konuSayfalari çıktısı → PDF baytları (Uint8Array). */
+function pdfYap(sayfalar) {
+  const W = 595.28, H = 841.89, M = 34, CW = W - 2 * M;
+  const sayfaOps = [];
+  let ops = null, y = 0;
+  const rgb = hex => { const p = i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3); return `${p(1)} ${p(3)} ${p(5)}`; };
+  const yeniSayfa = () => { ops = []; sayfaOps.push(ops); y = H - M; };
+  const dik = (x, yy, w, h, renk) => ops.push(`${rgb(renk)} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+  const ciz = (x1, y1, x2, y2, renk, kaln = 0.5) => ops.push(`${kaln} w ${rgb(renk)} RG ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+  const satirYaz = (x, baseY, s, size, bold, renk, orta, gen) => {
+    let tx = x; if (orta && gen != null) tx = x + Math.max(0, (gen - pdfOlc(s, size, bold)) / 2);
+    ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${rgb(renk)} rg ${tx.toFixed(2)} ${baseY.toFixed(2)} Td ${pdfStr(s)} Tj ET`);
+  };
+  const S1 = 8.3, LH = S1 * 1.28, PAD = 3, BAS = '#333333';
+  sayfalar.forEach(sy => {
+    const n = sy.basliklar.length;
+    const topG = (sy.genislik || []).reduce((a, b) => a + b, 0) || n;
+    const kolW = (sy.genislik || sy.basliklar.map(() => 1)).map(g => g / topG * CW);
+    const kolX = []; let xx = M; kolW.forEach(w => { kolX.push(xx); xx += w; });
+    const hiz = sy.hizala || [];
+    const renk = sy.renk || '#E07A8B';
+    const koyu = renkKaris(renk, '#000000', 0.2), bant = renkKaris(renk, '#ffffff', 0.74), serit = renkKaris(renk, '#ffffff', 0.95), kenar = renkKaris(renk, '#ffffff', 0.55);
+    yeniSayfa();
+    // Başlık şeridi
+    dik(M, y - 22, CW, 22, renk); satirYaz(M + 6, y - 15, sy.baslik, 12, true, '#ffffff'); y -= 26;
+    // Açıklama (küçük, gri)
+    (sy.aciklama || []).forEach(a => { pdfSar(a, CW, 7, false).forEach(ln => { satirYaz(M, y - 7, ln, 7, false, '#777777'); y -= 9.2; }); });
+    y -= 4;
+    const baslikCiz = () => {
+      dik(M, y - 16, CW, 16, koyu);
+      sy.basliklar.forEach((b, c) => satirYaz(kolX[c] + PAD, y - 11.5, b, 8, true, '#ffffff', hiz[c] === 'center', kolW[c] - 2 * PAD));
+      y -= 16;
+    };
+    baslikCiz();
+    const sayfaKontrol = yuk => { if (y - yuk < M + 6) { yeniSayfa(); baslikCiz(); } };
+    let z = 0;
+    const hucreCiz = (c, deger, baseTop, satirY, orta) => {
+      const lines = pdfSar(deger, kolW[c] - 2 * PAD, S1, false);
+      lines.forEach((ln, i) => satirYaz(kolX[c] + PAD, baseTop - S1 * 0.82 - i * LH, ln, S1, false, BAS, orta, kolW[c] - 2 * PAD));
+      return lines.length;
+    };
+    (sy.satirlar || []).forEach(x => {
+      if (x && !Array.isArray(x) && x.bant !== undefined) {
+        sayfaKontrol(18); dik(M, y - 16, CW, 16, bant); satirYaz(M + PAD, y - 11.5, x.bant, 9, true, koyu); y -= 16; z = 0; return;
+      }
+      if (Array.isArray(x)) {
+        const hh = Math.max(1, ...x.map((v, c) => pdfSar(v, kolW[c] - 2 * PAD, S1, false).length));
+        const rh = hh * LH + 2 * PAD; sayfaKontrol(rh);
+        if (z % 2) dik(M, y - rh, CW, rh, serit);
+        x.forEach((v, c) => hucreCiz(c, v == null ? '' : v, y - PAD, y, hiz[c] === 'center'));
+        ciz(M, y - rh, M + CW, y - rh, kenar, 0.4); y -= rh; z++; return;
+      }
+      // Konu bloğu (kazanım modunda): sol sütunlar birleşik/ortalı, kazanımlar ayrı satırlarda
+      const kazSut = n - 1;
+      const kazlar = [x.h[kazSut], ...(x.alt || [])].filter((t, i) => i === 0 || (t != null && t !== ''));
+      const kazYuk = kazlar.map(t => pdfSar(t, kolW[kazSut] - 2 * PAD, S1, false).length);
+      const solYuk = Math.max(1, ...[0, 1, 2, 3].filter(c => c < n).map(c => pdfSar(x.h[c], kolW[c] - 2 * PAD, S1, false).length));
+      const kazTop = kazYuk.reduce((a, b) => a + b, 0) + (kazlar.length - 1) * 0.5;
+      const rh = Math.max(solYuk, kazTop) * LH + 2 * PAD; sayfaKontrol(rh);
+      if (z % 2) dik(M, y - rh, CW, rh, serit);
+      // sol sütunlar dikey ortalı
+      [0, 1, 2, 3].filter(c => c < n).forEach(c => {
+        const ln = pdfSar(x.h[c], kolW[c] - 2 * PAD, S1, false);
+        const blokYuk = ln.length * LH, ust = y - (rh - blokYuk) / 2;
+        ln.forEach((t, i) => satirYaz(kolX[c] + PAD, ust - S1 * 0.82 - i * LH, t, S1, false, BAS, hiz[c] === 'center', kolW[c] - 2 * PAD));
+      });
+      // kazanımlar
+      let ky = y - PAD;
+      kazlar.forEach((t, i) => { const nn = hucreCiz(kazSut, t, ky, ky, false); ky -= nn * LH + 0.5 * LH * 0; if (i < kazlar.length - 1) { ciz(kolX[kazSut], ky, M + CW, ky, serit === renk ? kenar : renkKaris(renk, '#ffffff', 0.8), 0.3); } });
+      // sütun ayraç çizgileri
+      [1, 2, 3, kazSut].filter(c => c < n).forEach(c => ciz(kolX[c], y, kolX[c], y - rh, kenar, 0.3));
+      ciz(M, y - rh, M + CW, y - rh, kenar, 0.4); y -= rh; z++;
+    });
+  });
+  if (!sayfaOps.length) yeniSayfa();
+  // ---- PDF nesnelerini birleştir ----
+  const enc = `<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [129 /dotlessi /gbreve 141 /Gbreve 143 /scedilla /Scedilla 157 /Idotaccent] >>`;
+  const toplam = 5 + 2 * sayfaOps.length;
+  const off = [];
+  let pdf = '%PDF-1.4\n%âãÏÓ\n';
+  const yaz = (num, body) => { off[num] = pdf.length; pdf += `${num} 0 obj\n${body}\nendobj\n`; };
+  const kids = sayfaOps.map((_, i) => `${7 + 2 * i} 0 R`).join(' ');
+  yaz(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+  yaz(2, `<< /Type /Pages /Kids [${kids}] /Count ${sayfaOps.length} >>`);
+  yaz(3, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding 5 0 R >>`);
+  yaz(4, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding 5 0 R >>`);
+  yaz(5, enc);
+  sayfaOps.forEach((o, i) => {
+    const akis = o.join('\n');
+    yaz(6 + 2 * i, `<< /Length ${akis.length} >>\nstream\n${akis}\nendstream`);
+    yaz(7 + 2 * i, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`);
+  });
+  const xrefOff = pdf.length;
+  pdf += `xref\n0 ${toplam + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= toplam; i++) pdf += ('0000000000' + off[i]).slice(-10) + ' 00000 n \n';
+  pdf += `trailer\n<< /Size ${toplam + 1} /Root 1 0 R >>\nstartxref\n${xrefOff}\n%%EOF`;
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return bytes;
+}
 // Her dersin kendi rengi (Excel sekmeleri ve başlıkları)
 const DERS_RENK = { 'Fen Bilimleri': '#2E9E6B', 'Sosyal Bilgiler': '#C98A2E', 'T.C. İnkılap Tarihi ve Atatürkçülük': '#B04A4A', 'İngilizce': '#4A6FD8', 'Türkçe': '#E0607E', 'Türk Dili ve Edebiyatı': '#C2477A', 'Matematik': '#3F7DD8', 'Fizik': '#7B5CD6', 'Kimya': '#1F9E8F',
   'Biyoloji': '#3E9E4F', 'Tarih': '#B5793B', 'Coğrafya': '#2B8CB0', 'Felsefe': '#8E6C8A', 'Felsefe Grubu': '#A0607E', 'Din Kültürü ve Ahlak Bilgisi': '#5B8A72' };
@@ -3013,6 +3164,8 @@ function konuKazanimHaritasi() {
  */
 function konuSayfalari(konular, aciklama, opt = {}) {
   const kazanimYaz = !!opt.kazanimYaz;
+  const islendiListe = opt.islendiListe !== false; // true: Evet/Hayır açılır liste; false: boş (işlenmiş → 1)
+  const islendiDeger = t => islendiListe ? (konuIslendiMi(t) ? 'Evet' : 'Hayır') : (konuIslendiMi(t) ? '1' : '');
   const dersler = [...new Set(konular.map(t => t.ders))];
   const sira = Object.keys(MEB_KONU_2026);
   dersler.sort((a, b) => ((sira.indexOf(a) + 1) || 99) - ((sira.indexOf(b) + 1) || 99) || cmpTr(a, b));
@@ -3020,22 +3173,25 @@ function konuSayfalari(konular, aciklama, opt = {}) {
   const basliklar = kazanimYaz ? ['Ders', 'Sınıf', 'Konu', 'İşlendi', 'Kazanımlar'] : ['Ders', 'Sınıf', 'Konu', 'İşlendi'];
   const genislik = kazanimYaz ? [16, 8, 46, 10, 62] : [16, 8, 58, 12];
   const hizala = kazanimYaz ? ['center', 'center', 'center', 'center', ''] : ['center', 'center', '', 'center'];
+  const dogrulama = islendiListe ? { sut: 3, secenekler: ['Evet', 'Hayır'] } : null;
   return dersler.map(d => {
     const l = konular.filter(t => t.ders === d)
       .sort((a, b) => konuSeviyeSira(a.seviye) - konuSeviyeSira(b.seviye) || cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+    const kaynaklar = [...new Set(l.map(t => t.kaynak).filter(Boolean))];
+    const kaynakAd = kaynaklar.length === 1 ? kaynaklar[0] : (kaynaklar.length ? '' : MEB_KONU_KAYNAK);
     const satirlar = [];
     let sv = null;
     l.forEach(t => {
       if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
       if (kazanimYaz) {
         const ks = (kazMap.get(t.id) || []).map(k => kazanimEtiket(k));
-        satirlar.push({ h: [d, t.seviye, t.ad, konuIslendiMi(t) ? 'Evet' : 'Hayır', ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
+        satirlar.push({ h: [d, t.seviye, t.ad, islendiDeger(t), ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
       } else {
-        satirlar.push([d, t.seviye, t.ad, konuIslendiMi(t) ? 'Evet' : 'Hayır']);
+        satirlar.push([d, t.seviye, t.ad, islendiDeger(t)]);
       }
     });
-    return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${MEB_KONU_KAYNAK})`, aciklama,
-      basliklar, satirlar, genislik, hizala, dogrulama: { sut: 3, secenekler: ['Evet', 'Hayır'] } };
+    return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ${kaynakAd ? ` (${kaynakAd})` : ''}`, aciklama,
+      basliklar, satirlar, genislik, hizala, dogrulama };
   });
 }
 const KONU_ACIKLAMA = [
@@ -3062,15 +3218,72 @@ function ornekExcelIndir(tur) {
   const v = ornekExcelSayfalari(tur);
   renkliExcelIndir(v.sayfalar, v.dosya);
 }
-/** Programdaki konu listelerini (örnekler hariç) aynı renkli düzende Excel'e aktarır: düzenleyip yeniden yüklenebilir. */
-function konuListesiExcel() {
-  const l = S.konular.filter(t => !t.ornek);
+/** Konu kartındaki dışa aktarma seçenekleri (tikler + seçili seviyeler). */
+function konuSecimAyarlari() {
+  return {
+    kazanimYaz: !!($('#konuKazanimYaz') && $('#konuKazanimYaz').checked),
+    islendiListe: !!($('#konuIslendiListe') && $('#konuIslendiListe').checked),
+    ayri: !!($('#konuAyri') && $('#konuAyri').checked),
+    seviyeler: $$('#konuSevSec input[type=checkbox]:checked').map(c => c.dataset.sev),
+  };
+}
+/**
+ * Programdaki konu listelerini Excel veya PDF olarak aktarır.
+ * Seçeneklere göre: seçili seviyeler, kazanım sütunu, İşlendi (boş/Evet-Hayır), tek dosya ya da ders+sınıf ayrı dosyalar.
+ */
+async function konuDisaAktar(tur) {
+  let l = S.konular.filter(t => !t.ornek);
   if (!l.length) { toast('Aktarılacak konu listesi yok.'); return; }
-  const kazanimYaz = !!($('#konuKazanimYaz') && $('#konuKazanimYaz').checked);
-  const aciklama = kazanimYaz
-    ? [...KONU_ACIKLAMA, 'Kazanımlar sütunu: Her konunun eşleştiği kazanımlar ayrı satırlarda listelenir; konunun Ders/Sınıf/Konu/İşlendi hücreleri tek büyük hücrede birleştirilip ortalanır.']
+  const a = konuSecimAyarlari();
+  if (a.seviyeler.length) { const set = new Set(a.seviyeler); l = l.filter(t => set.has(String(t.seviye))); }
+  if (!l.length) { toast('Seçtiğiniz listelerde konu yok.'); return; }
+  const opt = { kazanimYaz: a.kazanimYaz, islendiListe: a.islendiListe };
+  const aciklama = a.kazanimYaz
+    ? [...KONU_ACIKLAMA, 'Kazanımlar sütunu: Her konunun eşleştiği kazanımlar ayrı satırlarda listelenir; konunun sol hücreleri tek büyük hücrede birleştirilip ortalanır.']
     : KONU_ACIKLAMA;
-  renkliExcelIndir(konuSayfalari(l, aciklama, { kazanimYaz }), `Konu_Listeleri_${bugun()}.xlsx`);
+  const pdf = tur === 'pdf';
+  const uzanti = pdf ? '.pdf' : '.xlsx';
+  const mime = pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const uret = sayfalar => pdf ? pdfYap(sayfalar) : renkliExcel(sayfalar);
+  if (a.ayri) {
+    const g = new Map();
+    l.forEach(t => { const key = `${t.ders}\u0000${t.seviye || ''}`; if (!g.has(key)) g.set(key, []); g.get(key).push(t); });
+    const dsira = Object.keys(MEB_KONU_2026);
+    const gruplar = [...g.values()].sort((A, B) =>
+      ((dsira.indexOf(A[0].ders) + 1) || 99) - ((dsira.indexOf(B[0].ders) + 1) || 99) || cmpTr(A[0].ders, B[0].ders) ||
+      konuSeviyeSira(A[0].seviye) - konuSeviyeSira(B[0].seviye));
+    const dosyalar = gruplar.map(gl => {
+      const d = gl[0].ders, svAd = seviyeAdi(gl[0].seviye || '') || 'Sınıfsız';
+      return { ad: pdfAdi(`${d} ${svAd} ${bugun()}`) + uzanti, veri: uret(konuSayfalari(gl, aciklama, opt)) };
+    });
+    if (klasorTaniticiDestek()) {
+      let dir = null;
+      try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); }
+      catch (e) { if (e && e.name === 'AbortError') return; dir = null; }
+      if (dir) {
+        let n = 0, hata = 0;
+        for (const f of dosyalar) {
+          try { const fh = await dir.getFileHandle(f.ad, { create: true }); const w = await fh.createWritable(); await w.write(new Blob([f.veri])); await w.close(); n++; }
+          catch (e) { hata++; }
+        }
+        toast(`${n} dosya “${dir.name}” klasörüne kaydedildi${hata ? `, ${hata} yazılamadı` : ''}.`, 5000); return;
+      }
+    }
+    for (const f of dosyalar) { await indir(new Blob([f.veri], { type: mime }), f.ad); await new Promise(r => setTimeout(r, 400)); }
+    toast(`${dosyalar.length} dosya ayrı ayrı indirildi.`, 5000); return;
+  }
+  await indir(new Blob([uret(konuSayfalari(l, aciklama, opt))], { type: mime }), `Konu_Listeleri_${bugun()}${uzanti}`);
+}
+function konuListesiExcel() { return konuDisaAktar('excel'); }
+/** Dışa aktarma için seviye (liste) seçim kutularını doldurur; önceki seçim korunur, varsayılan hepsi işaretli. */
+function konuSevSecDoldur() {
+  const kutu = $('#konuSevSec'); if (!kutu) return;
+  const onceki = {}; $$('#konuSevSec input[type=checkbox]').forEach(c => onceki[c.dataset.sev] = c.checked);
+  const sevler = [...new Set(S.konular.filter(t => !t.ornek).map(t => String(t.seviye)))]
+    .sort((a, b) => konuSeviyeSira(a) - konuSeviyeSira(b) || cmpTr(a, b));
+  kutu.innerHTML = sevler.length
+    ? sevler.map(sv => `<label class="tur-tik"><input type="checkbox" data-sev="${esc(sv)}"${onceki[sv] === false ? '' : ' checked'}> ${esc(seviyeAdi(sv))}</label>`).join('')
+    : '<span class="muted small">Önce konu listesi yükleyin.</span>';
 }
 
 // ---------------------------------------------------------------------------
@@ -5031,6 +5244,7 @@ function cizEslestirme() {
         ${l[0].ornek ? '' : `<button type="button" class="btn small danger" data-konu-sil="${esc(l[0].ders)}|${esc(l[0].seviye)}">Sil</button>`}</td></tr>`).join('')}
     </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
+  konuSevSecDoldur();
 
   // Sınıf seçimi (ör. yalnız 8. sınıf kazanımları); ders listesi o sınıfta kazanımı olan derslerdir
   const esSiniflar = [...new Set(S.kazanimlar.map(k => String(k.seviye || '')).filter(Boolean))].sort(esSevCmp);
@@ -5683,7 +5897,10 @@ function etutOlaylari() {
       });
       return;
     }
-    if (e.target.closest('#btnKonuExcel')) { konuListesiExcel(); return; }
+    if (e.target.closest('#btnKonuExcel')) { konuDisaAktar('excel'); return; }
+    if (e.target.closest('#btnKonuPdf')) { konuDisaAktar('pdf'); return; }
+    const sevTumu = e.target.closest('[data-sev-tumu]');
+    if (sevTumu) { $$('#konuSevSec input[type=checkbox]').forEach(c => c.checked = sevTumu.dataset.sevTumu === '1'); return; }
     if (e.target.closest('#btnKonuHepsiSil')) {
       onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
         S.konular = S.konular.filter(t => t.ornek); S.mebKonuSilindi = true; eslesmeDegisti(); kaydet(); ciz(); toast('Konu listeleri silindi.');
