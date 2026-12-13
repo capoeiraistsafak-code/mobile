@@ -186,6 +186,13 @@ const kurumTipAdi = tip => S.kurumTurleri?.find(t => t.key === tip)?.ad || trBas
 const kurumSistemi = tip => (S.kurumTurleri?.find(t => t.key === tip)?.sistem === 'yks') ? 'yks' : 'meb';
 const tumTipler = () => (S.kurumTurleri || VARSAYILAN_KURUM_TURLERI).map(t => t.key);
 const kurumTipi = key => KURUM[key]?.tip || (String(key).startsWith('kurs') ? 'kurs' : String(key).startsWith('dk') ? 'dk' : 'okul');
+/** Bir kuruma/seviyeye karşılık gelen konu-kazanım seviyeleri. Kurum türünün son sınıf sistemi
+ *  TYT/AYT ise 12. sınıf ve mezunlar TYT + tüm AYT seviyelerine göre değerlendirilir; aksi halde seviyenin kendisi. */
+function sonSinifSeviyeleri(seviye, kurumKey) {
+  if ((seviye === '12' || seviye === 'Mezun') && kurumSistemi(kurumTipi(kurumKey)) === 'yks' && typeof YKS_SEVIYELER !== 'undefined')
+    return YKS_SEVIYELER.slice();
+  return [seviye];
+}
 /** Deneme Kulübü türünü ve kurumunu ekler (yoksa); şubesinde "DK" yazan eski sınıfları Deneme Kulübü'ne taşır. */
 function denemeKulubuEkle() {
   let tur = S.kurumTurleri.find(t => t.key === 'dk') || S.kurumTurleri.find(t => norm(t.ad) === norm('Deneme Kulübü'));
@@ -3770,7 +3777,7 @@ function sinavKazanimlari(s) {
   // Sınavla aynı türdeki kazanımlar önce; yoksa sistemde tanımlı bütün kazanımlar
   let l = S.kazanimlar.filter(k => !!k.ornek === !!s.ornek);
   if (!l.length) l = S.kazanimlar.slice();
-  const sv = s.seviye ? [s.seviye] : kurumAl(s.kurum).seviyeler;
+  const sv = s.seviye ? sonSinifSeviyeleri(s.seviye, s.kurum) : kurumAl(s.kurum).seviyeler;
   const uygun = l.filter(k => !k.seviye || sv.includes(k.seviye));
   if (uygun.length) l = uygun;
   return l.slice().sort((a, b) => cmpTr(a.ders, b.ders) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
