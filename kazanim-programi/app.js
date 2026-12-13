@@ -3298,7 +3298,10 @@ function konuListesiExcel() { return konuDisaAktar('excel'); }
 function konuSevSecDoldur() {
   const kutu = $('#konuSevSec'); if (!kutu) return;
   const onceki = {}; $$('#konuSevSec input[type=checkbox]').forEach(c => onceki[c.dataset.sev] = c.checked);
+  const sistem = (($('#konuSistem .sis-sec.aktif') || {}).dataset || {}).konuSis || '';
+  const yksSet = new Set(typeof YKS_SEVIYELER !== 'undefined' ? YKS_SEVIYELER : []);
   const sevler = [...new Set(S.konular.filter(t => !t.ornek).map(t => String(t.seviye)))]
+    .filter(sv => sistem === 'yks' ? yksSet.has(sv) : sistem === 'meb' ? !yksSet.has(sv) : true)
     .sort((a, b) => konuSeviyeSira(a) - konuSeviyeSira(b) || cmpTr(a, b));
   kutu.innerHTML = sevler.length
     ? sevler.map(sv => `<label class="tur-tik"><input type="checkbox" data-sev="${esc(sv)}"${onceki[sv] === false ? '' : ' checked'}> ${esc(seviyeAdi(sv))}</label>`).join('')
@@ -5921,7 +5924,7 @@ function etutOlaylari() {
     const sevTumu = e.target.closest('[data-sev-tumu]');
     if (sevTumu) { $$('#konuSevSec input[type=checkbox]').forEach(c => c.checked = sevTumu.dataset.sevTumu === '1'); return; }
     const sisSec = e.target.closest('#konuSistem [data-konu-sis]');
-    if (sisSec) { $$('#konuSistem .sis-sec').forEach(b => b.classList.toggle('aktif', b === sisSec)); return; }
+    if (sisSec) { $$('#konuSistem .sis-sec').forEach(b => b.classList.toggle('aktif', b === sisSec)); konuSevSecDoldur(); return; }
     if (e.target.closest('#btnKonuHepsiSil')) {
       onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
         S.konular = S.konular.filter(t => t.ornek); S.mebKonuSilindi = true; eslesmeDegisti(); kaydet(); ciz(); toast('Konu listeleri silindi.');
