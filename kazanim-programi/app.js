@@ -48,7 +48,7 @@ const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
-  'Felsefe', 'Geometri',
+  'Felsefe', 'Geometri', 'Mantık', 'Psikoloji', 'Sosyoloji',
 ];
 derinDondur(VARSAYILAN_AYARLAR); derinDondur(VARSAYILAN_DERSLER);   // fabrika ayarları kilitli
 
@@ -4459,6 +4459,81 @@ function mebKonuYukle(sadeceEksik = false) {
 }
 
 // ---------------------------------------------------------------------------
+// YKS (TYT / AYT) konu listeleri — rehberlikservisim.com 2026 konu dağılımı
+// Her sınav bölümü bir "seviye" olur: TYT, AYT Sayısal, AYT Sözel, AYT Eşit Ağırlık.
+// (Ders adları programdakilerle uyumlu: AYT "Edebiyat" → "Türk Dili ve Edebiyatı", "Din Kültürü" → tam ad.)
+// ---------------------------------------------------------------------------
+const YKS_KONU_KAYNAK = 'YKS 2026';
+const YKS_SEVIYELER = ['TYT', 'AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık'];
+const YKS_EDEBIYAT = ['Anlam Bilgisi (Sözcükte, Cümlede ve Paragrafta Anlam)', 'Edebi Bilgiler (Şiir Bilgisi)', 'Edebi Bilgiler (Düzyazı Türleri)', 'İslamiyet Öncesi Türk Edebiyatı', 'İslami Dönem İlk Dil ve Edebiyat Ürünleri', 'Divan Edebiyatı', 'Halk Edebiyatı', 'Edebi Akımlar', 'Tanzimat Edebiyatı', 'Servetifünun Edebiyatı', 'Fecr-i Ati Edebiyatı', 'Milli Edebiyat', 'Cumhuriyet Şiiri', 'Cumhuriyet Romanı', 'Cumhuriyet Dönemi', 'Dünya Edebiyatı', 'Çağdaş Türk Edebiyatı', 'Eser Özetleri'];
+const YKS_TARIH_AYT = ['Tarih Bilimine Giriş', 'İlk Çağ Medeniyetleri', 'İslam Öncesi Türk Tarihi', 'İslam Tarihi ve Medeniyeti', 'İlk Türk İslam Devletleri', 'Türkiye Tarihi', 'Orta Çağ\'da Avrupa', 'Beylikten Devlete', 'Dünya Gücü: Osmanlı Devleti', 'Arayış Yılları', 'Yeni ve Yakın Çağ\'da Avrupa', 'Yüzyıl Değişim ve Diploması', 'En Uzun Yüzyıl', 'Osmanlı Kültür ve Medeniyeti', 'Yüzyıl Başlarında Osmanlı Devleti', 'Birinci Dünya Savaşı', 'İnkılap Tarihi Tüm Konular', 'Yüzyıl Başlarında Dünya', 'İkinci Dünya Savaşı', 'Soğuk Savaş Dönemi', 'Yumuşama Dönemi', 'Küreselleşen Dünya'];
+const YKS_COGRAFYA_AYT = ['Beşeri Sistemler', 'Mekansal Bir Sentez: Türkiye', 'Türkiye\'de Tarım ve Hayvancılık', 'Türkiye\'nin Bölgeleri ve Bölgesel Kalkınma Projeleri', 'Küresel Ortam: Bölgeler ve Ülkeler', 'Ülkeler Coğrafyası', 'Ekosistem ve Madde Döngüleri', 'Çevre ve İnsan', 'Doğal Afetler'];
+const YKS_MAT_AYT = ['Temel Kavramlar', 'Sayı Basamakları', 'Bölme ve Bölünebilme', 'EBOB-EKOK', 'Rasyonel Sayılar', 'Basit Eşitsizlikler', 'Mutlak Değer', 'Üslü Sayılar', 'Köklü Sayılar', 'Çarpanlara Ayırma', 'Oran Orantı', 'Denklem Çözme', 'Problemler', 'Kümeler', 'Kartezyen Çarpım', 'Mantık', 'Fonksiyonlar', 'Polinomlar', '2. Dereceden Denklemler', 'Permütasyon ve Kombinasyon', 'Binom ve Olasılık', 'İstatistik', 'Karmaşık Sayılar', '2. Dereceden Eşitsizlikler', 'Parabol', 'Trigonometri', 'Logaritma', 'Diziler', 'Limit', 'Türev', 'İntegral'];
+const YKS_GEO_AYT = ['Doğruda ve Üçgende Açılar', 'Dik ve Özel Üçgenler', 'Dik Üçgende Trigonometrik Bağıntılar', 'İkizkenar ve Eşkenar Üçgen', 'Üçgende Alanlar', 'Üçgende Açıortay Bağıntıları', 'Üçgende Kenarortay Bağıntıları', 'Üçgende Eşlik ve Benzerlik', 'Üçgende Açı-Kenar Bağıntıları', 'Çokgenler', 'Dörtgenler', 'Yamuk', 'Paralelkenar', 'Eşkenar Dörtgen – Deltoid', 'Dikdörtgen', 'Çemberde Açılar', 'Çemberde Uzunluk', 'Daire', 'Prizmalar', 'Piramitler', 'Küre', 'Koordinat Düzlemi ve Noktanın Analitiği', 'Doğrunun Analitiği', 'Tekrar Eden, Dönen ve Yansıyan Şekiller', 'Dönüşümlerle Geometri', 'Trigonometri', 'Çemberin Analitiği'];
+const YKS_KONU = {
+  'TYT': {
+    'Türkçe': ['Sözcükte Anlam', 'Cümlede Anlam', 'Paragrafta Anlam', 'Anlatım Biçimleri', 'Ses Bilgisi', 'Yazım Kuralları', 'Noktalama İşaretleri', 'Sözcükte Yapı', 'Sözcük Türleri', 'Edat-Bağlaç-Ünlem', 'Filler', 'Ek Fiil', 'Fiilde Çatı', 'Fiilimsi', 'Cümlenin Öğeleri', 'Cümle Türleri', 'Anlatım Bozuklukları'],
+    'Matematik': ['Sayılar', 'Sayı Basamakları', 'Bölme ve Bölünebilme', 'OBEB-OKEK', 'Rasyonel Sayılar', 'Basit Eşitsizlikler', 'Mutlak Değer', 'Üslü Sayılar', 'Köklü Sayılar', 'Çarpanlara Ayırma', 'Oran Orantı', 'Denklem Çözme', 'Problemler', 'Kümeler', 'Fonksiyonlar', 'Permütasyon', 'Kombinasyon', 'Binom', 'Olasılık', 'İstatistik', '2. Dereceden Denklemler', 'Karmaşık Sayılar', 'Polinomlar'],
+    'Geometri': ['Doğruda ve Üçgende Açılar', 'Üçgende Açı-Kenar Bağıntıları', 'Üçgende Benzerlik', 'Üçgende Açıortay-Kenarortay', 'Dik Üçgen', 'İkizkenar Üçgen', 'Eşkenar Üçgen', 'Üçgende Alan', 'Çokgenler', 'Dörtgenler', 'Yamuk-Paralelkenar', 'Eşkenar Dörtgen', 'Dikdörtgen', 'Kare', 'Deltoid', 'Çemberde Açı', 'Çemberde Uzunluk', 'Dairenin Çevresi ve Alanı', 'Doğrunun Analitik İncelenmesi', 'Çemberin Analitik İncelenmesi', 'Katı Cisimler'],
+    'Tarih': ['Tarih Bilimine Giriş', 'Uygarlığın Doğuşu ve İlk Uygarlıklar', 'İlk Türk Devletleri', 'İslam Tarihi ve Uygarlığı', 'Türk-İslam Devletleri', 'Türkler\'in İslamiyeti Kabulü', 'Türkiye Tarihi', 'Beylikten Devlete (1300-1453)', 'Dünya Gücü: Osmanlı Devleti', 'Osmanlı Duraklama Dönemi', 'Gerileme Devri (1699-1792)', 'Arayış Yılları (17. Yüzyıl)', 'Avrupa ve Osmanlı Devleti (18. Yüzyıl)', 'En Uzun Yüzyıl (1800-1922)', '20. Yüzyıl Başlarında Osmanlı Devleti', 'XIX. Yüzyıl Osmanlı Devleti', '1. Dünya Savaşı – Milli Mücadeleye Hazırlık Dönemi', 'Kurtuluş Savaşında Cepheler', 'Türk İnkılabı', 'Atatürkçülük ve Atatürk İlkeleri', 'Türk Dış Politikası'],
+    'Fizik': ['Fizik Bilimine Giriş', 'Madde ve Özellikleri', 'Sıvıların Kaldırma Kuvveti', 'Basınç', 'Isı, Sıcaklık ve Genleşme', 'Hareket ve Kuvvet', 'Dinamik', 'İş, Güç ve Enerji', 'Elektrik', 'Manyetizma', 'Optik'],
+    'Din Kültürü ve Ahlak Bilgisi': ['İnsan ve Din (İnanç)', 'İbadet', 'Hz. Muhammed\'in Hayatı', 'Vahiy ve Akıl', 'İslam Düşüncesi ve Yorumu', 'İslamda Değerler, Sanat ve Laiklik', 'Yaşayan Dinler'],
+    'Biyoloji': ['Canlıların Ortak Özellikleri', 'Canlıların Temel Bileşenleri', 'Hücre ve Organelleri', 'Hücre Zarından Madde Geçişi', 'Canlıların Sınıflandırılması', 'Mitoz ve Eşeysiz Üreme', 'Mayoz ve Eşeyli Üreme', 'Kalıtım', 'Ekosistem Ekolojisi', 'Güncel Çevre Sorunları'],
+    'Felsefe': ['Felsefenin Alanı', 'Bilgi Felsefesi', 'Bilim Felsefesi', 'Varlık Felsefesi', 'Ahlak Felsefesi', 'Siyaset Felsefesi', 'Sanat Felsefesi', 'Din Felsefesi'],
+    'Kimya': ['Kimya Bilimi', 'Atom ve Yapısı', 'Periyodik Sistem', 'Kimyasal Tür Arası Etkileşimler', 'Asitler-Bazlar ve Tuzlar', 'Doğa ve Kimya', 'Kimyasal Tepkimeler', 'Kimyanın Temel Yasaları', 'Maddenin Halleri', 'Karışımlar', 'Endüstride ve Canlılarda Enerji', 'Kimya Her Yerde'],
+    'Coğrafya': ['İnsan ve Coğrafya', 'Dünya\'nın Şekli ve Hareketleri', 'Harita Bilgisi', 'Coğrafi Konum', 'Dünya\'nın Yapısı ve Oluşum Süreci', 'Su Kaynakları-Toprak-Bitkiler', 'İklim Bilgisi', 'Nüfus-Türkiye\'de Nüfus', 'Göç', 'Ekonomik Faaliyetler', 'Ülkeler ve Bölgeler', 'Çevre ve Toplum'],
+  },
+  'AYT Sayısal': {
+    'Matematik': YKS_MAT_AYT,
+    'Geometri': YKS_GEO_AYT,
+    'Fizik': ['Vektörler', 'Kuvvet, Tork ve Denge', 'Kütle Merkezi', 'Basit Makineler', 'Hareket', 'Newton\'un Hareket Yasaları', 'İş, Güç ve Enerji II', 'Atışlar', 'İtme ve Momentum', 'Elektrik Alan ve Potansiyel', 'Paralel Levhalar ve Sığa', 'Manyetik Alan ve Manyetik Kuvvet', 'İndüksiyon, Alternatif Akım ve Transformatörler', 'Çembersel Hareket', 'Kütle Çekim ve Kepler Yasaları', 'Basit Harmonik Hareket', 'Dalga Mekaniği ve Elektromanyetik Dalgalar', 'Atom Modelleri', 'Büyük Patlama ve Radyoaktivite', 'Modern Fizik', 'Modern Fiziğin Teknolojideki Uygulamaları'],
+    'Kimya': ['Modern Atom Teorisi', 'Gazlar', 'Sıvı Çözeltiler ve Çözünürlük', 'Kimyasal Tepkimelerde Enerji', 'Tepkimelerde Hız ve Denge', 'Kimya ve Elektrik', 'Karbon Kimyası', 'Organik Kimya', 'Enerji Kaynakları ve Bilimsel Gelişmeler'],
+    'Biyoloji': ['Sinir Sistemi', 'Endokrin Sistem', 'Duyu Organları', 'Destek ve Hareket Sistemi', 'Sindirim Sistemi', 'Dolaşım ve Bağışıklık Sistemi', 'Solunum Sistemi', 'Üriner Sistem', 'Üreme Sistemi ve Embriyonik Gelişim', 'Komünite ve Popülasyon Ekolojisi', 'Nükleik Asitler', 'Genetik Şifre ve Protein Sentezi', 'Canlılık ve Enerji', 'Fotosentez ve Kemosentez', 'Hücresel Solunum', 'Bitki Biyolojisi', 'Canlılar ve Çevre'],
+  },
+  'AYT Sözel': {
+    'Türk Dili ve Edebiyatı': YKS_EDEBIYAT,
+    'Tarih': YKS_TARIH_AYT,
+    'Coğrafya': YKS_COGRAFYA_AYT,
+    'Felsefe': ['Felsefenin Alanı', 'Bilgi Felsefesi', 'Bilim Felsefesi', 'Varlık Felsefesi', 'Ahlak Felsefesi', 'Siyaset Felsefesi', 'Sanat Felsefesi', 'Din Felsefesi'],
+    'Mantık': ['Mantığa Giriş', 'Klasik Mantık', 'Mantık ve Dil', 'Sembolik Mantık'],
+    'Psikoloji': ['Psikoloji Bilimini Tanıyalım', 'Psikolojinin Temel Süreçleri', 'Öğrenme, Bellek, Düşünme', 'Ruh Sağlığının Temelleri'],
+    'Sosyoloji': ['Sosyolojiye Giriş', 'Birey ve Toplum', 'Toplumsal Yapı', 'Toplumsal Değişme ve Gelişme', 'Toplum ve Kültür', 'Toplumsal Kurumlar'],
+    'Din Kültürü ve Ahlak Bilgisi': ['Dünya ve Ahiret', 'Kur\'an\'a Göre Hz. Muhammed', 'Kur\'an\'da Bazı Kavramlar', 'Kur\'an\'dan Mesajlar', 'İnançla İlgili Meseleler', 'İslam ve Bilim', 'Anadolu\'da İslam', 'İslam Düşüncesinde Tasavvufi Yorumlar ve Mezhepler', 'Güncel Dini Meseleler', 'Yaşayan Dinler'],
+  },
+  'AYT Eşit Ağırlık': {
+    'Türk Dili ve Edebiyatı': YKS_EDEBIYAT,
+    'Tarih': YKS_TARIH_AYT,
+    'Coğrafya': YKS_COGRAFYA_AYT,
+    'Matematik': YKS_MAT_AYT,
+    'Geometri': YKS_GEO_AYT,
+  },
+};
+/** YKS konu listelerini düz diziye çevirir: {ders, seviye, unite, ad, sira}. */
+function yksKonuListesi() {
+  const l = [];
+  Object.entries(YKS_KONU).forEach(([seviye, g]) => Object.entries(g).forEach(([ders, konular]) => konular.forEach((ad, i) =>
+    l.push({ ders, seviye, unite: '', ad, sira: i }))));
+  return l;
+}
+/** TYT/AYT konu listelerini yükler. Her sınav bölümü bir seviye olur; dersler ve seviyeler eksikse eklenir. */
+function yksKonuYukle(sadeceEksik = false) {
+  YKS_SEVIYELER.forEach(s => { if (!S.seviyeler.includes(s)) S.seviyeler.push(s); });
+  const l = yksKonuListesi();
+  const g = t => `${norm(t.ders)}|${t.seviye}`;
+  const gruplar = new Set(l.map(g)), mevcut = new Set(S.konular.filter(t => !t.ornek).map(g));
+  if (!sadeceEksik) S.konular = S.konular.filter(t => t.ornek || !gruplar.has(g(t)));
+  let n = 0;
+  l.forEach(t => {
+    if (sadeceEksik && mevcut.has(g(t))) return;
+    S.konular.push({ id: uid(), ...t, kaynak: YKS_KONU_KAYNAK }); n++;
+    if (!S.dersler.some(d => norm(d) === norm(t.ders))) S.dersler.push(t.ders);
+  });
+  seviyeleriSirala();
+  eslesmeDegisti();
+  return n;
+}
+
+// ---------------------------------------------------------------------------
 // ETÜT: MEB kitaplarındaki konu listeleri → kazanım–konu eşleştirmesi → konu bazında etüt listesi.
 // Etüt KONU bazında yazılır (kazanım değil); öğretmen adı hiç kullanılmaz.
 // ---------------------------------------------------------------------------
@@ -4967,8 +5042,8 @@ function cizIslenen() {
   const liste = dersKonu.filter(t => !filtre.inSinif || String(t.seviye) === filtre.inSinif)
     .sort((a, b) => esSevCmp(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
   const islenenSay = liste.filter(konuIslendiMi).length;
-  $('#inAraclar').innerHTML = liste.length
-    ? `<button type="button" class="btn small" data-in-hepsi="1">Hepsini işlendi işaretle</button><button type="button" class="btn small" data-in-hepsi="0">⬜ Hepsinin işaretini kaldır</button>`
+  $('#inAraclar').innerHTML = dersler.length
+    ? `${liste.length ? `<button type="button" class="btn small" data-in-hepsi="1">Hepsini işlendi işaretle</button><button type="button" class="btn small" data-in-hepsi="0">⬜ Hepsinin işaretini kaldır</button>` : ''}<button type="button" class="btn small" data-in-duzenle>Konu ekle / sil</button>`
     : '';
   $('#inOzet').innerHTML = !dersler.length ? '<span class="muted">Önce yukarıdan konu listesi yükleyin.</span>'
     : `<b>${esc(filtre.inDers)}</b>${filtre.inSinif ? ' · ' + esc(seviyeAdi(filtre.inSinif)) : ''}: <b>${liste.length}</b> konu · <span class="chip green">${islenenSay} işlendi</span> <span class="chip">${liste.length - islenenSay} işlenmedi</span>`;
@@ -5540,6 +5615,12 @@ function etutOlaylari() {
       });
       return;
     }
+    if (e.target.closest('#btnYksKonu')) {
+      onayla('TYT ve AYT (Sayısal, Sözel, Eşit Ağırlık) konu listeleri yüklensin mi? Her sınav bölümü ayrı bir liste (seviye) olarak eklenir; aynı bölümün şu anki listesi değişir, elle yaptığın kazanım–konu seçimleri korunur.', () => {
+        const n = yksKonuYukle(false); delete S.mebKonuSilindi; eslesmeDegisti(); kaydet(); ciz(); toast(`${n} konu yüklendi (TYT + AYT, ${YKS_KONU_KAYNAK}).`, 5000);
+      });
+      return;
+    }
     if (e.target.closest('#btnKonuExcel')) { konuListesiExcel(); return; }
     if (e.target.closest('#btnKonuHepsiSil')) {
       onayla('Bütün konu listeleri silinsin mi? Kazanımlar, sınavlar ve sonuçlar silinmez. Sonra yeni yılın listesini Excel\'den yükleyebilirsin.', () => {
@@ -5631,6 +5712,7 @@ function etutOlaylari() {
     islendiAyarla(t, !konuIslendiMi(t)); cizIslenen();
   });
   $('#inAraclar').addEventListener('click', e => {
+    if (e.target.closest('[data-in-duzenle]')) { konuDuzenleDialog(filtre.inDers, filtre.inSinif); return; }
     const b = e.target.closest('[data-in-hepsi]'); if (!b) return;
     const deger = b.dataset.inHepsi === '1';
     const kl = S.konular.filter(t => !t.ornek && t.ders === filtre.inDers && (!filtre.inSinif || String(t.seviye) === filtre.inSinif));
