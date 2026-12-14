@@ -10532,6 +10532,159 @@ function tamEkranOlaylari() {
   tamEkranGuncelle();
 }
 
+// --- Çizim modu: ekranın üstüne serbest çizim; açıkken üst menü dışında hiçbir şey tıklanamaz ---
+let cizimAktif = false;
+let cizimRenk = '#ef4444';
+let cizimSilgi = false;
+let cizimCiziyor = false;
+let cizimSonX = 0, cizimSonY = 0;
+let cizimCtx = null;
+
+function cizimTuvalBoyutla() {
+  const c = $('#cizimTuval');
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  // Mevcut çizimi koru
+  let eski = null;
+  if (c.width && c.height) { try { eski = document.createElement('canvas'); eski.width = c.width; eski.height = c.height; eski.getContext('2d').drawImage(c, 0, 0); } catch { eski = null; } }
+  c.width = Math.round(window.innerWidth * dpr);
+  c.height = Math.round(window.innerHeight * dpr);
+  c.style.width = window.innerWidth + 'px';
+  c.style.height = window.innerHeight + 'px';
+  cizimCtx = c.getContext('2d');
+  cizimCtx.lineCap = 'round';
+  cizimCtx.lineJoin = 'round';
+  if (eski) { try { cizimCtx.drawImage(eski, 0, 0, eski.width, eski.height, 0, 0, c.width, c.height); } catch {} }
+}
+
+function cizimNokta(e, c) {
+  const r = c.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr };
+}
+
+function cizimBasla(e) {
+  const c = $('#cizimTuval');
+  if (!c || !cizimCtx) return;
+  cizimCiziyor = true;
+  const p = cizimNokta(e, c);
+  cizimSonX = p.x; cizimSonY = p.y;
+  // Tek dokunuş da nokta bıraksın
+  cizimCizgi(p.x, p.y, true);
+  try { c.setPointerCapture(e.pointerId); } catch {}
+  e.preventDefault();
+}
+
+function cizimCizgi(x, y, nokta) {
+  if (!cizimCtx) return;
+  const dpr = window.devicePixelRatio || 1;
+  cizimCtx.globalCompositeOperation = cizimSilgi ? 'destination-out' : 'source-over';
+  cizimCtx.strokeStyle = cizimRenk;
+  cizimCtx.fillStyle = cizimRenk;
+  cizimCtx.lineWidth = (cizimSilgi ? 22 : 3.5) * dpr;
+  if (nokta) {
+    cizimCtx.beginPath();
+    cizimCtx.arc(x, y, (cizimSilgi ? 11 : 1.75) * dpr, 0, Math.PI * 2);
+    cizimCtx.fill();
+  } else {
+    cizimCtx.beginPath();
+    cizimCtx.moveTo(cizimSonX, cizimSonY);
+    cizimCtx.lineTo(x, y);
+    cizimCtx.stroke();
+  }
+  cizimSonX = x; cizimSonY = y;
+}
+
+function cizimHareket(e) {
+  if (!cizimCiziyor) return;
+  const c = $('#cizimTuval');
+  if (!c) return;
+  // Pointer events coalesced desteği (daha akıcı çizgi)
+  const olaylar = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  olaylar.forEach(ev => { const p = cizimNokta(ev, c); cizimCizgi(p.x, p.y, false); });
+  e.preventDefault();
+}
+
+function cizimBitir(e) {
+  cizimCiziyor = false;
+  const c = $('#cizimTuval');
+  if (c && e && e.pointerId != null) { try { c.releasePointerCapture(e.pointerId); } catch {} }
+}
+
+function cizimTemizle() {
+  const c = $('#cizimTuval');
+  if (c && cizimCtx) cizimCtx.clearRect(0, 0, c.width, c.height);
+}
+
+function cizimRenkSec(renk) {
+  cizimRenk = renk;
+  cizimSilgi = false;
+  $$('#cizimAraclar .cizim-renk').forEach(b => b.classList.toggle('sec', b.dataset.cizimRenk === renk));
+  const sb = $('#cizimAraclar [data-cizim-silgi]');
+  if (sb) sb.setAttribute('aria-pressed', 'false');
+}
+
+function cizimSilgiAc(ac) {
+  cizimSilgi = ac;
+  const sb = $('#cizimAraclar [data-cizim-silgi]');
+  if (sb) sb.setAttribute('aria-pressed', String(ac));
+  if (ac) $$('#cizimAraclar .cizim-renk').forEach(b => b.classList.remove('sec'));
+  else cizimRenkSec(cizimRenk);
+}
+
+function cizimAc() {
+  if (cizimAktif) return;
+  cizimAktif = true;
+  const k = $('#cizimKatman');
+  if (k) k.hidden = false;
+  document.body.classList.add('cizim-aktif');
+  $('#btnCizim')?.classList.add('acik');
+  $('#btnCizim')?.setAttribute('aria-pressed', 'true');
+  cizimTuvalBoyutla();
+  cizimRenkSec(cizimRenk);
+  toast('Çizim modu açık — üst menüye tıklayınca veya ✕ ile kapanır.');
+}
+
+function cizimKapat() {
+  if (!cizimAktif) return;
+  cizimAktif = false;
+  cizimCiziyor = false;
+  const k = $('#cizimKatman');
+  if (k) k.hidden = true;
+  document.body.classList.remove('cizim-aktif');
+  $('#btnCizim')?.classList.remove('acik');
+  $('#btnCizim')?.setAttribute('aria-pressed', 'false');
+  cizimTemizle();
+}
+
+function cizimDegistir() { cizimAktif ? cizimKapat() : cizimAc(); }
+
+function cizimOlaylari() {
+  $('#btnCizim')?.addEventListener('click', cizimDegistir);
+  const c = $('#cizimTuval');
+  if (c) {
+    c.addEventListener('pointerdown', cizimBasla);
+    c.addEventListener('pointermove', cizimHareket);
+    c.addEventListener('pointerup', cizimBitir);
+    c.addEventListener('pointercancel', cizimBitir);
+    c.addEventListener('pointerleave', cizimBitir);
+  }
+  $('#cizimAraclar')?.addEventListener('click', e => {
+    const r = e.target.closest('[data-cizim-renk]');
+    if (r) { cizimRenkSec(r.dataset.cizimRenk); return; }
+    if (e.target.closest('[data-cizim-silgi]')) { cizimSilgiAc(!cizimSilgi); return; }
+    if (e.target.closest('[data-cizim-temizle]')) { cizimTemizle(); return; }
+    if (e.target.closest('[data-cizim-kapat]')) { cizimKapat(); return; }
+  });
+  // Üst menüden (header) herhangi bir yere tıklanınca çizim modu kapanır (çizim butonu hariç — o zaten toggle)
+  $('header.topbar')?.addEventListener('click', e => {
+    if (cizimAktif && !e.target.closest('#btnCizim')) cizimKapat();
+  }, true);
+  // Esc ile kapat
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cizimAktif) cizimKapat(); });
+  window.addEventListener('resize', () => { if (cizimAktif) cizimTuvalBoyutla(); });
+}
+
 // --- Dağılım grafikleri: noktaya tıklayınca (dokununca) öğrencinin adı ve sonucu noktanın üstünde yazar ---
 document.addEventListener('click', e => {
   let c = e.target.closest?.('circle.dg-nokta');
@@ -10756,6 +10909,7 @@ function cihazOlaylari() {
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
   $('#btnCikis').addEventListener('click', cikisYap);
   tamEkranOlaylari();
+  cizimOlaylari();
   cihazOlaylari();
   fabrikaSonrasi();
   setTimeout(cihazSor, 600);   // ilk açılışta (ya da kayıt sıfırlandıktan sonra) cihaz kaydı sorusu
