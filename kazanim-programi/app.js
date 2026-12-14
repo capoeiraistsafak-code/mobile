@@ -7172,6 +7172,36 @@ function spark(seri, n) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${yol(pts)}" fill="none" stroke="var(--g-1)" stroke-width="1.6" stroke-linejoin="round"/>
     <circle cx="${son[0]}" cy="${son[1]}" r="3" fill="${yon}" stroke="var(--g-surface)" stroke-width="1.5"/></svg>`;
 }
+/** Öğrencinin, seçili grafik türüne göre YAZISIZ mini grafiği (turuncu = öğrenci serisi, var(--g-2)).
+    çizgi/mum → mini çizgi · sütun → mini sütunlar · dağılım → mini turuncu noktalar · pasta → öğrencinin sınavlarının başarı seviyesi dağılımı (mini halka). */
+function miniGrafik(x, n, tur, oranSeri) {
+  const seri = x.seri; if (!seri || !seri.length) return '';
+  const W = 110, H = 28, pad = 4, OR = 'var(--g-2)';
+  const px = i => n > 1 ? pad + i / (n - 1) * (W - 2 * pad) : W / 2;
+  if (tur === 'pasta') {
+    const A = S.ayarlar, orans = (oranSeri && oranSeri.get(x.o.id)) || [];
+    const sv = { iyi: 0, orta: 0, eksik: 0 };
+    orans.forEach(v => sv[v < A.esikEksik ? 'eksik' : v < A.esikIyi ? 'orta' : 'iyi']++);
+    const dil = [[sv.iyi, 'var(--g-up)'], [sv.orta, 'var(--g-4)'], [sv.eksik, 'var(--g-down)']].filter(d => d[0] > 0);
+    const top = dil.reduce((t, d) => t + d[0], 0);
+    if (!top) return '';
+    const cx = 14, cy = 14, R = 12, r = 6; let a = 0, svg = '';
+    dil.forEach(([v, renk]) => { const a2 = a + v / top * Math.PI * 2; svg += `<path d="${dilimYolu(cx, cy, r, R, a, a2)}" fill="${renk}"/>`; a = a2; });
+    return `<svg class="mini-grafik" viewBox="0 0 ${W} ${H}" aria-hidden="true">${svg}</svg>`;
+  }
+  const vs = seri.map(p => p[1]); let a = Math.min(...vs), b = Math.max(...vs); if (a === b) { a -= 1; b += 1; }
+  const py = v => H - pad - (v - a) / (b - a) * (H - 2 * pad);
+  if (tur === 'sutun') {
+    const bw = Math.max(2, Math.min(10, (W - 2 * pad) / n * 0.6)), base = H - pad;
+    return `<svg class="mini-grafik" viewBox="0 0 ${W} ${H}" aria-hidden="true">${seri.map(([i, v]) => { const xx = px(i), yy = py(v); return `<rect x="${(xx - bw / 2).toFixed(1)}" y="${yy.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, base - yy).toFixed(1)}" rx="1" fill="${OR}"/>`; }).join('')}</svg>`;
+  }
+  const pts = seri.map(([i, v]) => [px(i), py(v)]);
+  if (tur === 'dagilim') {
+    return `<svg class="mini-grafik" viewBox="0 0 ${W} ${H}" aria-hidden="true">${pts.length > 1 ? `<path d="${yol(pts)}" fill="none" stroke="${OR}" stroke-width="1.1" stroke-opacity=".4" stroke-linejoin="round"/>` : ''}${pts.map(([xx, yy]) => `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.4" fill="${OR}"/>`).join('')}</svg>`;
+  }
+  const son = pts[pts.length - 1];
+  return `<svg class="mini-grafik" viewBox="0 0 ${W} ${H}" aria-hidden="true">${pts.length > 1 ? `<path d="${yol(pts)}" fill="none" stroke="${OR}" stroke-width="1.8" stroke-linejoin="round"/>` : ''}<circle cx="${son[0].toFixed(1)}" cy="${son[1].toFixed(1)}" r="2.6" fill="${OR}"/></svg>`;
+}
 
 /** Analizdeki sınav türüne (AN.tur) karşılık gelen konu seviyeleri. TYT/AYT dışında sınır yok (null). */
 function anIslenmeSeviyeleri() {
@@ -7478,11 +7508,20 @@ function izlemeTablo(ogrenciler, donemler) {
   }[AN.sira] || ((a, b) => b.son - a.son);
   const l = ogrenciler.slice().sort(sirala);
   const tekSinif = AN.kapsam.startsWith('sinif:');
+  // Mini grafik seçili türe göre çizilir (yazısız, turuncu). Pasta ise öğrencilerin oran (başarı %) serisi hazırlanır.
+  const tur = AN.grafik;
+  let oranSeri = null;
+  if (tur === 'pasta') {
+    const eskiOlcu = AN.olcu; AN.olcu = 'oran';
+    try { oranSeri = new Map(); anDonemler(anVeri()).forEach(d => d.ogrOrt.forEach((v, id) => { let arr = oranSeri.get(id); if (!arr) oranSeri.set(id, arr = []); arr.push(v); })); }
+    finally { AN.olcu = eskiOlcu; }
+  }
+  const baslik = { pasta: 'Dağılım', sutun: 'Sütun', dagilim: 'Dağılım', mum: 'Gidiş' }[tur] || 'Gidiş';
   const th = (k, ad, cls = '') => `<th class="${cls}"><button type="button" class="sira-btn" data-an-sira="${k}">${ad}${AN.sira === k ? ' ↓' : ''}</button></th>`;
-  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>Gidiş</th><th></th></tr></thead><tbody>
+  return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>${baslik}</th><th></th></tr></thead><tbody>
     ${l.map(x => `<tr data-an-ogr="${x.o.id}" tabindex="0" class="${AN.ogr === x.o.id ? 'secili' : ''}"><td><b>${esc(adSoyad(x.o))}</b>${x.o.no ? ` <span class="muted small">${esc(x.o.no)}</span>` : ''}</td>
       ${tekSinif ? '' : `<td class="small muted">${esc(sinifKisa(sinifBul(x.o.sinifId) || {}))}</td>`}<td class="sag"><b>${olcuFmt(x.son)}</b></td>
-      <td class="sag">${degisimHtml(x.degisim)}</td><td>${spark(x.seri, n)}</td>
+      <td class="sag">${degisimHtml(x.degisim)}</td><td>${miniGrafik(x, n, tur, oranSeri)}</td>
       <td class="sag"><button type="button" class="btn small" data-an-rehber="${x.o.id}" title="Rehberlik bölümünde öğrenci analizini aç">Analiz →</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 

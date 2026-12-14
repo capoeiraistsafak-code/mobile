@@ -1075,6 +1075,7 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .izleme tr { cursor: pointer; }
 .izleme tr.secili td { background: var(--primary-soft); }
 .izleme .spark { width: 110px; height: 28px; display: block; }
+.izleme .mini-grafik { width: 110px; height: 28px; display: block; }
 .dg-tarih { fill: #2f6bff; font-size: 9px; font-weight: 700; }
 .dg-zaman { fill: var(--g-ink2); font-size: 9px; font-weight: 600; }
 .ders-tablo td { vertical-align: middle; }
