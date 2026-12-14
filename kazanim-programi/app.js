@@ -3731,7 +3731,7 @@ function cizSinav() {
       <button type="button" class="btn small danger" id="btnSinavTopluSil" ${secSay ? '' : 'disabled'}>Seçilenleri sil${secSay ? ` (${secSay})` : ''}</button></div>` : '')
     + (liste.length ? '<div class="sinav-kaydir" tabindex="0" aria-label="Sınav listesi">' : '') + liste.map(s => `<div class="list-item sinav-satir ${filtre.seciliSinav === s.id ? 'sel' : ''}" data-sinav="${s.id}">
       <input type="checkbox" class="sinav-tik" data-sinav-tik="${s.id}" ${sinavSecim.has(s.id) ? 'checked' : ''} aria-label="${esc(s.ad)} seç">
-      <span class="sinav-bilgi"><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru</span></span>
+      <span class="sinav-bilgi"><b>${esc(s.ad)}</b><br><span class="small muted">${tarihTr(s.tarih)} · ${esc(KURUM[s.kurum]?.ad || '')} ${s.seviye ? '· ' + esc(s.seviye) : ''} · ${s.sorular.length} soru · ${Object.keys(S.sonuclar[s.id] || {}).length} öğrenci girdi</span></span>
       <button type="button" class="sil-x" data-sinav-sil="${s.id}" title="Sınavı sil" aria-label="${esc(s.ad)} sınavını sil">×</button></div>`).join('') + (liste.length ? '</div>' : '')
     || `<p class="muted">${S.sinavlar.length ? 'Seçili türde sınav yok. Yukarıdaki sınav türü tiklerini değiştir.' : 'Henüz sınav yok.'}</p>`;
   if ($('#sinavListe .sinav-kaydir')) $('#sinavListe .sinav-kaydir').scrollTop = kaydirma;
@@ -3756,7 +3756,7 @@ function cizSinav() {
       <button class="btn" id="btnTopluKonu">Toplu konu ata</button>
       <button class="btn danger" id="btnSinavSil">Sınavı sil</button>
     </div>
-    <p class="small muted">${s.sorular.length} soru${atanmamis ? ` · <span class="chip orange">${atanmamis} soruya kazanım atanmamış</span>` : ''}${konusuz ? ` · <span class="chip orange">${konusuz} sorunun konusu yok</span>` : ''}.
+    <p class="small muted">${s.sorular.length} soru · <b>${Object.keys(S.sonuclar[s.id] || {}).length}</b> öğrenci girdi${atanmamis ? ` · <span class="chip orange">${atanmamis} soruya kazanım atanmamış</span>` : ''}${konusuz ? ` · <span class="chip orange">${konusuz} sorunun konusu yok</span>` : ''}.
       Konu analizi için her sorunun <b>konusu</b> yeterli; kazanım atarsanız konu kazanımdan otomatik gelir. Kazanım kutusuna tanımlı bir kazanımın <b>kodunu yazıp boşluk bırakırsanız</b> kazanım kendiliğinden tanımlanır; listeden de seçebilirsiniz.</p>
     <datalist id="kzDL">${kzSecenekleri.map(k => `<option value="${esc(kazanimEtiket(k))}">`).join('')}</datalist>
     <datalist id="konuDL">${[...new Set([...S.kazanimlar.map(k => k.konu || k.unite), ...S.sinavlar.flatMap(x => x.sorular.map(q => q.konu))].filter(Boolean))].sort(cmpTr).map(k => `<option value="${esc(k)}">`).join('')}</datalist>
