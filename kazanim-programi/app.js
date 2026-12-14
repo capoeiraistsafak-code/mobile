@@ -7195,11 +7195,13 @@ function cizAnalizIslenmeOzet() {
     const satirlar = dersler.map(d => {
       const l = S.konular.filter(t => uygun(t) && norm(t.ders) === norm(d));
       if (!l.length) return '';
-      const n = l.filter(konuIslendiMi).length;
-      return `<span class="aio-ders"><b>${esc(d)}</b> <span class="chip green">${n} işlendi</span> <span class="chip">${l.length - n} işlenmemiş</span></span>`;
+      const n = l.filter(konuIslendiMi).length, yuzde = l.length ? Math.round(n / l.length * 100) : 0;
+      return `<button type="button" class="aio-ders" data-aio-ders="${esc(d)}" title="${esc(d)} konularını gör">
+        <span class="aio-ders-ust"><b>${esc(d)}</b><span class="aio-ders-say">${n}/${l.length} · %${yuzde}</span></span>
+        <span class="aio-cubuk"><span class="aio-dolu" style="width:${yuzde}%"></span></span></button>`;
     }).filter(Boolean).join('');
     if (!satirlar) { el.hidden = true; return; }
-    govde = `<div class="aio-satir aio-ozet">${satirlar}</div><p class="muted small">Konu adlarını görmek için üstteki <b>Ders</b> kutusundan bir ders seçin.</p>`;
+    govde = `<div class="aio-ozet">${satirlar}</div><p class="muted small">Bir derse tıklayınca o dersin işlenmiş/işlenmemiş konuları açılır.</p>`;
   }
   el.hidden = false;
   el.innerHTML = `<details class="aio"${anIslenmeAcik ? ' open' : ''}>
@@ -7957,6 +7959,7 @@ function analizOlaylari() {
   $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
   $('#anIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
   $('#anIslenmeOzet')?.addEventListener('toggle', e => { const d = e.target.closest('details.aio'); if (d) anIslenmeAcik = d.open; }, true);
+  $('#anIslenmeOzet')?.addEventListener('click', e => { const b = e.target.closest('[data-aio-ders]'); if (b) degis('ders', b.dataset.aioDers); });
   const ic = $('#anIcerik');
   ic.addEventListener('click', e => {
     const t = e.target;
