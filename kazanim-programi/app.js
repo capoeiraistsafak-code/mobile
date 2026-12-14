@@ -3740,9 +3740,14 @@ function cizSinav() {
   const kzSecenekleri = sinavKazanimlari(s);
   const atanmamis = s.sorular.filter(q => !q.kazanimId).length;
   const konusuz = s.sorular.filter(q => soruKonu(q) === KONU_YOK).length;
-  const girenSay = Object.keys(S.sonuclar[s.id] || {}).length;
+  const girenler = Object.keys(S.sonuclar[s.id] || {});
+  const girenSay = girenler.length;
+  const kurumSay = {};
+  girenler.forEach(oid => { const o = ogrenciBul(oid); const c = o && sinifBul(o.sinifId); const k = c?.kurum; kurumSay[k || ''] = (kurumSay[k || ''] || 0) + 1; });
+  const kirilim = Object.entries(kurumSay).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${esc(k ? (KURUM[k]?.ad || k) : 'Kurumsuz')}: ${n}`).join(' · ');
   $('#sinavDetay').innerHTML = `
-    <div class="sinav-ust-bilgi"><span class="sinav-giren">👥 Bu sınava <b>${girenSay}</b> öğrenci girdi</span></div>
+    <div class="sinav-ust-bilgi"><span class="sinav-giren">👥 Bu sınava <b>${girenSay}</b> öğrenci girdi${kirilim ? ` <span class="sinav-giren-kirilim">(${kirilim})</span>` : ''}</span></div>
     <div class="form-grid">
       <label>Sınav adı<input id="sAd" value="${esc(s.ad)}"></label>
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
