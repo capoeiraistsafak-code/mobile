@@ -4866,32 +4866,32 @@ function islenenAdSet() {
 }
 /** Ders + konu adı işlenmiş mi? (herhangi bir sınıf seviyesinde işaretliyse) */
 function konuAdiIslendiMi(ders, ad) { return islenenAdSet().has(norm(ders) + '|' + norm(ad)); }
-/** Bir dersin (verilen seviyelerdeki) konularının TAMAMI işlendi mi? Hiç konu yoksa null (karar verilemez). */
+/** Bir dersin (verilen seviyelerdeki) konularından EN AZ BİRİ işlendi mi? */
 const dersIslendiOnb = { v: -1, m: new Map() };
-function dersTumIslendiMi(ders, svSet) {
+function dersIslenmeVar(ders, svSet) {
   if (dersIslendiOnb.v !== veriSurum) { dersIslendiOnb.v = veriSurum; dersIslendiOnb.m.clear(); }
   const key = norm(ders) + '|' + (svSet ? [...svSet].sort().join(',') : '*');
   if (dersIslendiOnb.m.has(key)) return dersIslendiOnb.m.get(key);
   let l = S.konular.filter(t => !t.ornek && norm(t.ders) === norm(ders));
   if (svSet) l = l.filter(t => svSet.has(String(t.seviye)));
-  const r = l.length ? l.every(konuIslendiMi) : null;
+  const r = l.some(konuIslendiMi);
   dersIslendiOnb.m.set(key, r);
   return r;
 }
 /** Bir sınav sorusunun konusu işlenmiş mi? TYT/AYT sınavlarında TYT/AYT konusuna, diğerlerinde sorunun konu adına bakılır.
- *  Konu ayrıntısı yoksa (ör. sonuç ders bazında girilmiş): o dersin ilgili konularının tamamı işlendiyse işlenmiş sayılır. */
+ *  Soru tek bir konuya bağlanamazsa (ör. sonuç ders bazında girilmiş): o derste EN AZ BİR işlenmiş konu varsa işlenmiş
+ *  sayılır — böylece hocanın o derste konu işlediği hiçbir sınav "işlenmiş" grafiğinden düşmez. */
 function soruKonuIslendiMi(s, q) {
   if (sinavYks(s)) {
     const t = soruEtutKonusu(s, q);
     if (t) return konuAdiIslendiMi(t.ders, t.ad);
-    // Konuya inilemedi (TYT/AYT sonucu ders bazında girilmiş): dersin TYT/AYT konuları tamamen işlendiyse işlenmiş.
-    return dersTumIslendiMi(soruDers(q), sinavYksSeviyeleri(s)) === true;
+    return dersIslenmeVar(soruDers(q), sinavYksSeviyeleri(s));
   }
   const ad = soruKonu(q);
   if (ad && ad !== KONU_YOK) return konuAdiIslendiMi(q.ders, ad);
-  // Diğer sınavlar: konu belirtilmemişse, dersin (sınavın sınıfındaki) konuları tamamen işlendiyse işlenmiş.
+  // Diğer sınavlar: konu belirtilmemişse, derste işlenmiş konu varsa işlenmiş say.
   const sev = String(s.seviye || '');
-  return sev ? dersTumIslendiMi(q.ders, new Set([sev])) === true : false;
+  return sev ? dersIslenmeVar(q.ders, new Set([sev])) : dersIslenmeVar(q.ders, null);
 }
 /** Konu durumu süzgecinden geçiyor mu? (islenen / islenmemis tikleri) */
 function islenmeFiltresi(islendi, islenenAc, islenmemisAc) { return islendi ? islenenAc !== false : islenmemisAc !== false; }
