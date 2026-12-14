@@ -5330,7 +5330,7 @@ function cizEslestirme() {
   $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>${gl.length} konu listesi yüklü · ${dersSay} ders · <b>${esc(ogretimYili())}</b> öğretim yılı (görmek için tıkla)</summary><div class="tablewrap"><table>
       <tr><th>Ders</th><th>Sınıf</th><th class="sag">Konu</th><th></th></tr>
       ${gl.map(l => `<tr><td><b>${esc(l[0].ders)}</b>${l[0].ornek ? ' <span class="chip">örnek</span>' : ''}${l[0].kaynak ? ` <span class="chip green">${esc(l[0].kaynak)}</span>` : ''}</td><td>${esc(seviyeAdi(l[0].seviye))}</td><td class="sag">${l.length}</td>
-        <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">Konular</button>
+        <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">${l[0].ornek ? 'Konular' : 'Güncelle'}</button>
         ${l[0].ornek ? '' : `<button type="button" class="btn small danger" data-konu-sil="${esc(l[0].ders)}|${esc(l[0].seviye)}">Sil</button>`}</td></tr>`).join('')}
     </table></div></details>`
     : '<p class="muted">Henüz konu listesi yok. MEB ders kitaplarındaki konuları sınıf ve ders bazında Excel ile yükle. Örnek Excel\'i indirip doldurabilirsin.</p>';
@@ -5675,14 +5675,18 @@ function konuDuzenleDialog(ders, seviye = '') {
       unite = t.unite || unite;
       return `${u}<li><span>${esc(t.ad)}${t.kodlar?.length ? ` <span class="muted small">(${esc(t.kodlar.join(', '))})</span>` : ''}${t.elle ? ' <span class="chip">eklendi</span>' : ''}</span>
         <button type="button" class="sk-kapat" data-konu-kaldir="${t.id}" title="Konuyu sil" aria-label="${esc(t.ad)} konusunu sil">×</button></li>`;
-    }).join('')}</ul>` : '<p class="muted">Bu sınıfta konu yok.</p>'}`, [{ ad: 'Kapat', primary: true, tikla: () => { setTimeout(() => ciz(), 0); } }]);
-  $('#kdSeviye').onchange = e => { konuDuzenleDialog(ders, e.target.value); };
-  $('#kdYil').onchange = e => {
-    const y = e.target.value.trim();
+    }).join('')}</ul>` : '<p class="muted">Bu sınıfta konu yok.</p>'}`, [
+    { ad: 'Kapat', tikla: () => { setTimeout(() => ciz(), 0); } },
+    { ad: 'Güncelle', primary: true, tikla: () => { konuYilGuncelle(); setTimeout(() => ciz(), 0); } },
+  ]);
+  const konuYilGuncelle = () => {
+    const y = ($('#kdYil')?.value || '').trim();
     if (!y || y === ogretimYili()) return;
     S.ayarlar = S.ayarlar || {}; S.ayarlar.ogretimYili = y; kaydet();
     toast(`Öğretim yılı “${y}” olarak güncellendi.`);
   };
+  $('#kdSeviye').onchange = e => { konuYilGuncelle(); konuDuzenleDialog(ders, e.target.value); };
+  $('#kdYil').onchange = konuYilGuncelle;
   $('#kdEkle').onclick = () => konuEkleDialog(ders, seviye, '', () => konuDuzenleDialog(ders, seviye), () => konuDuzenleDialog(ders, seviye));
   $$('#dlgIcerik [data-konu-kaldir]').forEach(b => { b.onclick = () => {
     const t = S.konular.find(x => x.id === b.dataset.konuKaldir);
