@@ -5667,8 +5667,9 @@ function konuDuzenleDialog(ders, seviye = '') {
   const l = S.konular.filter(t => norm(t.ders) === norm(ders) && String(t.seviye) === String(seviye) && !t.ornek).sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
   let unite = null;
   dialogAc(`${ders} konuları`, `<div class="filters"><label>Sınıf <select id="kdSeviye">${svler.map(v => opt(v, seviyeAdi(v), v === String(seviye))).join('')}</select></label>
+      <label>Öğretim yılı <input id="kdYil" value="${esc(ogretimYili())}" maxlength="20" style="width:130px" title="Tüm konu listeleri için öğretim yılı. Mevzuat değişince seneye buradan güncelleyebilirsin."></label>
       <button type="button" class="btn small primary" id="kdEkle">Konu ekle</button></div>
-    <p class="muted small">Müfredat değişirse konu ekleyip silebilirsin. Silinen konuya elle bağlanan kazanımlar yeniden otomatik eşleşir.</p>
+    <p class="muted small">Müfredat değişirse konu ekleyip silebilir, öğretim yılını güncelleyebilirsin. Silinen konuya elle bağlanan kazanımlar yeniden otomatik eşleşir.</p>
     ${l.length ? `<ul class="konu-duzen">${l.map(t => {
       const u = t.unite && t.unite !== unite ? `<li class="group-title">${esc(t.unite)}</li>` : '';
       unite = t.unite || unite;
@@ -5676,6 +5677,12 @@ function konuDuzenleDialog(ders, seviye = '') {
         <button type="button" class="sk-kapat" data-konu-kaldir="${t.id}" title="Konuyu sil" aria-label="${esc(t.ad)} konusunu sil">×</button></li>`;
     }).join('')}</ul>` : '<p class="muted">Bu sınıfta konu yok.</p>'}`, [{ ad: 'Kapat', primary: true, tikla: () => { setTimeout(() => ciz(), 0); } }]);
   $('#kdSeviye').onchange = e => { konuDuzenleDialog(ders, e.target.value); };
+  $('#kdYil').onchange = e => {
+    const y = e.target.value.trim();
+    if (!y || y === ogretimYili()) return;
+    S.ayarlar = S.ayarlar || {}; S.ayarlar.ogretimYili = y; kaydet();
+    toast(`Öğretim yılı “${y}” olarak güncellendi.`);
+  };
   $('#kdEkle').onclick = () => konuEkleDialog(ders, seviye, '', () => konuDuzenleDialog(ders, seviye), () => konuDuzenleDialog(ders, seviye));
   $$('#dlgIcerik [data-konu-kaldir]').forEach(b => { b.onclick = () => {
     const t = S.konular.find(x => x.id === b.dataset.konuKaldir);
