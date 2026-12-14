@@ -4866,10 +4866,32 @@ function islenenAdSet() {
 }
 /** Ders + konu adı işlenmiş mi? (herhangi bir sınıf seviyesinde işaretliyse) */
 function konuAdiIslendiMi(ders, ad) { return islenenAdSet().has(norm(ders) + '|' + norm(ad)); }
-/** Bir sınav sorusunun konusu işlenmiş mi? TYT/AYT sınavlarında TYT/AYT konusuna, diğerlerinde sorunun konu adına bakılır. */
+/** Bir dersin (verilen seviyelerdeki) konularının TAMAMI işlendi mi? Hiç konu yoksa null (karar verilemez). */
+const dersIslendiOnb = { v: -1, m: new Map() };
+function dersTumIslendiMi(ders, svSet) {
+  if (dersIslendiOnb.v !== veriSurum) { dersIslendiOnb.v = veriSurum; dersIslendiOnb.m.clear(); }
+  const key = norm(ders) + '|' + (svSet ? [...svSet].sort().join(',') : '*');
+  if (dersIslendiOnb.m.has(key)) return dersIslendiOnb.m.get(key);
+  let l = S.konular.filter(t => !t.ornek && norm(t.ders) === norm(ders));
+  if (svSet) l = l.filter(t => svSet.has(String(t.seviye)));
+  const r = l.length ? l.every(konuIslendiMi) : null;
+  dersIslendiOnb.m.set(key, r);
+  return r;
+}
+/** Bir sınav sorusunun konusu işlenmiş mi? TYT/AYT sınavlarında TYT/AYT konusuna, diğerlerinde sorunun konu adına bakılır.
+ *  Konu ayrıntısı yoksa (ör. sonuç ders bazında girilmiş): o dersin ilgili konularının tamamı işlendiyse işlenmiş sayılır. */
 function soruKonuIslendiMi(s, q) {
-  if (sinavYks(s)) { const t = soruEtutKonusu(s, q); return t ? konuAdiIslendiMi(t.ders, t.ad) : false; }
-  return konuAdiIslendiMi(q.ders, soruKonu(q));
+  if (sinavYks(s)) {
+    const t = soruEtutKonusu(s, q);
+    if (t) return konuAdiIslendiMi(t.ders, t.ad);
+    // Konuya inilemedi (TYT/AYT sonucu ders bazında girilmiş): dersin TYT/AYT konuları tamamen işlendiyse işlenmiş.
+    return dersTumIslendiMi(soruDers(q), sinavYksSeviyeleri(s)) === true;
+  }
+  const ad = soruKonu(q);
+  if (ad && ad !== KONU_YOK) return konuAdiIslendiMi(q.ders, ad);
+  // Diğer sınavlar: konu belirtilmemişse, dersin (sınavın sınıfındaki) konuları tamamen işlendiyse işlenmiş.
+  const sev = String(s.seviye || '');
+  return sev ? dersTumIslendiMi(q.ders, new Set([sev])) === true : false;
 }
 /** Konu durumu süzgecinden geçiyor mu? (islenen / islenmemis tikleri) */
 function islenmeFiltresi(islendi, islenenAc, islenmemisAc) { return islendi ? islenenAc !== false : islenmemisAc !== false; }
