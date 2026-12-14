@@ -5393,7 +5393,56 @@ function cizEslestirme() {
             <select data-kz-konu="${k.id}" data-dolu="0" class="kz-liste" aria-label="Konu (listeden seç)">${opt(v, `▾ Listeden seç: ${yazi}`, true)}</select></td></tr>`;
       }).join('')}</table></div>`;
 }
-/** İşlenen konular kartı: ders/sınıf seçip konulara tıklayarak "işlendi" işaretlenir. */
+/** İşlenen konular panelinde seçili konuların id'leri (kalıcı değil, oturum içi). */
+let inSecili = new Set();
+/** Mevcut ders+sınıf seçimine göre (örnek olmayan) konu listesi. */
+function inListe() {
+  return S.konular.filter(t => !t.ornek && t.ders === filtre.inDers && (!filtre.inSinif || String(t.seviye) === filtre.inSinif));
+}
+/** Bir konuyu veri tabanından sil + bağlı eşleşmeleri temizle (toast/çizim yok). */
+function inKonuSilSessiz(t) {
+  const key = konuAnahtari(t);
+  S.konular = S.konular.filter(x => x !== t);
+  if (!S.konular.some(x => konuAnahtari(x) === key)) {
+    Object.keys(S.kazanimKonu || {}).forEach(id => { if (S.kazanimKonu[id] === key) delete S.kazanimKonu[id]; });
+    Object.keys(S.kazanimKonuAd || {}).forEach(a => { if (S.kazanimKonuAd[a] === key) delete S.kazanimKonuAd[a]; });
+  }
+}
+/** Panelden tek konu sil (köşedeki ×). */
+function inKonuSil(id) {
+  const t = S.konular.find(x => x.id === id); if (!t) return;
+  onayla(`“${t.ad}” konusu silinecek. Emin misin?`, () => {
+    inSecili.delete(id); inKonuSilSessiz(t); eslesmeDegisti(); kaydet();
+    toast(`“${t.ad}” silindi.`); cizIslenen();
+  });
+}
+/** Panelden yeni konu ekle (mevcut ders + seçili sınıf/alan). */
+function inKonuEkle() {
+  const inp = $('#inYeniKonu'); if (!inp) return;
+  if (!filtre.inSinif) { toast('Önce üstten bir sınıf/alan seç.'); return; }
+  const a = (inp.value || '').trim().replace(/\s+/g, ' ');
+  if (!a) { toast('Konu adını yaz.'); inp.focus(); return; }
+  const ders = filtre.inDers, sv = filtre.inSinif;
+  if (S.konular.some(t => !t.ornek && norm(t.ders) === norm(ders) && String(t.seviye) === String(sv) && norm(t.ad) === norm(a))) { toast('Bu konu zaten var.'); return; }
+  const ayni = S.konular.filter(t => !t.ornek && norm(t.ders) === norm(ders) && String(t.seviye) === String(sv));
+  const t = { id: uid(), ders, seviye: sv, unite: '', ad: a, sira: ayni.reduce((m, x) => Math.max(m, (x.sira ?? 0) + 1), 0), kodlar: [], anahtar: [], elle: true };
+  if (ayni[0]?.kaynak) t.kaynak = ayni[0].kaynak;
+  S.konular.push(t); eslesmeDegisti(); kaydet();
+  inp.value = ''; toast(`“${a}” eklendi.`); cizIslenen();
+  setTimeout(() => $('#inYeniKonu')?.focus(), 30);
+}
+/** Panelden öğretim yılını güncelle (tüm konu listeleri için). */
+function inYilGuncelle() {
+  const y = ($('#inYil')?.value || '').trim();
+  if (!y) { toast('Öğretim yılını yaz.'); return; }
+  if (y === ogretimYili()) { toast('Öğretim yılı zaten bu.'); return; }
+  S.ayarlar = S.ayarlar || {}; S.ayarlar.ogretimYili = y; kaydet();
+  toast(`Öğretim yılı “${y}” olarak güncellendi.`);
+  if (typeof cizEslestirme === 'function') cizEslestirme();
+  cizIslenen();
+}
+/** İşlenen konular paneli: ders/sınıf seçip konu kutularına dokunarak seçersin;
+ *  üstteki araç çubuğundan seçilenleri işlendi yapar, siler; konu ekler, öğretim yılını güncellersin. */
 function cizIslenen() {
   if (!$('#islenenListe')) return;
   const konular = S.konular.filter(t => !t.ornek);
@@ -5407,19 +5456,37 @@ function cizIslenen() {
   $('#inSinif').innerHTML = opt('', 'Bütün sınıflar') + siniflar.map(v => opt(v, seviyeAdi(v), v === filtre.inSinif)).join('');
   const liste = dersKonu.filter(t => !filtre.inSinif || String(t.seviye) === filtre.inSinif)
     .sort((a, b) => esSevCmp(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
-  const islenenSay = liste.filter(konuIslendiMi).length;
-  $('#inAraclar').innerHTML = dersler.length
-    ? `${liste.length ? `<button type="button" class="btn small" data-in-hepsi="1">Hepsini işlendi işaretle</button><button type="button" class="btn small" data-in-hepsi="0">⬜ Hepsinin işaretini kaldır</button>` : ''}<button type="button" class="btn small" data-in-duzenle>Konu ekle / sil</button>`
-    : '';
+  const gorunen = new Set(liste.map(t => t.id));             // seçimi görünen listeye buda
+  [...inSecili].forEach(id => { if (!gorunen.has(id)) inSecili.delete(id); });
+  const islenenSay = liste.filter(konuIslendiMi).length, secSay = inSecili.size;
+  $('#inAraclar').innerHTML = !dersler.length ? '' : `
+    <div class="in-arac">
+      <button type="button" class="btn small ok-btn" data-in-islendi="1"${secSay ? '' : ' disabled'}>✓ İşlendi yap${secSay ? ` (${secSay})` : ''}</button>
+      <button type="button" class="btn small" data-in-islendi="0"${secSay ? '' : ' disabled'}>İşlenmedi yap</button>
+      <button type="button" class="btn small sil-btn" data-in-sil-secili${secSay ? '' : ' disabled'}>🗑 Seçilenleri sil</button>
+      <button type="button" class="btn small" data-in-sec="1"${liste.length ? '' : ' disabled'}>Tümünü seç</button>
+      <button type="button" class="btn small" data-in-sec="0"${secSay ? '' : ' disabled'}>Seçimi temizle</button>
+    </div>
+    <div class="in-arac">
+      <input id="inYeniKonu" class="in-giris" maxlength="120" placeholder="${filtre.inSinif ? 'Yeni konu adı…' : 'Önce bir sınıf/alan seç'}"${filtre.inSinif ? '' : ' disabled'}>
+      <button type="button" class="btn small primary" data-in-ekle${filtre.inSinif ? '' : ' disabled'}>+ Konu ekle</button>
+      <label class="in-yil-lbl">Öğretim yılı <input id="inYil" class="in-giris in-giris-yil" maxlength="20" value="${esc(ogretimYili())}"></label>
+      <button type="button" class="btn small" data-in-yil>Yılı güncelle</button>
+    </div>`;
   $('#inOzet').innerHTML = !dersler.length ? '<span class="muted">Önce yukarıdan konu listesi yükleyin.</span>'
-    : `<b>${esc(filtre.inDers)}</b>${filtre.inSinif ? ' · ' + esc(seviyeAdi(filtre.inSinif)) : ''}: <b>${liste.length}</b> konu · <span class="chip green">${islenenSay} işlendi</span> <span class="chip">${liste.length - islenenSay} işlenmedi</span>`;
+    : `<b>${esc(filtre.inDers)}</b>${filtre.inSinif ? ' · ' + esc(seviyeAdi(filtre.inSinif)) : ''}: <b>${liste.length}</b> konu · <span class="chip green">${islenenSay} işlendi</span> <span class="chip">${liste.length - islenenSay} işlenmedi</span>${secSay ? ` · <span class="chip mavi">${secSay} seçili</span>` : ''}`;
   let sv = null, html = '';
   liste.forEach(t => {
     if (String(t.seviye) !== sv) { sv = String(t.seviye); html += `<div class="in-bant">${esc(seviyeAdi(sv))} – ${esc(filtre.inDers)}</div>`; }
-    const on = konuIslendiMi(t);
-    html += `<button type="button" class="in-satir${on ? ' islendi' : ''}" data-in-konu="${esc(t.id)}" aria-pressed="${on}" title="${on ? 'İşlendi — kaldırmak için tıkla' : 'İşlenmedi — işaretlemek için tıkla'}"><span class="in-tik" aria-hidden="true">${on ? '✓' : ''}</span><span class="in-ad">${esc(t.ad)}${t.unite && t.unite !== t.ad ? `<span class="in-unite">${esc(t.unite)}</span>` : ''}</span></button>`;
+    const on = konuIslendiMi(t), sec = inSecili.has(t.id);
+    html += `<div class="in-satir${on ? ' islendi' : ''}${sec ? ' secili' : ''}" data-in-konu="${esc(t.id)}" role="button" tabindex="0" aria-pressed="${sec}" title="Seçmek için dokun">`
+      + `<span class="in-tik" aria-hidden="true">${sec ? '✓' : ''}</span>`
+      + `<span class="in-ad">${esc(t.ad)}${t.unite && t.unite !== t.ad ? `<span class="in-unite">${esc(t.unite)}</span>` : ''}</span>`
+      + `${on ? '<span class="in-rozet">işlendi</span>' : ''}`
+      + `<button type="button" class="in-sil" data-in-sil="${esc(t.id)}" title="“${esc(t.ad)}” konusunu sil" aria-label="${esc(t.ad)} konusunu sil">×</button>`
+      + `</div>`;
   });
-  $('#islenenListe').innerHTML = liste.length ? `<div class="in-liste">${html}</div>` : (dersler.length ? '<p class="muted small">Bu seçimde konu yok.</p>' : '');
+  $('#islenenListe').innerHTML = liste.length ? `<div class="in-liste">${html}</div>` : (dersler.length ? '<p class="muted small">Bu seçimde konu yok. Üstten “+ Konu ekle” ile ekleyebilirsin.</p>' : '');
 }
 // --- Eşleştirme raporu (öğretmene gönderilir, doldurulup geri yüklenir) ---
 const ESR_SIRALAR = [['ders', 'Sırala: derse, sonra sınıfa göre'], ['sinif', 'Sırala: sınıfa, sonra derse göre']];
@@ -6096,23 +6163,47 @@ function etutOlaylari() {
   $('#esDers').onchange = e => { filtre.etEsDers = e.target.value; cizEslestirme(); };
   $('#esSinif').onchange = e => { filtre.esSinif = e.target.value; cizEslestirme(); };
   $('#esSira').onchange = e => { filtre.esSira = e.target.value; cizEslestirme(); };
-  // İşlenen konular
-  $('#inDers').onchange = e => { filtre.inDers = e.target.value; filtre.inSinif = ''; cizIslenen(); };
+  // İşlenen konular paneli (seç → üstten işlendi/sil/ekle)
+  $('#inDers').onchange = e => { filtre.inDers = e.target.value; filtre.inSinif = ''; inSecili.clear(); cizIslenen(); };
   $('#inSinif').onchange = e => { filtre.inSinif = e.target.value; cizIslenen(); };
+  const inSec = id => { if (inSecili.has(id)) inSecili.delete(id); else inSecili.add(id); cizIslenen(); };
   $('#islenenListe').addEventListener('click', e => {
+    const sil = e.target.closest('[data-in-sil]'); if (sil) { inKonuSil(sil.dataset.inSil); return; }
+    const b = e.target.closest('[data-in-konu]'); if (b) inSec(b.dataset.inKonu);
+  });
+  $('#islenenListe').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
     const b = e.target.closest('[data-in-konu]'); if (!b) return;
-    const t = S.konular.find(x => x.id === b.dataset.inKonu); if (!t) return;
-    islendiAyarla(t, !konuIslendiMi(t)); cizIslenen();
+    e.preventDefault(); inSec(b.dataset.inKonu);
   });
   $('#inAraclar').addEventListener('click', e => {
-    if (e.target.closest('[data-in-duzenle]')) { konuDuzenleDialog(filtre.inDers, filtre.inSinif); return; }
-    const b = e.target.closest('[data-in-hepsi]'); if (!b) return;
-    const deger = b.dataset.inHepsi === '1';
-    const kl = S.konular.filter(t => !t.ornek && t.ders === filtre.inDers && (!filtre.inSinif || String(t.seviye) === filtre.inSinif));
-    if (!kl.length) return;
-    const set = new Set(S.islenen || []);
-    kl.forEach(t => { const a = konuAnahtari(t); if (deger) set.add(a); else set.delete(a); });
-    S.islenen = [...set]; kaydet(); cizIslenen();
+    const isl = e.target.closest('[data-in-islendi]');
+    if (isl) {
+      const deger = isl.dataset.inIslendi === '1';
+      const kl = inListe().filter(t => inSecili.has(t.id));
+      if (!kl.length) { toast('Önce konu seç (kutuya dokun).'); return; }
+      const set = new Set(S.islenen || []);
+      kl.forEach(t => { const a = konuAnahtari(t); if (deger) set.add(a); else set.delete(a); });
+      S.islenen = [...set]; kaydet();
+      toast(`${kl.length} konu “${deger ? 'işlendi' : 'işlenmedi'}” olarak işaretlendi.`); cizIslenen(); return;
+    }
+    if (e.target.closest('[data-in-sil-secili]')) {
+      const kl = inListe().filter(t => inSecili.has(t.id));
+      if (!kl.length) { toast('Önce silinecek konuları seç.'); return; }
+      onayla(`${kl.length} konu silinecek. Emin misin?`, () => {
+        kl.forEach(inKonuSilSessiz); inSecili.clear(); eslesmeDegisti(); kaydet();
+        toast(`${kl.length} konu silindi.`); cizIslenen();
+      }); return;
+    }
+    const sec = e.target.closest('[data-in-sec]');
+    if (sec) { if (sec.dataset.inSec === '1') inListe().forEach(t => inSecili.add(t.id)); else inSecili.clear(); cizIslenen(); return; }
+    if (e.target.closest('[data-in-ekle]')) { inKonuEkle(); return; }
+    if (e.target.closest('[data-in-yil]')) { inYilGuncelle(); return; }
+  });
+  $('#inAraclar').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (e.target.id === 'inYeniKonu') { e.preventDefault(); inKonuEkle(); }
+    else if (e.target.id === 'inYil') { e.preventDefault(); inYilGuncelle(); }
   });
   // Eşleştirme raporu
   $('#esrEslesen').onchange = e => { filtre.esrEslesen = e.target.checked; cizEsRapor(); };

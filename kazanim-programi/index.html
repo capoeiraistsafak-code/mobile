@@ -304,13 +304,13 @@ it unless the requester is the copyright owner working on their own program.
     </div>
     <details class="card kart-katlanir" id="islenenKart" open>
       <summary class="kart-ozet"><h2>İşlenen konular (bugüne kadar işledikleriniz)</h2></summary>
-      <p class="muted small">Bugüne kadar işlediğiniz konuların kutusuna tıklayıp <b>işlendi</b> olarak işaretleyin (tekrar tıklayınca işaret kalkar). Böylece etüt, ödev, soru çözümü ve grafiklerde konuları <b>işlenen / işlenmemiş</b> diye süzebilirsiniz. Aynı işaretleri Excel'de de yapabilirsiniz: yukarıdaki <b>“Konu listelerini Excel'e aktar”</b> ile indirip <b>İşlendi</b> sütununa çarpı (✓, x, evet) koyun, sonra <b>“Excel'den konu listesi yükle”</b> ile geri yükleyin; program tikli konuları işlenmiş sayar.</p>
+      <p class="muted small">Ders ve sınıf/alan (MEB sınıfları ya da TYT · AYT) seçin; altta konular kutucuk kutucuk çıkar. Bir konuya <b>dokununca seçilir</b> (tekrar dokununca seçim kalkar). Seçtiklerinizi üstteki çubuktan topluca <b>✓ İşlendi yap</b>, <b>İşlenmedi yap</b> ya da <b>🗑 Sil</b> yapabilirsiniz; her kutunun köşesindeki <b>×</b> o konuyu tek tek siler. Üstten <b>+ Konu ekle</b> ile yeni konu ekler, <b>Öğretim yılını</b> da buradan güncellersiniz (mevzuat değişince seneye yeni listeyi yükleyip aynı panelden düzenleyebilirsiniz). Böylece etüt, ödev, soru çözümü ve grafiklerde konuları <b>işlenen / işlenmemiş</b> diye süzebilirsiniz. İsterseniz aynı işaretleri Excel'de de yapabilirsiniz: yukarıdaki <b>“Konu listelerini Excel'e aktar”</b> ile indirip <b>İşlendi</b> sütununa çarpı (✓, x, evet) koyun, sonra <b>“Excel'den konu listesi yükle”</b> ile geri yükleyin.</p>
       <div class="filters">
         <select id="inDers" aria-label="İşlenen konular: ders" title="Ders"></select>
         <select id="inSinif" aria-label="İşlenen konular: sınıf" title="Sınıf"></select>
       </div>
       <p id="inOzet" class="muted small"></p>
-      <div class="toolbar" id="inAraclar"></div>
+      <div id="inAraclar"></div>
       <div id="islenenListe"></div>
     </details>
     <details class="card kart-katlanir" open>
