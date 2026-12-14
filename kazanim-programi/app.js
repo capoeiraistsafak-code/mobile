@@ -3747,7 +3747,6 @@ function cizSinav() {
   const kirilim = Object.entries(kurumSay).sort((a, b) => b[1] - a[1])
     .map(([k, n]) => `${esc(k ? (KURUM[k]?.ad || k) : 'Kurumsuz')}: ${n}`).join(' · ');
   $('#sinavDetay').innerHTML = `
-    <div class="sinav-ust-bilgi"><span class="sinav-giren">👥 Bu sınava <b>${girenSay}</b> öğrenci girdi${kirilim ? ` <span class="sinav-giren-kirilim">(${kirilim})</span>` : ''}</span></div>
     <div class="form-grid">
       <label>Sınav adı<input id="sAd" value="${esc(s.ad)}"></label>
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
@@ -3763,7 +3762,8 @@ function cizSinav() {
       <button class="btn" id="btnTopluKonu">Toplu konu ata</button>
       <button class="btn danger" id="btnSinavSil">Sınavı sil</button>
     </div>
-    <p class="small muted">${s.sorular.length} soru · <b>${Object.keys(S.sonuclar[s.id] || {}).length}</b> öğrenci girdi${atanmamis ? ` · <span class="chip orange">${atanmamis} soruya kazanım atanmamış</span>` : ''}${konusuz ? ` · <span class="chip orange">${konusuz} sorunun konusu yok</span>` : ''}.
+    <div class="sinav-ust-bilgi"><span class="sinav-giren">👥 Bu sınava <b>${girenSay}</b> öğrenci girdi${kirilim ? ` <span class="sinav-giren-kirilim">(${kirilim})</span>` : ''}</span></div>
+    <p class="small muted">${s.sorular.length} soru${atanmamis ? ` · <span class="chip orange">${atanmamis} soruya kazanım atanmamış</span>` : ''}${konusuz ? ` · <span class="chip orange">${konusuz} sorunun konusu yok</span>` : ''}.
       Konu analizi için her sorunun <b>konusu</b> yeterli; kazanım atarsanız konu kazanımdan otomatik gelir. Kazanım kutusuna tanımlı bir kazanımın <b>kodunu yazıp boşluk bırakırsanız</b> kazanım kendiliğinden tanımlanır; listeden de seçebilirsiniz.</p>
     <datalist id="kzDL">${kzSecenekleri.map(k => `<option value="${esc(kazanimEtiket(k))}">`).join('')}</datalist>
     <datalist id="konuDL">${[...new Set([...S.kazanimlar.map(k => k.konu || k.unite), ...S.sinavlar.flatMap(x => x.sorular.map(q => q.konu))].filter(Boolean))].sort(cmpTr).map(k => `<option value="${esc(k)}">`).join('')}</datalist>
