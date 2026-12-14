@@ -3740,7 +3740,9 @@ function cizSinav() {
   const kzSecenekleri = sinavKazanimlari(s);
   const atanmamis = s.sorular.filter(q => !q.kazanimId).length;
   const konusuz = s.sorular.filter(q => soruKonu(q) === KONU_YOK).length;
+  const girenSay = Object.keys(S.sonuclar[s.id] || {}).length;
   $('#sinavDetay').innerHTML = `
+    <div class="sinav-ust-bilgi"><span class="sinav-giren">👥 Bu sınava <b>${girenSay}</b> öğrenci girdi</span></div>
     <div class="form-grid">
       <label>Sınav adı<input id="sAd" value="${esc(s.ad)}"></label>
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
@@ -7862,7 +7864,7 @@ function anIpucuGoster(i, olay) {
   h += sat('Ortalama', olcuFmt(d.ort));
   if (AN.grafik === 'cizgi') h += sat('%25 – %75', `${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}`);
   if (sec && d.ogrOrt.has(sec.o.id)) h += sat(esc(sec.o.ad), olcuFmt(d.ogrOrt.get(sec.o.id)));
-  h += sat('Sınav / öğrenci', `${d.sinavSayisi} / ${d.katilim}`);
+  h += AN.grup === 'sinav' ? sat('Giren öğrenci', d.katilim) : sat('Sınav / öğrenci', `${d.sinavSayisi} / ${d.katilim}`);
   ip.innerHTML = h; ip.hidden = false;
   const x = cxs[i] * olc, gen = ip.offsetWidth;
   ip.style.left = Math.max(4, Math.min(kap.clientWidth - gen - 4, x + (x > kap.clientWidth / 2 ? -gen - 14 : 14))) + 'px';

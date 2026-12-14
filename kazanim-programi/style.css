@@ -616,6 +616,9 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .aio-cubuk { height: 7px; border-radius: 999px; background: var(--chip); overflow: hidden; }
 .aio-dolu { display: block; height: 100%; background: var(--mint); border-radius: 999px; transition: width .2s; }
 .aio-not { margin: 8px 0 0; line-height: 1.4; }
+.sinav-ust-bilgi { margin: 0 0 12px; }
+.sinav-giren { display: inline-flex; align-items: center; gap: 7px; background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
+.sinav-giren b { font-size: 16px; }
 .in-bant { font-weight: 800; color: var(--primary); background: var(--primary-soft); border-radius: 8px; padding: 6px 12px; margin: 14px 0 8px; font-size: 13.5px; }
 .in-bant:first-child { margin-top: 2px; }
 .in-arac { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
