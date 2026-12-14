@@ -7166,6 +7166,49 @@ function spark(seri, n) {
     <circle cx="${son[0]}" cy="${son[1]}" r="3" fill="${yon}" stroke="var(--g-surface)" stroke-width="1.5"/></svg>`;
 }
 
+/** Analizdeki sınav türüne (AN.tur) karşılık gelen konu seviyeleri. TYT/AYT dışında sınır yok (null). */
+function anIslenmeSeviyeleri() {
+  if (AN.tur === 'TYT') return new Set(['TYT']);
+  if (AN.tur === 'AYT') return new Set(['AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık']);
+  if (AN.tur === 'TYT+AYT') return new Set(YKS_SEVIYELER);
+  return null;
+}
+/** Grafik altındaki küçük kutu: seçili ders + sınav türü için işlenmiş / işlenmemiş konuları gösterir. */
+function cizAnalizIslenmeOzet() {
+  const el = $('#anIslenmeOzet'); if (!el) return;
+  const svSet = anIslenmeSeviyeleri();
+  const uygun = t => !t.ornek && (!svSet || svSet.has(String(t.seviye)));
+  const tekDers = AN.ders && !AN.ders.startsWith('@') ? AN.ders : '';
+  const dersler = tekDers ? [tekDers] : anDersler().filter(d => d && !d.startsWith('@'));
+  if (!dersler.length) { el.hidden = true; return; }
+  const kapsamAd = (tekDers ? esc(tekDers) + ' · ' : '') + esc(AN.tur || 'tüm sınav türleri');
+  let govde;
+  if (tekDers) {
+    const l = S.konular.filter(t => uygun(t) && norm(t.ders) === norm(tekDers))
+      .sort((a, b) => esSevCmp(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
+    if (!l.length) { el.hidden = true; return; }
+    const isl = l.filter(konuIslendiMi), isz = l.filter(t => !konuIslendiMi(t));
+    const liste = arr => arr.length ? arr.map(t => `<span class="aio-konu">${esc(t.ad)}</span>`).join('') : '<span class="muted">—</span>';
+    govde = `<div class="aio-satir"><span class="aio-et ok">✓ İşlenmiş (${isl.length})</span><span class="aio-kon">${liste(isl)}</span></div>
+      <div class="aio-satir"><span class="aio-et bos">○ İşlenmemiş (${isz.length})</span><span class="aio-kon">${liste(isz)}</span></div>`;
+  } else {
+    const satirlar = dersler.map(d => {
+      const l = S.konular.filter(t => uygun(t) && norm(t.ders) === norm(d));
+      if (!l.length) return '';
+      const n = l.filter(konuIslendiMi).length;
+      return `<span class="aio-ders"><b>${esc(d)}</b> <span class="chip green">${n} işlendi</span> <span class="chip">${l.length - n} işlenmemiş</span></span>`;
+    }).filter(Boolean).join('');
+    if (!satirlar) { el.hidden = true; return; }
+    govde = `<div class="aio-satir aio-ozet">${satirlar}</div><p class="muted small">Konu adlarını görmek için üstteki <b>Ders</b> kutusundan bir ders seçin.</p>`;
+  }
+  el.hidden = false;
+  el.innerHTML = `<details class="aio"${anIslenmeAcik ? ' open' : ''}>
+    <summary>İşlenmiş / işlenmemiş konular <span class="muted">(${kapsamAd})</span></summary>
+    <div class="aio-govde">${govde}
+      <p class="muted small aio-not"><b>“İşlenmiş”</b> = eşleştirmede <b>işlendi</b> işaretlenen konular. Konu konu girilen sınavlarda yalnız bu konuların soruları; <b>ders bazında (konu belirtmeden) girilen sınavlarda o dersin tamamı</b> baz alınır.</p>
+    </div></details>`;
+}
+let anIslenmeAcik = true;
 // --- Çizim ---
 let anSon = null;           // son hesaplanan veri (üzerine gelince ipucu için)
 let anAnimasyon = true;
@@ -7208,6 +7251,7 @@ function cizAnalizModul(animasyon = false) {
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
   $$('#anIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
+  cizAnalizIslenmeOzet();
 
   $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
   $$('#anSekmeler [data-an-ust]').forEach(b => b.classList.toggle('active', b.dataset.anUst === (AN.ustSekme || 'genel')));
@@ -7912,6 +7956,7 @@ function analizOlaylari() {
   $('#anNokta').addEventListener('click', e => { const b = e.target.closest('[data-nokta]'); if (b) degis('nokta', b.dataset.nokta); });
   $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
   $('#anIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
+  $('#anIslenmeOzet')?.addEventListener('toggle', e => { const d = e.target.closest('details.aio'); if (d) anIslenmeAcik = d.open; }, true);
   const ic = $('#anIcerik');
   ic.addEventListener('click', e => {
     const t = e.target;

@@ -594,6 +594,23 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .link-btn:hover { text-decoration: underline; }
 
 /* İşlenen konular: tıklanabilir işaretleme listesi */
+.an-islenme-ozet { margin: 0 0 10px; }
+.aio { border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.aio > summary { cursor: pointer; padding: 8px 12px; font-weight: 700; font-size: 13.5px; list-style: none; }
+.aio > summary::-webkit-details-marker { display: none; }
+.aio > summary::before { content: '▸'; display: inline-block; margin-right: 7px; color: var(--muted); transition: transform .15s; }
+.aio[open] > summary::before { transform: rotate(90deg); }
+.aio-govde { padding: 2px 12px 10px; }
+.aio-satir { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+.aio-satir + .aio-satir { border-top: 1px dashed var(--line); }
+.aio-et { flex: none; font-weight: 800; font-size: 12px; min-width: 128px; }
+.aio-et.ok { color: var(--ok-ink); }
+.aio-et.bos { color: var(--muted); }
+.aio-kon { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.aio-konu { background: var(--chip); border-radius: 6px; padding: 1px 8px; font-size: 12px; }
+.aio-ozet { flex-wrap: wrap; gap: 6px 14px; }
+.aio-ders { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.aio-not { margin: 8px 0 0; line-height: 1.4; }
 .in-bant { font-weight: 800; color: var(--primary); background: var(--primary-soft); border-radius: 8px; padding: 6px 12px; margin: 14px 0 8px; font-size: 13.5px; }
 .in-bant:first-child { margin-top: 2px; }
 .in-arac { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
