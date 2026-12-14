@@ -10532,157 +10532,286 @@ function tamEkranOlaylari() {
   tamEkranGuncelle();
 }
 
-// --- Çizim modu: ekranın üstüne serbest çizim; açıkken üst menü dışında hiçbir şey tıklanamaz ---
-let cizimAktif = false;
-let cizimRenk = '#ef4444';
-let cizimSilgi = false;
-let cizimCiziyor = false;
-let cizimSonX = 0, cizimSonY = 0;
-let cizimCtx = null;
+// --- Çizim modu: Fizik oyunlarındaki kalem sistemi ---
+// Kalem çizimi kalır; lazer çizimi ~1,2 s sonra solar. Silgi "parça" (değdiği kısmı keser) ya da "tüm çizgi" olabilir.
+// "Yalnız kalem" açıkken parmak/el (touch) çizmez; tablet kalemi ve fare çizer. Şekil tanıma: çizip bir an bekletince düzgün şekle döner.
+// Açıkken ekranın üstündeki saydam katman çizime açılır; altındaki hiçbir şey tıklanamaz, yalnızca en üstteki menü tıklanabilir kalır.
+const czEl = id => document.getElementById(id);
+const czClamp = v => Math.max(0, Math.min(1, v));
+const CZ = { silMod: 'tum', silen: new Map(), acik: false, arac: 'kalem', renk: '#ff0000', yalnizKalem: false, sekil: true, cizgiler: [], aktif: new Map(), kirli: true, silDeg: false, w: 0, h: 0, dpr: 1 };
+try { CZ.yalnizKalem = localStorage.getItem('kt_ciz_yalnizkalem') === '1'; } catch (e) {}   // varsayılan: kapalı (parmak da çizer)
+try { CZ.sekil = localStorage.getItem('kt_ciz_sekil') !== '0'; } catch (e) {}
+let czCtx = null, czRAF = 0;
+const LAZER_OMUR = 1.2, LAZER_SOL = 0.6, SIL_R = 22;
+const CZG = { L: [[]], i: 0, MAX: 10 };
 
-function cizimTuvalBoyutla() {
-  const c = $('#cizimTuval');
-  if (!c) return;
+function czTuvalBoyutla() {
+  const c = czEl('cizimTuval'); if (!c) return;
   const dpr = window.devicePixelRatio || 1;
-  // Mevcut çizimi koru
-  let eski = null;
-  if (c.width && c.height) { try { eski = document.createElement('canvas'); eski.width = c.width; eski.height = c.height; eski.getContext('2d').drawImage(c, 0, 0); } catch { eski = null; } }
-  c.width = Math.round(window.innerWidth * dpr);
-  c.height = Math.round(window.innerHeight * dpr);
-  c.style.width = window.innerWidth + 'px';
-  c.style.height = window.innerHeight + 'px';
-  cizimCtx = c.getContext('2d');
-  cizimCtx.lineCap = 'round';
-  cizimCtx.lineJoin = 'round';
-  if (eski) { try { cizimCtx.drawImage(eski, 0, 0, eski.width, eski.height, 0, 0, c.width, c.height); } catch {} }
+  CZ.w = window.innerWidth; CZ.h = window.innerHeight; CZ.dpr = dpr;
+  c.width = Math.round(CZ.w * dpr); c.height = Math.round(CZ.h * dpr);
+  c.style.width = CZ.w + 'px'; c.style.height = CZ.h + 'px';
+  czCtx = c.getContext('2d');
+  czCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  CZ.kirli = true;
 }
+function czNokta(e) { const c = czEl('cizimTuval'), r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
-function cizimNokta(e, c) {
-  const r = c.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr };
-}
-
-function cizimBasla(e) {
-  const c = $('#cizimTuval');
-  if (!c || !cizimCtx) return;
-  cizimCiziyor = true;
-  const p = cizimNokta(e, c);
-  cizimSonX = p.x; cizimSonY = p.y;
-  // Tek dokunuş da nokta bıraksın
-  cizimCizgi(p.x, p.y, true);
-  try { c.setPointerCapture(e.pointerId); } catch {}
-  e.preventDefault();
-}
-
-function cizimCizgi(x, y, nokta) {
-  if (!cizimCtx) return;
-  const dpr = window.devicePixelRatio || 1;
-  cizimCtx.globalCompositeOperation = cizimSilgi ? 'destination-out' : 'source-over';
-  cizimCtx.strokeStyle = cizimRenk;
-  cizimCtx.fillStyle = cizimRenk;
-  cizimCtx.lineWidth = (cizimSilgi ? 22 : 3.5) * dpr;
-  if (nokta) {
-    cizimCtx.beginPath();
-    cizimCtx.arc(x, y, (cizimSilgi ? 11 : 1.75) * dpr, 0, Math.PI * 2);
-    cizimCtx.fill();
+function czAc(ac2) {
+  const vardi = CZ.acik;
+  CZ.acik = ac2 ?? !CZ.acik;
+  if (vardi === CZ.acik) return;
+  const k = czEl('cizimKatman');
+  if (CZ.acik) {
+    if (k) k.hidden = false;
+    document.body.classList.add('cizim-aktif');
+    czEl('btnCizim')?.classList.add('acik');
+    czEl('btnCizim')?.setAttribute('aria-pressed', 'true');
+    czBuyut();
+    czTuvalBoyutla();
+    czAracGuncelle();
+    czDongu();
+    toast('Çizim modu açık — üst menüye tıklayınca veya ✕ ile kapanır.');
   } else {
-    cizimCtx.beginPath();
-    cizimCtx.moveTo(cizimSonX, cizimSonY);
-    cizimCtx.lineTo(x, y);
-    cizimCtx.stroke();
+    if (k) k.hidden = true;
+    czEl('cizimCark')?.classList.add('hide');
+    document.body.classList.remove('cizim-aktif');
+    czEl('btnCizim')?.classList.remove('acik');
+    czEl('btnCizim')?.setAttribute('aria-pressed', 'false');
+    CZ.cizgiler = []; CZ.aktif.clear(); CZ.silen.clear();
+    CZG.L = [[]]; CZG.i = 0; czGecmisDugme();
+    if (czRAF) { cancelAnimationFrame(czRAF); czRAF = 0; }
+    if (czCtx) czCtx.clearRect(0, 0, CZ.w, CZ.h);
   }
-  cizimSonX = x; cizimSonY = y;
 }
-
-function cizimHareket(e) {
-  if (!cizimCiziyor) return;
-  const c = $('#cizimTuval');
-  if (!c) return;
-  // Pointer events coalesced desteği (daha akıcı çizgi)
-  const olaylar = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  olaylar.forEach(ev => { const p = cizimNokta(ev, c); cizimCizgi(p.x, p.y, false); });
-  e.preventDefault();
+function czAracGuncelle() {
+  czEl('czKalem').classList.toggle('on', CZ.arac === 'kalem');
+  czEl('czLazer').classList.toggle('on', CZ.arac === 'lazer');
+  czEl('czSilgi').classList.toggle('on', CZ.arac === 'silgi');
+  czEl('czParca').classList.toggle('on', CZ.silMod === 'parca');
+  czEl('czTum').classList.toggle('on', CZ.silMod === 'tum');
+  czEl('czMod').classList.toggle('akt', CZ.arac === 'silgi');
+  const t = czEl('cizimTuval');
+  t.classList.toggle('silgi', CZ.arac === 'silgi');
+  t.classList.toggle('lazer', CZ.arac === 'lazer');
+  document.querySelectorAll('#cizimPalet .cz-renk[data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === CZ.renk));
+  const ozel = ![...document.querySelectorAll('#cizimPalet .cz-renk[data-r]')].some(b => b.dataset.r === CZ.renk);
+  const cark = czEl('czCark'); cark.classList.toggle('on', ozel); if (ozel) cark.style.setProperty('--sec', CZ.renk);
+  czEl('czDok').classList.toggle('on', CZ.yalnizKalem);
+  czEl('czDok').innerHTML = '<i>✋</i><span>Yalnız kalem · <b>' + (CZ.yalnizKalem ? 'açık' : 'kapalı') + '</b></span>';
+  czEl('czSekil').classList.toggle('on', CZ.sekil);
+  czEl('czSekil').innerHTML = '<i>✨</i><span>Şekil tanıma · <b>' + (CZ.sekil ? 'açık' : 'kapalı') + '</b></span>';
+  document.querySelectorAll('.cz-nokta').forEach(d => d.style.background = CZ.renk);
 }
+function czTemizle() { const vardi = CZ.cizgiler.some(c => c.arac === 'kalem'); CZ.cizgiler = []; CZ.aktif.clear(); CZ.kirli = true; if (vardi) czKayit(); }
+// ---- çizim geçmişi: 10 adıma kadar geri / ileri ----
+const czKopya = L => L.filter(c => c.arac === 'kalem').map(c => ({ ...c, n: c.n.slice() }));
+function czKayit() { CZG.L = CZG.L.slice(0, CZG.i + 1); CZG.L.push(czKopya(CZ.cizgiler)); while (CZG.L.length > CZG.MAX + 1) CZG.L.shift(); CZG.i = CZG.L.length - 1; czGecmisDugme(); }
+function czGit(d) { const j = CZG.i + d; if (j < 0 || j >= CZG.L.length) return; CZG.i = j; CZ.aktif.clear();
+  CZ.cizgiler = czKopya(CZG.L[j]).concat(CZ.cizgiler.filter(c => c.arac === 'lazer')); CZ.kirli = true; czGecmisDugme(); }
+function czGecmisDugme() { const g = czEl('czGeri'), i = czEl('czIleri'); if (!g) return; g.disabled = CZG.i <= 0; i.disabled = CZG.i >= CZG.L.length - 1;
+  g.style.opacity = g.disabled ? .4 : 1; i.style.opacity = i.disabled ? .4 : 1; }
 
-function cizimBitir(e) {
-  cizimCiziyor = false;
-  const c = $('#cizimTuval');
-  if (c && e && e.pointerId != null) { try { c.releasePointerCapture(e.pointerId); } catch {} }
+function czPointerDown(e) {
+  if (!CZ.acik) return;
+  if (CZ.yalnizKalem && e.pointerType === 'touch') return;                 // avuç/parmak yok sayılır
+  e.preventDefault(); try { czEl('cizimTuval').setPointerCapture(e.pointerId); } catch (er) {}
+  if (CZ.arac === 'silgi') { const q = czNokta(e); CZ.silen.set(e.pointerId, q); czSil(q); return; }
+  const c = { arac: CZ.arac, renk: CZ.arac === 'lazer' ? '#ff2d2d' : CZ.renk, k: CZ.arac === 'lazer' ? 7 : (e.pointerType === 'pen' ? 4 + 6 * (e.pressure || 0.5) : 6), n: [czNokta(e)], t: performance.now() / 1000 };
+  CZ.cizgiler.push(c); CZ.aktif.set(e.pointerId, c); CZ.kirli = true;
 }
-
-function cizimTemizle() {
-  const c = $('#cizimTuval');
-  if (c && cizimCtx) cizimCtx.clearRect(0, 0, c.width, c.height);
+function czPointerMove(e) {
+  if (!CZ.acik) return;
+  const sp = CZ.silen.get(e.pointerId);
+  if (sp) { const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; let son = sp;
+    for (const x of (ev.length ? ev : [e])) { const q = czNokta(x), d = Math.hypot(q.x - son.x, q.y - son.y), n = Math.max(1, Math.ceil(d / 8));
+      for (let i = 1; i <= n; i++) czSil({ x: son.x + (q.x - son.x) * i / n, y: son.y + (q.y - son.y) * i / n }); son = q; }
+    CZ.silen.set(e.pointerId, son); return; }
+  const c = CZ.aktif.get(e.pointerId); if (!c || c.donmus) return;
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => c.n.push(czNokta(x))); c.t = performance.now() / 1000; CZ.kirli = true;
 }
-
-function cizimRenkSec(renk) {
-  cizimRenk = renk;
-  cizimSilgi = false;
-  $$('#cizimAraclar .cizim-renk').forEach(b => b.classList.toggle('sec', b.dataset.cizimRenk === renk));
-  const sb = $('#cizimAraclar [data-cizim-silgi]');
-  if (sb) sb.setAttribute('aria-pressed', 'false');
+function czSik(c) { if (c.sik) return; const n = [c.n[0]];                 // noktaları sıklaştır: kesme ve değme hassas olsun
+  for (let i = 1; i < c.n.length; i++) { const a = c.n[i - 1], b = c.n[i], d = Math.hypot(b.x - a.x, b.y - a.y), k = Math.max(1, Math.ceil(d / 4));
+    for (let j = 1; j <= k; j++) n.push({ x: a.x + (b.x - a.x) * j / k, y: a.y + (b.y - a.y) * j / k }); }
+  c.n = n; c.sik = true; }
+function czSil(q) {
+  const yeni = []; let degisti = false;
+  for (const c of CZ.cizgiler) {
+    if (c.arac !== 'kalem') { yeni.push(c); continue; }
+    czSik(c); const ic = c.n.map(p => Math.hypot(p.x - q.x, p.y - q.y) <= SIL_R + c.k / 2);
+    if (!ic.some(Boolean)) { yeni.push(c); continue; }
+    degisti = true; if (CZ.silMod === 'tum') continue;
+    let run = [];
+    c.n.forEach((p, i) => { if (!ic[i]) run.push(p); else { if (run.length > 1) yeni.push({ ...c, n: run, sik: true }); run = []; } });
+    if (run.length > 1) yeni.push({ ...c, n: run, sik: true });
+  }
+  if (degisti) { CZ.cizgiler = yeni; CZ.kirli = true; CZ.silDeg = true; }
 }
-
-function cizimSilgiAc(ac) {
-  cizimSilgi = ac;
-  const sb = $('#cizimAraclar [data-cizim-silgi]');
-  if (sb) sb.setAttribute('aria-pressed', String(ac));
-  if (ac) $$('#cizimAraclar .cizim-renk').forEach(b => b.classList.remove('sec'));
-  else cizimRenkSec(cizimRenk);
+function czPointerUp(e) { const sildi = CZ.silen.has(e.pointerId); CZ.silen.delete(e.pointerId); const c = CZ.aktif.get(e.pointerId); if (c) { c.t = performance.now() / 1000; CZ.aktif.delete(e.pointerId); }
+  if ((c && c.arac === 'kalem') || (sildi && CZ.silDeg)) { CZ.silDeg = false; czKayit(); } }
+function czCiz() {
+  if (!czCtx) return;
+  const now = performance.now() / 1000;
+  const lazerVar = CZ.cizgiler.some(c => c.arac === 'lazer');
+  if (!CZ.kirli && !lazerVar) return;
+  CZ.cizgiler = CZ.cizgiler.filter(c => c.arac !== 'lazer' || [...CZ.aktif.values()].includes(c) || now - c.t < LAZER_OMUR + LAZER_SOL);
+  const x = czCtx; x.clearRect(0, 0, CZ.w, CZ.h); x.lineCap = x.lineJoin = 'round';
+  for (const c of CZ.cizgiler) {
+    let a = 1; if (c.arac === 'lazer' && ![...CZ.aktif.values()].includes(c)) a = czClamp(1 - (now - c.t - LAZER_OMUR) / LAZER_SOL);
+    if (a <= 0 || !c.n.length) continue;
+    x.globalAlpha = a; x.strokeStyle = c.renk; x.lineWidth = c.k;
+    if (c.arac === 'lazer') { x.shadowColor = '#ff2d2d'; x.shadowBlur = 18; } else { x.shadowBlur = 0; }
+    x.beginPath(); x.moveTo(c.n[0].x, c.n[0].y);
+    if (c.n.length === 1) x.lineTo(c.n[0].x + 0.1, c.n[0].y);
+    for (let i = 1; i < c.n.length - 1; i++) { const m = { x: (c.n[i].x + c.n[i + 1].x) / 2, y: (c.n[i].y + c.n[i + 1].y) / 2 }; x.quadraticCurveTo(c.n[i].x, c.n[i].y, m.x, m.y); }
+    if (c.n.length > 1) { const L = c.n[c.n.length - 1]; x.lineTo(L.x, L.y); }
+    x.stroke();
+    if (c.arac === 'lazer') { x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.shadowBlur = 0; x.stroke(); }
+  }
+  x.globalAlpha = 1; x.shadowBlur = 0; CZ.kirli = false;
 }
+function czDongu() { if (!CZ.acik) { czRAF = 0; return; } czCiz(); czRAF = requestAnimationFrame(czDongu); }
 
-function cizimAc() {
-  if (cizimAktif) return;
-  cizimAktif = true;
-  const k = $('#cizimKatman');
-  if (k) k.hidden = false;
-  document.body.classList.add('cizim-aktif');
-  $('#btnCizim')?.classList.add('acik');
-  $('#btnCizim')?.setAttribute('aria-pressed', 'true');
-  cizimTuvalBoyutla();
-  cizimRenkSec(cizimRenk);
-  toast('Çizim modu açık — üst menüye tıklayınca veya ✕ ile kapanır.');
+// ---- palet küçült / aç ----
+function czBuyut() { czEl('cizimPalet')?.classList.remove('kucuk'); czEl('cizimMini')?.classList.add('hide'); }
+function czKucult() { czEl('cizimPalet')?.classList.add('kucuk'); czEl('cizimMini')?.classList.remove('hide'); }
+
+// ---- Şekil tanıma: çizip kalemi/fareyi ~0,6 s bekletince düzgün şekle dönüştür ----
+const czDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function czRdp(P, eps) { if (P.length < 3) return P.slice(); const a = P[0], b = P[P.length - 1]; let mx = -1, mi = 0; const L = czDist(a, b) || 1;
+  for (let i = 1; i < P.length - 1; i++) { const d = Math.abs((b.x - a.x) * (a.y - P[i].y) - (a.x - P[i].x) * (b.y - a.y)) / L; if (d > mx) { mx = d; mi = i; } }
+  if (mx <= eps) return [a, b]; const l = czRdp(P.slice(0, mi + 1), eps), r = czRdp(P.slice(mi), eps); return l.slice(0, -1).concat(r); }
+function czSekilTani(P) {
+  if (P.length < 6) return null; let L = 0; for (let i = 1; i < P.length; i++) L += czDist(P[i], P[i - 1]); if (L < 50) return null;
+  const ornekle = (A, n, kapaliMi) => { const B = kapaliMi ? A.concat([A[0]]) : A; let T = 0; const d = [0]; for (let i = 1; i < B.length; i++) { T += czDist(B[i], B[i - 1]); d.push(T); }
+    const O = []; let k = 1; for (let m = 0; m < n; m++) { const t = T * m / (kapaliMi ? n : n - 1); while (k < B.length - 1 && d[k] < t) k++; const a = B[k - 1], b = B[k], u = (t - d[k - 1]) / ((d[k] - d[k - 1]) || 1);
+      O.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }); } return O; };
+  const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+  const yolD = (p, S) => { let m = 1e9; for (let i = 1; i < S.length; i++) m = Math.min(m, segD(p, S[i - 1], S[i])); return m; };
+  const xs = P.map(p => p.x), ys = P.map(p => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), boy = Math.hypot(w, h) || 1;
+  const hata = (S, Q) => { const SQ = ornekle(S, 48, false); let a = 0, b = 0; Q.forEach(q => a += yolD(q, S)); SQ.forEach(q => b += yolD(q, Q.concat([Q[0]]))); return (a / Q.length + b / SQ.length) / 2 / boy; };
+  const kapat = A => A.concat([A[0]]);
+  const uc = czDist(P[0], P[P.length - 1]), kapali = uc < Math.max(28, 0.2 * L);
+  if (!kapali) {
+    if (uc / L > 0.9) return [P[0], P[P.length - 1]];
+    const Q = ornekle(P, 64, false), V = czRdp(Q, Math.max(6, 0.035 * L));
+    if (V.length <= 4) { const e = Q.reduce((t, q) => t + yolD(q, V), 0) / Q.length / boy;
+      const kisa = Math.min(...V.slice(1).map((v, i) => czDist(v, V[i])));
+      if (e < 0.025 && kisa > 0.1 * L) return V; }
+    return null; }
+  const Q = ornekle(P, 72, true), n = Q.length, c = { x: Q.reduce((t, p) => t + p.x, 0) / n, y: Q.reduce((t, p) => t + p.y, 0) / n };
+  const aday = [];
+  let sxx = 0, syy = 0, sxy = 0; Q.forEach(p => { const dx = p.x - c.x, dy = p.y - c.y; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }); sxx /= n; syy /= n; sxy /= n;
+  const tr = sxx + syy, de = Math.sqrt(Math.max(0, (sxx - syy) ** 2 / 4 + sxy * sxy)), l1 = tr / 2 + de, l2 = Math.max(1, tr / 2 - de), th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  let ra = Math.sqrt(2 * l1), rb = Math.sqrt(2 * l2); const daire = rb / ra > 0.86; if (daire) ra = rb = (ra + rb) / 2;
+  const EL = []; for (let k = 0; k <= 72; k++) { const a = k / 72 * 2 * Math.PI, x = ra * Math.cos(a), y = rb * Math.sin(a); EL.push({ x: c.x + x * Math.cos(th) - y * Math.sin(th), y: c.y + x * Math.sin(th) + y * Math.cos(th) }); }
+  aday.push({ ad: daire ? 'daire' : 'elips', S: EL, e: hata(EL, Q) });
+  let fi = 0; Q.forEach((p, i) => { if (czDist(p, c) > czDist(Q[fi], c)) fi = i; });
+  const R = Q.slice(fi).concat(Q.slice(0, fi)).concat([Q[fi]]); let ui = 0; R.forEach((q, i) => { if (czDist(q, R[0]) > czDist(R[ui], R[0])) ui = i; });
+  const kose = eps => { let V = czRdp(R.slice(0, ui + 1), eps).slice(0, -1).concat(czRdp(R.slice(ui), eps).slice(0, -1));
+    for (let tur = 0; tur < 3; tur++) { const Y = []; V.forEach(v => { if (!Y.length || czDist(v, Y[Y.length - 1]) > 0.06 * L) Y.push(v); }); if (Y.length > 2 && czDist(Y[0], Y[Y.length - 1]) < 0.06 * L) Y.pop();
+      V = Y.filter((v, i) => { const a = Y[(i - 1 + Y.length) % Y.length], b = Y[(i + 1) % Y.length], u = { x: a.x - v.x, y: a.y - v.y }, w2 = { x: b.x - v.x, y: b.y - v.y };
+        return (u.x * w2.x + u.y * w2.y) / ((Math.hypot(u.x, u.y) * Math.hypot(w2.x, w2.y)) || 1) > -0.92; }); } return V; };
+  const gor = new Set();
+  [0.025, 0.035, 0.05, 0.07].forEach(f => { const V = kose(Math.max(5, f * L)); if (V.length < 3 || V.length > 12 || gor.has(V.length)) return; gor.add(V.length);
+    let S = V.slice(), ad = ['', '', '', 'üçgen', 'dörtgen', 'beşgen', 'altıgen'][V.length] || 'çokgen';
+    if (V.length === 4) {
+      const dik = V.every((v, i) => { const a = V[(i + 3) % 4], b = V[(i + 1) % 4], u = { x: a.x - v.x, y: a.y - v.y }, w2 = { x: b.x - v.x, y: b.y - v.y };
+        return Math.abs((u.x * w2.x + u.y * w2.y) / ((Math.hypot(u.x, u.y) * Math.hypot(w2.x, w2.y)) || 1)) < 0.3; });
+      if (dik) { let ang = 0, sw = 0; V.forEach((v, i) => { const b = V[(i + 1) % 4]; let a = Math.atan2(b.y - v.y, b.x - v.x); a = ((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); const l = czDist(v, b); ang += l * Math.cos(4 * a); sw += l * Math.sin(4 * a); });
+        let A = Math.atan2(sw, ang) / 4; if (Math.abs(A) < 0.09) A = 0;
+        const ux = Math.cos(A), uy = Math.sin(A), pr = Q.map(p => ({ u: (p.x - c.x) * ux + (p.y - c.y) * uy, v: -(p.x - c.x) * uy + (p.y - c.y) * ux }));
+        let u0 = Math.min(...pr.map(q => q.u)), u1 = Math.max(...pr.map(q => q.u)), v0 = Math.min(...pr.map(q => q.v)), v1 = Math.max(...pr.map(q => q.v));
+        const kare = Math.abs((u1 - u0) - (v1 - v0)) < 0.13 * Math.max(u1 - u0, v1 - v0); if (kare) { const m = ((u1 - u0) + (v1 - v0)) / 4, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2; u0 = cu - m; u1 = cu + m; v0 = cv - m; v1 = cv + m; }
+        S = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ({ x: c.x + u * ux - v * uy, y: c.y + u * uy + v * ux })); ad = kare ? 'kare' : 'dikdörtgen'; } }
+    if (V.length >= 8 && V.length % 2 === 0) {
+      const r = V.map(v => czDist(v, c)), tek = r.filter((_, i) => i % 2), cift = r.filter((_, i) => !(i % 2)), mt = tek.reduce((a, b) => a + b) / tek.length, mc = cift.reduce((a, b) => a + b) / cift.length;
+      if (Math.max(mt, mc) > 1.45 * Math.min(mt, mc)) { const dis = Math.max(mt, mc), ic = Math.min(mt, mc), k = V.length / 2, tepe = V[mt > mc ? 1 : 0], a0 = Math.atan2(tepe.y - c.y, tepe.x - c.x); S = [];
+        for (let j = 0; j < 2 * k; j++) { const rr = j % 2 ? ic : dis, a = a0 + j * Math.PI / k; S.push({ x: c.x + rr * Math.cos(a), y: c.y + rr * Math.sin(a) }); } ad = k + ' köşeli yıldız'; } }
+    if (V.length > 6 && !/yıldız/.test(ad)) return;
+    S = kapat(S); aday.push({ ad, S, e: hata(S, Q) * (1 + 0.12 * Math.max(0, V.length - 4)) }); });
+  aday.sort((a, b) => a.e - b.e); const en = aday[0];
+  if (!en || en.e > 0.05) return null;
+  return en.S; }
+
+let czSekilInt = 0;
+function czSekilDongu() {
+  if (czSekilInt) return;
+  czSekilInt = setInterval(() => {
+    if (!CZ.sekil || !CZ.acik) return; const now = performance.now();
+    CZ.aktif.forEach((c) => { if (c.arac !== 'kalem' || c.donmus) return; const son = c.n[c.n.length - 1];
+      if (!c.durN || czDist(son, c.durN) > 6) { c.durN = son; c.durT = now; return; }
+      if (now - c.durT > 600) { const S = czSekilTani(c.n); if (S) { const Y = [S[0]]; for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], k = Math.max(1, Math.ceil(czDist(a, b) / 3)); for (let j = 1; j <= k; j++) Y.push({ x: a.x + (b.x - a.x) * j / k, y: a.y + (b.y - a.y) * j / k }); } c.n = Y; c.sik = true; c.donmus = true; CZ.kirli = true; } else c.durT = now + 1e9; } });
+  }, 100);
 }
-
-function cizimKapat() {
-  if (!cizimAktif) return;
-  cizimAktif = false;
-  cizimCiziyor = false;
-  const k = $('#cizimKatman');
-  if (k) k.hidden = true;
-  document.body.classList.remove('cizim-aktif');
-  $('#btnCizim')?.classList.remove('acik');
-  $('#btnCizim')?.setAttribute('aria-pressed', 'false');
-  cizimTemizle();
-}
-
-function cizimDegistir() { cizimAktif ? cizimKapat() : cizimAc(); }
 
 function cizimOlaylari() {
-  $('#btnCizim')?.addEventListener('click', cizimDegistir);
-  const c = $('#cizimTuval');
+  const c = czEl('cizimTuval');
+  czEl('btnCizim')?.addEventListener('click', () => czAc());
   if (c) {
-    c.addEventListener('pointerdown', cizimBasla);
-    c.addEventListener('pointermove', cizimHareket);
-    c.addEventListener('pointerup', cizimBitir);
-    c.addEventListener('pointercancel', cizimBitir);
-    c.addEventListener('pointerleave', cizimBitir);
+    c.addEventListener('pointerdown', czPointerDown);
+    c.addEventListener('pointermove', czPointerMove);
+    c.addEventListener('pointerup', czPointerUp);
+    c.addEventListener('pointercancel', czPointerUp);
+    c.addEventListener('contextmenu', e => e.preventDefault());
   }
-  $('#cizimAraclar')?.addEventListener('click', e => {
-    const r = e.target.closest('[data-cizim-renk]');
-    if (r) { cizimRenkSec(r.dataset.cizimRenk); return; }
-    if (e.target.closest('[data-cizim-silgi]')) { cizimSilgiAc(!cizimSilgi); return; }
-    if (e.target.closest('[data-cizim-temizle]')) { cizimTemizle(); return; }
-    if (e.target.closest('[data-cizim-kapat]')) { cizimKapat(); return; }
-  });
+  czEl('czKalem')?.addEventListener('click', () => { CZ.arac = 'kalem'; czAracGuncelle(); });
+  czEl('czLazer')?.addEventListener('click', () => { CZ.arac = 'lazer'; czAracGuncelle(); });
+  czEl('czSilgi')?.addEventListener('click', () => { CZ.arac = 'silgi'; czAracGuncelle(); });
+  czEl('czParca')?.addEventListener('click', () => { CZ.silMod = 'parca'; CZ.arac = 'silgi'; czAracGuncelle(); });
+  czEl('czTum')?.addEventListener('click', () => { CZ.silMod = 'tum'; CZ.arac = 'silgi'; czAracGuncelle(); });
+  czEl('czTem')?.addEventListener('click', () => czTemizle());
+  czEl('czGeri')?.addEventListener('click', () => czGit(-1));
+  czEl('czIleri')?.addEventListener('click', () => czGit(1));
+  czEl('czKap')?.addEventListener('click', () => czAc(false));
+  czEl('czKucuk')?.addEventListener('click', () => czKucult());
+  czEl('cizimMini')?.addEventListener('click', () => czBuyut());
+  czEl('czDok')?.addEventListener('click', () => { CZ.yalnizKalem = !CZ.yalnizKalem; try { localStorage.setItem('kt_ciz_yalnizkalem', CZ.yalnizKalem ? '1' : '0'); } catch (e) {} czAracGuncelle(); });
+  czEl('czSekil')?.addEventListener('click', () => { CZ.sekil = !CZ.sekil; try { localStorage.setItem('kt_ciz_sekil', CZ.sekil ? '1' : '0'); } catch (e) {} czAracGuncelle(); });
+  document.querySelectorAll('#cizimPalet .cz-renk[data-r]').forEach(b => b.addEventListener('click', () => { CZ.renk = b.dataset.r; CZ.arac = 'kalem'; czAracGuncelle(); }));
+  // Renk çemberi
+  czCarkKur();
   // Üst menüden (header) herhangi bir yere tıklanınca çizim modu kapanır (çizim butonu hariç — o zaten toggle)
-  $('header.topbar')?.addEventListener('click', e => {
-    if (cizimAktif && !e.target.closest('#btnCizim')) cizimKapat();
+  czEl('cizimKatman') && document.querySelector('header.topbar')?.addEventListener('click', e => {
+    if (CZ.acik && !e.target.closest('#btnCizim')) czAc(false);
   }, true);
-  // Esc ile kapat
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cizimAktif) cizimKapat(); });
-  window.addEventListener('resize', () => { if (cizimAktif) cizimTuvalBoyutla(); });
+  // Klavye: Esc kapat; K/L/S araçlar; Ctrl+Z / Ctrl+Y geri-ileri
+  document.addEventListener('keydown', e => {
+    if (!CZ.acik) return;
+    if (e.key === 'Escape') { czAc(false); return; }
+    if (e.ctrlKey || e.metaKey) { const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); czGit(-1); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); czGit(1); } return; }
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'k') { CZ.arac = 'kalem'; czAracGuncelle(); }
+    else if (k === 'l') { CZ.arac = 'lazer'; czAracGuncelle(); }
+    else if (k === 's') { CZ.arac = 'silgi'; czAracGuncelle(); }
+  });
+  window.addEventListener('resize', () => { if (CZ.acik) czTuvalBoyutla(); });
+  czGecmisDugme();
+  czSekilDongu();
+}
+
+// ---- Renk çemberi: yuvarlağın üstünden renk seçilir (açı = renk tonu, merkezden uzaklık = canlılık) ----
+function czCarkKur() {
+  const cv = czEl('cizimCarkC'); if (!cv) return;
+  const x = cv.getContext('2d'), R0 = 150, img = x.createImageData(300, 300);
+  const hsv = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(c => Math.round(c * 255)); };
+  for (let j = 0; j < 300; j++) for (let i = 0; i < 300; i++) { const dx = i - R0, dy = j - R0, r = Math.hypot(dx, dy), o = (j * 300 + i) * 4;
+    if (r > R0) { img.data[o + 3] = 0; continue; } const [rr, gg, bb] = hsv((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, r / R0), 1);
+    img.data[o] = rr; img.data[o + 1] = gg; img.data[o + 2] = bb; img.data[o + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  const sec = e => { const b = cv.getBoundingClientRect(), k = 300 / b.width; let dx = (e.clientX - b.left) * k - R0, dy = (e.clientY - b.top) * k - R0; const r = Math.hypot(dx, dy);
+    if (r > R0) { dx *= R0 / r; dy *= R0 / r; }
+    const [rr, gg, bb] = hsv((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, Math.hypot(dx, dy) / R0), 1);
+    CZ.renk = '#' + [rr, gg, bb].map(c => c.toString(16).padStart(2, '0')).join(''); CZ.arac = 'kalem';
+    const im = czEl('cizimCarkI'); im.style.display = ''; im.style.left = (R0 + dx) / 300 * 100 + '%'; im.style.top = (R0 + dy) / 300 * 100 + '%'; im.style.background = CZ.renk; czEl('cizimCarkO').style.background = CZ.renk; czAracGuncelle(); };
+  let bas = false;
+  cv.addEventListener('pointerdown', e => { bas = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} sec(e); });
+  cv.addEventListener('pointermove', e => { if (bas) sec(e); });
+  cv.addEventListener('pointerup', () => { bas = false; }); cv.addEventListener('pointercancel', () => { bas = false; });
+  czEl('czCark').addEventListener('click', () => { const ac2 = czEl('cizimCark').classList.contains('hide'); czEl('cizimCark').classList.toggle('hide', !ac2); czEl('cizimCarkO').style.background = CZ.renk; czEl('cizimCarkI').style.display = 'none'; });
+  czEl('cizimCarkTamam').addEventListener('click', () => { czEl('cizimCark').classList.add('hide'); });
 }
 
 // --- Dağılım grafikleri: noktaya tıklayınca (dokununca) öğrencinin adı ve sonucu noktanın üstünde yazar ---

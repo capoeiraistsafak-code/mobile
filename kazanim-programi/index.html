@@ -678,19 +678,41 @@ it unless the requester is the copyright owner working on their own program.
 <div id="printArea" class="print-only"></div>
 <div id="cizimKatman" class="cizim-katman no-print" hidden>
   <canvas id="cizimTuval"></canvas>
-  <div id="cizimAraclar" class="cizim-araclar" role="toolbar" aria-label="Çizim araçları">
-    <div class="cizim-renkler">
-      <button type="button" class="cizim-renk sec" data-cizim-renk="#ef4444" style="--cr:#ef4444" title="Kırmızı" aria-label="Kırmızı"></button>
-      <button type="button" class="cizim-renk" data-cizim-renk="#2563eb" style="--cr:#2563eb" title="Mavi" aria-label="Mavi"></button>
-      <button type="button" class="cizim-renk" data-cizim-renk="#16a34a" style="--cr:#16a34a" title="Yeşil" aria-label="Yeşil"></button>
-      <button type="button" class="cizim-renk" data-cizim-renk="#f59e0b" style="--cr:#f59e0b" title="Turuncu" aria-label="Turuncu"></button>
-      <button type="button" class="cizim-renk" data-cizim-renk="#111827" style="--cr:#111827" title="Siyah" aria-label="Siyah"></button>
-      <button type="button" class="cizim-renk" data-cizim-renk="#ffffff" style="--cr:#ffffff" title="Beyaz" aria-label="Beyaz"></button>
-    </div>
-    <button type="button" class="cizim-arac" data-cizim-silgi title="Silgi" aria-pressed="false" aria-label="Silgi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l7-7 6 6-5 5H8zM13 20h7"/></svg></button>
-    <button type="button" class="cizim-arac" data-cizim-temizle title="Tümünü temizle" aria-label="Tümünü temizle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M8 7l1 13h6l1-13"/></svg></button>
-    <button type="button" class="cizim-arac kapat" data-cizim-kapat title="Çizimi kapat (Esc)" aria-label="Çizimi kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="cizimCark" class="cizim-cark hide" role="dialog" aria-label="Renk çemberi">
+    <div class="cizim-cark-tek"><canvas id="cizimCarkC" width="300" height="300"></canvas><div class="cizim-cark-im" id="cizimCarkI"></div></div>
+    <div class="cizim-cark-sag"><div class="cizim-cark-onz" id="cizimCarkO"></div><button type="button" class="cizim-cark-tamam" id="cizimCarkTamam">Tamam</button></div>
   </div>
+  <div id="cizimPalet" class="cizim-palet" role="toolbar" aria-label="Çizim araçları">
+    <div class="cz-baslik"><span class="cz-nokta" id="czMiniRenk"></span>Çizim</div>
+    <div class="cz-grup">
+      <button type="button" id="czKalem" class="cz-btn on" title="Kalem: çizim kalır (K)"><i>✏︎</i><small>Kalem</small></button>
+      <button type="button" id="czLazer" class="cz-btn" title="Lazer: çizim kısa sürede kaybolur (L)"><i>◉</i><small>Lazer</small></button>
+      <button type="button" id="czSilgi" class="cz-btn" title="Silgi (S)"><i>⌦</i><small>Silgi</small></button>
+    </div>
+    <div class="cz-mod" id="czMod" title="Silgi türü"><button type="button" id="czParca" title="Silginin değdiği kısmı siler">✂︎ Parça</button><button type="button" id="czTum" class="on" title="Silginin değdiği çizginin tamamını siler">━ Tüm</button></div>
+    <div class="cz-grup">
+      <button type="button" id="czGeri" class="cz-btn" title="Geri al (Ctrl+Z) · 10 adıma kadar"><i>↶</i><small>Geri</small></button>
+      <button type="button" id="czIleri" class="cz-btn" title="İleri al (Ctrl+Y)"><i>↷</i><small>İleri</small></button>
+      <button type="button" id="czTem" class="cz-btn" title="Bütün çizimleri sil"><i>⌫</i><small>Temizle</small></button>
+    </div>
+    <div class="cz-renkler">
+      <button type="button" class="cz-renk on" data-r="#ff0000" style="--c:#ff0000" title="Kırmızı" aria-label="Kırmızı"></button>
+      <button type="button" class="cz-renk" data-r="#ffcc00" style="--c:#ffcc00" title="Sarı" aria-label="Sarı"></button>
+      <button type="button" class="cz-renk" data-r="#0066ff" style="--c:#0066ff" title="Mavi" aria-label="Mavi"></button>
+      <button type="button" class="cz-renk" data-r="#00c853" style="--c:#00c853" title="Yeşil" aria-label="Yeşil"></button>
+      <button type="button" class="cz-renk" data-r="#a100ff" style="--c:#a100ff" title="Mor" aria-label="Mor"></button>
+      <button type="button" class="cz-renk" data-r="#111827" style="--c:#111827" title="Siyah" aria-label="Siyah"></button>
+      <button type="button" class="cz-renk" data-r="#ffffff" style="--c:#ffffff" title="Beyaz" aria-label="Beyaz"></button>
+      <button type="button" class="cz-renk cz-cark" id="czCark" title="Renk çemberi: istediğin rengi seç" aria-label="Renk çemberi"></button>
+    </div>
+    <button type="button" id="czDok" class="cz-gen" title="Açıkken parmak/el dokunuşu çizmez; yalnız kalem ve fare çizer"></button>
+    <button type="button" id="czSekil" class="cz-gen" title="Çizip kalemi bir an bekletince düzgün şekle dönüşür"></button>
+    <div class="cz-grup">
+      <button type="button" id="czKucuk" class="cz-btn" title="Paleti küçült; çizim açık kalır"><i>›</i><small>Küçült</small></button>
+      <button type="button" id="czKap" class="cz-btn cz-kapat" title="Çizimi kapat (Esc)"><i>✕</i><small>Kapat</small></button>
+    </div>
+  </div>
+  <button type="button" id="cizimMini" class="cizim-mini hide" title="Çizim paletini aç"><span class="cz-nokta"></span><span>✏️</span></button>
 </div>
 <div id="sonucKartlar" aria-live="polite"></div>
 <div id="toast" role="status"></div>

@@ -1491,21 +1491,59 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 @media (max-width: 1500px) { #btnTamEkran span { display: none; } }
 @media (max-width: 1400px) and (min-width: 1251px) { .ust-sag .ust-btn span { display: none; } }
 
-/* Çizim modu */
+/* Çizim modu — Fizik oyunlarındaki kalem sistemi, Kritik teması + sağ kenar paneli */
 #btnCizim.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
 .cizim-katman { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
 .cizim-katman #cizimTuval { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; touch-action: none; cursor: crosshair; background: transparent; }
+.cizim-katman #cizimTuval.silgi { cursor: cell; }
 body.cizim-aktif { overflow: hidden; }
-.cizim-araclar { position: absolute; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 24px var(--shadow); pointer-events: auto; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
-.cizim-renkler { display: flex; align-items: center; gap: 6px; }
-.cizim-renk { width: 26px; height: 26px; border-radius: 50%; background: var(--cr); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; transition: transform .15s; }
-.cizim-renk:hover { transform: scale(1.12); }
-.cizim-renk.sec { box-shadow: 0 0 0 2px var(--primary); transform: scale(1.12); }
-.cizim-arac { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; padding: 0; }
-.cizim-arac svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.cizim-arac:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-.cizim-arac[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-.cizim-arac.kapat:hover { border-color: #ef4444; color: #ef4444; background: color-mix(in srgb, #ef4444 12%, transparent); }
+
+/* Sağ kenara bitişik, dikeyde ortalı panel */
+.cizim-palet { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; display: flex; flex-direction: column; width: 152px; gap: 7px; background: var(--card); border: 1px solid var(--line); border-right: none; border-radius: 16px 0 0 16px; padding: 11px 11px 12px; box-shadow: -10px 12px 34px var(--shadow), 0 2px 8px var(--shadow); pointer-events: auto; max-height: 94vh; }
+.cizim-palet.kucuk { display: none !important; }
+.cz-baslik { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; color: var(--text); padding: 0 2px 7px; border-bottom: 1px solid var(--line); }
+.cz-nokta { width: 13px; height: 13px; border-radius: 50%; background: #ff0000; box-shadow: 0 0 0 1px var(--line); flex: none; }
+.cz-grup { display: flex; gap: 6px; }
+.cz-btn { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 2px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font: 700 10.5px/1 inherit; transition: background .12s, border-color .12s, color .12s; }
+.cz-btn i { font-style: normal; font-size: 18px; line-height: 1; }
+.cz-btn small { font-size: 10.5px; font-weight: 700; }
+.cz-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.cz-btn.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink, #fff); }
+.cz-btn:disabled { opacity: .4; cursor: default; background: var(--bg); border-color: var(--line); color: var(--muted); }
+.cz-kapat:hover { border-color: #ef4444; color: #ef4444; background: color-mix(in srgb, #ef4444 12%, transparent); }
+.cz-mod { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; opacity: .5; transition: opacity .12s; }
+.cz-mod.akt { opacity: 1; border-color: var(--primary); }
+.cz-mod button { flex: 1; border: none; border-radius: 0; padding: 7px 2px; background: var(--bg); color: var(--text); font: 700 11px/1 inherit; cursor: pointer; }
+.cz-mod button + button { border-left: 1px solid var(--line); }
+.cz-mod button.on { background: var(--primary); color: var(--primary-ink, #fff); }
+.cz-renkler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 3px 1px; justify-items: center; }
+.cz-renk { width: 25px; height: 25px; border-radius: 50%; padding: 0; background: var(--c); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; transition: transform .12s; }
+.cz-renk:hover { transform: scale(1.14); }
+.cz-renk.on { box-shadow: 0 0 0 2px var(--primary); transform: scale(1.14); }
+.cz-cark { position: relative; overflow: hidden; background: conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red) !important; box-shadow: 0 0 0 1px var(--line); }
+.cz-cark.on { box-shadow: 0 0 0 2px var(--primary); }
+.cz-cark::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--sec, transparent); }
+.cz-gen { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 6px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font: 700 11.5px/1.1 inherit; text-align: left; }
+.cz-gen i { font-style: normal; font-size: 16px; }
+.cz-gen b { font-weight: 800; }
+.cz-gen:hover { border-color: var(--primary); }
+#czDok.on { background: color-mix(in srgb, var(--mint) 14%, transparent); border-color: var(--mint); color: var(--mint); }
+#czSekil.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+/* Küçültülünce sağ kenarda sekme */
+.cizim-mini { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid var(--line); border-right: none; border-radius: 14px 0 0 14px; padding: 12px 10px; background: var(--card); color: var(--primary); font-size: 20px; cursor: pointer; box-shadow: -8px 10px 28px var(--shadow); }
+.cizim-mini:hover { background: var(--primary-soft); }
+.cizim-mini.hide { display: none; }
+
+/* Renk çemberi (tema kartı) */
+.cizim-cark { position: fixed; right: 170px; top: 50%; transform: translateY(-50%); z-index: 10; display: flex; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px var(--shadow); pointer-events: auto; }
+.cizim-cark.hide { display: none; }
+.cizim-cark-tek { position: relative; line-height: 0; }
+#cizimCarkC { touch-action: none; cursor: crosshair; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
+.cizim-cark-im { position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; transform: translate(-50%,-50%); box-shadow: 0 0 0 1px #000; pointer-events: none; display: none; }
+.cizim-cark-sag { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.cizim-cark-onz { width: 54px; height: 54px; border-radius: 12px; border: 1px solid var(--line); background: #ff0000; }
+.cizim-cark-tamam { background: var(--primary); color: var(--primary-ink, #fff); border: none; border-radius: 10px; padding: 8px 16px; font-weight: 800; cursor: pointer; }
 
 /* Sınıflar satırı (Öğrenci Gelişim: Genel analiz ve Problemler) */
 .sinif-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 2px; }
