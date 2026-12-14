@@ -44,7 +44,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, grafikYenileSn: 60 };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, grafikYenileSn: 60, ogretimYili: '2026-2027' };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -3157,47 +3157,49 @@ function konuKazanimHaritasi() {
   m.forEach(arr => arr.sort((a, b) => cmpTr(kazanimKodu(a) || a.metin || '', kazanimKodu(b) || b.metin || '')));
   return m;
 }
+/** Sistemdeki öğretim yılı (konu Excel'lerinde taşınır; Excel düzenlenip yüklenince güncellenir). */
+function ogretimYili() { return (S.ayarlar && S.ayarlar.ogretimYili) || '2026-2027'; }
 /**
  * Konu listelerini ders ders sayfalara ayırır (her sınıf/sınav renkli bant; PDF/MEB sırasıyla).
- * Sütunlar: Ders, Sınıf, Konu, İşlendi (dokunmalı onay kutusu). opt.kazanimYaz ise her konunun
+ * Sütunlar: Öğretim Yılı, Ders, Sınıf, Konu, İşlendi (dokunmalı onay kutusu). opt.kazanimYaz ise her konunun
  * eşleştiği kazanımlar ek sütunda ayrı satırlarda listelenir; konunun sol hücreleri birleştirilip ortalanır.
  */
 function konuSayfalari(konular, aciklama, opt = {}) {
   const kazanimYaz = !!opt.kazanimYaz;
   const islendiListe = opt.islendiListe !== false; // true: Evet/Hayır açılır liste; false: boş (işlenmiş → 1)
+  const yil = opt.yil !== undefined ? opt.yil : ogretimYili();
   const islendiDeger = t => islendiListe ? (konuIslendiMi(t) ? 'Evet' : 'Hayır') : (konuIslendiMi(t) ? '1' : '');
   const dersler = [...new Set(konular.map(t => t.ders))];
   const sira = Object.keys(MEB_KONU_2026);
   dersler.sort((a, b) => ((sira.indexOf(a) + 1) || 99) - ((sira.indexOf(b) + 1) || 99) || cmpTr(a, b));
   const kazMap = kazanimYaz ? konuKazanimHaritasi() : null;
-  const basliklar = kazanimYaz ? ['Ders', 'Sınıf', 'Konu', 'İşlendi', 'Kazanımlar'] : ['Ders', 'Sınıf', 'Konu', 'İşlendi'];
-  const genislik = kazanimYaz ? [16, 8, 46, 10, 62] : [16, 8, 58, 12];
-  const hizala = kazanimYaz ? ['center', 'center', 'center', 'center', ''] : ['center', 'center', '', 'center'];
-  const dogrulama = islendiListe ? { sut: 3, secenekler: ['Evet', 'Hayır'] } : null;
+  const basliklar = kazanimYaz ? ['Öğretim Yılı', 'Ders', 'Sınıf', 'Konu', 'İşlendi', 'Kazanımlar'] : ['Öğretim Yılı', 'Ders', 'Sınıf', 'Konu', 'İşlendi'];
+  const genislik = kazanimYaz ? [13, 16, 8, 44, 10, 60] : [13, 16, 8, 56, 12];
+  const hizala = kazanimYaz ? ['center', 'center', 'center', 'center', 'center', ''] : ['center', 'center', 'center', '', 'center'];
+  const dogrulama = islendiListe ? { sut: 4, secenekler: ['Evet', 'Hayır'] } : null;
   return dersler.map(d => {
     const l = konular.filter(t => t.ders === d)
       .sort((a, b) => konuSeviyeSira(a.seviye) - konuSeviyeSira(b.seviye) || cmpTr(a.seviye, b.seviye) || (a.sira ?? 0) - (b.sira ?? 0));
-    const kaynaklar = [...new Set(l.map(t => t.kaynak).filter(Boolean))];
-    const kaynakAd = kaynaklar.length === 1 ? kaynaklar[0] : (kaynaklar.length ? '' : MEB_KONU_KAYNAK);
     const satirlar = [];
     let sv = null;
     l.forEach(t => {
       if (t.seviye !== sv) { sv = t.seviye; satirlar.push({ bant: `${seviyeAdi(sv)} – ${d}` }); }
       if (kazanimYaz) {
         const ks = (kazMap.get(t.id) || []).map(k => kazanimEtiket(k));
-        satirlar.push({ h: [d, t.seviye, t.ad, islendiDeger(t), ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3] });
+        satirlar.push({ h: [yil, d, t.seviye, t.ad, islendiDeger(t), ks[0] || ''], alt: ks.slice(1), dikSut: [0, 1, 2, 3, 4] });
       } else {
-        satirlar.push([d, t.seviye, t.ad, islendiDeger(t)]);
+        satirlar.push([yil, d, t.seviye, t.ad, islendiDeger(t)]);
       }
     });
-    return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ${kaynakAd ? ` (${kaynakAd})` : ''}`, aciklama,
+    return { ad: d, renk: dersRengi(d), baslik: `${trUpper(d)} – KONU LİSTESİ (${yil} öğretim yılı)`, aciklama,
       basliklar, satirlar, genislik, hizala, dogrulama };
   });
 }
 const KONU_ACIKLAMA = [
-  'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konular, yüklediğiniz listedeki (PDF) sırayla dizilidir.',
+  'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konu ekleyip çıkarabilir, adını değiştirebilirsiniz.',
+  'Öğretim Yılı sütunu: Bu dosyadaki yıl (ör. 2026-2027). Değiştirip yüklerseniz sistemdeki öğretim yılı da değişir. Tüm satırlarda aynı yılı yazın.',
   'İşlendi sütunu: Hücreye dokunun/tıklayın; açılan listeden Evet ya da Hayır seçin (Evet = işlendi). Bu liste her Excel sürümünde, telefon ve tablette de çalışır. Dosyayı geri yüklediğinizde “Evet” olan konular işlendi sayılır.',
-  'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. Gelecek yıl yeni listeyi yükleyip eskisini silebilirsiniz.',
+  'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. MEB dosyası ile TYT/AYT dosyası ayrıdır, birbirine karışmaz.',
 ];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
 function ornekExcelVeri(tur) {
@@ -3208,14 +3210,19 @@ function ornekExcelVeri(tur) {
   const merges = [0, ...o.aciklama.map((_, i) => i + 1)].map(r => ({ s: { r, c: 0 }, e: { r, c: Math.max(sutun - 1, 5) } }));
   return { ...o, aoa, merges };
 }
-/** Örnek Excel'in renkli sayfaları ve dosya adı. Konu örneği: MEB 2026–2027 listesi, ders ders. */
-function ornekExcelSayfalari(tur) {
-  if (tur === 'konu') return { dosya: 'Ornek_Konu_Listesi_MEB_2026-2027.xlsx', sayfalar: konuSayfalari(mebKonuListesi(), KONU_ACIKLAMA) };
+/** Örnek Excel'in renkli sayfaları ve dosya adı. Konu örneği: seçili sisteme göre MEB (sınıf sınıf) ya da TYT/AYT. */
+function ornekExcelSayfalari(tur, sistem) {
+  if (tur === 'konu') {
+    if (!sistem) sistem = (($('#konuSistem .sis-sec.aktif') || {}).dataset || {}).konuSis || 'meb';
+    const yil = ogretimYili();
+    if (sistem === 'yks') return { dosya: `Ornek_Konu_Listesi_TYT-AYT_${yil}.xlsx`, sayfalar: konuSayfalari(yksKonuListesi(), KONU_ACIKLAMA, { yil }) };
+    return { dosya: `Ornek_Konu_Listesi_MEB_${yil}.xlsx`, sayfalar: konuSayfalari(mebKonuListesi(), KONU_ACIKLAMA, { yil }) };
+  }
   const o = ORNEK_EXCELLER[tur];
   return { dosya: o.dosya, sayfalar: [{ ad: o.sayfa, baslik: o.baslik, aciklama: o.aciklama, basliklar: o.basliklar, satirlar: o.satirlar, genislik: o.genislik, renk: ORNEK_RENK[tur] }] };
 }
-function ornekExcelIndir(tur) {
-  const v = ornekExcelSayfalari(tur);
+function ornekExcelIndir(tur, sistem) {
+  const v = ornekExcelSayfalari(tur, sistem);
   renkliExcelIndir(v.sayfalar, v.dosya);
 }
 /** Konu kartındaki dışa aktarma seçenekleri (tikler + seçili seviyeler). */
@@ -4834,6 +4841,7 @@ const ALANLAR_KONU = {
   kod: { ad: 'Kazanım Kodları', alias: ['kazanimkodlari', 'kazanimkodu', 'kazanimkod', 'kodlar', 'kod', 'ogrenmeciktisikodlari', 'ogrenmeciktisikodu'] },
   anahtar: { ad: 'Anahtar Kelimeler', alias: ['anahtarkelimeler', 'anahtarkelime', 'anahtar', 'digeradlari', 'benzeradlar'] },
   islendi: { ad: 'İşlendi', alias: ['islendi', 'islendimi', 'islenen', 'islenenkonu', 'islenmis', 'isaret', 'tik', 'durum'] },
+  yil: { ad: 'Öğretim Yılı', alias: ['ogretimyili', 'ogretimyil', 'ogretimyilu', 'egitimyili', 'egitimogretimyili', 'yil', 'yili', 'donem', 'ogretimdonemi'] },
 };
 /** Excel hücresi "işlendi" işareti mi? (✓, x, evet, 1, +, var …) */
 const islendiHucresi = v => { if (v === true) return true; if (v === false || v == null) return false; const s = String(v).trim(); return /^[✓✔√xX+1✅]$/.test(s) || /^(evet|var|islendi|islenmis|yes|ok|tamam|dogru|dogrudur|true|isaretli|tik)$/.test(norm(s)); };
@@ -5131,6 +5139,7 @@ const etutKonuIceAktar = tekIslem(async fileList => {
   const kaynaklar = await dosyalariOku(fileList);
   if (!kaynaklar.length) { sonucGoster([{ ok: false, baslik: 'Excel dosyası bulunamadı', detay: 'Seçtiğiniz yerde .xlsx uzantılı bir dosya yok.', ornek: 'konu' }]); return; }
   const kartlar = [];
+  let yilBulundu = '';
   for (const k of kaynaklar) {
     const p = otomatikParca(k, ALANLAR_KONU);
     if (p.es.konu === undefined) {
@@ -5144,12 +5153,16 @@ const etutKonuIceAktar = tekIslem(async fileList => {
     p.kayitlar.forEach(r => {
       if (r.unite) unite = r.unite;                     // birleştirilmiş ünite hücreleri: önceki satırın ünitesi
       const ad = (r.konu || '').trim();
-      if (!ad) return;
+      if (!ad) return;                                   // bant/boş satır: yıl buradan okunmaz
       const ders = (r.ders || adDers || '').trim(), seviye = seviyeCoz(r.seviye) || adSeviye;
       if (!ders || !seviye || !S.seviyeler.includes(seviye)) { eksik++; return; }
+      const yilH = String(r.yil || '').trim();           // Öğretim Yılı sütunu: yalnız 4 haneli yıl içeren değer geçerli
+      const yilGecerli = /\d{4}/.test(yilH) ? yilH : '';
+      if (yilGecerli && !yilBulundu) yilBulundu = yilGecerli;
       yeni.push({ id: uid(), ders, seviye, unite: r.unite || unite, ad,
         kodlar: String(r.kod || '').split(/[\s,;]+/).map(x => x.trim()).filter(x => /\d/.test(x)),
         anahtar: String(r.anahtar || '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean),
+        ...(yilGecerli ? { kaynak: yilGecerli } : {}),
         _islendi: p.es.islendi !== undefined && islendiHucresi(r.islendi) });
     });
     if (!yeni.length) {
@@ -5181,6 +5194,12 @@ const etutKonuIceAktar = tekIslem(async fileList => {
     if (eksik) notlar.push(`${eksik} satırın dersi ya da sınıfı bulunamadığı için atlandı.`);
     if (notlar.length) kart.not = notlar.join(' ');
     kartlar.push(kart);
+  }
+  // Öğretim yılı Excel'de yazılıysa sistemdeki yılı güncelle
+  if (yilBulundu && yilBulundu !== ogretimYili()) {
+    S.ayarlar = S.ayarlar || {};
+    S.ayarlar.ogretimYili = yilBulundu;
+    kartlar.push({ ok: true, baslik: 'Öğretim yılı güncellendi', detay: `Konu listelerinin öğretim yılı “${yilBulundu}” olarak ayarlandı.` });
   }
   eslesmeDegisti(); kaydet(); ciz();
   sonucGoster(kartlar);
@@ -5308,7 +5327,7 @@ function cizEslestirme() {
   S.konular.forEach(t => { const g = `${t.ders}|${t.seviye}|${t.ornek ? 1 : 0}`; if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(t); });
   const gl = [...gruplar.values()].sort((a, b) => cmpTr(a[0].ders, b[0].ders) || cmpTr(a[0].seviye, b[0].seviye));
   const dersSay = new Set(gl.map(l => l[0].ders)).size;
-  $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>${gl.length} konu listesi yüklü · ${dersSay} ders (görmek için tıkla)</summary><div class="tablewrap"><table>
+  $('#konuListeleri').innerHTML = gl.length ? `<details class="konu-liste-detay"><summary>${gl.length} konu listesi yüklü · ${dersSay} ders · <b>${esc(ogretimYili())}</b> öğretim yılı (görmek için tıkla)</summary><div class="tablewrap"><table>
       <tr><th>Ders</th><th>Sınıf</th><th class="sag">Konu</th><th></th></tr>
       ${gl.map(l => `<tr><td><b>${esc(l[0].ders)}</b>${l[0].ornek ? ' <span class="chip">örnek</span>' : ''}${l[0].kaynak ? ` <span class="chip green">${esc(l[0].kaynak)}</span>` : ''}</td><td>${esc(seviyeAdi(l[0].seviye))}</td><td class="sag">${l.length}</td>
         <td class="sag" style="white-space:nowrap"><button type="button" class="btn small" data-konu-gor="${esc(l[0].ders)}|${esc(l[0].seviye)}|${l[0].ornek ? 1 : 0}">Konular</button>
@@ -5956,6 +5975,8 @@ function etutOlaylari() {
   const etutTikla = e => {
     const orn = e.target.closest('[data-ornek]');
     if (orn) { ornekExcelIndir(orn.dataset.ornek); return; }
+    if (e.target.closest('#btnOrnekKonuMeb')) { ornekExcelIndir('konu', 'meb'); return; }
+    if (e.target.closest('#btnOrnekKonuYks')) { ornekExcelIndir('konu', 'yks'); return; }
     if (e.target.closest('#btnMebKonu')) {
       onayla('MEB 2026–2027 konu listesi yüklensin mi? Aynı ders ve sınıfın şu anki listesi bununla değişir; elle yaptığın kazanım–konu seçimleri korunur.', () => {
         const n = mebKonuYukle(false); delete S.mebKonuSilindi; eslesmeDegisti(); kaydet(); ciz(); toast(`${n} konu yüklendi (${MEB_KONU_KAYNAK}).`);
