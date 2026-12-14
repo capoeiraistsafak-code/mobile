@@ -7508,12 +7508,14 @@ function izlemeTablo(ogrenciler, donemler) {
   }[AN.sira] || ((a, b) => b.son - a.son);
   const l = ogrenciler.slice().sort(sirala);
   const tekSinif = AN.kapsam.startsWith('sinif:');
-  // Mini grafik seçili türe göre çizilir (yazısız, turuncu). Pasta ise öğrencilerin oran (başarı %) serisi hazırlanır.
+  // Mini grafik seçili türe göre çizilir (yazısız, turuncu). Dönem ortalaması DEĞİL, öğrencinin TÜM sınavları tarih sırasıyla — gerçek iniş çıkış.
   const tur = AN.grafik;
-  let oranSeri = null;
+  const sinavSeri = new Map();   // ogrId -> [değer, ...] (sınav tarih sırasıyla, cari ölçü)
+  anVeri().forEach(k => { let arr = sinavSeri.get(k.o.id); if (!arr) sinavSeri.set(k.o.id, arr = []); arr.push(k.v); });
+  let oranSeri = null;           // pasta: öğrencinin her sınavının başarı % serisi
   if (tur === 'pasta') {
     const eskiOlcu = AN.olcu; AN.olcu = 'oran';
-    try { oranSeri = new Map(); anDonemler(anVeri()).forEach(d => d.ogrOrt.forEach((v, id) => { let arr = oranSeri.get(id); if (!arr) oranSeri.set(id, arr = []); arr.push(v); })); }
+    try { oranSeri = new Map(); anVeri().forEach(k => { let arr = oranSeri.get(k.o.id); if (!arr) oranSeri.set(k.o.id, arr = []); arr.push(k.v); }); }
     finally { AN.olcu = eskiOlcu; }
   }
   const baslik = { pasta: 'Dağılım', sutun: 'Sütun', dagilim: 'Dağılım', mum: 'Gidiş' }[tur] || 'Gidiş';
@@ -7521,7 +7523,7 @@ function izlemeTablo(ogrenciler, donemler) {
   return `<div class="tablewrap" style="max-height:520px;overflow:auto"><table class="izleme"><thead><tr>${th('ad', 'Öğrenci')}${tekSinif ? '' : '<th>Sınıf</th>'}${th('son', 'Son', 'sag')}${th('degisim', 'Değişim', 'sag')}<th>${baslik}</th><th></th></tr></thead><tbody>
     ${l.map(x => `<tr data-an-ogr="${x.o.id}" tabindex="0" class="${AN.ogr === x.o.id ? 'secili' : ''}"><td><b>${esc(adSoyad(x.o))}</b>${x.o.no ? ` <span class="muted small">${esc(x.o.no)}</span>` : ''}</td>
       ${tekSinif ? '' : `<td class="small muted">${esc(sinifKisa(sinifBul(x.o.sinifId) || {}))}</td>`}<td class="sag"><b>${olcuFmt(x.son)}</b></td>
-      <td class="sag">${degisimHtml(x.degisim)}</td><td>${miniGrafik(x, n, tur, oranSeri)}</td>
+      <td class="sag">${degisimHtml(x.degisim)}</td><td>${(() => { const ms = (sinavSeri.get(x.o.id) || []).map((v, i) => [i, v]); return miniGrafik({ ...x, seri: ms }, ms.length, tur, oranSeri); })()}</td>
       <td class="sag"><button type="button" class="btn small" data-an-rehber="${x.o.id}" title="Rehberlik bölümünde öğrenci analizini aç">Analiz →</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
