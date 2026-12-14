@@ -5758,14 +5758,16 @@ function konuDuzenleDialog(ders, seviye = '') {
   $$('#dlgIcerik [data-konu-kaldir]').forEach(b => { b.onclick = () => {
     const t = S.konular.find(x => x.id === b.dataset.konuKaldir);
     if (!t) return;
-    const key = konuAnahtari(t);
-    S.konular = S.konular.filter(x => x !== t);
-    if (!S.konular.some(x => konuAnahtari(x) === key)) {
-      Object.keys(S.kazanimKonu || {}).forEach(id => { if (S.kazanimKonu[id] === key) delete S.kazanimKonu[id]; });
-      Object.keys(S.kazanimKonuAd || {}).forEach(a => { if (S.kazanimKonuAd[a] === key) delete S.kazanimKonuAd[a]; });
-    }
-    eslesmeDegisti(); kaydet(); toast(`“${t.ad}” silindi.`);
-    konuDuzenleDialog(ders, seviye);
+    onayla(`“${t.ad}” konusu silinecek. Emin misin?`, () => {
+      const key = konuAnahtari(t);
+      S.konular = S.konular.filter(x => x !== t);
+      if (!S.konular.some(x => konuAnahtari(x) === key)) {
+        Object.keys(S.kazanimKonu || {}).forEach(id => { if (S.kazanimKonu[id] === key) delete S.kazanimKonu[id]; });
+        Object.keys(S.kazanimKonuAd || {}).forEach(a => { if (S.kazanimKonuAd[a] === key) delete S.kazanimKonuAd[a]; });
+      }
+      eslesmeDegisti(); kaydet(); toast(`“${t.ad}” silindi.`);
+      konuDuzenleDialog(ders, seviye);
+    });
   }; });
 }
 /** Eşleştirme kutusunun seçenekleri (kutuya dokununca doldurulur). */
