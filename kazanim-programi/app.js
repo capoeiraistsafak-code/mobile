@@ -2946,7 +2946,7 @@ function renkliExcel(sayfalar) {
 <cols>${(sy.genislik || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${satirlar.join('')}</sheetData>
 ${birlestir.length ? `<mergeCells count="${birlestir.length}">${birlestir.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}
-${(sy.dogrulama && r > donmaSatiri) ? `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${sutunHarf(sy.dogrulama.sut)}${donmaSatiri + 1}:${sutunHarf(sy.dogrulama.sut)}${r}"><formula1>&quot;${sy.dogrulama.secenekler.join(',')}&quot;</formula1></dataValidation></dataValidations>` : ''}
+${(sy.dogrulama && r > donmaSatiri) ? `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" promptTitle="İşlendi" prompt="Listeden seçin ya da elle Evet / Hayır yazın" sqref="${sutunHarf(sy.dogrulama.sut)}${donmaSatiri + 1}:${sutunHarf(sy.dogrulama.sut)}${r}"><formula1>&quot;${sy.dogrulama.secenekler.join(',')}&quot;</formula1></dataValidation></dataValidations>` : ''}
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
 </worksheet>`;
     return { ad, xml };
@@ -3198,7 +3198,7 @@ function konuSayfalari(konular, aciklama, opt = {}) {
 const KONU_ACIKLAMA = [
   'Nasıl doldurulur: Her satır bir konudur. Her ders ayrı sayfadadır; sınıflar/sınavlar renkli bantlarla ayrılır. Konu ekleyip çıkarabilir, adını değiştirebilirsiniz.',
   'Öğretim Yılı sütunu: Bu dosyadaki yıl (ör. 2026-2027). Değiştirip yüklerseniz sistemdeki öğretim yılı da değişir. Tüm satırlarda aynı yılı yazın.',
-  'İşlendi sütunu: Hücreye dokunun/tıklayın; açılan listeden Evet ya da Hayır seçin (Evet = işlendi). Bu liste her Excel sürümünde, telefon ve tablette de çalışır. Dosyayı geri yüklediğinizde “Evet” olan konular işlendi sayılır.',
+  'İşlendi sütunu: İşlenen konu için hücreye “Evet”, işlenmeyen için “Hayır” yazın (hücre zaten dolu gelir; değiştirmek istediğinizi silip yeniden yazın). Bilgisayarda ve Google E-Tablolar’da hücreye tıklayınca bir açılır liste de çıkar, oradan seçebilirsiniz; iPhone/iPad ve Android’de liste çıkmayabilir, orada sadece hücreye dokunup Evet/Hayır yazmanız yeterli. Büyük/küçük harf fark etmez; “Evet” yerine e, x, ✓, var, 1 de kabul edilir. Program bilgisayar (Chrome, Edge, Firefox), iPhone ve Android’de aynı şekilde çalışır. Dosyayı geri yüklediğinizde “Evet” (veya işaretli) olan konular işlendi sayılır.',
   'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. MEB dosyası ile TYT/AYT dosyası ayrıdır, birbirine karışmaz.',
 ];
 /** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
@@ -4851,7 +4851,7 @@ const ALANLAR_KONU = {
   yil: { ad: 'Öğretim Yılı', alias: ['ogretimyili', 'ogretimyil', 'ogretimyilu', 'egitimyili', 'egitimogretimyili', 'yil', 'yili', 'donem', 'ogretimdonemi'] },
 };
 /** Excel hücresi "işlendi" işareti mi? (✓, x, evet, 1, +, var …) */
-const islendiHucresi = v => { if (v === true) return true; if (v === false || v == null) return false; const s = String(v).trim(); return /^[✓✔√xX+1✅]$/.test(s) || /^(evet|var|islendi|islenmis|yes|ok|tamam|dogru|dogrudur|true|isaretli|tik)$/.test(norm(s)); };
+const islendiHucresi = v => { if (v === true) return true; if (v === false || v == null) return false; const s = String(v).trim(); return /^[✓✔√xX+1✅]$/.test(s) || /^(e|evet|var|islendi|islenmis|yes|ok|tamam|dogru|dogrudur|true|isaretli|tik)$/.test(norm(s)); };
 const konuAnahtari = t => `${norm(t.ders)}|${t.seviye}|${norm(t.ad)}`;
 // --- İşlenen konular (bugüne kadar işlenmiş konular) ---
 // Konu adına göre saklanır (konuAnahtari), böylece konu listesi yeniden yüklense de işaret korunur.
