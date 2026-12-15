@@ -4320,7 +4320,7 @@ function cizAnaliz() {
   const oaDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.oaDers, oaDersler)) filtre.oaDers = '';
   $('#oaDers').innerHTML = dersSecimOpt(oaDersler, filtre.oaDers);
-  if ($('#anIslenen')) { $('#anIslenen').checked = S.ayarlar.anIslenen !== false; $('#anIslenmemis').checked = S.ayarlar.anIslenmemis !== false; }
+  islenmeSegGuncelle('an');
   const eksikHepsi = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
   const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers)), kazanimsiz = eksikHepsi.kazanimsiz;
   if (!analizSecim.kazanimlar) analizSecim.kazanimlar = new Set(liste.map(e => e.k.id));
@@ -4727,7 +4727,7 @@ function cizSinifAnaliz() {
   const saDersler = [...new Set(secSinavlar.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.saDers, saDersler)) filtre.saDers = '';
   $('#saDers').innerHTML = dersSecimOpt(saDersler, filtre.saDers);
-  if ($('#saIslenen')) { $('#saIslenen').checked = S.ayarlar.saIslenen !== false; $('#saIslenmemis').checked = S.ayarlar.saIslenmemis !== false; }
+  islenmeSegGuncelle('sa');
   const sonuc = sinifAnaliziHesapla();
   if (!sonuc) { $('#sinifAnalizAlan').innerHTML = `<p class="muted">${sinavlar.length ? 'Seçili sınavlarda girilmiş sonuç yok.' : 'Önce bir sınav oluşturup sonuç girin.'}</p>`; return; }
   if (!sonuc.ogr.length) { $('#sinifAnalizAlan').innerHTML = '<p class="muted">Bu sınav için girilmiş sonuç yok.</p>'; return; }
@@ -4960,6 +4960,27 @@ function soruKonuIslendiMi(s, q) {
 }
 /** Konu durumu süzgecinden geçiyor mu? (islenen / islenmemis tikleri) */
 function islenmeFiltresi(islendi, islenenAc, islenmemisAc) { return islendi ? islenenAc !== false : islenmemisAc !== false; }
+/** "Tüm konular / İşlenmiş konular / İşlenmemiş konular" seçimi. Ayar: S.ayarlar[önek + 'Islenen'], S.ayarlar[önek + 'Islenmemis']. */
+function islenmeSecimi(onek) {
+  // Eski iki onay kutusunun ikisi de boşsa hiçbir konu kalmazdı: "Tüm konular"a dönülür
+  if (S.ayarlar[onek + 'Islenen'] === false && S.ayarlar[onek + 'Islenmemis'] === false) { S.ayarlar[onek + 'Islenen'] = true; S.ayarlar[onek + 'Islenmemis'] = true; }
+  const a = S.ayarlar[onek + 'Islenen'] !== false, b = S.ayarlar[onek + 'Islenmemis'] !== false;
+  return a && !b ? 'islenmis' : b && !a ? 'islenmemis' : 'tum';
+}
+function islenmeSegGuncelle(onek) {
+  const v = islenmeSecimi(onek);
+  $$(`#${onek}Islenme [data-isl]`).forEach(x => { x.classList.toggle('active', x.dataset.isl === v); x.setAttribute('aria-pressed', x.dataset.isl === v); });
+}
+function islenmeSegBagla(onek, yenile) {
+  const kap = $(`#${onek}Islenme`); if (!kap) return;
+  islenmeSegGuncelle(onek);
+  kap.addEventListener('click', e => {
+    const x = e.target.closest('[data-isl]'); if (!x) return;
+    S.ayarlar[onek + 'Islenen'] = x.dataset.isl !== 'islenmemis'; S.ayarlar[onek + 'Islenmemis'] = x.dataset.isl !== 'islenmis';
+    kaydet(); islenmeSegGuncelle(onek);
+    const y = window.scrollY; yenile(); window.scrollTo(0, y);
+  });
+}
 /** Kazanımın bağlı olduğu konu işlendi mi? */
 function kazanimIslendiMi(k) { return konuIslendiMi(kazanimKonusu(k)); }
 /** Konuyu işlendi / işlenmedi olarak işaretler. */
@@ -5888,7 +5909,8 @@ function cizEtutFiltre() {
   const nSinav = Math.max(1, etutSinavlari(f).length);
   $('#etEnAz').innerHTML = Array.from({ length: nSinav }, (_, i) => opt(String(i + 1), String(i + 1), i + 1 === etutEnAz(nSinav, f))).join('');
   $('#etYanlis').checked = f.yanlis; $('#etBos').checked = f.bos;
-  if ($('#etIslenen')) { $('#etIslenen').checked = f.islenen !== false; $('#etIslenmemis').checked = f.islenmemis !== false; }
+  const etIsl = islenmeSecimi('etut');
+  $$('#etIslenme [data-et-islenme]').forEach(b => { b.classList.toggle('active', b.dataset.etIslenme === etIsl); b.setAttribute('aria-pressed', b.dataset.etIslenme === etIsl); });
   const secili = f.siniflar.map(sinifBul).filter(Boolean).sort(sinifSirala);
   const kalan = S.siniflar.filter(c => !f.siniflar.includes(c.id) && f.tipler.includes(kurumTipi(c.kurum))).sort(sinifSirala);
   $('#etSiniflar').innerHTML = `<span class="muted small">Sınıflar:</span>
@@ -5925,7 +5947,7 @@ function cizEtutListe() {
       <button class="btn" id="btnEtutExcel">Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">Yazdır</button>'}</div>` : '<p><span class="chip green">Etüt gereken konu yok</span></p>'}
     ${[...new Set(sonuc.liste.map(e => e.t.ders))].map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
-          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci</span></div>
+          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci${sonuc.islenen && sonuc.islenmemis ? (konuIslendiMi(e.t) ? ' <span class="chip green">İşlendi</span>' : ' <span class="chip">İşlenmedi</span>') : ''}</span></div>
           <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
           <ol class="etut-ogr" data-eksik="${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? 1 : 0}">${(kisa && !etutAcik.has(e.key) ? e.ogrenciler.slice(0, ETUT_KISA) : e.ogrenciler).map(x => etutOgrLi(e, x)).join('')}</ol>
           ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
@@ -6140,6 +6162,8 @@ function etutYazdir() {
 function etutOlaylari() {
   $('#konuDosya').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) etutKonuIceAktar(f); });
   const etutTikla = e => {
+    const isl = e.target.closest('[data-et-islenme]');
+    if (isl) { const v = isl.dataset.etIslenme; S.ayarlar.etutIslenen = v !== 'islenmemis'; S.ayarlar.etutIslenmemis = v !== 'islenmis'; kaydet(); cizEtutFiltre(); return; }
     const orn = e.target.closest('[data-ornek]');
     if (orn) { ornekExcelIndir(orn.dataset.ornek); return; }
     if (e.target.closest('#btnOrnekKonuMeb')) { ornekExcelIndir('konu', 'meb'); return; }
@@ -6236,7 +6260,6 @@ function etutOlaylari() {
     if (e.target.id === 'etSinifEkle') { if (e.target.value) { S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), e.target.value])]; kaydet(); } cizEtutFiltre(); return; }
     if (e.target.id === 'etGrupMenu') { const v = e.target.value; e.target.value = ''; grupMenuUygula(v, { seciliIds: S.ayarlar.etutSiniflar || [], yenile: cizEtutFiltre, ekleFn: ids => { const izin = new Set(etutTaslak().tipler); const ek = ids.filter(id => izin.has(kurumTipi(sinifBul(id)?.kurum))); S.ayarlar.etutSiniflar = [...new Set([...(S.ayarlar.etutSiniflar || []), ...ek])]; kaydet(); } }); return; }
     if (e.target.id === 'etYanlis' || e.target.id === 'etBos') { S.ayarlar[e.target.id === 'etYanlis' ? 'etutYanlis' : 'etutBos'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
-    if (e.target.id === 'etIslenen' || e.target.id === 'etIslenmemis') { S.ayarlar[e.target.id === 'etIslenen' ? 'etutIslenen' : 'etutIslenmemis'] = e.target.checked; kaydet(); cizEtutFiltre(); return; }
     if (e.target.id === 'etKisa') { S.ayarlar.etutKisa = e.target.checked; etutAcik.clear(); kaydet(); const y = window.scrollY; cizEtut(); window.scrollTo(0, y); return; }
     const ek = e.target.closest('[data-etut-ekle]');
     if (!ek || !ek.value) return;
@@ -6814,7 +6837,7 @@ function olaylar() {
   $('#anSinif').onchange = e => { filtre.anSinif = e.target.value; filtre.anOgrenci = ''; cizAnaliz(); };
   $('#anOgrenci').onchange = e => { filtre.anOgrenci = e.target.value; cizAnaliz(); };
   $('#oaDers').onchange = e => { filtre.oaDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
-  ['anIslenen', 'anIslenmemis'].forEach(id => { const el = $('#' + id); if (el) el.onchange = e => { S.ayarlar[id] = e.target.checked; analizSecim.konular = null; kaydet(); const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); }; });
+  islenmeSegBagla('an', () => { analizSecim.konular = null; cizAnaliz(); });
   $('#analizAlan').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.anSinav) {
@@ -6906,7 +6929,7 @@ function olaylar() {
   };
   $('#saSinif').onchange = e => { filtre.saSinif = e.target.value; cizSinifAnaliz(); };
   $('#saDers').onchange = e => { filtre.saDers = e.target.value; cizSinifAnaliz(); };
-  ['saIslenen', 'saIslenmemis'].forEach(id => { const el = $('#' + id); if (el) el.onchange = e => { S.ayarlar[id] = e.target.checked; kaydet(); const y = window.scrollY; cizSinifAnaliz(); window.scrollTo(0, y); }; });
+  islenmeSegBagla('sa', cizSinifAnaliz);
   $('#sinifAnalizAlan').addEventListener('click', e => { if (e.target.id === 'btnSinifExcel') sinifAnalizExcel(); });
   $('#btnDersKaydet').onclick = () => {
     S.dersler = [...new Set($('#dersListesi').value.split(',').map(x => x.trim()).filter(Boolean))];

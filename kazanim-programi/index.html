@@ -246,8 +246,7 @@ it unless the requester is the copyright owner working on their own program.
       <select id="anOgrenci" aria-label="Öğrenci"></select>
       <select id="oaDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
       <span class="tik-ayrac" aria-hidden="true"></span>
-      <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="anIslenen"> İşlenen konular</label>
-      <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="anIslenmemis"> İşlenmemiş konular</label>
+      <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Öğrenci analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
       <span class="sinav-tur" data-tip-yer></span>
       <span class="sinav-tur" data-tur-yer></span>
     </div>
@@ -264,8 +263,7 @@ it unless the requester is the copyright owner working on their own program.
       <select id="saSinif" aria-label="Sınıf"></select>
       <select id="saDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
       <span class="tik-ayrac" aria-hidden="true"></span>
-      <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="saIslenen"> İşlenen konular</label>
-      <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="saIslenmemis"> İşlenmemiş konular</label>
+      <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Sınıf analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
       <span class="sinav-tur" data-tip-yer></span>
     </div>
     <div id="sinifAnalizAlan"></div>
@@ -360,8 +358,7 @@ it unless the requester is the copyright owner working on their own program.
         <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
         <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
         <span class="tik-ayrac" aria-hidden="true"></span>
-        <label class="tur-tik" title="Eşleştirmede “işlendi” işaretlenen konular"><input type="checkbox" id="etIslenen"> İşlenen konular</label>
-        <label class="tur-tik" title="Henüz “işlendi” işaretlenmemiş konular"><input type="checkbox" id="etIslenmemis"> İşlenmemiş konular</label>
+        <span class="seg" id="etIslenme" role="group" aria-label="Konular" title="Etüt listesi hangi konulardan hazırlansın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-et-islenme="tum">Tüm konular</button><button type="button" data-et-islenme="islenmis">İşlenmiş konular</button><button type="button" data-et-islenme="islenmemis">İşlenmemiş konular</button></span>
         <button type="button" class="btn primary" id="btnEtutSirala">Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
