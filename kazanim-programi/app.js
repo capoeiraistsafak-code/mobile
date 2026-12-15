@@ -3456,12 +3456,61 @@ function ornekVeriYukle(analizdeKal = false) {
     { ad: 'Derya Yıldız', nitelik: 'Yönetim Kurulu Başkan Yardımcısı', saha: { devam: 4, iletisim: 4, ekip: 5, nobet: 4, etkinlik: 4, disiplin: 4 } },
   ];
   ornekPers.forEach(x => S.personel.push({ id: uid(), tel: '', eposta: '', siniflar: [], ...x, ornek: true }));
+  ornekYeniModuller(og);
   S.ornek = true;
   kaydet();
   filtre.anSinif = sinif.id; filtre.anOgrenci = og[1].id;
   if (analizdeKal) { toast('Örnek veriler yüklendi.'); cizAnalizModul(true); return; }
   toast('Örnek veriler yüklendi. Öğrenci analizi açılıyor.');
   sekmeAc('analiz');
+}
+/** Personel / Müşteri Destek / Yönetim Destek modülleri için örnek kayıtlar (hepsi ornek: true). */
+function ornekYeniModuller(og) {
+  const gun = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const P = ad => S.personel.find(p => p.ornek && p.ad === ad)?.id || '';
+  // Personel: ders gözlemleri + gelişim hedefleri
+  const gz = (ad, puanlar, guclu, gelisim, once) => (S.personel.find(p => p.ornek && p.ad === ad).gozlemler = puanlar.map((pu, i) => ({
+    id: uid(), tarih: gun(-(once + i * 35)), gozlemci: P('Ayla Koç'), puan: Object.fromEntries(PP_GOZLEM_KRITER.map(([k], j) => [k, pu[j]])), guclu: i ? '' : guclu, gelisim: i ? '' : gelisim })));
+  gz('Ahmet Yılmaz', [[4, 4, 4, 3, 4], [3, 4, 3, 3, 4]], 'Konu anlatımı akıcı, örnekler günlük hayattan.', 'Ders sonunda kısa ölçme yapılabilir.', 12);
+  gz('Elif Demir', [[4, 3, 4, 4, 4]], 'Öğrencileri derse çok iyi katıyor.', 'Zaman yönetimine dikkat.', 20);
+  gz('Mehmet Kaya', [[2, 2, 3, 2, 3], [2, 2, 2, 2, 3]], 'Öğrencilerle iletişimi iyi.', 'Ders planı ve sınıf yönetimi güçlendirilmeli.', 8);
+  gz('Zeynep Şahin', [[4, 4, 4, 4, 4]], 'Örnek bir ders; farklı yöntemler kullanıyor.', '', 30);
+  const hd = (ad, l) => (S.personel.find(p => p.ornek && p.ad === ad).hedefler = l.map(([metin, termin, durum]) => ({ id: uid(), metin, termin: gun(termin), durum, olusturma: gun(-40), bitis: durum === 'Tamamlandı' ? gun(-5) : '' })));
+  hd('Ahmet Yılmaz', [['Her ünite sonunda kazanım testi uygulamak', 20, 'Devam ediyor'], ['Konu eksikleri için etüt grubu açmak', -10, 'Tamamlandı']]);
+  hd('Mehmet Kaya', [['Haftalık ders planı hazırlamak', -3, 'Devam ediyor'], ['Sınıf yönetimi eğitimine katılmak', 30, 'Devam ediyor']]);
+  hd('Elif Demir', [['Paragraf soruları için ek kaynak hazırlamak', -2, 'Tamamlandı']]);
+  // Müşteri Destek: veli / öğrenci talepleri
+  const ogAd = i => (og[i] ? adSoyad(og[i]) : 'Öğrenci');
+  [
+    { kisiTur: 'Veli', ad: `${ogAd(1)} velisi`, ogrId: og[1]?.id || '', konu: 'Rehberlik görüşmesi', kanal: 'Telefon', oncelik: 'Yüksek', durum: 'Takipte', sorumlu: P('Ahmet Yılmaz'), tarih: gun(-6), takip: gun(-1), aciklama: 'Son denemede matematik neti düştü, veli bilgi istedi.' },
+    { kisiTur: 'Veli', ad: `${ogAd(2)} velisi`, ogrId: og[2]?.id || '', konu: 'Ödeme', kanal: 'Yüz yüze', oncelik: 'Normal', durum: 'Açık', sorumlu: P('Burak Aydın'), tarih: gun(-2), takip: gun(3), aciklama: 'Taksit tarihini ertelemek istiyor.' },
+    { kisiTur: 'Öğrenci', ad: ogAd(0), ogrId: og[0]?.id || '', konu: 'Bilgi talebi', kanal: 'WhatsApp', oncelik: 'Düşük', durum: 'Çözüldü', sorumlu: P('Elif Demir'), tarih: gun(-12), takip: '', cozulme: gun(-10), aciklama: 'Etüt saatlerini sordu.' },
+    { kisiTur: 'Veli', ad: `${ogAd(3)} velisi`, ogrId: og[3]?.id || '', konu: 'Şikâyet', kanal: 'Telefon', oncelik: 'Yüksek', durum: 'Çözüldü', sorumlu: P('Ayla Koç'), tarih: gun(-20), takip: '', cozulme: gun(-17), aciklama: 'Servis saatleri hakkında şikâyet; servis firmasıyla görüşüldü.' },
+    { kisiTur: 'Veli', ad: 'Aday veli', konu: 'Kayıt', kanal: 'Telefon', oncelik: 'Normal', durum: 'Açık', sorumlu: P('Burak Aydın'), tarih: gun(-1), takip: gun(1), aciklama: '11. sınıf kayıt koşullarını sordu.' },
+  ].forEach(c => S.crm.push({ id: uid(), tel: '', gecmis: [], ...c, ornek: true }));
+  // Müşteri Destek: aday kayıt hunisi
+  const sira = ['Yeni aday', 'Görüşüldü', 'Tanıtım / deneme', 'Ön kayıt', 'Kayıt oldu'];
+  [
+    ['Can Arslan', 'Nur Arslan', '11', 'Tavsiye', 'Yeni aday', 0, -1], ['Ece Tunç', 'Mert Tunç', '12', 'Sosyal medya', 'Yeni aday', 2, -2],
+    ['Deniz Ak', 'Sevgi Ak', '8', 'İnternet sitesi', 'Görüşüldü', -1, -8], ['Kerem Uslu', 'Aynur Uslu', '11', 'Deneme sınavı', 'Görüşüldü', 4, -5],
+    ['Selin Er', 'Murat Er', '12', 'Kardeş / mevcut veli', 'Tanıtım / deneme', 3, -15], ['Ozan Bal', 'Gül Bal', '8', 'Broşür / ilan', 'Tanıtım / deneme', -2, -12],
+    ['İrem Güneş', 'Ali Güneş', '11', 'Tavsiye', 'Ön kayıt', 5, -20], ['Emre Kılıç', 'Hülya Kılıç', '12', 'Tavsiye', 'Kayıt oldu', 0, -30],
+    ['Ada Toprak', 'Serkan Toprak', '8', 'Sosyal medya', 'Kayıt oldu', 0, -25], ['Yiğit Çınar', 'Pınar Çınar', '11', 'Deneme sınavı', 'Kayıt oldu', 0, -40],
+    ['Melis Doğan', 'Kaan Doğan', '12', 'İnternet sitesi', 'Kaybedildi', 0, -35, 'Ücret'], ['Arda Sezer', 'Filiz Sezer', '8', 'Broşür / ilan', 'Kaybedildi', 0, -28, 'Mesafe / ulaşım'],
+  ].forEach(([ad, veli, seviye, kaynak, asama, takip, tarih, kayipNeden]) => {
+    const i = sira.indexOf(asama), enIleri = i >= 0 ? i : 2;
+    const a = { id: uid(), ad, veli, tel: '', seviye, kaynak, asama, enIleri, tarih: gun(tarih), takip: i >= 0 && i < 4 ? gun(takip) : '', sorumlu: P(i % 2 ? 'Burak Aydın' : 'Derya Yıldız'), not: '', gecmis: i > 0 ? [{ tarih: gun(tarih + 2), metin: 'Veliyle telefonda görüşüldü, kurum tanıtıldı.' }] : [], ornek: true };
+    if (asama === 'Kayıt oldu') a.kayitTarih = gun(tarih + 10);
+    if (kayipNeden) a.kayipNeden = kayipNeden;
+    S.adaylar.push(a);
+  });
+  // Yönetim Destek: eylem planı
+  [
+    { baslik: '11. sınıflara matematik telafi etüdü', kategori: 'Akademik', sorumlu: P('Ahmet Yılmaz'), termin: gun(10), oncelik: 'Yüksek', durum: 'Devam ediyor', not: 'Son denemede matematik başarısı kurum ortalamasının altında.' },
+    { baslik: 'Erken uyarıdaki öğrencilerin velileriyle görüşme', kategori: 'Veli / iletişim', sorumlu: P('Burak Aydın'), termin: gun(-2), oncelik: 'Yüksek', durum: 'Planlandı', not: '' },
+    { baslik: 'Dönem sonu deneme takvimini paylaşmak', kategori: 'Akademik', sorumlu: P('Ayla Koç'), termin: gun(-8), oncelik: 'Normal', durum: 'Tamamlandı', bitis: gun(-9), not: '' },
+    { baslik: 'Sosyal medya tanıtım kampanyası', kategori: 'Kayıt / tanıtım', sorumlu: P('Derya Yıldız'), termin: gun(25), oncelik: 'Normal', durum: 'Planlandı', not: 'Aday kaynaklarında sosyal medya payı düşük.' },
+  ].forEach(e => S.mssEylem.push({ id: uid(), olusturma: gun(-14), ...e, ornek: true }));
 }
 /** Yalnızca örnek kayıtları siler; kendi verilerine dokunmaz. */
 function ornekVeriSil(sessiz = false) {
@@ -3473,6 +3522,7 @@ function ornekVeriSil(sessiz = false) {
   S.sinavlar = S.sinavlar.filter(x => !x.ornek);
   S.konular = (S.konular || []).filter(t => !t.ornek);
   if (Array.isArray(S.personel)) S.personel = S.personel.filter(p => !p.ornek);
+  ['crm', 'adaylar', 'mssEylem'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.ornek); });
   S.ornek = false;
   if (sessiz) return;
   kaydet(); ciz(); toast('Örnek veriler silindi. Senin verilerin yerinde duruyor.');
@@ -6897,6 +6947,7 @@ function modulAc(m, cizilsin = true) {
   else if (m === 'ayar') cizAyar();
   else if (m === 'personel') cizPersonel();
   else if (m === 'crm') cizCrm();
+  else if (m === 'yonetim') cizMss();
   else if (m === 'rehberlik') ciz();
 }
 
@@ -7968,7 +8019,7 @@ function sayacOynat(kok) {
 function analizOlaylari() {
   $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) modulAc(b.dataset.modul); });
   anAyarOlaylari();
-  personelOlaylari(); crmOlaylari(); yeniModulAyarOlaylari();
+  personelOlaylari(); crmOlaylari(); mssOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
   $('#anSekmeler').addEventListener('click', e => { const b = e.target.closest('[data-an-ust]'); if (b) { AN.ustSekme = b.dataset.anUst; anKaydet(); if (aktifModul !== 'analiz') modulAc('analiz'); else cizAnalizModul(true); } });
   $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
@@ -9167,6 +9218,8 @@ const PP = { tur: '', olcu: 'oran', sec: '', brans: '', ogretmen: '', grafik: 'c
 function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
   if (!Array.isArray(S.crm)) S.crm = [];
+  if (!Array.isArray(S.adaylar)) S.adaylar = [];   // CRM aday kayıt hunisi
+  if (!Array.isArray(S.mssEylem)) S.mssEylem = [];  // MSS eylem planı / yönetim kararları
   // Eski kayıtlara nitelik ekle (görevden/branştan türet)
   S.personel.forEach(p => {
     if (p.nitelik) return;
@@ -9188,13 +9241,45 @@ function ppDersPuan(h) {
   const k = PP.olcu === 'oran' ? 2.5 : 10;   // oran: +20 puan fark → 100; net: +5 net → 100
   return Math.max(0, Math.min(100, 50 + son.fark * k));
 }
-/** Toplam performans (0–100): öğretmende ders ve saha %50-%50; biri yoksa diğeri. */
+// Ders gözlemi (sınıf içi gözlem / ziyaret): 4 kademeli rubrik. Piyasadaki öğretmen değerlendirme sistemlerindeki
+// (gözlem formu + güçlü yön + gelişim önerisi) yapı; ölçütler öğretmen yeterliklerinden sadeleştirildi.
+const PP_GOZLEM_KRITER = [
+  ['plan', 'Planlama ve hazırlık', 'Kazanıma uygun plan, materyal, süre kullanımı'],
+  ['yonetim', 'Sınıf yönetimi', 'Düzen, kurallar, öğrencilerin derse katılımı'],
+  ['yontem', 'Öğretim yöntemi', 'Anlatımın açıklığı, örnekler, etkinlik çeşitliliği'],
+  ['olcme', 'Ölçme ve geri bildirim', 'Soru sorma, anlamayı kontrol, anında dönüt'],
+  ['iletisim', 'İletişim ve rehberlik', 'Öğrenciye yaklaşım, motivasyon, bireysel ilgi'],
+];
+const PP_GOZLEM_SEVIYE = ['', 'Geliştirilmeli', 'Yeterli', 'İyi', 'Örnek'];
+const PP_HEDEF_DURUM = ['Devam ediyor', 'Tamamlandı', 'Ertelendi'];
+/** Bir gözlemin puanı (0–100): puanlanan ölçütlerin ortalaması (1–4) × 25. */
+function ppGozlemTekPuan(g) {
+  const v = PP_GOZLEM_KRITER.map(([k]) => +((g.puan || {})[k] || 0)).filter(x => x > 0);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length * 25 : null;
+}
+/** Gözlem puanı (0–100): son 3 gözlemin ortalaması (eskiler gelişimi gizlemesin). */
+function ppGozlemPuan(p) {
+  const l = (p.gozlemler || []).slice().sort((a, b) => cmpTr(a.tarih || '', b.tarih || '')).map(ppGozlemTekPuan).filter(v => v != null).slice(-3);
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+}
+/** Hedeflerin tamamlanma oranı (%); ertelenenler hariç. */
+function ppHedefOran(p) {
+  const l = (p.hedefler || []).filter(h => h.durum !== 'Ertelendi');
+  return l.length ? l.filter(h => h.durum === 'Tamamlandı').length / l.length * 100 : null;
+}
+/** Personelin destek (CRM) katkısı: sorumlu olduğu kayıtlar, çözdükleri, ortalama çözüm süresi (gün). */
+function ppDestekKatki(p) {
+  const l = (S.crm || []).filter(c => c.sorumlu === p.id);
+  const coz = l.filter(c => c.durum === 'Çözüldü' && c.cozulme && c.tarih);
+  const gun = coz.map(c => Math.max(0, (new Date(c.cozulme) - new Date(c.tarih)) / 864e5));
+  return { toplam: l.length, acik: l.filter(c => c.durum !== 'Çözüldü').length, cozulen: coz.length, gecikti: l.filter(crmGecikti).length,
+    sure: gun.length ? gun.reduce((a, b) => a + b, 0) / gun.length : null };
+}
+/** Toplam performans (0–100): öğretmende ders, gözlem ve saha puanlarının (olanların) eşit ağırlıklı ortalaması; diğer personelde saha. */
 function ppToplamPuan(p, h) {
-  const d = ppOgretmenMi(p) ? ppDersPuan(h) : null, s = ppSahaPuan(p);
-  if (d == null && s == null) return null;
-  if (d == null) return s;
-  if (s == null) return d;
-  return d * 0.5 + s * 0.5;
+  const ogrt = ppOgretmenMi(p);
+  const l = [ogrt ? ppDersPuan(h) : null, ogrt ? ppGozlemPuan(p) : null, ppSahaPuan(p)].filter(v => v != null);
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
 }
 function ppEtiket(v) {
   if (v == null) return { ad: 'Değerlendirilmedi', k: 'yok' };
@@ -9503,16 +9588,83 @@ function ppSahaSekmeHtml(p) {
     }).join('')}</div>
     <label class="pp-not">Değerlendirme notu (isteğe bağlı)<textarea data-pp-sahanot rows="3" maxlength="500" placeholder="Gözlemler, güçlü yönler, geliştirilecek alanlar…">${esc(p.sahaNot || '')}</textarea></label>`;
 }
-/** Toplam performans sekmesi: ders + saha birleşimi. */
+/** Ders gözlemi sekmesi: rubrikli gözlem kayıtları (en yenisi üstte). */
+function ppGozlemSekmeHtml(p) {
+  const gp = ppGozlemPuan(p);
+  const l = (p.gozlemler || []).slice().sort((x, y) => cmpTr(y.tarih || '', x.tarih || ''));
+  const ozet = `<div class="pp-sekme-ozet"><div>Gözlem puanı ${ppRozetHtml(gp)}</div><span class="muted small">Son 3 gözlemin ortalaması. Ölçütler: 1 Geliştirilmeli · 2 Yeterli · 3 İyi · 4 Örnek.</span>
+    <button type="button" class="btn small primary" data-pp-gozlem-ekle>+ Gözlem ekle</button></div>`;
+  if (!l.length) return ozet + '<p class="muted">Henüz ders gözlemi yok. Derse girip gözlem yaptığınızda “Gözlem ekle” ile kaydedin; güçlü yönleri ve gelişim önerisini yazın.</p>';
+  // ölçüt bazında son gözlem ile ilk gözlem karşılaştırması
+  const ilk = l[l.length - 1], son = l[0];
+  return ozet + `<div class="tablewrap"><table class="pp-gozlem-tablo"><tr><th>Tarih</th><th>Gözlemci</th>${PP_GOZLEM_KRITER.map(([, ad]) => `<th class="orta">${esc(ad)}</th>`).join('')}<th class="sag">Puan</th><th></th></tr>
+    ${l.map(g => `<tr><td>${tarihTr(g.tarih)}</td><td>${esc(personelBul(g.gozlemci)?.ad || g.gozlemciAd || '—')}</td>
+      ${PP_GOZLEM_KRITER.map(([k]) => { const v = +((g.puan || {})[k] || 0); return `<td class="orta">${v ? `<span class="pp-seviye s${v}" title="${PP_GOZLEM_SEVIYE[v]}">${v}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
+      <td class="sag">${ppRozetHtml(ppGozlemTekPuan(g))}</td>
+      <td class="pp-eylem"><button type="button" class="btn small" data-pp-gozlem-duz="${g.id}">Aç</button><button type="button" class="sil-x" data-pp-gozlem-sil="${g.id}" title="Sil" aria-label="Gözlemi sil">×</button></td></tr>
+      ${g.guclu || g.gelisim ? `<tr class="pp-gozlem-not"><td colspan="${PP_GOZLEM_KRITER.length + 4}">${g.guclu ? `<span><b>Güçlü yön:</b> ${esc(g.guclu)}</span>` : ''}${g.gelisim ? `<span><b>Gelişim önerisi:</b> ${esc(g.gelisim)}</span>` : ''}</td></tr>` : ''}`).join('')}
+    </table></div>
+    ${l.length > 1 ? `<p class="small"><b>İlk gözlemden bu yana:</b> ${PP_GOZLEM_KRITER.map(([k, ad]) => { const d = (+(son.puan || {})[k] || 0) - (+(ilk.puan || {})[k] || 0); return (son.puan || {})[k] && (ilk.puan || {})[k] ? `<span class="pp-gel ${d > 0 ? 'ust' : d < 0 ? 'alt' : ''}">${esc(ad)} ${d > 0 ? '↑' : d < 0 ? '↓' : '→'}</span>` : ''; }).filter(Boolean).join(' · ') || '—'}</p>` : ''}`;
+}
+function ppGozlemDialog(p, g) {
+  const yeni = !g;
+  const v = g || { tarih: bugun(), gozlemci: '', puan: {}, guclu: '', gelisim: '' };
+  const gozlemciler = S.personel.filter(x => x.id !== p.id).sort((a, b) => cmpTr(a.ad, b.ad));
+  dialogAc(yeni ? `Ders gözlemi ekle · ${p.ad}` : `Ders gözlemi · ${p.ad}`, `<div class="form-grid">
+      <label>Tarih<input type="date" id="ppgTarih" value="${esc(v.tarih || bugun())}"></label>
+      <label>Gözlemci<select id="ppgGozlemci">${opt('', '— seçin —', !v.gozlemci)}${gozlemciler.map(x => opt(x.id, `${x.ad} (${x.nitelik || ''})`, x.id === v.gozlemci)).join('')}</select></label>
+    </div>
+    <div class="pp-saha">${PP_GOZLEM_KRITER.map(([k, ad, ac]) => { const cur = +((v.puan || {})[k] || 0);
+      return `<div class="pp-kriter"><div class="pp-kriter-ad"><b>${esc(ad)}</b><span class="muted small">${esc(ac)}</span></div>
+        <div class="pp-puanlar ppg-puan" role="radiogroup" aria-label="${esc(ad)}" data-k="${k}">${[1, 2, 3, 4].map(n => `<button type="button" class="pp-pbtn ppg-btn ${cur === n ? 'sec dolu' : ''}" data-v="${n}" title="${PP_GOZLEM_SEVIYE[n]}" aria-pressed="${cur === n}">${n}</button>`).join('')}</div></div>`; }).join('')}</div>
+    <p class="muted small">1 Geliştirilmeli · 2 Yeterli · 3 İyi · 4 Örnek</p>
+    <label class="crm-tam">Güçlü yönler<textarea id="ppgGuclu" rows="2" maxlength="500">${esc(v.guclu || '')}</textarea></label>
+    <label class="crm-tam">Gelişim önerisi<textarea id="ppgGelisim" rows="2" maxlength="500">${esc(v.gelisim || '')}</textarea></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
+      const puan = {};
+      $$('#dlg .ppg-puan').forEach(gr => { const b = gr.querySelector('.ppg-btn.sec'); if (b) puan[gr.dataset.k] = +b.dataset.v; });
+      if (!Object.keys(puan).length) { toast('En az bir ölçütü puanlayın.'); return false; }
+      const yv = { tarih: $('#ppgTarih').value || bugun(), gozlemci: $('#ppgGozlemci').value, puan, guclu: $('#ppgGuclu').value.trim(), gelisim: $('#ppgGelisim').value.trim() };
+      if (yeni) (p.gozlemler ||= []).push({ id: uid(), ...yv }); else Object.assign(g, yv);
+      kaydet(); cizPersonel(); toast(yeni ? 'Ders gözlemi eklendi.' : 'Gözlem kaydedildi.');
+    } },
+  ]);
+  $('#dlg').querySelectorAll('.ppg-puan').forEach(gr => gr.addEventListener('click', e => {
+    const b = e.target.closest('.ppg-btn'); if (!b) return;
+    const ac = !b.classList.contains('sec');
+    gr.querySelectorAll('.ppg-btn').forEach(x => { x.classList.remove('sec', 'dolu'); x.setAttribute('aria-pressed', 'false'); });
+    if (ac) { b.classList.add('sec', 'dolu'); b.setAttribute('aria-pressed', 'true'); }
+  }));
+}
+/** Hedefler sekmesi: gelişim planı (hedef, son tarih, durum). */
+function ppHedefSekmeHtml(p) {
+  const l = (p.hedefler || []).slice().sort((x, y) => (x.durum === 'Tamamlandı') - (y.durum === 'Tamamlandı') || cmpTr(x.termin || '9999', y.termin || '9999'));
+  const oran = ppHedefOran(p);
+  const gec = h => h.durum === 'Devam ediyor' && h.termin && h.termin < bugun();
+  return `<div class="pp-sekme-ozet"><div>Tamamlanan hedef <span class="pp-rozet ${oran == null ? '' : oran >= 70 ? 'cokiyi' : oran >= 40 ? 'orta' : 'dusuk'}">${oran == null ? '—' : '%' + Math.round(oran)}</span></div>
+      <span class="muted small">Değerlendirme görüşmesinde birlikte belirlenen, son tarihi olan gelişim hedefleri. Ertelenenler orana girmez.</span></div>
+    <div class="pp-hedef-ekle"><input id="ppHedefMetin" maxlength="200" placeholder="Yeni hedef (ör. Her ünite sonunda kazanım testi uygulamak)"><input type="date" id="ppHedefTermin" aria-label="Son tarih"><button type="button" class="btn small primary" data-pp-hedef-ekle>+ Hedef ekle</button></div>
+    ${l.length ? `<ul class="pp-hedefler">${l.map(h => `<li class="${h.durum === 'Tamamlandı' ? 'bitti' : ''} ${gec(h) ? 'gecikti' : ''}">
+        <label class="cb"><input type="checkbox" data-pp-hedef-tamam="${h.id}" ${h.durum === 'Tamamlandı' ? 'checked' : ''}> <span>${esc(h.metin)}</span></label>
+        <span class="small muted">${h.termin ? `Son tarih: ${tarihTr(h.termin)}${gec(h) ? ' <b class="crm-gec">(geçti)</b>' : ''}` : 'Son tarih yok'}</span>
+        <select data-pp-hedef-durum="${h.id}" aria-label="Durum">${PP_HEDEF_DURUM.map(d => opt(d, d, d === h.durum)).join('')}</select>
+        <button type="button" class="sil-x" data-pp-hedef-sil="${h.id}" title="Sil" aria-label="Hedefi sil">×</button></li>`).join('')}</ul>`
+      : '<p class="muted">Henüz hedef yok.</p>'}`;
+}
+/** Toplam performans sekmesi: ders + gözlem + saha birleşimi; hedef ve destek katkısı bilgi olarak. */
 function ppToplamSekmeHtml(p, h) {
-  const ogrt = ppOgretmenMi(p), dersP = ogrt ? ppDersPuan(h) : null, sahaP = ppSahaPuan(p), toplam = ppToplamPuan(p, h), te = ppEtiket(toplam);
+  const ogrt = ppOgretmenMi(p), dersP = ogrt ? ppDersPuan(h) : null, gozP = ogrt ? ppGozlemPuan(p) : null, sahaP = ppSahaPuan(p), toplam = ppToplamPuan(p, h), te = ppEtiket(toplam);
+  const hed = ppHedefOran(p), dk = ppDestekKatki(p);
   return `<div class="pp-toplam">
       <div class="pp-skor-buyuk ${te.k}"><b>${ppPuanFmt(toplam)}</b><span>${te.ad}</span></div>
       <div class="pp-skor-kalemler">
-        ${ogrt ? `<div class="pp-skor-kalem"><span>Ders performansı</span>${ppRozetHtml(dersP)}</div>` : ''}
+        ${ogrt ? `<div class="pp-skor-kalem"><span>Ders performansı</span>${ppRozetHtml(dersP)}</div><div class="pp-skor-kalem"><span>Ders gözlemi</span>${ppRozetHtml(gozP)}</div>` : ''}
         <div class="pp-skor-kalem"><span>Saha performansı</span>${ppRozetHtml(sahaP)}</div>
+        <div class="pp-skor-kalem bilgi"><span>Hedef tamamlama</span><b>${hed == null ? '—' : '%' + Math.round(hed)}</b></div>
+        <div class="pp-skor-kalem bilgi"><span>Destek kayıtları</span><b>${dk.toplam ? `${dk.cozulen}/${dk.toplam} çözüldü` : '—'}</b>${dk.sure != null ? `<small>ort. ${fmt(dk.sure, 1)} gün</small>` : ''}${dk.gecikti ? `<small class="crm-gec">${dk.gecikti} gecikmiş takip</small>` : ''}</div>
       </div></div>
-    <p class="muted small">${ogrt ? 'Toplam performans = ders performansı ile saha performansının ortalamasıdır (%50 – %50).' : `${esc(p.nitelik || 'Bu nitelik')} için ders performansı uygulanmaz; toplam performans saha performansına eşittir.`} Değerlendirme etiketi: 85+ Çok iyi · 70+ İyi · 50+ Orta · altı Geliştirilmeli.</p>
+    <p class="muted small">${ogrt ? 'Toplam performans = ders performansı, ders gözlemi ve saha performansından puanı olanların eşit ağırlıklı ortalamasıdır.' : `${esc(p.nitelik || 'Bu nitelik')} için ders performansı ve ders gözlemi uygulanmaz; toplam performans saha performansına eşittir.`} Hedef tamamlama ve destek kayıtları puana girmez, değerlendirme görüşmesi için bilgi olarak gösterilir. Değerlendirme etiketi: 85+ Çok iyi · 70+ İyi · 50+ Orta · altı Geliştirilmeli.</p>
     ${p.sahaNot ? `<div class="pp-not-goster"><b>Değerlendirme notu</b><p>${esc(p.sahaNot)}</p></div>` : ''}`;
 }
 function ppDetayCiz() {
@@ -9521,8 +9673,9 @@ function ppDetayCiz() {
   const h = ppHesap(p), ogrt = ppOgretmenMi(p);
   let sekme = PP.sekme || 'ders';
   if (sekme === 'ders' && !ogrt) sekme = 'saha';
-  const sekmeler = [['ders', 'Ders performansı', ogrt], ['saha', 'Saha performansı', true], ['toplam', 'Toplam performans', true]];
-  const icerik = sekme === 'saha' ? ppSahaSekmeHtml(p) : sekme === 'toplam' ? ppToplamSekmeHtml(p, h) : ppDersSekmeHtml(p, h);
+  if (sekme === 'gozlem' && !ogrt) sekme = 'saha';
+  const sekmeler = [['ders', 'Ders performansı', ogrt], ['gozlem', 'Ders gözlemi', ogrt], ['saha', 'Saha performansı', true], ['hedef', 'Hedefler', true], ['toplam', 'Toplam performans', true]];
+  const icerik = sekme === 'saha' ? ppSahaSekmeHtml(p) : sekme === 'gozlem' ? ppGozlemSekmeHtml(p) : sekme === 'hedef' ? ppHedefSekmeHtml(p) : sekme === 'toplam' ? ppToplamSekmeHtml(p, h) : ppDersSekmeHtml(p, h);
   $('#ppDetay').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>${esc(p.ad)} · <span class="muted">${esc(p.nitelik || 'Personel')}${ogrt && p.brans ? ' · ' + esc(p.brans) : ''}</span></h2><button type="button" class="btn small" data-pp-kapat>Kapat</button></div>
     <div class="pp-sekmeler" role="tablist">${sekmeler.map(([k, ad, akt]) => `<button type="button" role="tab" class="pp-sekme ${sekme === k ? 'active' : ''}" data-pp-sekme="${k}" ${akt ? '' : 'disabled title="Yalnızca öğretmen"'} aria-selected="${sekme === k}">${ad}</button>`).join('')}</div>
     <div class="pp-sekme-icerik">${icerik}</div></div>`;
@@ -9563,8 +9716,15 @@ function personelExcel() {
     return { 'Ad Soyad': p.ad, 'Nitelik': p.nitelik || p.gorev || '', 'Branş': p.brans, 'Sınıfları': (p.siniflar || []).map(sinifBul).filter(Boolean).map(c => sinifAdi(c)).join(', '), 'Öğrenci': h.ogr,
       'Son sınav': son ? son.s.ad : '', 'Tarih': son ? son.s.tarih : '', [`Sınıflarının ort. (${PP.olcu === 'oran' ? 'başarı %' : 'net'})`]: son ? +son.kendi.toFixed(2) : '', 'Kurum ort.': son ? +son.genel.toFixed(2) : '',
       'Kuruma göre fark': son ? +son.fark.toFixed(2) : '', 'Durum': son ? ppDurum(son.fark).ad : 'Veri yok', 'Gelişim': h.sinavlar.length > 1 ? +(son.fark - ilk.fark).toFixed(2) : '',
-      'Ders performansı (/100)': puan(dersP), 'Saha performansı (/100)': puan(sahaP), 'Toplam performans (/100)': puan(toplam), 'Değerlendirme': ppEtiket(toplam).ad }; });
+      'Ders performansı (/100)': puan(dersP), 'Ders gözlemi (/100)': puan(ppOgretmenMi(p) ? ppGozlemPuan(p) : null), 'Gözlem sayısı': (p.gozlemler || []).length,
+      'Saha performansı (/100)': puan(sahaP), 'Toplam performans (/100)': puan(toplam), 'Değerlendirme': ppEtiket(toplam).ad,
+      'Hedef tamamlama (%)': puan(ppHedefOran(p)), 'Destek kaydı (çözülen/toplam)': (() => { const d = ppDestekKatki(p); return d.toplam ? `${d.cozulen}/${d.toplam}` : ''; })() }; });
+  const gozSatir = S.personel.flatMap(p => (p.gozlemler || []).map(g => ({ 'Personel': p.ad, 'Branş': p.brans || '', 'Tarih': g.tarih, 'Gözlemci': personelBul(g.gozlemci)?.ad || '',
+    ...Object.fromEntries(PP_GOZLEM_KRITER.map(([k, ad]) => [ad, (g.puan || {})[k] || ''])), 'Puan (/100)': puan(ppGozlemTekPuan(g)), 'Güçlü yön': g.guclu || '', 'Gelişim önerisi': g.gelisim || '' })));
+  const hedSatir = S.personel.flatMap(p => (p.hedefler || []).map(h => ({ 'Personel': p.ad, 'Hedef': h.metin, 'Son tarih': h.termin || '', 'Durum': h.durum, 'Tamamlanma': h.bitis || '' })));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Personel Performans');
+  if (gozSatir.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gozSatir), 'Ders Gözlemleri');
+  if (hedSatir.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hedSatir), 'Hedefler');
   excelIndir(wb, `Personel_Performans_${bugun()}.xlsx`);
 }
 function personelOlaylari() {
@@ -9581,9 +9741,25 @@ function personelOlaylari() {
   const ac = id => { PP.sec = PP.sec === id ? '' : id; cizPersonel(); if (PP.sec) $('#ppDetay').scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' }); };
   $('#modul-personel').addEventListener('change', e => {
     if (e.target.matches('[data-pp-sahanot]')) { const pp = personelBul(PP.sec); if (pp) { pp.sahaNot = e.target.value.trim(); kaydet(); } }
+    const pp = personelBul(PP.sec); if (!pp) return;
+    const hd = e.target.closest('[data-pp-hedef-durum]');
+    if (hd) { const h = (pp.hedefler || []).find(x => x.id === hd.dataset.ppHedefDurum); if (h) { h.durum = hd.value; if (h.durum === 'Tamamlandı') h.bitis = bugun(); kaydet(); cizPersonel(); } return; }
+    const ht = e.target.closest('[data-pp-hedef-tamam]');
+    if (ht) { const h = (pp.hedefler || []).find(x => x.id === ht.dataset.ppHedefTamam); if (h) { h.durum = ht.checked ? 'Tamamlandı' : 'Devam ediyor'; if (ht.checked) h.bitis = bugun(); kaydet(); cizPersonel(); } }
   });
   $('#modul-personel').addEventListener('click', e => {
     const sk = e.target.closest('[data-pp-sekme]'); if (sk) { if (!sk.disabled) { PP.sekme = sk.dataset.ppSekme; ppDetayCiz(); } return; }
+    const pps = personelBul(PP.sec);
+    if (pps && e.target.closest('[data-pp-gozlem-ekle]')) { ppGozlemDialog(pps, null); return; }
+    const gd = e.target.closest('[data-pp-gozlem-duz]'); if (pps && gd) { ppGozlemDialog(pps, (pps.gozlemler || []).find(g => g.id === gd.dataset.ppGozlemDuz)); return; }
+    const gs = e.target.closest('[data-pp-gozlem-sil]'); if (pps && gs) { onayla('Bu ders gözlemi silinsin mi?', () => { pps.gozlemler = (pps.gozlemler || []).filter(g => g.id !== gs.dataset.ppGozlemSil); kaydet(); cizPersonel(); }); return; }
+    if (pps && e.target.closest('[data-pp-hedef-ekle]')) {
+      const metin = $('#ppHedefMetin').value.trim();
+      if (!metin) { toast('Hedefi yazın.'); $('#ppHedefMetin').focus(); return; }
+      (pps.hedefler ||= []).push({ id: uid(), metin, termin: $('#ppHedefTermin').value, durum: 'Devam ediyor', olusturma: bugun() });
+      kaydet(); cizPersonel(); toast('Hedef eklendi.'); return;
+    }
+    const hs = e.target.closest('[data-pp-hedef-sil]'); if (pps && hs) { pps.hedefler = (pps.hedefler || []).filter(h => h.id !== hs.dataset.ppHedefSil); kaydet(); cizPersonel(); return; }
     const sp = e.target.closest('[data-pp-saha]'); if (sp) { const pp = personelBul(PP.sec); if (pp) { pp.saha = pp.saha || {}; const nv = +sp.dataset.ppSahaV; if (nv) pp.saha[sp.dataset.ppSaha] = nv; else delete pp.saha[sp.dataset.ppSaha]; kaydet(); cizPersonel(); } return; }
     const d = e.target.closest('[data-pp-duz]'); if (d) { personelDialog(personelBul(d.dataset.ppDuz)); return; }
     const s = e.target.closest('[data-pp-sil]');
@@ -9605,7 +9781,7 @@ const CRM_VARSAYILAN_KONULAR = ['Bilgi talebi', 'Kayıt', 'Ödeme', 'Şikâyet',
 const CRM_VARSAYILAN_KANALLAR = ['Telefon', 'Yüz yüze', 'WhatsApp', 'E-posta'];
 const crmKonular = () => (Array.isArray(S.ayarlar.crmKonular) && S.ayarlar.crmKonular.length ? S.ayarlar.crmKonular : CRM_VARSAYILAN_KONULAR);
 const crmKanallar = () => (Array.isArray(S.ayarlar.crmKanallar) && S.ayarlar.crmKanallar.length ? S.ayarlar.crmKanallar : CRM_VARSAYILAN_KANALLAR);
-const CRM = { durum: 'acik', konu: '', sorumlu: '', ara: '' };
+const CRM = { durum: 'acik', konu: '', sorumlu: '', ara: '', sekme: 'destek', aKaynak: '', aSeviye: '', aAra: '', aKayip: false };
 const crmBul = id => S.crm.find(c => c.id === id);
 const crmGecikti = c => c.durum !== 'Çözüldü' && c.takip && c.takip <= bugun();
 function crmFiltreli() {
@@ -9615,8 +9791,29 @@ function crmFiltreli() {
     && (!a || norm([c.ad, c.tel, c.aciklama, ogrenciBul(c.ogrId) ? adSoyad(ogrenciBul(c.ogrId)) : ''].join(' ')).includes(a)))
     .sort((x, y) => (crmGecikti(y) - crmGecikti(x)) || (x.durum === 'Çözüldü') - (y.durum === 'Çözüldü') || cmpTr(y.tarih || '', x.tarih || ''));
 }
+/** Müşteri Destek: sekmeye göre çizer (destek kayıtları / aday kayıt hunisi / önerilen aramalar). */
 function cizCrm() {
   personelYukle();
+  if (!['destek', 'aday', 'oneri'].includes(CRM.sekme)) CRM.sekme = 'destek';
+  $$('#crmSekme [data-crm-sekme]').forEach(b => { const a = b.dataset.crmSekme === CRM.sekme; b.classList.toggle('active', a); b.setAttribute('aria-selected', a); });
+  const oneriSay = crmOneriler().ogr.filter(x => !x.acik).length + crmOneriler().aday.length;
+  const ob = $('#crmSekme [data-crm-sekme="oneri"]'); if (ob) ob.textContent = 'Önerilen aramalar' + (oneriSay ? ` (${oneriSay})` : '');
+  $('#crmDestekAlan').hidden = CRM.sekme !== 'destek';
+  $('#crmAdayAlan').hidden = CRM.sekme !== 'aday';
+  $('#crmOneriAlan').hidden = CRM.sekme !== 'oneri';
+  $('#btnCrmYeni').textContent = CRM.sekme === 'aday' ? '+ Yeni aday' : '+ Yeni kayıt';
+  $('#btnCrmDk').hidden = CRM.sekme !== 'aday' || !crmDkOgrenciler().length;
+  $('#btnCrmExcel').hidden = CRM.sekme === 'oneri';
+  if (CRM.sekme === 'aday') crmAdayCiz();
+  else if (CRM.sekme === 'oneri') crmOneriCiz();
+  else crmDestekCiz();
+}
+/** Ortalama çözüm süresi (gün) – çözülen kayıtlarda açılıştan çözülmeye. */
+function crmOrtSure(l) {
+  const g = l.filter(c => c.durum === 'Çözüldü' && c.cozulme && c.tarih).map(c => Math.max(0, (new Date(c.cozulme) - new Date(c.tarih)) / 864e5));
+  return g.length ? g.reduce((a, b) => a + b, 0) / g.length : null;
+}
+function crmDestekCiz() {
   const ay = bugun().slice(0, 7);
   const acik = S.crm.filter(c => c.durum === 'Açık').length, takipte = S.crm.filter(c => c.durum === 'Takipte').length;
   const geciken = S.crm.filter(crmGecikti).length, cozulen = S.crm.filter(c => c.durum === 'Çözüldü' && (c.cozulme || '').startsWith(ay)).length;
@@ -9625,6 +9822,7 @@ function cizCrm() {
     ['--g-1', 'Takipte', takipte, 'ilgilenilen, sonuçlanmamış'],
     [geciken ? '--g-down' : '--g-up', 'Takip günü gelen', geciken, geciken ? 'takip tarihi bugün ya da geçmiş' : 'geciken kayıt yok'],
     ['--g-up', 'Bu ay çözülen', cozulen, 'bu ay “Çözüldü” yapılan'],
+    ['--g-7', 'Ortalama çözüm süresi', crmOrtSure(S.crm) == null ? '—' : fmt(crmOrtSure(S.crm), 1) + ' gün', 'kayıt açılışından çözülmesine'],
   ].map(([r, a, v, s]) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${v}</b><small>${s}</small></div></div>`).join('');
   $$('#crmDurum [data-crm-durum]').forEach(b => b.classList.toggle('active', b.dataset.crmDurum === CRM.durum));
   $('#crmKonu').innerHTML = opt('', 'Bütün konular', !CRM.konu) + [...new Set([...crmKonular(), ...S.crm.map(c => c.konu).filter(Boolean)])].map(k => opt(k, k, CRM.konu === k)).join('');
@@ -9642,9 +9840,9 @@ function cizCrm() {
       <div class="crm-eylem"><button type="button" class="btn small" data-crm-duz="${c.id}">Aç / düzenle</button>${c.durum !== 'Çözüldü' ? `<button type="button" class="btn small ok-btn" data-crm-coz="${c.id}">Çözüldü</button>` : `<button type="button" class="btn small" data-crm-ac="${c.id}">Yeniden aç</button>`}<button type="button" class="sil-x" data-crm-sil="${c.id}" title="Sil" aria-label="Kaydı sil">×</button></div>
     </div>`; }).join('')}</div>`;
 }
-function crmDialog(c) {
+function crmDialog(c, on = null) {
   const yeni = !c;
-  const v = c || { tarih: bugun(), kisiTur: 'Veli', ad: '', tel: '', ogrId: '', konu: crmKonular()[0], kanal: crmKanallar()[0], oncelik: 'Normal', durum: 'Açık', sorumlu: '', takip: '', aciklama: '', gecmis: [] };
+  const v = c || { tarih: bugun(), kisiTur: 'Veli', ad: '', tel: '', ogrId: '', konu: crmKonular()[0], kanal: crmKanallar()[0], oncelik: 'Normal', durum: 'Açık', sorumlu: '', takip: '', aciklama: '', gecmis: [], ...(on || {}) };
   const ogrler = S.ogrenciler.filter(o => !sinifBul(o.sinifId)?.ornek).slice().sort((a, b) => cmpTr(adSoyad(a), adSoyad(b)));
   dialogAc(yeni ? 'Yeni destek kaydı' : 'Destek kaydı', `<div class="form-grid">
       <label>Kişi<select id="crmKisi">${CRM_KISI.map(k => opt(k, k, k === v.kisiTur)).join('')}</select></label>
@@ -9683,6 +9881,7 @@ function crmDialog(c) {
   ]);
 }
 function crmExcel() {
+  if (CRM.sekme === 'aday') { crmAdayExcel(); return; }
   const wb = XLSX.utils.book_new();
   const satir = crmFiltreli().map(c => ({ 'Tarih': c.tarih, 'Kişi': c.kisiTur, 'Ad Soyad': c.ad, 'Telefon': c.tel, 'İlgili öğrenci': ogrenciBul(c.ogrId) ? adSoyad(ogrenciBul(c.ogrId)) : '', 'Konu': c.konu, 'Kanal': c.kanal,
     'Öncelik': c.oncelik, 'Durum': c.durum, 'Sorumlu': personelBul(c.sorumlu)?.ad || '', 'Takip tarihi': c.takip || '', 'Açıklama': c.aciklama || '', 'Notlar': (c.gecmis || []).map(g => `${g.tarih}: ${g.metin}`).join(' | ') }));
@@ -9690,7 +9889,10 @@ function crmExcel() {
   excelIndir(wb, `Musteri_Destek_${bugun()}.xlsx`);
 }
 function crmOlaylari() {
-  $('#btnCrmYeni').onclick = () => crmDialog(null);
+  $('#btnCrmYeni').onclick = () => (CRM.sekme === 'aday' ? crmAdayDialog(null) : crmDialog(null));
+  $('#btnCrmDk').onclick = crmDkAdayEkle;
+  $('#crmSekme').addEventListener('click', e => { const b = e.target.closest('[data-crm-sekme]'); if (b) { CRM.sekme = b.dataset.crmSekme; cizCrm(); } });
+  crmAdayOlaylari();
   $('#btnCrmExcel').onclick = crmExcel;
   $('#crmDurum').addEventListener('click', e => { const b = e.target.closest('[data-crm-durum]'); if (b) { CRM.durum = b.dataset.crmDurum; cizCrm(); } });
   $('#crmKonu').onchange = e => { CRM.konu = e.target.value; cizCrm(); };
@@ -9711,6 +9913,8 @@ function yeniModulAyarCiz() {
   $('#aPpGorevler').value = (S.ayarlar.ppGorevler || PP_GOREVLER).join(', ');
   $('#aCrmKonular').value = crmKonular().join(', ');
   $('#aCrmKanallar').value = crmKanallar().join(', ');
+  if ($('#aCrmKaynaklar')) $('#aCrmKaynaklar').value = crmKaynaklar().join(', ');
+  mssAyarCiz();
 }
 function yeniModulAyarOlaylari() {
   const liste = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
@@ -9724,7 +9928,524 @@ function yeniModulAyarOlaylari() {
     const k = liste($('#aCrmKonular').value), n = liste($('#aCrmKanallar').value);
     S.ayarlar.crmKonular = k.length ? k : CRM_VARSAYILAN_KONULAR.slice();
     S.ayarlar.crmKanallar = n.length ? n : CRM_VARSAYILAN_KANALLAR.slice();
+    const kk = liste($('#aCrmKaynaklar').value); S.ayarlar.crmKaynaklar = kk.length ? kk : CRM_VARSAYILAN_KAYNAKLAR.slice();
     kaydet(); yeniModulAyarCiz(); toast('Müşteri Destek ayarları kaydedildi.');
+  };
+  mssAyarOlaylari();
+}
+
+// ---------------------------------------------------------------------------
+// MÜŞTERİ DESTEK → ADAY KAYIT HUNİSİ: kuruma kayıt olabilecek öğrencilerin aşama aşama takibi (eğitim CRM'lerindeki
+// "lead → kayıt" süreci). Aday: {id, ad, veli, tel, seviye, kaynak, asama, enIleri, tarih, takip, sorumlu, not, gecmis,
+// kayipNeden, kayitTarih, ogrId, asamaTarih:{aşama: tarih}}
+// ---------------------------------------------------------------------------
+const CRM_ASAMALAR = ['Yeni aday', 'Görüşüldü', 'Tanıtım / deneme', 'Ön kayıt', 'Kayıt oldu', 'Kaybedildi'];
+const CRM_ASAMA_ACIK = ['Yeni aday', 'Görüşüldü', 'Tanıtım / deneme', 'Ön kayıt'];
+const CRM_ASAMA_ACIKLAMA = {
+  'Yeni aday': 'İlk temas; henüz görüşülmedi',
+  'Görüşüldü': 'Veliyle/öğrenciyle konuşuldu, bilgi verildi',
+  'Tanıtım / deneme': 'Kurum gezisi, tanıtım dersi ya da deneme sınavı',
+  'Ön kayıt': 'Ön kayıt formu dolduruldu / kapora alındı',
+  'Kayıt oldu': 'Kesin kayıt yapıldı',
+  'Kaybedildi': 'Kayıt olmadı',
+};
+const CRM_VARSAYILAN_KAYNAKLAR = ['Tavsiye', 'Sosyal medya', 'İnternet sitesi', 'Broşür / ilan', 'Deneme sınavı', 'Kardeş / mevcut veli', 'Diğer'];
+const CRM_KAYIP_NEDEN = ['Ücret', 'Mesafe / ulaşım', 'Başka kuruma gitti', 'Program / saat uygun değil', 'Ulaşılamadı', 'Diğer'];
+const crmKaynaklar = () => (Array.isArray(S.ayarlar.crmKaynaklar) && S.ayarlar.crmKaynaklar.length ? S.ayarlar.crmKaynaklar : CRM_VARSAYILAN_KAYNAKLAR);
+const adayBul = id => (S.adaylar || []).find(a => a.id === id);
+const adayGecikti = a => CRM_ASAMA_ACIK.includes(a.asama) && a.takip && a.takip <= bugun();
+const adayEnIleri = a => a.enIleri ?? Math.max(0, Math.min(4, CRM_ASAMALAR.indexOf(a.asama)));
+function adayAsamaYap(a, asama) {
+  a.asama = asama;
+  const i = CRM_ASAMALAR.indexOf(asama);
+  if (i >= 0 && i <= 4) a.enIleri = Math.max(adayEnIleri(a), i);
+  (a.asamaTarih ||= {})[asama] = bugun();
+  if (asama === 'Kayıt oldu') a.kayitTarih = bugun();
+  if (asama !== 'Kaybedildi') delete a.kayipNeden;
+}
+/** Öğrencinin girdiği en son sınav ve sonucu. */
+function ogrSonSinav(o) {
+  const l = S.sinavlar.filter(s => S.sonuclar[s.id]?.[o.id]).sort((a, b) => cmpTr(b.tarih || '', a.tarih || ''));
+  return l.length ? { s: l[0], p: sinavPuan(l[0], o) } : null;
+}
+/** Deneme Kulübü öğrencilerinden henüz aday olarak eklenmemiş olanlar. */
+function crmDkOgrenciler() {
+  const gercek = mssGercekVar();
+  return S.ogrenciler.filter(o => { const c = sinifBul(o.sinifId); return c && kurumTipi(c.kurum) === 'dk' && (!gercek || !c.ornek) && !(S.adaylar || []).some(a => a.ogrId === o.id); });
+}
+function crmDkAdayEkle() {
+  const l = crmDkOgrenciler();
+  if (!l.length) { toast('Deneme Kulübü’nde aday olarak eklenmemiş öğrenci yok.'); return; }
+  onayla(`Deneme Kulübü’ndeki ${l.length} öğrenci “Yeni aday” olarak eklensin mi? (kaynak: Deneme sınavı)`, () => {
+    const kaynak = crmKaynaklar().includes('Deneme sınavı') ? 'Deneme sınavı' : crmKaynaklar()[0];
+    l.forEach(o => {
+      const c = sinifBul(o.sinifId), son = ogrSonSinav(o);
+      const a = { id: uid(), ad: adSoyad(o), veli: '', tel: o.tel || '', seviye: c?.seviye || '', kaynak, asama: 'Yeni aday', enIleri: 0, tarih: bugun(), takip: '', sorumlu: '', ogrId: o.id,
+        not: son ? `Son deneme: ${son.s.ad} · başarı %${Math.round(son.p.oran)} · net ${fmt(son.p.net, 1)}` : '', gecmis: [], asamaTarih: { 'Yeni aday': bugun() }, ...(c?.ornek ? { ornek: true } : {}) };
+      S.adaylar.push(a);
+    });
+    kaydet(); cizCrm(); toast(`${l.length} aday eklendi.`);
+  });
+}
+function crmAdayFiltreli() {
+  const a = norm(CRM.aAra);
+  return (S.adaylar || []).filter(x => (!CRM.aKaynak || x.kaynak === CRM.aKaynak) && (!CRM.aSeviye || String(x.seviye) === CRM.aSeviye)
+    && (!a || norm([x.ad, x.veli, x.tel, x.not].join(' ')).includes(a)));
+}
+/** Aday sekmesinin iskeleti bir kez kurulur (arama kutusu yazarken odağını kaybetmesin). */
+function crmAdayIskelet() {
+  if ($('#crmAdayKanban')) return;
+  $('#crmAdayAlan').innerHTML = `<div class="an-kpiler" id="crmAdayKpi"></div>
+    <div class="crm-aday-ust"><div class="card" id="crmAdayHuni"></div><div class="card" id="crmAdayKaynak"></div></div>
+    <div class="card filtre-satir crm-filtre">
+      <label>Kaynak<select id="crmAKaynak"></select></label>
+      <label>Sınıf<select id="crmASeviye"></select></label>
+      <label class="genis">Ara<input id="crmAAra" type="search" placeholder="öğrenci, veli, telefon, not"></label>
+      <label class="cb"><input type="checkbox" id="crmAKayip"> Kaybedilenleri göster</label>
+    </div>
+    <div id="crmAdayKanban"></div>`;
+}
+function crmAdayCiz() {
+  crmAdayIskelet();
+  const tum = S.adaylar || [], l = crmAdayFiltreli();
+  const ay = bugun().slice(0, 7);
+  const aktif = tum.filter(a => CRM_ASAMA_ACIK.includes(a.asama)).length;
+  const kayit = tum.filter(a => a.asama === 'Kayıt oldu').length, kayip = tum.filter(a => a.asama === 'Kaybedildi').length;
+  const donusum = kayit + kayip ? kayit / (kayit + kayip) * 100 : null;
+  const yeniAy = tum.filter(a => (a.tarih || '').startsWith(ay)).length, gec = tum.filter(adayGecikti).length;
+  const kpi = (r, a, v, s) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${v}</b><small>${s}</small></div></div>`;
+  $('#crmAdayKpi').innerHTML = kpi('--m-crm', 'Süreçteki aday', aktif, 'kayıt ya da kayıp olarak sonuçlanmamış')
+    + kpi('--g-1', 'Bu ay gelen aday', yeniAy, 'bu ay eklenen')
+    + kpi('--g-up', 'Kayıt olan', kayit, kayit ? `son kayıt: ${tarihTr(tum.filter(a => a.kayitTarih).map(a => a.kayitTarih).sort().pop() || '')}` : 'henüz yok')
+    + kpi(donusum == null ? '--g-1' : donusum >= 50 ? '--g-up' : '--g-down', 'Dönüşüm oranı', donusum == null ? '—' : '%' + Math.round(donusum), 'sonuçlanan adaylarda kayıt oranı')
+    + kpi(gec ? '--g-down' : '--g-up', 'Takip günü gelen', gec, gec ? 'aranması gereken aday' : 'geciken aday yok');
+  // Huni: her aşamaya en az ulaşan aday sayısı
+  const huni = CRM_ASAMALAR.slice(0, 5).map((as, i) => ({ as, n: l.filter(a => adayEnIleri(a) >= i && (i < 4 || a.asama === 'Kayıt oldu')).length }));
+  const ilk = huni[0].n || 1;
+  $('#crmAdayHuni').innerHTML = `<h3>Kayıt hunisi</h3>${l.length ? `<div class="huni">${huni.map((x, i) => `<div class="huni-satir">
+      <span class="huni-ad">${esc(x.as)}</span>
+      <div class="huni-cubuk"><i style="width:${Math.max(2, x.n / ilk * 100)}%;--h:${i}"></i></div>
+      <b>${x.n}</b><span class="small muted">${i ? (huni[i - 1].n ? '%' + Math.round(x.n / huni[i - 1].n * 100) : '—') : ''}</span></div>`).join('')}</div>
+      <p class="muted small">Her satır o aşamaya en az bir kez ulaşan aday sayısıdır; yüzde, bir önceki aşamadan geçme oranıdır. En çok aday kaybedilen geçiş, iyileştirilmesi gereken adımdır.</p>`
+    : '<p class="muted">Henüz aday yok. “+ Yeni aday” ile ekleyin.</p>'}`;
+  const kaynakMap = new Map();
+  l.forEach(a => { const k = a.kaynak || 'Belirtilmedi'; const x = kaynakMap.get(k) || { n: 0, kayit: 0, kayip: 0 }; x.n++; if (a.asama === 'Kayıt oldu') x.kayit++; if (a.asama === 'Kaybedildi') x.kayip++; kaynakMap.set(k, x); });
+  const kayipMap = new Map(); l.filter(a => a.asama === 'Kaybedildi').forEach(a => kayipMap.set(a.kayipNeden || 'Belirtilmedi', (kayipMap.get(a.kayipNeden || 'Belirtilmedi') || 0) + 1));
+  $('#crmAdayKaynak').innerHTML = `<h3>Adaylar nereden geliyor?</h3>${kaynakMap.size ? `<div class="tablewrap"><table><tr><th>Kaynak</th><th class="sag">Aday</th><th class="sag">Kayıt</th><th class="sag">Dönüşüm</th></tr>
+    ${[...kaynakMap].sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="sag">${x.n}</td><td class="sag">${x.kayit}</td><td class="sag">${x.kayit + x.kayip ? '%' + Math.round(x.kayit / (x.kayit + x.kayip) * 100) : '—'}</td></tr>`).join('')}</table></div>` : '<p class="muted">—</p>'}
+    ${kayipMap.size ? `<p class="small"><b>Kayıp nedenleri:</b> ${[...kayipMap].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} (${n})`).join(' · ')}</p>` : ''}`;
+  // süzgeçler (odaktaki kutuya dokunma)
+  const kSec = $('#crmAKaynak'); if (document.activeElement !== kSec) kSec.innerHTML = opt('', 'Bütün kaynaklar', !CRM.aKaynak) + [...new Set([...crmKaynaklar(), ...tum.map(a => a.kaynak).filter(Boolean)])].map(k => opt(k, k, CRM.aKaynak === k)).join('');
+  const sSec = $('#crmASeviye'); if (document.activeElement !== sSec) sSec.innerHTML = opt('', 'Bütün sınıflar', !CRM.aSeviye) + [...new Set(tum.map(a => String(a.seviye || '')).filter(Boolean))].sort((a, b) => konuSeviyeSira(a) - konuSeviyeSira(b) || cmpTr(a, b)).map(v => opt(v, seviyeAdi(v), CRM.aSeviye === v)).join('');
+  $('#crmAKayip').checked = !!CRM.aKayip;
+  const sutunlar = CRM_ASAMALAR.filter(as => as !== 'Kaybedildi' || CRM.aKayip);
+  const kart = a => {
+    const i = CRM_ASAMALAR.indexOf(a.asama), o = ogrenciBul(a.ogrId), son = o ? ogrSonSinav(o) : null, p = personelBul(a.sorumlu);
+    const ileri = i >= 0 && i < 4 ? CRM_ASAMALAR[i + 1] : null, geri = i > 0 && i <= 4 ? CRM_ASAMALAR[i - 1] : a.asama === 'Kaybedildi' ? CRM_ASAMALAR[adayEnIleri(a)] : null;
+    return `<div class="aday-kart ${adayGecikti(a) ? 'gecikti' : ''}" data-aday="${a.id}">
+      <div class="crm-ust"><b>${esc(a.ad || 'Adsız')}</b>${a.seviye ? `<span class="chip">${esc(seviyeAdi(a.seviye))}</span>` : ''}</div>
+      ${a.veli || a.tel ? `<div class="small muted">${a.veli ? 'Veli: ' + esc(a.veli) : ''}${a.veli && a.tel ? ' · ' : ''}${esc(a.tel || '')}</div>` : ''}
+      <div class="crm-etiketler">${a.kaynak ? `<span class="chip">${esc(a.kaynak)}</span>` : ''}${son ? `<span class="chip mavi" title="${esc(son.s.ad)}">Son deneme %${Math.round(son.p.oran)}</span>` : ''}${a.asama === 'Kaybedildi' && a.kayipNeden ? `<span class="chip red">${esc(a.kayipNeden)}</span>` : ''}</div>
+      <div class="small muted">${p ? 'Sorumlu: ' + esc(p.ad) : ''}${a.takip && CRM_ASAMA_ACIK.includes(a.asama) ? `${p ? ' · ' : ''}<span class="${adayGecikti(a) ? 'crm-gec' : ''}">Takip: ${tarihTr(a.takip)}</span>` : ''}</div>
+      <div class="aday-eylem">${geri ? `<button type="button" class="btn small" data-aday-asama="${esc(geri)}" title="${esc(geri)} aşamasına al" aria-label="${esc(geri)} aşamasına geri al">◀</button>` : ''}
+        <button type="button" class="btn small" data-aday-duz>Aç</button>
+        ${ileri ? `<button type="button" class="btn small ${ileri === 'Kayıt oldu' ? 'ok-btn' : ''}" data-aday-asama="${esc(ileri)}" title="${esc(ileri)} aşamasına geçir">${esc(ileri)} ▶</button>` : ''}
+        <button type="button" class="sil-x" data-aday-sil title="Sil" aria-label="Adayı sil">×</button></div></div>`;
+  };
+  $('#crmAdayKanban').innerHTML = !tum.length
+    ? `<div class="card bos-durum"><h3>Henüz aday yok</h3><p class="muted">Kurumu arayan, tanıtıma gelen ya da deneme sınavına giren öğrencileri “+ Yeni aday” ile ekleyin. Aşamalar arasında ◀ ▶ ile ilerletin; hangi kaynaktan kaç kayıt geldiğini ve hangi aşamada aday kaybettiğinizi görün.${crmDkOgrenciler().length ? ' Deneme Kulübü öğrencilerinizi tek tuşla aday yapabilirsiniz.' : ''}</p></div>`
+    : `<div class="crm-kanban">${sutunlar.map(as => { const k = l.filter(a => a.asama === as).sort((x, y) => adayGecikti(y) - adayGecikti(x) || cmpTr(y.tarih || '', x.tarih || ''));
+        return `<div class="crm-sutun s-${CRM_ASAMALAR.indexOf(as)}"><div class="crm-sutun-bas"><b>${esc(as)}</b><span class="chip">${k.length}</span></div><p class="small muted">${esc(CRM_ASAMA_ACIKLAMA[as])}</p>
+          ${k.map(kart).join('') || '<p class="muted small crm-sutun-bos">—</p>'}</div>`; }).join('')}</div>`;
+}
+function crmAdayDialog(a, on = null) {
+  const yeni = !a;
+  const v = a || { ad: '', veli: '', tel: '', seviye: '', kaynak: crmKaynaklar()[0], asama: 'Yeni aday', tarih: bugun(), takip: '', sorumlu: '', not: '', gecmis: [], ...(on || {}) };
+  dialogAc(yeni ? 'Yeni aday' : 'Aday', `<div class="form-grid">
+      <label>Öğrenci adı soyadı<input id="adAd" value="${esc(v.ad)}" maxlength="60"></label>
+      <label>Veli adı<input id="adVeli" value="${esc(v.veli || '')}" maxlength="60"></label>
+      <label>Telefon<input id="adTel" value="${esc(v.tel || '')}" maxlength="30"></label>
+      <label>Kayıt olacağı sınıf<select id="adSeviye">${opt('', '—', !v.seviye)}${S.seviyeler.map(sv => opt(sv, seviyeAdi(sv), String(v.seviye) === sv)).join('')}</select></label>
+      <label>Kaynak (nereden duydu)<select id="adKaynak">${[...new Set([...crmKaynaklar(), v.kaynak].filter(Boolean))].map(k => opt(k, k, k === v.kaynak)).join('')}</select></label>
+      <label>Aşama<select id="adAsama">${CRM_ASAMALAR.map(k => opt(k, k, k === v.asama)).join('')}</select></label>
+      <label id="adKayipSatir">Kayıp nedeni<select id="adKayip">${opt('', '— seçin —', !v.kayipNeden)}${CRM_KAYIP_NEDEN.map(k => opt(k, k, k === v.kayipNeden)).join('')}</select></label>
+      <label>Sorumlu<select id="adSorumlu">${opt('', '— (sorumlu yok)', !v.sorumlu)}${S.personel.map(p => opt(p.id, p.ad, p.id === v.sorumlu)).join('')}</select></label>
+      <label>İlk temas tarihi<input type="date" id="adTarih" value="${esc(v.tarih || bugun())}"></label>
+      <label>Takip (arama) tarihi<input type="date" id="adTakip" value="${esc(v.takip || '')}"></label>
+    </div>
+    <label class="crm-tam">Not<textarea id="adNot" rows="2" maxlength="1000">${esc(v.not || '')}</textarea></label>
+    ${!yeni ? `<div class="crm-gecmis"><b>Görüşme notları</b>${(v.gecmis || []).length ? v.gecmis.slice().reverse().map(g => `<p><span class="muted small">${tarihTr(g.tarih)}</span> ${esc(g.metin)}</p>`).join('') : '<p class="muted small">Henüz not yok.</p>'}</div>` : ''}
+    <label class="crm-tam">${yeni ? 'İlk görüşme notu' : 'Yeni görüşme notu'} (isteğe bağlı)<input id="adGorusme" maxlength="500" placeholder="ör. Ücretleri sordu, hafta sonu tanıtıma gelecek"></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#adAd').value.trim().replace(/\s+/g, ' '), veli = $('#adVeli').value.trim().replace(/\s+/g, ' ');
+      if (!ad && !veli) { toast('Öğrencinin ya da velinin adını yazın.'); return false; }
+      const asama = $('#adAsama').value;
+      if (asama === 'Kaybedildi' && !$('#adKayip').value) { toast('Kayıp nedenini seçin.'); return false; }
+      const k = a || { id: uid(), gecmis: [], enIleri: 0, asamaTarih: {} };
+      Object.assign(k, { ad, veli, tel: $('#adTel').value.trim(), seviye: $('#adSeviye').value, kaynak: $('#adKaynak').value, sorumlu: $('#adSorumlu').value,
+        tarih: $('#adTarih').value || bugun(), takip: $('#adTakip').value, not: $('#adNot').value.trim() });
+      if (k.asama !== asama) adayAsamaYap(k, asama);
+      if (asama === 'Kaybedildi') k.kayipNeden = $('#adKayip').value;
+      const g = $('#adGorusme').value.trim(); if (g) (k.gecmis ||= []).push({ tarih: bugun(), metin: g });
+      if (yeni) S.adaylar.push(k);
+      kaydet(); cizCrm(); toast(yeni ? 'Aday eklendi.' : 'Aday kaydedildi.');
+      if (asama === 'Kayıt oldu' && !k.ogrId) toast('Kayıt tamam. Öğrenciyi Rehberlik → Öğrenciler listesine eklemeyi unutmayın.', 5000);
+    } },
+  ]);
+  const kg = () => { $('#adKayipSatir').style.display = $('#adAsama').value === 'Kaybedildi' ? '' : 'none'; };
+  $('#adAsama').addEventListener('change', kg); kg();
+}
+function crmAdayExcel() {
+  const wb = XLSX.utils.book_new();
+  const satir = crmAdayFiltreli().map(a => ({ 'Öğrenci': a.ad, 'Veli': a.veli || '', 'Telefon': a.tel || '', 'Sınıf': a.seviye ? seviyeAdi(a.seviye) : '', 'Kaynak': a.kaynak || '', 'Aşama': a.asama,
+    'Kayıp nedeni': a.kayipNeden || '', 'Sorumlu': personelBul(a.sorumlu)?.ad || '', 'İlk temas': a.tarih || '', 'Takip tarihi': a.takip || '', 'Kayıt tarihi': a.kayitTarih || '',
+    'Not': a.not || '', 'Görüşmeler': (a.gecmis || []).map(g => `${g.tarih}: ${g.metin}`).join(' | ') }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Adaylar');
+  excelIndir(wb, `Aday_Kayit_Hunisi_${bugun()}.xlsx`);
+}
+function crmAdayOlaylari() {
+  const alan = $('#crmAdayAlan');
+  alan.addEventListener('input', e => { if (e.target.id === 'crmAAra') { CRM.aAra = e.target.value; crmAdayCiz(); } });
+  alan.addEventListener('change', e => {
+    if (e.target.id === 'crmAKaynak') { CRM.aKaynak = e.target.value; crmAdayCiz(); }
+    else if (e.target.id === 'crmASeviye') { CRM.aSeviye = e.target.value; crmAdayCiz(); }
+    else if (e.target.id === 'crmAKayip') { CRM.aKayip = e.target.checked; crmAdayCiz(); }
+  });
+  alan.addEventListener('click', e => {
+    const k = e.target.closest('[data-aday]'); if (!k) return;
+    const a = adayBul(k.dataset.aday); if (!a) return;
+    const as = e.target.closest('[data-aday-asama]');
+    if (as) { adayAsamaYap(a, as.dataset.adayAsama); kaydet(); cizCrm(); if (a.asama === 'Kayıt oldu') toast(`${a.ad} kayıt oldu.${a.ogrId ? '' : ' Öğrenciyi Rehberlik → Öğrenciler listesine eklemeyi unutmayın.'}`, 4500); return; }
+    if (e.target.closest('[data-aday-duz]')) { crmAdayDialog(a); return; }
+    if (e.target.closest('[data-aday-sil]')) { onayla(`“${a.ad || a.veli}” adayı silinsin mi?`, () => { S.adaylar = S.adaylar.filter(x => x !== a); kaydet(); cizCrm(); }); }
+  });
+  $('#crmOneriAlan').addEventListener('click', e => {
+    const v = e.target.closest('[data-oneri-veli]'); if (v) { crmVeliKaydiAc(v.dataset.oneriVeli); return; }
+    const ad = e.target.closest('[data-oneri-aday]'); if (ad) { crmAdayDialog(adayBul(ad.dataset.oneriAday)); return; }
+    const kr = e.target.closest('[data-oneri-kayit]'); if (kr) { crmDialog(crmBul(kr.dataset.oneriKayit)); }
+  });
+}
+
+/** Erken uyarıdaki öğrencinin velisi için hazır doldurulmuş destek kaydı açar. */
+function crmVeliKaydiAc(ogrId) {
+  const o = ogrenciBul(ogrId); if (!o) return;
+  const r = crmOneriler().ogr.find(x => x.o.id === o.id);
+  const konu = crmKonular().find(k => /rehberlik/i.test(k)) || crmKonular()[0];
+  crmDialog(null, { kisiTur: 'Veli', ad: `${adSoyad(o)} velisi`, ogrId: o.id, konu, kanal: crmKanallar().find(k => /telefon/i.test(k)) || crmKanallar()[0], oncelik: r && r.nedenler.length > 1 ? 'Yüksek' : 'Normal', takip: bugun(),
+    aciklama: r ? `Erken uyarı: ${r.nedenler.map(n => n.ad).join(', ')}.${r.son ? ` Son sınav: ${r.son.s.ad} (başarı %${Math.round(r.son.oran)}).` : ''}` : '' });
+}
+
+// ---------------------------------------------------------------------------
+// MÜŞTERİ DESTEK → ÖNERİLEN ARAMALAR: erken uyarıdaki öğrencilerin velileri ve takip günü gelen adaylar.
+// ---------------------------------------------------------------------------
+function crmOneriler() {
+  const h = mssHesap('', '');
+  const acikKayit = new Map();
+  S.crm.filter(c => c.durum !== 'Çözüldü' && c.ogrId).forEach(c => acikKayit.set(c.ogrId, c));
+  return {
+    ogr: h.riskler.map(r => ({ ...r, acik: acikKayit.get(r.o.id) || null })),
+    aday: (S.adaylar || []).filter(adayGecikti).sort((a, b) => cmpTr(a.takip, b.takip)),
+  };
+}
+function crmOneriCiz() {
+  const { ogr, aday } = crmOneriler();
+  const bekleyen = ogr.filter(x => !x.acik), acikli = ogr.filter(x => x.acik);
+  const satir = x => `<tr><td><b>${esc(adSoyad(x.o))}</b></td><td>${x.c ? esc(sinifAdi(x.c, true)) : ''}</td>
+      <td>${x.nedenler.map(n => `<span class="chip risk-${n.k}">${esc(n.ad)}</span>`).join(' ')}</td>
+      <td class="sag">${x.son ? '%' + Math.round(x.son.oran) : '—'}</td>
+      <td>${x.acik ? `<button type="button" class="btn small" data-oneri-kayit="${x.acik.id}">Kayıt açık: ${esc(x.acik.durum)}</button>` : `<button type="button" class="btn small primary" data-oneri-veli="${x.o.id}">Veli kaydı aç</button>`}</td></tr>`;
+  $('#crmOneriAlan').innerHTML = `<div class="card"><div class="kaynak-baslik"><h2>Velisi aranması önerilen öğrenciler</h2><span class="chip">${bekleyen.length} bekliyor</span></div>
+      <p class="muted small">Yönetim Destek’teki erken uyarı listesinden gelir: başarısı çok düşen, düşük kalan ya da son sınavlara girmeyen öğrenciler. “Veli kaydı aç” ile hazır doldurulmuş bir destek kaydı açılır. Sınırlar: Ayarlar → Yönetim Destek.</p>
+      ${ogr.length ? `<div class="tablewrap"><table><tr><th>Öğrenci</th><th>Sınıf</th><th>Neden</th><th class="sag">Son başarı</th><th></th></tr>${[...bekleyen, ...acikli].map(satir).join('')}</table></div>`
+        : '<p class="muted">Şu an erken uyarıda öğrenci yok.</p>'}</div>
+    <div class="card"><div class="kaynak-baslik"><h2>Takip günü gelen adaylar</h2><span class="chip">${aday.length}</span></div>
+      ${aday.length ? `<div class="tablewrap"><table><tr><th>Aday</th><th>Veli / telefon</th><th>Aşama</th><th>Takip</th><th></th></tr>${aday.map(a => `<tr><td><b>${esc(a.ad || '')}</b></td><td>${esc(a.veli || '')}${a.tel ? ` · ${esc(a.tel)}` : ''}</td><td>${esc(a.asama)}</td><td class="crm-gec">${tarihTr(a.takip)}</td><td><button type="button" class="btn small" data-oneri-aday="${a.id}">Aç</button></td></tr>`).join('')}</table></div>`
+        : '<p class="muted">Takip günü gelen aday yok.</p>'}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// YÖNETİM DESTEK (MSS): yönetici panosu. Okul yönetim / karar destek sistemlerindeki temel göstergeler
+// (başarı, katılım, erken uyarı, müfredat ilerlemesi, personel, destek, kayıt) + eylem planı (yönetim kararları).
+// Sınavlar farklı zorlukta olduğu için sınıf ve öğrenci karşılaştırmaları "kurum ortalamasına göre fark" ile yapılır.
+// ---------------------------------------------------------------------------
+const MSS = { kurum: '', tur: '', riskTum: false, eylemTum: false };
+const MSS_EYLEM_DURUM = ['Planlandı', 'Devam ediyor', 'Tamamlandı', 'İptal'];
+const MSS_EYLEM_KATEGORI = ['Akademik', 'Rehberlik', 'Personel', 'Veli / iletişim', 'Kayıt / tanıtım', 'İdari / mali', 'Diğer'];
+const mssAyar = () => ({ dusuk: +(S.ayarlar.mssDusuk ?? 35), dusus: +(S.ayarlar.mssDusus ?? 10), katilim: Math.max(1, +(S.ayarlar.mssKatilim ?? 2)) });
+/** Kendi verisi olan kullanıcıda örnek kayıtlar panoya girmez. */
+const mssGercekVar = () => S.siniflar.some(c => !c.ornek);
+const mssEylemGecikti = e => (e.durum === 'Planlandı' || e.durum === 'Devam ediyor') && e.termin && e.termin < bugun();
+const mssOnbellek = { k: '', v: null };
+function mssHesap(kurum = MSS.kurum, tur = MSS.tur) {
+  const a = mssAyar();
+  const key = [veriSurum, S.siniflar.length, S.ogrenciler.length, S.sinavlar.length, kurum, tur, a.dusuk, a.dusus, a.katilim].join('|');
+  if (mssOnbellek.k === key) return mssOnbellek.v;
+  const gercek = mssGercekVar();
+  const siniflar = S.siniflar.filter(c => (!gercek || !c.ornek) && (!kurum || c.kurum === kurum));
+  const sinifSet = new Set(siniflar.map(c => c.id));
+  const ogrenciler = S.ogrenciler.filter(o => sinifSet.has(o.sinifId));
+  const sinavlar = S.sinavlar.filter(s => S.sonuclar[s.id] && (!gercek || !s.ornek) && (!tur || sinavTuru(s) === tur))
+    .sort((x, y) => cmpTr(x.tarih || '', y.tarih || '') || cmpTr(x.ad, y.ad));
+  const seri = new Map(), sinavOzet = [], sinifSinav = new Map();
+  for (const s of sinavlar) {
+    const l = [];
+    for (const oid of Object.keys(S.sonuclar[s.id])) {
+      const o = ogrenciBul(oid);
+      if (!o || !sinifSet.has(o.sinifId)) continue;
+      const p = sinavPuan(s, o);
+      if (p && p.n) l.push({ o, oran: p.oran, net: p.net });
+    }
+    if (!l.length) continue;
+    const ort = l.reduce((t, x) => t + x.oran, 0) / l.length;
+    const sinifIds = new Set(l.map(x => x.o.sinifId));
+    const uygun = ogrenciler.filter(o => sinifIds.has(o.sinifId)).length;
+    sinavOzet.push({ s, ort, n: l.length, katilim: uygun ? l.length / uygun * 100 : null });
+    for (const x of l) {
+      if (!seri.has(x.o.id)) seri.set(x.o.id, []);
+      seri.get(x.o.id).push({ s, oran: x.oran, net: x.net, fark: x.oran - ort });
+      if (!sinifSinav.has(x.o.sinifId)) sinifSinav.set(x.o.sinifId, []);
+      const ss = sinifSinav.get(x.o.sinifId); if (!ss.includes(s)) ss.push(s);
+    }
+  }
+  // Erken uyarı
+  const riskler = [];
+  for (const o of ogrenciler) {
+    const l = seri.get(o.id) || [], c = sinifBul(o.sinifId), sl = sinifSinav.get(o.sinifId) || [];
+    const son = l[l.length - 1], onc = l[l.length - 2], nedenler = [];
+    if (son && son.oran < a.dusuk) nedenler.push({ k: 'dusuk', ad: `Düşük başarı (%${Math.round(son.oran)})` });
+    if (son && onc && son.fark - onc.fark <= -a.dusus) nedenler.push({ k: 'dusus', ad: `Geriledi (${fmt(son.fark - onc.fark, 0)} puan)` });
+    else if (l.length >= 3 && l[l.length - 1].fark < l[l.length - 2].fark && l[l.length - 2].fark < l[l.length - 3].fark) nedenler.push({ k: 'dusus', ad: 'Üst üste iki sınavda geriledi' });
+    const songun = sl.slice(-a.katilim), girdi = new Set(l.map(x => x.s.id)), kacan = songun.filter(s => !girdi.has(s.id)).length;
+    if (songun.length && kacan) nedenler.push({ k: 'katilim', ad: !l.length ? 'Hiç sınava girmedi' : kacan === songun.length ? `Son ${songun.length === 1 ? '' : songun.length + ' '}sınava girmedi` : `Son ${songun.length} sınavın ${kacan}’ine girmedi` });
+    if (nedenler.length) riskler.push({ o, c, nedenler, son, degisim: son && onc ? son.fark - onc.fark : null });
+  }
+  riskler.sort((x, y) => y.nedenler.length - x.nedenler.length || (x.son ? x.son.oran : 101) - (y.son ? y.son.oran : 101) || cmpTr(adSoyad(x.o), adSoyad(y.o)));
+  const riskSinif = new Map(); riskler.forEach(r => riskSinif.set(r.o.sinifId, (riskSinif.get(r.o.sinifId) || 0) + 1));
+  // Sınıf karşılaştırma: sınıfın girdiği son sınavda ortalaması, kuruma göre farkı ve bir önceki sınava göre değişimi
+  const sinifSatir = siniflar.map(c => {
+    const ogr = ogrenciler.filter(o => o.sinifId === c.id), sl = sinifSinav.get(c.id) || [];
+    const ozet = s => { const v = ogr.map(o => (seri.get(o.id) || []).find(x => x.s === s)).filter(Boolean); if (!v.length) return null; const ort = v.reduce((t, x) => t + x.oran, 0) / v.length; return { s, ort, fark: v.reduce((t, x) => t + x.fark, 0) / v.length, n: v.length }; };
+    const son = sl.length ? ozet(sl[sl.length - 1]) : null, onc = sl.length > 1 ? ozet(sl[sl.length - 2]) : null;
+    return { c, ogr: ogr.length, son, degisim: son && onc ? son.fark - onc.fark : null, katilim: son && ogr.length ? son.n / ogr.length * 100 : null, risk: riskSinif.get(c.id) || 0 };
+  }).filter(x => x.ogr).sort((x, y) => (y.son ? y.son.fark : -1e9) - (x.son ? x.son.fark : -1e9) || sinifSirala(x.c, y.c));
+  // Müfredat ilerlemesi: yüklenen konu listelerinde işlenen konuların oranı (kapsamdaki sınıf düzeyleri)
+  const konular = (S.konular || []).filter(t => !gercek || !t.ornek);
+  const sevSet = new Set(siniflar.map(c => String(c.seviye)));
+  let kl = konular.filter(t => sevSet.has(String(t.seviye)));
+  if (!kl.length) kl = konular;
+  const mufMap = new Map();
+  kl.forEach(t => { const x = mufMap.get(t.ders) || { ders: t.ders, n: 0, isl: 0 }; x.n++; if (konuIslendiMi(t)) x.isl++; mufMap.set(t.ders, x); });
+  const mufredat = [...mufMap.values()].sort((x, y) => y.n - x.n || cmpTr(x.ders, y.ders));
+  const v = { siniflar, ogrenciler, sinavlar, sinavOzet, seri, riskler, sinifSatir, mufredat, konuN: kl.length, konuIsl: kl.filter(konuIslendiMi).length };
+  mssOnbellek.k = key; mssOnbellek.v = v;
+  return v;
+}
+function mssKpiHtml(h) {
+  const kpi = (r, a, val, s) => `<div class="an-kpi" style="--k:var(${r})"><div><span>${a}</span><b>${val}</b><small>${s}</small></div></div>`;
+  const son = h.sinavOzet[h.sinavOzet.length - 1];
+  const sonKat = h.sinavOzet.slice(-5).map(x => x.katilim).filter(x => x != null);
+  const katOrt = sonKat.length ? sonKat.reduce((a, b) => a + b, 0) / sonKat.length : null;
+  const riskYuzde = h.ogrenciler.length ? h.riskler.length / h.ogrenciler.length * 100 : 0;
+  const muf = h.konuN ? h.konuIsl / h.konuN * 100 : null;
+  const acikCrm = S.crm.filter(c => c.durum !== 'Çözüldü').length, gecCrm = S.crm.filter(crmGecikti).length;
+  const kayit = (S.adaylar || []).filter(a => a.asama === 'Kayıt oldu').length, kayip = (S.adaylar || []).filter(a => a.asama === 'Kaybedildi').length;
+  const pers = S.personel.filter(p => !mssGercekVar() || !p.ornek).map(p => ppToplamPuan(p, ppHesap(p))).filter(x => x != null);
+  const persOrt = pers.length ? pers.reduce((a, b) => a + b, 0) / pers.length : null;
+  const eylemAcik = S.mssEylem.filter(e => e.durum === 'Planlandı' || e.durum === 'Devam ediyor').length, eylemGec = S.mssEylem.filter(mssEylemGecikti).length;
+  return kpi('--m-yonetim', 'Öğrenci', h.ogrenciler.length, `${h.siniflar.length} sınıf · ${h.sinavlar.length} sınav`)
+    + kpi('--g-1', 'Son sınav ortalaması', son ? '%' + Math.round(son.ort) : '—', son ? `${esc(son.s.ad)} · ${son.n} öğrenci` : 'sonuç yok')
+    + kpi(katOrt == null ? '--g-1' : katOrt >= 85 ? '--g-up' : '--g-down', 'Sınav katılımı', katOrt == null ? '—' : '%' + Math.round(katOrt), 'son 5 sınavın ortalaması')
+    + kpi(riskYuzde > 15 ? '--g-down' : '--g-up', 'Erken uyarı', h.riskler.length, h.ogrenciler.length ? `öğrencilerin %${Math.round(riskYuzde)}’i` : '—')
+    + kpi('--g-3', 'Müfredat ilerlemesi', muf == null ? '—' : '%' + Math.round(muf), h.konuN ? `${h.konuIsl} / ${h.konuN} konu işlendi` : 'konu listesi yüklenmemiş')
+    + kpi(gecCrm ? '--g-down' : '--m-crm', 'Açık destek talebi', acikCrm, gecCrm ? `${gecCrm} talebin takip günü geldi` : 'geciken yok')
+    + kpi('--g-7', 'Aday dönüşümü', kayit + kayip ? '%' + Math.round(kayit / (kayit + kayip) * 100) : '—', `${(S.adaylar || []).filter(a => CRM_ASAMA_ACIK.includes(a.asama)).length} aday süreçte`)
+    + kpi('--m-personel', 'Personel performansı', persOrt == null ? '—' : Math.round(persOrt) + ' / 100', pers.length ? `${pers.length} kişi değerlendirildi` : 'değerlendirme yok')
+    + kpi(eylemGec ? '--g-down' : '--g-4', 'Açık eylem', eylemAcik, eylemGec ? `${eylemGec} eylemin süresi geçti` : 'süresi geçen yok');
+}
+function mssSinifHtml(h) {
+  const l = h.sinifSatir.filter(x => x.son);
+  return `<div class="kaynak-baslik"><h2>Sınıf karşılaştırma</h2></div>
+    <p class="muted small">Her sınıfın girdiği son sınavda başarı ortalaması ve aynı sınava giren bütün öğrencilere göre farkı. Değişim: bu farkın bir önceki sınava göre artışı/azalışı.</p>
+    ${l.length ? `<div class="tablewrap mss-kaydir"><table class="mss-tablo"><tr><th>Sınıf</th><th>Son sınav</th><th>Başarı</th><th>Kuruma göre</th><th>Değişim</th><th class="sag">Katılım</th><th class="sag">Uyarı</th></tr>
+      ${l.map(x => { const f = x.son.fark; return `<tr><td><b>${esc(sinifAdi(x.c, true))}</b><br><span class="small muted">${x.ogr} öğrenci</span></td>
+        <td class="small">${esc(x.son.s.ad)}<br><span class="muted">${tarihTr(x.son.s.tarih)}</span></td>
+        <td><div class="mss-bar"><i style="width:${Math.max(1, Math.min(100, x.son.ort))}%"></i><span>%${Math.round(x.son.ort)}</span></div></td>
+        <td><span class="pp-durum ${f >= 3 ? 'ust' : f <= -3 ? 'alt' : 'orta'}"><i aria-hidden="true">${f >= 3 ? '▲' : f <= -3 ? '▼' : '●'}</i>${f > 0 ? '+' : f < 0 ? '−' : ''}${fmt(Math.abs(f), 1)} puan</span></td>
+        <td>${x.degisim == null ? '<span class="muted small">—</span>' : `<span class="pp-gel ${x.degisim > 0 ? 'ust' : x.degisim < 0 ? 'alt' : ''}">${x.degisim > 0 ? '↑' : x.degisim < 0 ? '↓' : '→'} ${fmt(Math.abs(x.degisim), 1)}</span>`}</td>
+        <td class="sag ${x.katilim != null && x.katilim < 80 ? 'crm-gec' : ''}">${x.katilim == null ? '—' : '%' + Math.round(x.katilim)}</td>
+        <td class="sag">${x.risk ? `<span class="chip red">${x.risk}</span>` : '—'}</td></tr>`; }).join('')}</table></div>`
+      : '<p class="muted">Sınav sonucu olan sınıf yok. Sınav sonuçlarını yükleyince sınıflar burada karşılaştırılır.</p>'}`;
+}
+function mssRiskHtml(h) {
+  const say = k => h.riskler.filter(r => r.nedenler.some(n => n.k === k)).length;
+  const goster = MSS.riskTum ? h.riskler : h.riskler.slice(0, 12);
+  const a = mssAyar();
+  return `<div class="kaynak-baslik"><h2>Erken uyarı</h2>${h.riskler.length ? '<button type="button" class="btn small" data-mss-risk-eylem>Eylem planına ekle</button>' : ''}</div>
+    <p class="muted small">Son sınavda başarısı %${a.dusuk}’in altında kalan, kurum ortalamasına göre ${a.dusus} puandan fazla gerileyen ya da sınıfının girdiği son ${a.katilim} sınavdan birine girmeyen öğrenciler.</p>
+    <div class="crm-etiketler" style="margin-bottom:10px"><span class="chip risk-dusuk">Düşük başarı: ${say('dusuk')}</span><span class="chip risk-dusus">Gerileme: ${say('dusus')}</span><span class="chip risk-katilim">Katılım: ${say('katilim')}</span></div>
+    ${h.riskler.length ? `<div class="tablewrap mss-kaydir"><table><tr><th>Öğrenci</th><th>Sınıf</th><th>Neden</th><th class="sag">Son başarı</th><th>Veli</th></tr>
+      ${goster.map(r => { const ac = S.crm.find(c => c.ogrId === r.o.id && c.durum !== 'Çözüldü');
+        return `<tr><td><b>${esc(adSoyad(r.o))}</b></td><td class="small">${r.c ? esc(sinifAdi(r.c, true)) : ''}</td><td>${r.nedenler.map(n => `<span class="chip risk-${n.k}">${esc(n.ad)}</span>`).join(' ')}</td>
+          <td class="sag">${r.son ? '%' + Math.round(r.son.oran) : '—'}</td><td>${ac ? `<span class="chip green" title="${esc(ac.konu || '')}">Kayıt açık</span>` : `<button type="button" class="btn small" data-mss-veli="${r.o.id}">Veli kaydı aç</button>`}</td></tr>`; }).join('')}</table></div>
+      ${h.riskler.length > 12 ? `<button type="button" class="btn small" data-mss-risk-tum>${MSS.riskTum ? 'Daha az göster' : `Hepsini göster (${h.riskler.length})`}</button>` : ''}`
+      : '<p class="muted">Erken uyarıda öğrenci yok.</p>'}`;
+}
+function mssMufredatHtml(h) {
+  return `<div class="kaynak-baslik"><h2>Müfredat ilerlemesi</h2></div>
+    <p class="muted small">Yüklenen konu listelerinde “işlendi” olarak işaretlenen konuların oranı (Etüt → işlenen konular). İşlenmeyen konular sınavlarda eksik gibi görünebilir.</p>
+    ${h.mufredat.length ? `<div class="mss-muf">${h.mufredat.map(x => { const y = x.isl / x.n * 100; return `<div class="mss-muf-satir"><span>${esc(x.ders)}</span><div class="mss-bar"><i style="width:${y}%;background:var(${y >= 70 ? '--g-up' : y >= 35 ? '--g-4' : '--g-down'})"></i><span>%${Math.round(y)}</span></div><small class="muted">${x.isl}/${x.n}</small></div>`; }).join('')}</div>`
+      : '<p class="muted">Konu listesi yüklenmemiş. Etüt bölümünden MEB ya da TYT/AYT konu listesini yükleyin.</p>'}`;
+}
+function mssPersonelHtml() {
+  const gercek = mssGercekVar();
+  const pl = S.personel.filter(p => !gercek || !p.ornek);
+  if (!pl.length) return '<div class="kaynak-baslik"><h2>Personel ve destek</h2></div><p class="muted">Personel eklenmemiş. Personel Performans Analizi bölümünden ekleyin.</p>';
+  const dag = { cokiyi: 0, iyi: 0, orta: 0, dusuk: 0, yok: 0 };
+  pl.forEach(p => { dag[ppEtiket(ppToplamPuan(p, ppHesap(p))).k]++; });
+  const ogrt = pl.filter(ppOgretmenMi);
+  const gun60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const gozlemsiz = ogrt.filter(p => !(p.gozlemler || []).some(g => (g.tarih || '') >= gun60));
+  const hedefGec = pl.reduce((t, p) => t + (p.hedefler || []).filter(x => x.durum === 'Devam ediyor' && x.termin && x.termin < bugun()).length, 0);
+  const etiket = [['cokiyi', 'Çok iyi'], ['iyi', 'İyi'], ['orta', 'Orta'], ['dusuk', 'Geliştirilmeli'], ['yok', 'Değerlendirilmedi']];
+  const yuk = pl.map(p => ({ p, d: ppDestekKatki(p) })).filter(x => x.d.acik).sort((a, b) => b.d.acik - a.d.acik).slice(0, 4);
+  return `<div class="kaynak-baslik"><h2>Personel ve destek</h2></div>
+    <div class="mss-yigin" role="img" aria-label="Personel performans dağılımı">${etiket.filter(([k]) => dag[k]).map(([k, ad]) => `<i class="pp-rozet ${k}" style="flex:${dag[k]}" title="${ad}: ${dag[k]}">${dag[k]}</i>`).join('')}</div>
+    <div class="crm-etiketler">${etiket.map(([k, ad]) => `<span class="small"><span class="pp-rozet ${k}">${dag[k]}</span> ${ad}</span>`).join('')}</div>
+    <ul class="mss-madde">
+      <li>${gozlemsiz.length ? `<b>${gozlemsiz.length}</b> öğretmenin son 60 günde ders gözlemi yok${gozlemsiz.length <= 4 ? `: ${gozlemsiz.map(p => esc(p.ad)).join(', ')}` : ''}.` : 'Bütün öğretmenlerin son 60 günde ders gözlemi var.'}</li>
+      <li>${hedefGec ? `<b>${hedefGec}</b> gelişim hedefinin son tarihi geçti.` : 'Süresi geçen gelişim hedefi yok.'}</li>
+      <li>${yuk.length ? `En çok açık talebi olan: ${yuk.map(x => `${esc(x.p.ad)} (${x.d.acik})`).join(', ')}.` : 'Personelde açık destek talebi yok.'}</li>
+    </ul>`;
+}
+function mssEylemHtml() {
+  const l = S.mssEylem.filter(e => MSS.eylemTum || e.durum === 'Planlandı' || e.durum === 'Devam ediyor')
+    .sort((a, b) => mssEylemGecikti(b) - mssEylemGecikti(a) || (a.oncelik === 'Yüksek' ? -1 : 0) - (b.oncelik === 'Yüksek' ? -1 : 0) || cmpTr(a.termin || '9999', b.termin || '9999'));
+  const tam = S.mssEylem.filter(e => e.durum === 'Tamamlandı').length;
+  return `<div class="kaynak-baslik"><h2>Eylem planı ve yönetim kararları</h2>
+      <div class="seg" role="group" aria-label="Gösterilecek eylemler"><button type="button" data-mss-eylem-tum="0" class="${MSS.eylemTum ? '' : 'active'}">Açık olanlar</button><button type="button" data-mss-eylem-tum="1" class="${MSS.eylemTum ? 'active' : ''}">Hepsi</button></div></div>
+    <p class="muted small">Toplantılarda alınan kararları, sorumlusunu ve son tarihini yazın; süresi geçenler kırmızı görünür. ${S.mssEylem.length ? `Tamamlanan: ${tam} / ${S.mssEylem.filter(e => e.durum !== 'İptal').length}.` : ''}</p>
+    ${l.length ? `<div class="tablewrap"><table><tr><th>Eylem / karar</th><th>Alan</th><th>Sorumlu</th><th>Son tarih</th><th>Durum</th><th></th></tr>
+      ${l.map(e => `<tr class="${mssEylemGecikti(e) ? 'mss-gec' : ''} ${e.durum === 'Tamamlandı' || e.durum === 'İptal' ? 'mss-bitti' : ''}"><td><b>${esc(e.baslik)}</b>${e.oncelik === 'Yüksek' ? ' <span class="chip crm-yuksek">Yüksek</span>' : ''}${e.not ? `<br><span class="small muted">${esc(e.not)}</span>` : ''}</td>
+        <td class="small">${esc(e.kategori || '')}</td><td class="small">${esc(personelBul(e.sorumlu)?.ad || e.sorumluAd || '—')}</td>
+        <td class="small ${mssEylemGecikti(e) ? 'crm-gec' : ''}">${e.termin ? tarihTr(e.termin) : '—'}${mssEylemGecikti(e) ? '<br>(süresi geçti)' : ''}</td>
+        <td><select data-mss-eylem-durum="${e.id}" aria-label="Durum">${MSS_EYLEM_DURUM.map(d => opt(d, d, d === e.durum)).join('')}</select></td>
+        <td class="pp-eylem"><button type="button" class="btn small" data-mss-eylem-duz="${e.id}">Aç</button><button type="button" class="sil-x" data-mss-eylem-sil="${e.id}" title="Sil" aria-label="Eylemi sil">×</button></td></tr>`).join('')}</table></div>`
+      : `<p class="muted">${S.mssEylem.length ? 'Açık eylem yok.' : 'Henüz eylem yok. “+ Eylem / karar” ile ekleyin.'}</p>`}`;
+}
+function cizMss() {
+  personelYukle();
+  const kurumlar = KURUMLAR.filter(k => S.siniflar.some(c => c.kurum === k.key && (!mssGercekVar() || !c.ornek)));
+  if (MSS.kurum && !kurumlar.some(k => k.key === MSS.kurum)) MSS.kurum = '';
+  $('#mssKurum').innerHTML = opt('', 'Bütün kurumlar', !MSS.kurum) + kurumlar.map(k => opt(k.key, k.ad, MSS.kurum === k.key)).join('');
+  const turler = SINAV_TURLERI.filter(t => S.sinavlar.some(s => sinavTuru(s) === t && S.sonuclar[s.id]));
+  if (MSS.tur && !turler.includes(MSS.tur)) MSS.tur = '';
+  $('#mssTur').innerHTML = opt('', 'Bütün türler', !MSS.tur) + turler.map(t => opt(t, t, MSS.tur === t)).join('');
+  const h = mssHesap();
+  $('#mssKapsamYazi').textContent = !mssGercekVar() && S.siniflar.length ? 'Örnek verilerle gösteriliyor.' : '';
+  $('#mssKpi').innerHTML = mssKpiHtml(h);
+  $('#mssSinif').innerHTML = mssSinifHtml(h);
+  $('#mssRisk').innerHTML = mssRiskHtml(h);
+  $('#mssMufredat').innerHTML = mssMufredatHtml(h);
+  $('#mssPersonel').innerHTML = mssPersonelHtml();
+  $('#mssEylem').innerHTML = mssEylemHtml();
+}
+function mssEylemDialog(e, on = null) {
+  const yeni = !e;
+  const v = e || { baslik: '', kategori: MSS_EYLEM_KATEGORI[0], sorumlu: '', termin: '', durum: 'Planlandı', oncelik: 'Normal', not: '', ...(on || {}) };
+  dialogAc(yeni ? 'Yeni eylem / karar' : 'Eylem / karar', `<label class="crm-tam">Eylem / karar<input id="meBaslik" value="${esc(v.baslik)}" maxlength="160" placeholder="ör. 11. sınıflara haftalık paragraf etüdü açılacak"></label>
+    <div class="form-grid">
+      <label>Alan<select id="meKategori">${MSS_EYLEM_KATEGORI.map(k => opt(k, k, k === v.kategori)).join('')}</select></label>
+      <label>Sorumlu<select id="meSorumlu">${opt('', '— (sorumlu yok)', !v.sorumlu)}${S.personel.map(p => opt(p.id, p.ad, p.id === v.sorumlu)).join('')}</select></label>
+      <label>Son tarih<input type="date" id="meTermin" value="${esc(v.termin || '')}"></label>
+      <label>Öncelik<select id="meOncelik">${CRM_ONCELIK.map(k => opt(k, k, k === v.oncelik)).join('')}</select></label>
+      <label>Durum<select id="meDurum">${MSS_EYLEM_DURUM.map(k => opt(k, k, k === v.durum)).join('')}</select></label>
+    </div>
+    <label class="crm-tam">Açıklama / gerekçe<textarea id="meNot" rows="3" maxlength="1000">${esc(v.not || '')}</textarea></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: yeni ? 'Ekle' : 'Kaydet', primary: true, tikla: () => {
+      const baslik = $('#meBaslik').value.trim();
+      if (!baslik) { toast('Eylemi yazın.'); return false; }
+      const yv = { baslik, kategori: $('#meKategori').value, sorumlu: $('#meSorumlu').value, termin: $('#meTermin').value, oncelik: $('#meOncelik').value, durum: $('#meDurum').value, not: $('#meNot').value.trim() };
+      if (yv.durum === 'Tamamlandı' && (!e || e.durum !== 'Tamamlandı')) yv.bitis = bugun();
+      if (yeni) S.mssEylem.push({ id: uid(), olusturma: bugun(), ...yv }); else Object.assign(e, yv);
+      kaydet(); cizMss(); toast(yeni ? 'Eylem eklendi.' : 'Eylem kaydedildi.');
+    } },
+  ]);
+}
+function mssExcel() {
+  const h = mssHesap(), wb = XLSX.utils.book_new();
+  const r = v => (v == null ? '' : Math.round(v * 10) / 10);
+  const ozet = [
+    { 'Gösterge': 'Öğrenci', 'Değer': h.ogrenciler.length }, { 'Gösterge': 'Sınıf', 'Değer': h.siniflar.length }, { 'Gösterge': 'Sınav', 'Değer': h.sinavlar.length },
+    { 'Gösterge': 'Son sınav ortalaması (başarı %)', 'Değer': r(h.sinavOzet[h.sinavOzet.length - 1]?.ort) },
+    { 'Gösterge': 'Erken uyarıdaki öğrenci', 'Değer': h.riskler.length },
+    { 'Gösterge': 'Müfredat ilerlemesi (%)', 'Değer': h.konuN ? r(h.konuIsl / h.konuN * 100) : '' },
+    { 'Gösterge': 'Açık destek talebi', 'Değer': S.crm.filter(c => c.durum !== 'Çözüldü').length },
+    { 'Gösterge': 'Süreçteki aday', 'Değer': (S.adaylar || []).filter(a => CRM_ASAMA_ACIK.includes(a.asama)).length },
+    { 'Gösterge': 'Açık eylem', 'Değer': S.mssEylem.filter(e => e.durum === 'Planlandı' || e.durum === 'Devam ediyor').length },
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ozet), 'Özet');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(h.sinifSatir.length ? h.sinifSatir.map(x => ({ 'Sınıf': sinifAdi(x.c), 'Öğrenci': x.ogr, 'Son sınav': x.son?.s.ad || '', 'Tarih': x.son?.s.tarih || '',
+    'Başarı %': r(x.son?.ort), 'Kuruma göre fark (puan)': r(x.son?.fark), 'Değişim': r(x.degisim), 'Katılım %': r(x.katilim), 'Erken uyarı': x.risk })) : [{}]), 'Sınıflar');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(h.riskler.length ? h.riskler.map(x => ({ 'Öğrenci': adSoyad(x.o), 'No': x.o.no || '', 'Sınıf': x.c ? sinifAdi(x.c) : '', 'Neden': x.nedenler.map(n => n.ad).join(', '),
+    'Son sınav': x.son?.s.ad || '', 'Son başarı %': r(x.son?.oran), 'Değişim (puan)': r(x.degisim) })) : [{}]), 'Erken Uyarı');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(h.mufredat.length ? h.mufredat.map(x => ({ 'Ders': x.ders, 'Konu': x.n, 'İşlenen': x.isl, 'İlerleme %': r(x.isl / x.n * 100) })) : [{}]), 'Müfredat');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(S.mssEylem.length ? S.mssEylem.map(e => ({ 'Eylem / karar': e.baslik, 'Alan': e.kategori || '', 'Sorumlu': personelBul(e.sorumlu)?.ad || '', 'Son tarih': e.termin || '',
+    'Öncelik': e.oncelik || '', 'Durum': e.durum, 'Oluşturma': e.olusturma || '', 'Tamamlanma': e.bitis || '', 'Açıklama': e.not || '' })) : [{}]), 'Eylem Planı');
+  excelIndir(wb, `Yonetim_Raporu_${bugun()}.xlsx`);
+}
+function mssPdf() {
+  const h = mssHesap();
+  const kurum = MSS.kurum ? kurumAl(MSS.kurum).ad : 'Bütün kurumlar';
+  const tablo = (bas, satirlar) => `<table class="rapor-tablo"><tr>${bas.map(b => `<th>${esc(b)}</th>`).join('')}</tr>${satirlar.map(s => `<tr>${s.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const r = v => (v == null ? '—' : fmt(v, 1));
+  const html = `<div class="mss-rapor"><h1>Yönetim Raporu</h1><p>${esc(kurum)}${MSS.tur ? ' · ' + esc(MSS.tur) : ''} · ${tarihTr(bugun())}</p>
+    <div class="mss-rapor-kpi">${mssKpiHtml(h)}</div>
+    <h2>Sınıf karşılaştırma</h2>${tablo(['Sınıf', 'Öğrenci', 'Son sınav', 'Başarı %', 'Kuruma göre', 'Değişim', 'Katılım %', 'Uyarı'], h.sinifSatir.filter(x => x.son).map(x => [sinifAdi(x.c, true), x.ogr, x.son.s.ad, r(x.son.ort), r(x.son.fark), r(x.degisim), r(x.katilim), x.risk]))}
+    <h2>Erken uyarı (${h.riskler.length})</h2>${h.riskler.length ? tablo(['Öğrenci', 'Sınıf', 'Neden', 'Son başarı %'], h.riskler.map(x => [adSoyad(x.o), x.c ? sinifAdi(x.c, true) : '', x.nedenler.map(n => n.ad).join(', '), x.son ? Math.round(x.son.oran) : '—'])) : '<p>Erken uyarıda öğrenci yok.</p>'}
+    <h2>Müfredat ilerlemesi</h2>${h.mufredat.length ? tablo(['Ders', 'Konu', 'İşlenen', 'İlerleme %'], h.mufredat.map(x => [x.ders, x.n, x.isl, Math.round(x.isl / x.n * 100)])) : '<p>Konu listesi yüklenmemiş.</p>'}
+    <h2>Eylem planı</h2>${S.mssEylem.length ? tablo(['Eylem / karar', 'Alan', 'Sorumlu', 'Son tarih', 'Durum'], S.mssEylem.map(e => [e.baslik, e.kategori || '', personelBul(e.sorumlu)?.ad || '', e.termin ? tarihTr(e.termin) : '', e.durum + (mssEylemGecikti(e) ? ' (süresi geçti)' : '')])) : '<p>Eylem yok.</p>'}</div>`;
+  yazdir(html, `Yonetim Raporu ${bugun()}`);
+}
+function mssOlaylari() {
+  $('#btnMssEylem').onclick = () => mssEylemDialog(null);
+  $('#btnMssExcel').onclick = mssExcel;
+  $('#btnMssPdf').onclick = mssPdf;
+  $('#mssKurum').onchange = e => { MSS.kurum = e.target.value; cizMss(); };
+  $('#mssTur').onchange = e => { MSS.tur = e.target.value; cizMss(); };
+  const m = $('#modul-yonetim');
+  m.addEventListener('change', e => {
+    const d = e.target.closest('[data-mss-eylem-durum]');
+    if (d) { const x = S.mssEylem.find(k => k.id === d.dataset.mssEylemDurum); if (x) { x.durum = d.value; if (x.durum === 'Tamamlandı') x.bitis = bugun(); kaydet(); cizMss(); } }
+  });
+  m.addEventListener('click', e => {
+    const t = e.target.closest('[data-mss-eylem-tum]'); if (t) { MSS.eylemTum = t.dataset.mssEylemTum === '1'; cizMss(); return; }
+    if (e.target.closest('[data-mss-risk-tum]')) { MSS.riskTum = !MSS.riskTum; cizMss(); return; }
+    const du = e.target.closest('[data-mss-eylem-duz]'); if (du) { mssEylemDialog(S.mssEylem.find(k => k.id === du.dataset.mssEylemDuz)); return; }
+    const si = e.target.closest('[data-mss-eylem-sil]'); if (si) { onayla('Bu eylem silinsin mi?', () => { S.mssEylem = S.mssEylem.filter(k => k.id !== si.dataset.mssEylemSil); kaydet(); cizMss(); }); return; }
+    const ve = e.target.closest('[data-mss-veli]');
+    if (ve) { crmVeliKaydiAc(ve.dataset.mssVeli); return; }
+    if (e.target.closest('[data-mss-risk-eylem]')) {
+      const h = mssHesap(), sinif = new Map(); h.riskler.forEach(r => { const k = r.c ? sinifAdi(r.c, true) : '?'; sinif.set(k, (sinif.get(k) || 0) + 1); });
+      const enCok = [...sinif].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(', ');
+      mssEylemDialog(null, { baslik: `Erken uyarıdaki ${h.riskler.length} öğrenci için rehberlik görüşmesi ve veli bilgilendirmesi`, kategori: 'Rehberlik', oncelik: 'Yüksek',
+        termin: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), not: `En çok uyarı olan sınıflar: ${enCok}.` });
+    }
+  });
+}
+function mssAyarCiz() {
+  if (!$('#aMssDusuk')) return;
+  const a = mssAyar();
+  $('#aMssDusuk').value = a.dusuk; $('#aMssDusus').value = a.dusus; $('#aMssKatilim').value = a.katilim;
+}
+function mssAyarOlaylari() {
+  $('#btnMssAyarKaydet').onclick = () => {
+    const sayi = (id, min, max, vars) => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : vars; };
+    S.ayarlar.mssDusuk = sayi('#aMssDusuk', 0, 100, 35);
+    S.ayarlar.mssDusus = sayi('#aMssDusus', 1, 60, 10);
+    S.ayarlar.mssKatilim = Math.round(sayi('#aMssKatilim', 1, 10, 2));
+    kaydet(); mssAyarCiz(); toast('Yönetim Destek ayarları kaydedildi.');
   };
 }
 

@@ -582,22 +582,30 @@ it unless the requester is the copyright owner working on their own program.
     </div>
   </section>
   <section class="ayar-bolum" id="ayar-crm" style="--b:var(--m-crm)">
-    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg></i><div><h2>Müşteri Destek (CRM)</h2><p>Destek kayıtlarında seçilecek konular ve iletişim kanalları.</p></div></header>
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg></i><div><h2>Müşteri Destek (CRM)</h2><p>Destek kayıtlarında seçilecek konular, iletişim kanalları ve aday kaynakları.</p></div></header>
     <div class="ayar-kartlar">
     <div class="card" id="crmAyarKart">
       <h3>Konular ve kanallar</h3>
       <p class="muted">Virgülle ayırarak yazın. Eski kayıtlardaki konular silinse de kayıtta kalır.</p>
       <label class="crm-tam">Konular<input id="aCrmKonular"></label>
       <label class="crm-tam">Kanallar<input id="aCrmKanallar"></label>
+      <label class="crm-tam">Aday kaynakları (öğrenci kurumu nereden duydu)<input id="aCrmKaynaklar"></label>
       <button type="button" class="btn small primary" id="btnCrmAyarKaydet" style="margin-top:8px">Kaydet</button>
     </div>
     </div>
   </section>
   <section class="ayar-bolum" id="ayar-yonetim" style="--b:var(--m-yonetim)">
-    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg></i><div><h2>Yönetim Destek (MSS)</h2><p>Bu bölüm henüz hazırlanıyor.</p></div></header>
+    <header class="ayar-bas"><i class="ayar-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg></i><div><h2>Yönetim Destek (MSS)</h2><p>Erken uyarı listesine hangi öğrencinin gireceğini belirleyen sınırlar.</p></div></header>
     <div class="ayar-kartlar">
-    <div class="card ayar-bos">
-      <p>Yönetim Destek bölümü hazırlanınca ayarları burada yer alacak.</p>
+    <div class="card" id="mssAyarKart">
+      <h3>Erken uyarı sınırları</h3>
+      <p class="muted">Öğrenci şu durumlardan birindeyse erken uyarı listesine (ve Müşteri Destek → Önerilen aramalar’a) girer.</p>
+      <div class="ayar-form">
+        <label>Düşük başarı: son sınavda başarı % bunun altında<input type="number" id="aMssDusuk" min="0" max="100" step="1"></label>
+        <label>Düşüş: kurum ortalamasına göre son iki sınavda bu kadar puan geriledi<input type="number" id="aMssDusus" min="1" max="60" step="1"></label>
+        <label>Katılım: sınıfının girdiği son kaç sınava bakılsın<input type="number" id="aMssKatilim" min="1" max="10" step="1"></label>
+      </div>
+      <button type="button" class="btn small primary" id="btnMssAyarKaydet" style="margin-top:8px">Kaydet</button>
     </div>
     </div>
   </section>
@@ -642,9 +650,13 @@ it unless the requester is the copyright owner working on their own program.
 <div id="modul-crm" class="modul">
   <div class="modul-bas">
     <div><h1>Müşteri Destek (CRM)</h1>
-      <p>Veli, öğrenci ve aday görüşmelerini, talepleri ve şikâyetleri kaydedin; sorumlu ve takip tarihi verin.</p></div>
-    <div class="toolbar"><button type="button" class="btn primary" id="btnCrmYeni">+ Yeni kayıt</button><button type="button" class="btn" id="btnCrmExcel">Excel’e aktar</button></div>
+      <p>Veli ve öğrenci taleplerini, aday öğrencilerin kayıt sürecini ve aranması gereken velileri tek yerden takip edin.</p></div>
+    <div class="toolbar"><button type="button" class="btn primary" id="btnCrmYeni">+ Yeni kayıt</button><button type="button" class="btn" id="btnCrmDk" hidden>Deneme Kulübü’nden aday ekle</button><button type="button" class="btn" id="btnCrmExcel">Excel’e aktar</button></div>
   </div>
+  <div class="seg crm-sekmeler" id="crmSekme" role="tablist" aria-label="Müşteri Destek bölümleri"><button type="button" data-crm-sekme="destek">Destek kayıtları</button><button type="button" data-crm-sekme="aday">Aday kayıt hunisi</button><button type="button" data-crm-sekme="oneri">Önerilen aramalar</button></div>
+  <div id="crmAdayAlan" hidden></div>
+  <div id="crmOneriAlan" hidden></div>
+  <div id="crmDestekAlan">
   <div class="an-kpiler" id="crmKpi"></div>
   <div class="card filtre-satir crm-filtre">
     <div class="seg" id="crmDurum" role="group" aria-label="Durum"><button type="button" data-crm-durum="acik">Açık ve takipte</button><button type="button" data-crm-durum="gecikti">Takip günü gelen</button><button type="button" data-crm-durum="cozuldu">Çözülen</button><button type="button" data-crm-durum="tum">Hepsi</button></div>
@@ -653,15 +665,29 @@ it unless the requester is the copyright owner working on their own program.
     <label class="genis">Ara<input id="crmAra" type="search" placeholder="ad, telefon, açıklama"></label>
   </div>
   <div id="crmListe"></div>
+  </div>
 </div>
 
-<!-- YÖNETİM DESTEK -->
+<!-- YÖNETİM DESTEK (MSS) -->
 <div id="modul-yonetim" class="modul">
-  <div class="card yonetim-bos">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6M3 21h18"/></svg>
-    <h2>Yönetim Destek (MSS)</h2>
-    <p>Bu bölüm hazırlanıyor. Okul ve kurum yönetimine yönelik raporlar burada yer alacak.</p>
+  <div class="modul-bas">
+    <div><h1>Yönetim Destek (MSS)</h1>
+      <p>Kurumun durumunu tek ekranda görün: başarı ve katılım, erken uyarı listesi, müfredat ilerlemesi, personel ve destek özeti; alınan kararları eylem planında takip edin.</p></div>
+    <div class="toolbar"><button type="button" class="btn primary" id="btnMssEylem">+ Eylem / karar</button><button type="button" class="btn" id="btnMssExcel">Excel’e aktar</button><button type="button" class="btn" id="btnMssPdf">Çıktı al (PDF)</button></div>
   </div>
+  <div class="card filtre-satir mss-filtre">
+    <label>Kurum<select id="mssKurum" aria-label="Kurum"></select></label>
+    <label>Sınav türü<select id="mssTur" aria-label="Sınav türü"></select></label>
+    <span class="muted small" id="mssKapsamYazi"></span>
+  </div>
+  <div class="an-kpiler" id="mssKpi"></div>
+  <div class="mss-izgara">
+    <div class="card" id="mssSinif"></div>
+    <div class="card" id="mssRisk"></div>
+    <div class="card" id="mssMufredat"></div>
+    <div class="card" id="mssPersonel"></div>
+  </div>
+  <div class="card" id="mssEylem"></div>
 </div>
 </main>
 
