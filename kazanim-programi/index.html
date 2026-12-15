@@ -46,13 +46,14 @@ it unless the requester is the copyright owner working on their own program.
   <div class="ust-cubuk">
     <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kritik</b><small>Kazanım Takip</small></span></div>
     <nav class="moduller" id="moduller" aria-label="Bölümler">
-      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> <span>Rehberlik</span></button>
-      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> <span>Öğrenci<br>Gelişim Analizi</span></button>
-      <button type="button" data-modul="personel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg> <span>Personel Performans<br>Analizi (PMS)</span></button>
-      <button type="button" data-modul="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg> <span>Müşteri Destek<br>(CRM)</span></button>
-      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> <span>Yönetim Destek<br>(MSS)</span></button>
+      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> <span>Rehberlik</span><small class="kisa">Rehberlik</small></button>
+      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> <span>Öğrenci<br>Gelişim Analizi</span><small class="kisa">Gelişim</small></button>
+      <button type="button" data-modul="personel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg> <span>Personel Performans<br>Analizi (PMS)</span><small class="kisa">Personel</small></button>
+      <button type="button" data-modul="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg> <span>Müşteri Destek<br>(CRM)</span><small class="kisa">Destek</small></button>
+      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> <span>Yönetim Destek<br>(MSS)</span><small class="kisa">Yönetim</small></button>
     </nav>
     <div class="ust-sag">
+    <button type="button" id="btnAra" class="ust-btn" title="Hızlı arama: öğrenci, sınıf, sınav, personel, aday… (Ctrl + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg> <span>Ara</span></button>
     <button type="button" id="btnCizim" class="ust-btn" title="Çizim modu (kapatmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg> <span>Çizim</span></button>
     <button type="button" id="btnTamEkran" class="ust-btn" title="Tam ekran (çıkmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="te-ac" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="te-kapa" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg> <span>Tam ekran</span></button>
     <button type="button" id="btnAyarlar" class="ust-btn" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
@@ -84,10 +85,12 @@ it unless the requester is the copyright owner working on their own program.
       <div>
         <p class="ust-baslik">Rehberlik</p>
         <h1>Kazanım takibi</h1>
-        <p>Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.</p>
+        <p id="panelHeroYazi">Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.</p>
       </div>
     </div>
     <div id="panelOrnek"></div>
+    <div id="panelBugun"></div>
+    <details class="kurulum" id="panelKurulum" open><summary>Başlangıç adımları <span class="muted small">öğrenci, kazanım, sınav ve sonuç yükleme</span></summary>
     <div class="adimlar">
       <div class="adim">
         <div class="adim-no">1</div>
@@ -126,6 +129,7 @@ it unless the requester is the copyright owner working on their own program.
         </div>
       </div>
     </div>
+    </details>
     <div class="stats" id="panelStats"></div>
     <div class="card" id="panelSon"></div>
   </section>

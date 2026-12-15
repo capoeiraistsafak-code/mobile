@@ -1686,6 +1686,57 @@ th.orta, td.orta { text-align: center; }
 td.pp-eylem { white-space: nowrap; }
 #mssEylem td.pp-eylem .sil-x, td.pp-eylem .sil-x { display: inline-flex; vertical-align: middle; margin-left: 4px; }
 
+/* --- Pratik kullanım: Bugün yapılacaklar, hızlı arama, telefon alt menüsü --- */
+.bugun-kart { margin-bottom: 16px; border-left: 4px solid var(--primary); }
+.bugun-kart kbd, .ha-kutu kbd { font: 700 11px var(--font-govde); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--chip); color: var(--text); }
+.bugun-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+.bugun-is { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--text); background: var(--card); border: 2px solid var(--line); border-left: 5px solid var(--g-1); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.bugun-is:hover, .bugun-is:focus-visible { transform: translateY(-1px); box-shadow: 0 4px 14px var(--shadow); border-color: var(--primary); }
+.bugun-is.red { border-left-color: var(--g-down); } .bugun-is.orange { border-left-color: var(--g-4); }
+.bugun-is > b { font: 900 24px var(--font-govde); min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+.bugun-is > span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.bugun-is small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bugun-is > i { font-style: normal; color: var(--muted); font-weight: 800; }
+details.kurulum { margin-bottom: 16px; }
+details.kurulum > summary { cursor: pointer; font-weight: 800; padding: 8px 2px; list-style-position: inside; }
+details.kurulum[open] > summary { margin-bottom: 8px; }
+button.stat { font: inherit; text-align: left; color: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+button.stat:hover, button.stat:focus-visible { border-color: var(--primary); transform: translateY(-1px); }
+.ha-ortu { position: fixed; inset: 0; z-index: 9000; background: rgba(15, 23, 42, .45); display: flex; justify-content: center; align-items: flex-start; padding: 10vh 12px 12px; }
+.ha-kutu { width: min(640px, 100%); max-height: 75vh; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: hidden; }
+.ha-giris { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.ha-giris svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; flex: none; }
+.ha-giris input { flex: 1; border: 0; outline: 0; background: transparent; font: 600 16px var(--font-govde); color: var(--text); min-width: 0; padding: 4px 0; }
+#haListe { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+#haListe li { display: grid; grid-template-columns: 78px 1fr; grid-template-rows: auto auto; column-gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+#haListe li b { grid-column: 2; } #haListe li small { grid-column: 2; color: var(--muted); }
+#haListe li .ha-tur { grid-row: 1 / 3; align-self: center; justify-self: start; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+#haListe li.sec, #haListe li:hover { background: var(--primary-soft); }
+#haListe li.ha-bos { display: block; color: var(--muted); cursor: default; }
+.ha-tur.t-ogrenci { color: var(--m-rehberlik) !important; } .ha-tur.t-sinav { color: var(--m-analiz) !important; } .ha-tur.t-personel { color: var(--m-personel) !important; }
+.ha-tur.t-aday, .ha-tur.t-destek { color: var(--m-crm) !important; } .ha-tur.t-yeni { color: var(--g-up-ink) !important; }
+.ha-ipucu { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); }
+.moduller .kisa { display: none; }
+@media (max-width: 760px) {
+  .ust-cubuk { flex-wrap: nowrap; gap: 8px; padding-inline: 12px; }
+  .brand small { display: none; }
+  .brand .logo { width: 32px; height: 32px; }
+  .ust-sag { gap: 6px; }
+  .ust-sag .ust-btn { padding: 8px; }
+  .moduller { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; order: 0; flex-basis: auto; display: flex; justify-content: space-around; overflow: visible; gap: 0;
+    background: var(--card); border-top: 1px solid var(--line); padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px var(--shadow); }
+  .moduller button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 4px 2px; border: 0; border-radius: 12px; box-shadow: none !important; font-size: 11px; }
+  .moduller button > span { display: none; }
+  .moduller button .kisa { display: block; font: 800 11px var(--font-govde); white-space: nowrap; }
+  .moduller button svg { width: 30px; height: 30px; padding: 6px; }
+  .moduller button.active { background: color-mix(in srgb, var(--m) 10%, transparent); }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .ha-ortu { padding-top: 12px; }
+  .bugun-liste { grid-template-columns: 1fr; }
+}
+@media print { .moduller, .ha-ortu { display: none !important; } }
+@media (max-width: 760px), (pointer: coarse) { .kisayol-ipucu, .ha-ipucu { display: none; } }
+
 </style>
 </head>
 <body class="kilitli">
@@ -1707,13 +1758,14 @@ td.pp-eylem { white-space: nowrap; }
   <div class="ust-cubuk">
     <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>Kritik</b><small>Kazanım Takip</small></span></div>
     <nav class="moduller" id="moduller" aria-label="Bölümler">
-      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> <span>Rehberlik</span></button>
-      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> <span>Öğrenci<br>Gelişim Analizi</span></button>
-      <button type="button" data-modul="personel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg> <span>Personel Performans<br>Analizi (PMS)</span></button>
-      <button type="button" data-modul="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg> <span>Müşteri Destek<br>(CRM)</span></button>
-      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> <span>Yönetim Destek<br>(MSS)</span></button>
+      <button type="button" data-modul="rehberlik" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5zM6 17h12v3H6"/></svg> <span>Rehberlik</span><small class="kisa">Rehberlik</small></button>
+      <button type="button" data-modul="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg> <span>Öğrenci<br>Gelişim Analizi</span><small class="kisa">Gelişim</small></button>
+      <button type="button" data-modul="personel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/></svg> <span>Personel Performans<br>Analizi (PMS)</span><small class="kisa">Personel</small></button>
+      <button type="button" data-modul="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2zM14 21h-3"/></svg> <span>Müşteri Destek<br>(CRM)</span><small class="kisa">Destek</small></button>
+      <button type="button" data-modul="yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6"/></svg> <span>Yönetim Destek<br>(MSS)</span><small class="kisa">Yönetim</small></button>
     </nav>
     <div class="ust-sag">
+    <button type="button" id="btnAra" class="ust-btn" title="Hızlı arama: öğrenci, sınıf, sınav, personel, aday… (Ctrl + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg> <span>Ara</span></button>
     <button type="button" id="btnCizim" class="ust-btn" title="Çizim modu (kapatmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg> <span>Çizim</span></button>
     <button type="button" id="btnTamEkran" class="ust-btn" title="Tam ekran (çıkmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="te-ac" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="te-kapa" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg> <span>Tam ekran</span></button>
     <button type="button" id="btnAyarlar" class="ust-btn" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
@@ -1745,10 +1797,12 @@ td.pp-eylem { white-space: nowrap; }
       <div>
         <p class="ust-baslik">Rehberlik</p>
         <h1>Kazanım takibi</h1>
-        <p>Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.</p>
+        <p id="panelHeroYazi">Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.</p>
       </div>
     </div>
     <div id="panelOrnek"></div>
+    <div id="panelBugun"></div>
+    <details class="kurulum" id="panelKurulum" open><summary>Başlangıç adımları <span class="muted small">öğrenci, kazanım, sınav ve sonuç yükleme</span></summary>
     <div class="adimlar">
       <div class="adim">
         <div class="adim-no">1</div>
@@ -1787,6 +1841,7 @@ td.pp-eylem { white-space: nowrap; }
         </div>
       </div>
     </div>
+    </details>
     <div class="stats" id="panelStats"></div>
     <div class="card" id="panelSon"></div>
   </section>
@@ -3747,6 +3802,7 @@ function sekmeAc(ad) {
   $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ad));
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + ad));
   ciz();
+  yerKaydet();
 }
 function ciz() {
   temaUygula();
@@ -3757,6 +3813,7 @@ function ciz() {
   if (aktifModul === 'ayar') { cizAyar(); return; }
   if (aktifModul === 'personel') { cizPersonel(); return; }
   if (aktifModul === 'crm') { cizCrm(); return; }
+  if (aktifModul === 'yonetim') { cizMss(); return; }
   ({
     panel: cizPanel, ogrenci: cizOgrenci, kazanim: cizKazanim, sinav: cizSinav,
     sonuc: cizSonuc, analiz: cizAnaliz, sinifanaliz: cizSinifAnaliz, eslestirme: cizEslestirme, etut: cizEtut, ayar: cizAyar,
@@ -6012,9 +6069,15 @@ function cizPanel() {
   const po = $('#panelOrnek'); if (po) po.innerHTML = '';
   const sonucSayisi = Object.values(S.sonuclar).reduce((t, x) => t + Object.keys(x).length, 0);
   $('#panelStats').innerHTML = [
-    ['Sınıf', S.siniflar.length], ['Öğrenci', S.ogrenciler.length], ['Kazanım', S.kazanimlar.length],
-    ['Sınav', S.sinavlar.length], ['Girilen sonuç', sonucSayisi], ['Ödev planı', S.planlar.length],
-  ].map(([a, v]) => `<div class="stat"><span class="muted">${a}</span><b>${v}</b></div>`).join('');
+    ['Sınıf', S.siniflar.length, 'ogrenci'], ['Öğrenci', S.ogrenciler.length, 'ogrenci'], ['Kazanım', S.kazanimlar.length, 'kazanim'],
+    ['Sınav', S.sinavlar.length, 'sinav'], ['Girilen sonuç', sonucSayisi, 'sonuc'], ['Ödev planı', S.planlar.length, 'analiz'],
+  ].map(([a, v, git]) => `<button type="button" class="stat" data-git="${git}" title="${a}: aç"><span class="muted">${a}</span><b>${v}</b></button>`).join('');
+  // Veriler yüklendiyse başlangıç adımları kapanır, yerine "Bugün yapılacaklar" öne çıkar
+  const hazir = !!(S.ogrenciler.length && S.sinavlar.length && sonucSayisi);
+  const det = $('#panelKurulum');
+  if (det && det.dataset.hazir !== String(hazir)) { det.open = !hazir; det.dataset.hazir = String(hazir); }
+  $('#panelHeroYazi').textContent = hazir ? 'Bugün ilgilenmeniz gereken işler aşağıda. Bir işe tıklayınca ilgili sayfa açılır.' : 'Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin. Aşağıdaki dört adımı sırayla tamamlayın.';
+  $('#panelBugun').innerHTML = bugunKartHtml();
   const kurumOzet = KURUMLAR.map(k => {
     const sn = S.siniflar.filter(s => s.kurum === k.key);
     const og = S.ogrenciler.filter(o => sn.some(s => s.id === o.sinifId)).length;
@@ -9416,6 +9479,7 @@ function modulAc(m, cizilsin = true) {
   $('#btnAyarlar')?.classList.toggle('active', m === 'ayar');
   $$('.modul').forEach(x => x.classList.toggle('active', x.id === 'modul-' + m));
   window.scrollTo({ top: 0 });
+  if (cizilsin) yerKaydet();
   if (!cizilsin) return;
   if (m === 'analiz') cizAnalizModul(true);
   else if (m === 'ayar') cizAyar();
@@ -12365,7 +12429,7 @@ function crmExcel() {
 function crmOlaylari() {
   $('#btnCrmYeni').onclick = () => (CRM.sekme === 'aday' ? crmAdayDialog(null) : crmDialog(null));
   $('#btnCrmDk').onclick = crmDkAdayEkle;
-  $('#crmSekme').addEventListener('click', e => { const b = e.target.closest('[data-crm-sekme]'); if (b) { CRM.sekme = b.dataset.crmSekme; cizCrm(); } });
+  $('#crmSekme').addEventListener('click', e => { const b = e.target.closest('[data-crm-sekme]'); if (b) { CRM.sekme = b.dataset.crmSekme; cizCrm(); yerKaydet(); } });
   crmAdayOlaylari();
   $('#btnCrmExcel').onclick = crmExcel;
   $('#crmDurum').addEventListener('click', e => { const b = e.target.closest('[data-crm-durum]'); if (b) { CRM.durum = b.dataset.crmDurum; cizCrm(); } });
@@ -12921,6 +12985,132 @@ function mssAyarOlaylari() {
     S.ayarlar.mssKatilim = Math.round(sayi('#aMssKatilim', 1, 10, 2));
     kaydet(); mssAyarCiz(); toast('Yönetim Destek ayarları kaydedildi.');
   };
+}
+
+// ---------------------------------------------------------------------------
+// PRATİK KULLANIM: Bugün yapılacaklar, hızlı arama (Ctrl + K), son açılan ekranı hatırlama
+// ---------------------------------------------------------------------------
+const YER_LS = 'kt_son_yer';
+function yerKaydet() {
+  try { localStorage.setItem(YER_LS, JSON.stringify({ m: aktifModul, t: aktifSekme, c: CRM.sekme })); } catch (e) { /* yok say */ }
+}
+/** Program açılınca en son çalışılan ekrana dönülür (Ayarlar hariç). */
+function yerGeriYukle() {
+  let y = null; try { y = JSON.parse(localStorage.getItem(YER_LS) || 'null'); } catch (e) { /* yok say */ }
+  if (!y || !y.m) return;
+  if (y.m === 'rehberlik') { if (y.t && y.t !== 'panel' && $('#tab-' + y.t)) sekmeAc(y.t); return; }
+  if (!['analiz', 'personel', 'crm', 'yonetim'].includes(y.m)) return;
+  if (y.m === 'crm' && ['destek', 'aday', 'oneri'].includes(y.c)) CRM.sekme = y.c;
+  modulAc(y.m);
+}
+
+/** Bütün modüllerden bugün ilgilenilmesi gereken işler. */
+function bugunIsleri() {
+  const bg = bugun(), l = [];
+  const ekle = (renk, sayi, baslik, alt, git) => { if (sayi) l.push({ renk, sayi, baslik, alt, git }); };
+  const adlar = (x, f) => x.slice(0, 3).map(f).join(', ') + (x.length > 3 ? ` ve ${x.length - 3} tane daha` : '');
+  const bosSinav = S.sinavlar.filter(s => !Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih || '', a.tarih || ''));
+  ekle('mavi', bosSinav.length, 'Sonucu girilmemiş sınav', adlar(bosSinav, s => s.ad), 'sonuc:' + (bosSinav[0]?.id || ''));
+  const talep = (S.crm || []).filter(c => c.durum !== 'Çözüldü' && c.takip && c.takip <= bg);
+  ekle('red', talep.length, 'Takip günü gelen veli / öğrenci talebi', adlar(talep, c => c.ad || 'Adsız'), 'crm:destek');
+  const aday = (S.adaylar || []).filter(adayGecikti);
+  ekle('red', aday.length, 'Aranması gereken aday öğrenci', adlar(aday, a => a.ad || 'Adsız'), 'crm:oneri');
+  let risk = []; try { risk = mssHesap('', '').riskler; } catch (e) { /* veri yoksa geç */ }
+  const acikVeli = new Set((S.crm || []).filter(c => c.durum !== 'Çözüldü' && c.ogrId).map(c => c.ogrId));
+  risk = risk.filter(x => !acikVeli.has(x.o.id));
+  ekle('orange', risk.length, 'Velisi aranması önerilen öğrenci', 'Başarısı düşen, düşük kalan ya da sınava girmeyenler: ' + adlar(risk, x => adSoyad(x.o)), 'crm:oneri');
+  const eylem = (S.mssEylem || []).filter(mssEylemGecikti);
+  ekle('red', eylem.length, 'Süresi geçen yönetim eylemi', adlar(eylem, e => e.baslik), 'yonetim');
+  const hedef = (S.personel || []).flatMap(p => (p.hedefler || []).filter(h => h.durum === 'Devam ediyor' && h.termin && h.termin < bg).map(h => ({ p, h })));
+  ekle('orange', hedef.length, 'Süresi geçen öğretmen hedefi', adlar(hedef, x => `${x.p.ad}: ${x.h.metin}`), 'personel');
+  return l;
+}
+function bugunKartHtml() {
+  const veriVar = S.ogrenciler.length || (S.personel || []).length || (S.crm || []).length || (S.adaylar || []).length;
+  if (!veriVar) return '';
+  const l = bugunIsleri();
+  return `<div class="card bugun-kart"><div class="kaynak-baslik"><h2>Bugün yapılacaklar</h2><span class="muted small">${tarihTr(bugun())}<span class="kisayol-ipucu"> · Aramak için <kbd>Ctrl</kbd> + <kbd>K</kbd></span></span></div>
+    ${l.length ? `<div class="bugun-liste">${l.map(x => `<button type="button" class="bugun-is ${x.renk}" data-bugun="${esc(x.git)}"><b>${x.sayi}</b><span><strong>${esc(x.baslik)}</strong><small>${esc(x.alt)}</small></span><i aria-hidden="true">→</i></button>`).join('')}</div>`
+      : '<p class="muted">Bekleyen iş yok: bütün sınavların sonucu girilmiş, takip günü gelen talep ya da aday yok.</p>'}</div>`;
+}
+function bugunGit(git) {
+  const [a, b] = git.split(':');
+  if (a === 'sonuc') { if (b) { filtre.snSinav = b; filtre.seciliSinav = b; } sekmeAc('sonuc'); return; }
+  if (a === 'crm') { CRM.sekme = b || 'destek'; modulAc('crm'); return; }
+  modulAc(a);
+}
+
+// --- Hızlı arama ---
+function hizliKomutlar() {
+  const tab = (ad, t, alt = 'Rehberlik') => ({ tur: 'Sayfa', ad, alt, git: () => sekmeAc(t) });
+  const mod = (ad, m, alt, once) => ({ tur: 'Sayfa', ad, alt, git: () => { if (once) once(); modulAc(m); } });
+  return [
+    tab('Ana Sayfa', 'panel'), tab('Öğrenciler', 'ogrenci'), tab('Kazanımlar', 'kazanim'), tab('Sınavlar', 'sinav'), tab('Sonuç Girişi', 'sonuc'),
+    tab('Öğrenci Analizi', 'analiz'), tab('Sınıf Analizi', 'sinifanaliz'), tab('Eşleştirme', 'eslestirme'), tab('Etüt', 'etut'),
+    mod('Öğrenci Gelişim Analizi', 'analiz', 'Deneme grafikleri'), mod('Personel Performans Analizi', 'personel', 'PMS'),
+    mod('Destek kayıtları', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'destek'; }), mod('Aday kayıt hunisi', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'aday'; }),
+    mod('Önerilen aramalar', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'oneri'; }), mod('Yönetim Destek', 'yonetim', 'MSS panosu'), mod('Ayarlar', 'ayar', 'Genel'),
+    { tur: 'Yeni', ad: 'Yeni destek kaydı', alt: 'Müşteri Destek', git: () => { CRM.sekme = 'destek'; modulAc('crm'); crmDialog(null); } },
+    { tur: 'Yeni', ad: 'Yeni aday öğrenci', alt: 'Aday kayıt hunisi', git: () => { CRM.sekme = 'aday'; modulAc('crm'); crmAdayDialog(null); } },
+    { tur: 'Yeni', ad: 'Yeni eylem / karar', alt: 'Yönetim Destek', git: () => { modulAc('yonetim'); mssEylemDialog(null); } },
+  ];
+}
+function hizliSonuclar(q) {
+  const kelime = norm(q).split(/\s+/).filter(Boolean);
+  const uyar = (...m) => { const t = norm(m.filter(Boolean).join(' ')); return kelime.every(k => t.includes(k)); };
+  const komut = hizliKomutlar();
+  if (!kelime.length) return komut;
+  const r = komut.filter(k => uyar(k.ad, k.alt));
+  const ekle = (x, sinir) => { for (const y of x) { if (r.length >= sinir) break; r.push(y); } };
+  ekle(S.ogrenciler.filter(o => uyar(adSoyad(o), o.no)).sort((a, b) => cmpTr(adSoyad(a), adSoyad(b))).slice(0, 12).map(o => {
+    const c = sinifBul(o.sinifId);
+    return { tur: 'Öğrenci', ad: adSoyad(o), alt: [o.no, c ? sinifAdi(c, true) : ''].filter(Boolean).join(' · '), git: () => { filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id; sekmeAc('analiz'); } };
+  }), 40);
+  ekle(S.siniflar.filter(c => uyar(sinifAdi(c, true), sinifAdi(c))).sort(sinifSirala).slice(0, 6).map(c => ({ tur: 'Sınıf', ad: sinifAdi(c, true), alt: `${S.ogrenciler.filter(o => o.sinifId === c.id).length} öğrenci · Sınıf Analizi`, git: () => { filtre.saSinif = c.id; sekmeAc('sinifanaliz'); } })), 46);
+  ekle(S.sinavlar.filter(s => uyar(s.ad, sinavTuru(s))).sort((a, b) => cmpTr(b.tarih || '', a.tarih || '')).slice(0, 6).map(s => ({ tur: 'Sınav', ad: s.ad, alt: `${tarihTr(s.tarih)} · ${Object.keys(S.sonuclar[s.id] || {}).length} sonuç · Sonuç Girişi`, git: () => { filtre.snSinav = s.id; filtre.seciliSinav = s.id; sekmeAc('sonuc'); } })), 52);
+  ekle((S.personel || []).filter(p => uyar(p.ad, p.brans, p.nitelik)).slice(0, 6).map(p => ({ tur: 'Personel', ad: p.ad, alt: [p.nitelik, p.brans].filter(Boolean).join(' · '), git: () => { PP.sec = p.id; modulAc('personel'); setTimeout(() => $('#ppDetay')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } })), 58);
+  ekle((S.adaylar || []).filter(a => uyar(a.ad, a.veli, a.tel)).slice(0, 6).map(a => ({ tur: 'Aday', ad: a.ad || 'Adsız', alt: [a.asama, a.veli && 'Veli: ' + a.veli].filter(Boolean).join(' · '), git: () => { CRM.sekme = 'aday'; modulAc('crm'); crmAdayDialog(a); } })), 64);
+  ekle((S.crm || []).filter(c => uyar(c.ad, c.konu, c.aciklama)).slice(0, 6).map(c => ({ tur: 'Destek', ad: c.ad || 'Adsız', alt: [c.konu, c.durum, tarihTr(c.tarih)].filter(Boolean).join(' · '), git: () => { CRM.sekme = 'destek'; modulAc('crm'); crmDialog(c); } })), 70);
+  return r;
+}
+const HA = { l: [], i: 0 };
+function hizliAramaAc() {
+  if (document.body.classList.contains('kilitli') || $('#dlg')?.open || $('#hizliArama')) return;
+  const k = document.createElement('div');
+  k.id = 'hizliArama'; k.className = 'ha-ortu no-print';
+  k.innerHTML = `<div class="ha-kutu" role="dialog" aria-modal="true" aria-label="Hızlı arama">
+    <div class="ha-giris"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="haAra" type="search" autocomplete="off" placeholder="Öğrenci, sınıf, sınav, personel, aday ya da sayfa adı yazın…" aria-controls="haListe"><kbd>Esc</kbd></div>
+    <ul id="haListe" role="listbox"></ul>
+    <p class="ha-ipucu small muted">↑ ↓ ile seçin, Enter ile açın. Kısayol: <kbd>Ctrl</kbd> + <kbd>K</kbd></p></div>`;
+  document.body.appendChild(k);
+  const inp = $('#haAra');
+  const ciz_ = () => {
+    HA.l = hizliSonuclar(inp.value); HA.i = Math.min(HA.i, Math.max(0, HA.l.length - 1));
+    $('#haListe').innerHTML = HA.l.length ? HA.l.map((x, i) => `<li role="option" data-ha="${i}" class="${i === HA.i ? 'sec' : ''}" aria-selected="${i === HA.i}"><span class="ha-tur t-${norm(x.tur)}">${esc(x.tur)}</span><b>${esc(x.ad)}</b><small>${esc(x.alt || '')}</small></li>`).join('')
+      : '<li class="ha-bos">Sonuç yok.</li>';
+    $('#haListe .sec')?.scrollIntoView({ block: 'nearest' });
+  };
+  const sec = i => { const x = HA.l[i]; if (!x) return; hizliAramaKapat(); x.git(); };
+  inp.addEventListener('input', () => { HA.i = 0; ciz_(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); HA.i = Math.min(HA.l.length - 1, HA.i + 1); ciz_(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); HA.i = Math.max(0, HA.i - 1); ciz_(); }
+    else if (e.key === 'Enter') { e.preventDefault(); sec(HA.i); }
+    else if (e.key === 'Escape') { e.preventDefault(); hizliAramaKapat(); }
+  });
+  k.addEventListener('click', e => { const li = e.target.closest('[data-ha]'); if (li) sec(+li.dataset.ha); else if (e.target === k) hizliAramaKapat(); });
+  HA.i = 0; ciz_(); inp.focus();
+}
+function hizliAramaKapat() { $('#hizliArama')?.remove(); }
+function pratikOlaylari() {
+  $('#btnAra')?.addEventListener('click', hizliAramaAc);
+  document.addEventListener('keydown', e => {
+    const yaziyor = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); $('#hizliArama') ? hizliAramaKapat() : hizliAramaAc(); }
+    else if (e.key === '/' && !yaziyor && !e.ctrlKey && !e.metaKey) { e.preventDefault(); hizliAramaAc(); }
+  });
+  $('#tab-panel').addEventListener('click', e => { const b = e.target.closest('[data-bugun]'); if (b) bugunGit(b.dataset.bugun); });
 }
 
 // --- Boş bırakma analizi: öğrenciler soruları neden boş bırakıyor? ---
@@ -14273,6 +14463,8 @@ function cihazOlaylari() {
   GRAFIK.baslat();
   document.body.dataset.modul = aktifModul;
   ciz();
+  pratikOlaylari();
+  yerGeriYukle();         // en son çalışılan ekrana dön
   girisSonrasi();        // sayaç doğru şifre girildiği an başlar; girişe özel hoş geldin animasyonu
   $('#btnCikis').addEventListener('click', cikisYap);
   tamEkranOlaylari();
