@@ -197,13 +197,14 @@ const adresi = (blob) => {
   adresler.push(u);
   return u;
 };
-const dosyaSec = ({ coklu = false, tur = "image/*", klasor = false } = {}) =>
+const dosyaSec = ({ coklu = false, tur = "image/*", klasor = false, kamera = false } = {}) =>
   new Promise((resolve) => {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.accept = tur;
     inp.multiple = coklu;
     if (klasor) inp.webkitdirectory = true;
+    if (kamera) inp.setAttribute("capture", "environment"); // tablette arka kamera doğrudan açılır
     inp.onchange = () => resolve([...inp.files]);
     inp.click();
   });
@@ -2003,6 +2004,7 @@ function git(tab, durum) {
   G.tab = tab;
   if (durum) Object.assign(G[tab], durum);
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelector("#tabs button.active")?.scrollIntoView({ block: "nearest", inline: "nearest" }); // tablette kayan menü
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
   ciz();
   window.scrollTo(0, 0);
@@ -2552,7 +2554,7 @@ EKRAN.kontrol = (el) => {
     <div class="card">
       <h2>Öğrencilerden gelen fotoğrafları yükle</h2>
       <div class="birak" id="foto">📥 Fotoğrafları buraya sürükleyin<br>
-        <span class="toolbar" style="justify-content:center;margin:10px 0 0"><button class="btn primary" id="fotoSec">🖼️ Fotoğrafları seç</button><button class="btn" id="klasorSec">📁 Klasörden yükle</button></span></div>
+        <span class="toolbar" style="justify-content:center;margin:10px 0 0"><button class="btn primary sadece-dokunmatik" id="fotoCek">📷 Fotoğraf çek</button><button class="btn primary" id="fotoSec">🖼️ Fotoğrafları seç</button><button class="btn" id="klasorSec">📁 Klasörden yükle</button></span></div>
       <p class="muted small" style="margin:10px 0 0">Her fotoğraf için öğrenciyi seçip <b>Kontrol et</b>'e bas. Dosya ya da klasör adında öğrencinin numarası veya adı geçiyorsa (ör. <i>101.jpg</i>, <i>ali-kaya.jpg</i>, <i>Odev/Ali Kaya/1.jpg</i>) öğrenci kendiliğinden seçilir. Tablodaki <b>📎 Yükle</b> ile bir öğrencinin fotoğraflarını doğrudan ekleyebilirsin.</p>
       ${bekleyen.length ? `<div class="kuyruk">${bekleyen.map((k) => {
         const i = kuyruk.indexOf(k);
@@ -2586,6 +2588,7 @@ EKRAN.kontrol = (el) => {
     ciz();
   };
   el.querySelector("#fotoSec").onclick = async () => ekle(await dosyaSec({ coklu: true }));
+  el.querySelector("#fotoCek").onclick = async () => ekle(await dosyaSec({ kamera: true }));
   el.querySelector("#klasorSec").onclick = async () => ekle((await dosyaSec({ coklu: true, klasor: true })).filter((f) => /\.(jpe?g|png|webp|heic)$/i.test(f.name) && !/ogretici/i.test(f.webkitRelativePath)));
   birakmaAlani(el.querySelector("#foto"), ekle);
   el.querySelectorAll("[data-yukle]").forEach((b) => (b.onclick = async () => ekle(await dosyaSec({ coklu: true }), +b.dataset.yukle)));

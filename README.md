@@ -1,6 +1,7 @@
 # mobile
 
 - [Ödev Kontrol Programı](odev-kontrol/README.md): öğrencilerin ödev fotoğraflarını internetsiz kontrol eder. Açmak için `Ödev Kontrol.lnk` ya da `odev-kontrol/index.html`.
+- İndirmek: bilgisayar için `OdevKontrol.zip`, tablet için tek dosya `odev-kontrol/OdevKontrol.html`.
 
 ## Geliştirme
 

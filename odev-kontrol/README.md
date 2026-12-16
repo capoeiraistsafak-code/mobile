@@ -19,6 +19,25 @@ Kurulum ve internet gerekmez; kütüphaneler `vendor/` klasöründe durur. Sağ 
 
 Veriler o bilgisayardaki tarayıcının içinde saklanır. **Ayarlar** sekmesinden düzenli yedek alın.
 
+## İndirmek
+
+- **Bilgisayar için:** Deponun ana klasöründeki `OdevKontrol.zip` dosyasını indirip açın. İçinde `Ödev Kontrol.lnk` kısayolu ve `odev-kontrol` klasörü var.
+- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 30 MB); ek klasör ve internet gerekmez.
+
+## Tablette kullanmak 📱
+
+1. `OdevKontrol.html` dosyasını tablete kopyalayın (USB, Google Drive, e-posta…).
+2. Dosyayı **Chrome** ile açın. Android'de **Dosyalar** uygulamasında dosyaya dokunun ve **Chrome ile aç**ı seçin.
+3. Sağ üstte **● Hazır** yazınca program kullanılabilir. İlk açılış bilgisayardan biraz uzun sürebilir.
+
+Tablette farklı olanlar:
+
+- Üst menü tek satırdır; sağa sola kaydırarak bütün sekmelere ulaşırsınız.
+- **Ödev Kontrol** sekmesinde **📷 Fotoğraf çek** düğmesi kamerayı doğrudan açar; öğrencinin sayfasını çekip hemen kontrol edebilirsiniz. **🖼️ Fotoğrafları seç** ile galeriden de seçilebilir.
+- Tabletler klasör seçmeyi desteklemediği için **📁 Klasör seç** düğmeleri gizlenir; dosyaları tek tek ya da çoklu seçin.
+- Veriler tabletteki tarayıcıda saklanır ve bilgisayardakinden ayrıdır. Bilgisayardaki verileri taşımak için **Ayarlar → Yedek al**, tablette **Yedekten yükle**.
+- **iPad:** Dosyalar uygulaması HTML dosyalarını yalnızca önizler, programı çalıştırmaz. iPad'de, yerel HTML dosyası açabilen bir tarayıcı uygulaması gerekir.
+
 ## Örnek verilerle dene 🎈
 
 Ana Sayfa'daki **✨ Örnek verilerle dene** düğmesi programı tanımak için hazır bir deneme yükler:
@@ -155,7 +174,7 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 30 MB). Bu dosya tek başına taşınabilir ve internetsiz çalışır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 30 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
 
 ## Bilinen sınırlar
 
