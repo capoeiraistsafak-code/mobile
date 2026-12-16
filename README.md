@@ -40,6 +40,12 @@ Ardından harf ağı eğitilir. Bu adım, @fontsource el yazısı yazı tiplerin
 node test/harf-egit.mjs <node_modules>
 ```
 
+Yapay zekâ arka plan işçisi (Web Worker), TensorFlow.js'i `odev-kontrol/vendor/tf-kaynak.js` dosyasından metin olarak alır. `npm install` ya da TensorFlow.js sürümü değişince bu dosyayı yeniden üretin:
+
+```bash
+node test/tf-kaynak-uret.mjs
+```
+
 Deneme fotoğraflarını üretmek için:
 
 ```bash

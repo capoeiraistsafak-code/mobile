@@ -56,7 +56,7 @@ const fontCss = fontlar
   .join("\n");
 await sayfa.setContent(`<html><head><style>${fontCss}</style></head><body>${fontlar.map((f) => `<span style="font-family:'${f.ad}'">aığşİçöü</span>`).join("")}</body></html>`);
 await sayfa.evaluate(() => document.fonts.ready);
-await sayfa.addScriptTag({ content: fs.readFileSync("odev-kontrol/YapayZeka/yapay-zeka.js", "utf8").replace("else kok.YapayZeka = fabrika(kok.tf);", "else kok.YapayZeka = fabrika(null);") });
+await sayfa.addScriptTag({ content: fs.readFileSync("odev-kontrol/YapayZeka/yapay-zeka.js", "utf8").replace("kok.YapayZeka = fabrika(kok.tf);", "kok.YapayZeka = fabrika(null);") });
 
 /** Sayfada: bir metni rastgele boyut/eğim/kalınlıkla çizer, mürekkep haritasını döndürür. */
 const cizici = async (isler) =>

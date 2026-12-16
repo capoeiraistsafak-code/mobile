@@ -23,7 +23,9 @@ DOSYALAR
                          - Harf ağı  : 27 açık lisanslı el yazısı tarzı yazı tipi (Google Fonts,
                                        16'sı Türkçe harfli), farklı boyut/eğim/kalınlıkta çizilerek
                        (Elle değiştirmeyin; geliştirici test/yz-egit.mjs ve test/harf-egit.mjs ile üretir.)
-  ../vendor/tf.min.js  TensorFlow.js kütüphanesi.
+  yz-isci.js           Arka plan işçisi (Web Worker). Ağlar burada çalışır: okuma ve eğitim
+                       ekranı dondurmaz. YZ Eğitimi sekmesinin hücre/matris verisini de üretir.
+  ../vendor/tf-kaynak.js  TensorFlow.js kütüphanesi (işçi bu metinle kurulur).
   ../vendor/pdf.min.js PDF okuyucu (pdf.js), PDF sayfalarını resme çevirir.
 
 KENDİNİ NASIL EĞİTİR?

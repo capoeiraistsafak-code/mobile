@@ -71,6 +71,26 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
 
 **Yedek:** Yapay Zekâ sekmesindeki **Eğitimi dışa aktar** düğmesi, ağların öğrendiklerini ve bütün eğitim örneklerini tek dosyaya kaydeder. **Eğitimi içe aktar** ile geri yüklenir. Ayarlar'daki genel yedek de yapay zekâyı içerir.
 
+**Arka planda çalışır:** Sinir ağları programın ana akışında değil, ayrı bir iş parçacığında (Web Worker) çalışır. Okuma ve eğitim ne kadar sürerse sürsün ekran donmaz; siz programı kullanırken yapay zekâ arka planda işini yapar. Bilgisayarda ekran kartı varsa hesaplar ekran kartında (WebGL) yapılır, yoksa işlemcide.
+
+## 🔬 YZ Eğitimi (yapay zekânın içini görmek)
+
+**YZ Eğitimi** sekmesi yapay zekânızın nasıl çalıştığını ve nasıl eğitildiğini gösterir:
+
+- **Ağın çizimi:** Bir el yazısı örneği (harf, rakam ya da işaret) ağa girer. Evrişim ve havuzlama katmanlarının gördüğü özellik haritaları, düzleştirme, gizli katman ve çıkış hücreleri çizilir. Hücrenin dolu kısmı ne kadar etkin olduğunu gösterir. Çizgiler ağırlıklardır: turuncu artı, mor eksi; kalın çizgi büyük ağırlıktır. Kırmızı kenarlı hücre ağın kararıdır.
+- **Bir hücreye tıklayın:** Bir pencere açılır ve şunları gösterir:
+  - hücreye gelen girişleri ve ağırlıkları, toplamı (Σ, z), eşiği (b) ve sonucu (a);
+  - hesabın sayılarla yazılmış hâlini;
+  - aktivasyon fonksiyonunun (ReLU, sigmoid, softmax) grafiğini;
+  - Z = W·x + b matrisini;
+  - ağırlık matrisinin determinantını (2×2, 3×3 Sarrus ve 5×5 satır işlemleriyle, adım adım).
+- **Canlı eğitim (gösteri):** **▶ Eğitimi izle** düğmesine basınca ağın bir kopyası adım adım eğitilir. Her adımda ileri yayılım, hata (kayıp) ve geri yayılım (ağırlık düzeltmesi, ΔW) gösterilir. Kayıp grafiği çizilir. Asıl yapay zekânız bu gösteriden etkilenmez.
+- **Gerçek eğitimler (canlı):** "Şimdi eğit" ya da boşta eğitim sırasında her adımın kaybı canlı çizilir.
+
+## 🗄️ Veritabanı
+
+Veriler tarayıcının kendi veritabanında (**IndexedDB**) saklanır. Program açılınca hepsi belleğe alınır, okumalar bellekten anında yapılır. Çok kayıt tek seferde, tek işlemde yazılır. Ek kütüphane, sunucu ve internet gerekmez. Ayarlar sekmesindeki **Veritabanı** kartında kayıt sayıları ve kullanılan alan görünür.
+
 Ayrıntılar ve başlangıç ölçümleri: `YapayZeka/BENI_OKU.txt`
 
 Deneme dosyaları:
@@ -135,7 +155,7 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 21 MB). Bu dosya tek başına taşınabilir ve internetsiz çalışır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 30 MB). Bu dosya tek başına taşınabilir ve internetsiz çalışır.
 
 ## Bilinen sınırlar
 

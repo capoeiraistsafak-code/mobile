@@ -84,6 +84,31 @@ const DB = {
     await this.req(store, "readwrite", (st) => st.delete(id));
     D[store].delete(id);
   },
+  /** Çok kaydı TEK işlemde yazar (yüzlerce ayrı işlemden çok daha hızlı). */
+  async putCok(store, objs) {
+    if (!objs.length) return objs;
+    await new Promise((res, rej) => {
+      const tx = this.db.transaction(store, "readwrite");
+      const st = tx.objectStore(store);
+      for (const o of objs) st.put(o).onsuccess = (e) => (o.id = e.target.result);
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+    for (const o of objs) D[store].set(o.id, o);
+    return objs;
+  },
+  /** Çok kaydı TEK işlemde siler. */
+  async delCok(store, ids) {
+    if (!ids.length) return;
+    await new Promise((res, rej) => {
+      const tx = this.db.transaction(store, "readwrite");
+      const st = tx.objectStore(store);
+      for (const id of ids) st.delete(id);
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+    for (const id of ids) D[store].delete(id);
+  },
   saveAyarlar() {
     return this.req("kv", "readwrite", (st) => st.put({ ...A }, "ayarlar"));
   },
@@ -981,32 +1006,29 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
 // ---------------------------------------------------------------------------
 // YAPAY ZEKÂ: sinir ağları (YapayZeka klasörü). Okur, öğretmen düzelttikçe kendini eğitir.
 // ---------------------------------------------------------------------------
-const YZ = { isaret: null, rakam: null, harf: null, bilgi: null, hazir: false, egitimde: false, ilerleme: "", hata: null };
+// Sinir ağları ARKA PLAN İŞÇİSİNDE (YapayZeka/yz-isci.js, Web Worker) çalışır: okuma ve eğitim
+// ekranı dondurmaz. Bu sayfa işçiye iş gönderir ve sonucu bekler.
+const YZ = { bilgi: null, hazir: false, egitimde: false, ilerleme: "", hata: null, backend: null };
 const AG_ADI = { isaret: "İşaret", rakam: "Rakam", harf: "Harf" };
-const yzVar = () => !!(window.YapayZeka && window.tf && window.YZ_BASLANGIC);
-// Bir okuma sürerken (yzOku) değiştirilen eski ağ hemen silinmez; okuma bitince silinir.
-const ATILACAK = [];
-function agAt(ag) {
-  if (!ag) return;
-  if (YZ.okuyan > 0) ATILACAK.push(ag);
-  else ag.dispose();
-}
+const yzVar = () => !!(window.YapayZeka && window.YZIsci?.var() && window.YZ_BASLANGIC);
+const isci = (tip, veri) => YZIsci.cagir(tip, veri);
+// İşçiden gelen eğitim ilerlemesi: durum çubuğu ve YZ Eğitimi ekranının canlı grafiği.
+window.YZIsci?.dinle((o) => {
+  if (o.tip === "ilerleme" && o.mod === "elle" && YZ.egitimde) {
+    YZ.ilerleme = `${AG_ADI[o.tur]} ağı eğitiliyor: ${o.epoch}/${o.toplam}`;
+    motorDurumu();
+    if (G.tab === "yz") yenidenCiz();
+  }
+  if (o.tip === "adim") GERCEK_EGITIM.ekle(o);
+});
 
-/** Kayıtlı modeli (yoksa başlangıç modelini) yükler. */
+/** Kayıtlı modeli (yoksa başlangıç modelini) işçiye yükletir. */
 async function yzYukle() {
   if (!yzVar()) return;
   try {
+    if (!YZ.backend) YZ.backend = (await isci("hazirla", { baslangic: window.YZ_BASLANGIC })).backend;
     const kayit = await DB.req("kv", "readonly", (st) => st.get("yzModel"));
-    const kaynak = kayit?.isaret ? kayit : window.YZ_BASLANGIC;
-    const yeni = { isaret: await YapayZeka.modelAc(kaynak.isaret), rakam: await YapayZeka.modelAc(kaynak.rakam) };
-    // Harf ağı sonradan eklendi: eski kayıtlarda yoksa başlangıç modelindeki kullanılır.
-    const harfKaynak = kaynak.harf || window.YZ_BASLANGIC.harf;
-    yeni.harf = harfKaynak ? await YapayZeka.modelAc(harfKaynak) : null;
-    for (const tur of ["isaret", "rakam", "harf"]) {
-      const eski = YZ[tur];
-      YZ[tur] = yeni[tur];
-      agAt(eski);
-    }
+    await isci("yukle", { kayit: kayit?.isaret ? kayit : null });
     YZ.bilgi = kayit?.isaret ? kayit : { surum: 0, gecmis: [], baslangic: true };
     YZ.bosta = (await DB.req("kv", "readonly", (st) => st.get("yzBosta"))) || null;
     YZ.hazir = true;
@@ -1017,14 +1039,16 @@ async function yzYukle() {
   }
   motorDurumu();
 }
-async function yzKaydet(isaretAgi, rakamAgi, harfAgi, gecmisEk) {
+/** İşçideki güncel ağları kaydeder. */
+async function yzKaydet(gecmisEk) {
   const eski = YZ.bilgi?.baslangic ? { gecmis: [] } : YZ.bilgi || { gecmis: [] };
+  const paket = await isci("paketle");
   const kayit = {
     surum: (eski.surum || 0) + 1,
     tarih: simdi(),
-    isaret: await YapayZeka.modelPaketle(isaretAgi),
-    rakam: await YapayZeka.modelPaketle(rakamAgi),
-    harf: harfAgi ? await YapayZeka.modelPaketle(harfAgi) : null,
+    isaret: paket.isaret,
+    rakam: paket.rakam,
+    harf: paket.harf,
     gecmis: [...(eski.gecmis || []), ...(gecmisEk ? [gecmisEk] : [])].slice(-300),
     sonDuzeltmeSayisi: list("yzOrnekler", (o) => o.kaynak === "ogretmen").length,
   };
@@ -1032,42 +1056,28 @@ async function yzKaydet(isaretAgi, rakamAgi, harfAgi, gecmisEk) {
   YZ.bilgi = kayit;
 }
 
-/** Okunan sayfaya sinir ağlarının görüşünü ekler. */
-const agKullanBasla = () => (YZ.okuyan = (YZ.okuyan || 0) + 1);
-function agKullanBit() {
-  if (--YZ.okuyan === 0) while (ATILACAK.length) ATILACAK.pop().dispose();
-}
+/** Okunan sayfaya sinir ağlarının görüşünü ekler (ağlar işçide çalışır). */
 async function yzOku(r) {
-  agKullanBasla();
-  try {
-    return await yzOkuIc(r);
-  } finally {
-    agKullanBit();
-  }
-}
-async function yzOkuIc(r) {
   if (!YZ.hazir || !r.yzVeri?.length) return;
-  for (const v of r.yzVeri) {
+  const veri = r.yzVeri.map((v) => (v.parcalar ? { kelime: v.kelime, parcalar: v.parcalar, beklenen: v.kelime ? r.sorular?.find((x) => x.no === v.no)?.dogruCevap || "" : "" } : { kirp: v.kirp }));
+  const sonuclar = await isci("oku", { veri });
+  r.yzVeri.forEach((v, i) => {
     const c = r.cevaplar.find((x) => x.no === v.no);
-    if (!c) continue;
-    if (v.parcalar && v.kelime) {
-      // Kelime cevabı: harf ağı okur, doğru cevaba benzerliği hesaplanır.
-      if (!YZ.harf) continue;
-      const q = r.sorular?.find((x) => x.no === v.no);
-      const o = await YapayZeka.kelimeOku(YZ.harf, v.parcalar, q?.dogruCevap || "");
+    const s = sonuclar[i];
+    if (!c || !s) return;
+    if (s.kelime) {
+      const o = s.kelime;
       Object.assign(c, { tur: "kelime", parcalar: o.harfler, okunan: o.metin, guven: o.guven, benzerlik: o.benzerlik, islem: !!o.harfler.length });
-    } else if (v.parcalar) {
-      // Sayı cevabı: her parçayı rakam ağı okur.
-      const o = await YapayZeka.sayiOku(YZ.rakam, v.parcalar);
+    } else if (s.sayi) {
+      const o = s.sayi;
       c.parcalar = o.rakamlar;
       c.okunan = o.metin;
       c.guven = o.guven;
       c.islem = !!o.rakamlar.length;
-    } else {
+    } else if (s.isaret) {
       const harfler = Object.keys(v.kirp);
-      const p = await YapayZeka.isaretTahmin(YZ.isaret, harfler.map((h) => v.kirp[h]));
       c.kirp = v.kirp;
-      c.yz = Object.fromEntries(harfler.map((h, i) => [h, Math.round(p[i] * 1000) / 1000]));
+      c.yz = Object.fromEntries(harfler.map((h) => [h, Math.round(s.isaret[h] * 1000) / 1000]));
       c.kural = { durum: c.durum, isaret: c.isaret };
       if (A.yzKullan) {
         // İki yöntem (sinir ağı ve eşik kuralı) aynı şeyi okursa kesin; farklıysa öğretmen baksın.
@@ -1084,7 +1094,7 @@ async function yzOkuIc(r) {
         }
       }
     }
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1097,7 +1107,10 @@ async function yzOkuIc(r) {
 const BOSTA = { sonHareket: Date.now(), calisiyor: false, durdur: false };
 function bostaDurdur() {
   BOSTA.sonHareket = Date.now();
-  if (BOSTA.calisiyor) BOSTA.durdur = true;
+  if (BOSTA.calisiyor && !BOSTA.durdur) {
+    BOSTA.durdur = true;
+    YZIsci.durdur(); // işçideki eğitim bir sonraki adımda durur
+  }
 }
 for (const olay of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(olay, bostaDurdur, { capture: true, passive: true });
 
@@ -1130,7 +1143,7 @@ async function yzKuyrugaEkle(g) {
 
 /** Her 10 saniyede bir: program boştaysa geçici yedeklerden birini eğitimde kullanır. */
 async function bostaKontrol() {
-  if (!A.yzKendiOgren || BOSTA.calisiyor || YZ.egitimde || !YZ.hazir || sirada > 0 || !D.egitimKuyrugu.size) return;
+  if (!A.yzKendiOgren || BOSTA.calisiyor || YZE.demo.calisiyor || YZ.egitimde || !YZ.hazir || sirada > 0 || !D.egitimKuyrugu.size) return;
   if (Date.now() - BOSTA.sonHareket < (A.yzBostaBekle ?? 60) * 1000) return;
   await bostaEgit();
 }
@@ -1147,62 +1160,45 @@ async function bostaEgit() {
   YZ.ilerleme = "Boşta kendini eğitiyor (bir şeye tıklarsanız durur)";
   motorDurumu();
   if (G.tab === "yz") yenidenCiz();
-  const yeniAglar = {};
   const sonuc = { tarih: simdi(), neden: "bosta", turler: {} };
   const karistir = (d) => [...d].sort(() => Math.random() - 0.5);
-  agKullanBasla();
   try {
     for (const tur of ["isaret", "rakam", "harf"]) {
       const yeni = kayit.ornekler.filter((o) => o.tur === tur);
-      if (!yeni.length || !YZ[tur]) continue;
-      // Eski bilgisini unutmasın: başlangıç örneklerinden ve öğretmen örneklerinden bir kısmı da eğitime girer;
-      // başka bir kısmıyla önce/sonra sınanır. Kötüleşirse yeni hâli kabul edilmez.
-      const tekrar = karistir(window.YZ_BASLANGIC.tekrar[tur] || []).map(([x, y]) => ({ x: YapayZeka.b64.oku(x), y }));
-      const ogretmen = karistir(list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya")));
-      const kontrol = [...tekrar.slice(0, 200), ...ogretmen.slice(0, 100)];
-      const egitim = [...yeni.map((o) => ({ ...o, agirlik: 2 })), ...tekrar.slice(200, 400), ...ogretmen.slice(100, 250)];
-      const eski = YZ[tur];
-      const once = await YapayZeka.dogruluk(eski, tur, kontrol);
-      const ag = await YapayZeka.modelAc(await YapayZeka.modelPaketle(eski));
-      const r = await YapayZeka.egit(ag, tur, egitim, { epoch: 2, ogrenmeOrani: 0.0003, durdur: () => BOSTA.durdur });
-      if (r.durduruldu || BOSTA.durdur) {
-        ag.dispose();
-        break;
-      }
-      const sonra = await YapayZeka.dogruluk(ag, tur, kontrol);
-      const kabul = sonra >= once - 0.01;
-      sonuc.turler[tur] = { ogretmen: 0, otomatik: yeni.length, once: { sinama: once }, sonra: { sinama: sonra }, kabul };
-      if (kabul) yeniAglar[tur] = ag;
-      else ag.dispose();
-      await new Promise((r) => setTimeout(r, 0));
+      if (!yeni.length) continue;
+      // Eski bilgisini unutmasın: başlangıç örneklerinden (işçide) ve öğretmen örneklerinden bir kısmı da
+      // eğitime girer; başka bir kısmıyla önce/sonra sınanır. Kötüleşirse yeni hâli kabul edilmez.
+      const ogretmen = karistir(list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya"))).map((o) => ({ x: o.x, y: o.y }));
+      const r = await isci("egit", {
+        tur,
+        mod: "bosta",
+        epoch: 2,
+        ogrenmeOrani: 0.0003,
+        sinama: ogretmen.slice(0, 100),
+        egitim: [...yeni.map((o) => ({ x: o.x, y: o.y, agirlik: 2 })), ...ogretmen.slice(100, 250)],
+      });
+      if (!r) continue;
+      if (r.durduruldu || BOSTA.durdur) break;
+      sonuc.turler[tur] = { ogretmen: 0, otomatik: yeni.length, once: { sinama: r.once.sinama }, sonra: { sinama: r.sonra.sinama }, kabul: r.kabul };
     }
-    if (BOSTA.durdur) {
-      // Öğretmen bir iş yapmaya başladı: bu yedek silinmez, sonra yeniden denenir.
-      for (const ag of Object.values(yeniAglar)) ag.dispose();
-      return;
-    }
+    // Öğretmen bir iş yapmaya başladıysa bu yedek silinmez, sonra yeniden denenir.
+    // (İşçi, durdurulan eğitimin yarım ağını zaten atar; daha önce kabul edilen ağ kaydedilir.)
+    const kabul = Object.values(sonuc.turler).some((t) => t.kabul);
+    if (kabul) await yzKaydet(sonuc);
+    if (BOSTA.durdur) return;
     const istat = (await DB.req("kv", "readonly", (st) => st.get("yzBosta"))) || { odev: 0, ornek: 0, kabul: 0, red: 0 };
     istat.odev++;
     istat.ornek += kayit.ornekler.length;
     istat.son = simdi();
-    if (Object.keys(yeniAglar).length) {
-      istat.kabul++;
-      await yzKaydet(yeniAglar.isaret || YZ.isaret, yeniAglar.rakam || YZ.rakam, yeniAglar.harf || YZ.harf, sonuc);
-      for (const [tur, ag] of Object.entries(yeniAglar)) {
-        const eski = YZ[tur];
-        YZ[tur] = ag;
-        agAt(eski);
-      }
-    } else if (Object.keys(sonuc.turler).length) istat.red++;
+    if (kabul) istat.kabul++;
+    else if (Object.keys(sonuc.turler).length) istat.red++;
     await DB.req("kv", "readwrite", (st) => st.put(istat, "yzBosta"));
     YZ.bosta = istat;
     // İşi biten geçici yedek silinir.
     await DB.del("egitimKuyrugu", kayit.id);
   } catch (e) {
     console.error(e);
-    for (const ag of Object.values(yeniAglar)) ag.dispose?.();
   } finally {
-    agKullanBit();
     BOSTA.calisiyor = false;
     YZ.egitimde = false;
     YZ.ilerleme = "";
@@ -1215,24 +1211,27 @@ async function bostaEgit() {
 
 /** Öğretmen düzeltmesi → eğitim örnekleri (aynı soru için eskileri silinir). */
 async function yzDuzeltmeKaydet(g, c) {
-  for (const o of list("yzOrnekler", (o) => o.gonderimId === g.id && o.no === c.no)) await DB.del("yzOrnekler", o.id);
+  await DB.delCok("yzOrnekler", list("yzOrnekler", (o) => o.gonderimId === g.id && o.no === c.no).map((o) => o.id));
   // Öğretmen düzelttiği soru için programın kendi okuması artık geçerli değil.
   for (const k of list("egitimKuyrugu", (k) => k.gonderimId === g.id)) {
     const kalan = k.ornekler.filter((o) => o.no !== c.no);
     if (!kalan.length) await DB.del("egitimKuyrugu", k.id);
     else if (kalan.length !== k.ornekler.length) await DB.put("egitimKuyrugu", { ...k, ornekler: kalan });
   }
+  const ek = { kaynak: "ogretmen", gonderimId: g.id, no: c.no, tarih: simdi() };
+  const yeniler = [];
   if (c.tip === "yazili" && c.tur === "kelime") {
     const yazi = YapayZeka.sadeKelime(c.duzeltmeYazi ?? "");
     if (c.duzeltmeYazi != null && yazi.length === c.parcalar.length)
-      for (let i = 0; i < yazi.length; i++) await DB.put("yzOrnekler", { tur: "harf", x: c.parcalar[i].x, y: YapayZeka.harfSinifi(yazi[i]), kaynak: "ogretmen", gonderimId: g.id, no: c.no, tarih: simdi() });
+      for (let i = 0; i < yazi.length; i++) yeniler.push({ tur: "harf", x: c.parcalar[i].x, y: YapayZeka.harfSinifi(yazi[i]), ...ek });
   } else if (c.tip === "yazili") {
     const yazi = String(c.duzeltmeYazi ?? "").replace(/\D/g, "");
     if (c.duzeltmeYazi != null && yazi.length === c.parcalar.length)
-      for (let i = 0; i < yazi.length; i++) await DB.put("yzOrnekler", { tur: "rakam", x: c.parcalar[i].x, y: +yazi[i], kaynak: "ogretmen", gonderimId: g.id, no: c.no, tarih: simdi() });
+      for (let i = 0; i < yazi.length; i++) yeniler.push({ tur: "rakam", x: c.parcalar[i].x, y: +yazi[i], ...ek });
   } else if (c.duzeltme && c.kirp) {
-    for (const [h, x] of Object.entries(c.kirp)) await DB.put("yzOrnekler", { tur: "isaret", x, y: h === c.duzeltme ? 1 : 0, kaynak: "ogretmen", gonderimId: g.id, no: c.no, tarih: simdi() });
+    for (const [h, x] of Object.entries(c.kirp)) yeniler.push({ tur: "isaret", x, y: h === c.duzeltme ? 1 : 0, ...ek });
   }
+  await DB.putCok("yzOrnekler", yeniler);
   const yeni = list("yzOrnekler", (o) => o.kaynak === "ogretmen").length - (YZ.bilgi?.sonDuzeltmeSayisi || 0);
   if (A.yzOtoEgit > 0 && yeni >= A.yzOtoEgit) yzEgit("otomatik");
 }
@@ -1244,56 +1243,36 @@ async function yzEgit(neden = "elle") {
   YZ.ilerleme = "Hazırlanıyor…";
   yenidenCiz();
   const sonuc = { tarih: simdi(), neden, turler: {} };
-  agKullanBasla();
+  const sade = (o, agirlik) => ({ x: o.x, y: o.y, ...(agirlik ? { agirlik } : {}) });
   try {
-    const yeniAglar = {};
     for (const tur of ["isaret", "rakam", "harf"]) {
-      const eski = YZ[tur];
-      if (!eski) continue;
       const ogretmen = list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya")).sort(() => Math.random() - 0.5);
       const otomatik = list("yzOrnekler", (o) => o.tur === tur && o.kaynak === "otomatik");
-      if (!ogretmen.length && !otomatik.length) {
-        yeniAglar[tur] = eski;
-        continue;
-      }
+      if (!ogretmen.length && !otomatik.length) continue;
       const sinamaSayisi = ogretmen.length >= 10 ? Math.ceil(ogretmen.length * 0.2) : 0;
-      const sinama = ogretmen.slice(0, sinamaSayisi);
-      const tekrar = (window.YZ_BASLANGIC.tekrar[tur] || []).map(([x, y]) => ({ x: YapayZeka.b64.oku(x), y }));
-      const egitim = [...ogretmen.slice(sinamaSayisi).map((o) => ({ ...o, agirlik: 3 })), ...otomatik, ...tekrar];
-      const yeni = await YapayZeka.modelAc(await YapayZeka.modelPaketle(eski));
-      const once = { sinama: await YapayZeka.dogruluk(eski, tur, sinama), tekrar: await YapayZeka.dogruluk(eski, tur, tekrar) };
-      await YapayZeka.egit(yeni, tur, egitim, {
+      YZ.ilerleme = `${AG_ADI[tur]} ağı eğitiliyor…`;
+      motorDurumu();
+      // Eğitim işçide yapılır; ekran donmaz. Koruma (sınamada kötüleşirse ya da eski bilgisini unutursa
+      // kabul etmeme) da işçide uygulanır.
+      const r = await isci("egit", {
+        tur,
+        mod: "elle",
         epoch: 6,
         ogrenmeOrani: 0.0005,
-        ilerleme: async (e, n) => {
-          YZ.ilerleme = `${AG_ADI[tur]} ağı eğitiliyor: ${e}/${n}`;
-          motorDurumu();
-          if (G.tab === "yz") yenidenCiz();
-          await new Promise((r) => setTimeout(r, 0));
-        },
+        sinama: ogretmen.slice(0, sinamaSayisi).map((o) => sade(o)),
+        egitim: [...ogretmen.slice(sinamaSayisi).map((o) => sade(o, 3)), ...otomatik.map((o) => sade(o))],
       });
-      const sonra = { sinama: await YapayZeka.dogruluk(yeni, tur, sinama), tekrar: await YapayZeka.dogruluk(yeni, tur, tekrar) };
-      // Koruma: ayrılan öğretmen örneklerinde kötüleşirse ya da eski bilgisini unutursa kabul etme.
-      const kabul = (sonra.sinama == null || sonra.sinama >= once.sinama) && sonra.tekrar >= once.tekrar - 0.03;
-      sonuc.turler[tur] = { ogretmen: ogretmen.length, otomatik: otomatik.length, once, sonra, kabul };
-      if (kabul) yeniAglar[tur] = yeni;
-      else {
-        yeni.dispose();
-        yeniAglar[tur] = eski;
-      }
+      if (!r) continue;
+      sonuc.turler[tur] = { ogretmen: ogretmen.length, otomatik: otomatik.length, once: r.once, sonra: r.sonra, kabul: r.kabul };
     }
-    const degisti = Object.values(sonuc.turler).some((t) => t.kabul);
-    sonuc.kabul = degisti;
-    for (const tur of ["isaret", "rakam", "harf"]) if (!yeniAglar[tur]) yeniAglar[tur] = YZ[tur];
-    await yzKaydet(yeniAglar.isaret, yeniAglar.rakam, yeniAglar.harf, sonuc);
-    for (const tur of ["isaret", "rakam", "harf"]) if (yeniAglar[tur] && yeniAglar[tur] !== YZ[tur]) { const eski = YZ[tur]; YZ[tur] = yeniAglar[tur]; agAt(eski); }
+    sonuc.kabul = Object.values(sonuc.turler).some((t) => t.kabul);
+    await yzKaydet(sonuc);
     const ozet = Object.entries(sonuc.turler).map(([t, v]) => `${AG_ADI[t]} ağı: ${v.kabul ? "güncellendi" : "eskisi korundu (yeni eğitim daha iyi değildi)"}${v.sonra.sinama != null ? `, sınama %${Math.round(v.once.sinama * 100)} → %${Math.round(v.sonra.sinama * 100)}` : ""}`);
     sonucKarti(true, Object.keys(sonuc.turler).length ? "Yapay zekâ eğitildi" : "Eğitilecek örnek yok", ozet.length ? ozet : ["Önce sonuç ekranında birkaç okumayı düzeltin ya da dosyalardan örnek ekleyin."]);
   } catch (e) {
     console.error(e);
     sonucKarti(false, "Yapay zekâ eğitilemedi", [e.message]);
   } finally {
-    agKullanBit();
     YZ.egitimde = false;
     YZ.ilerleme = "";
     yenidenCiz();
@@ -1315,9 +1294,9 @@ async function yzDisaAktar() {
 async function yzIceAktar(dosya) {
   const veri = JSON.parse(await dosya.text());
   if (veri.program !== "odev-kontrol-yapay-zeka") throw new Error("Bu dosya bir Ödev Kontrol yapay zekâ yedeği değil.");
-  if (veri.model) await YapayZeka.modelAc(veri.model.isaret); // bozuk dosyayı yüklemeden önce yakala
-  for (const o of list("yzOrnekler")) await DB.del("yzOrnekler", o.id);
-  for (const o of veri.ornekler || []) await DB.put("yzOrnekler", { ...o, x: YapayZeka.b64.oku(o.x) });
+  if (veri.model) await isci("dogrula", { paket: veri.model.isaret }); // bozuk dosyayı yüklemeden önce yakala
+  await DB.delCok("yzOrnekler", list("yzOrnekler").map((o) => o.id));
+  await DB.putCok("yzOrnekler", (veri.ornekler || []).map((o) => ({ ...o, x: YapayZeka.b64.oku(o.x) })));
   if (veri.model) await DB.req("kv", "readwrite", (st) => st.put(veri.model, "yzModel"));
   else await DB.req("kv", "readwrite", (st) => st.delete("yzModel"));
   await yzYukle();
@@ -1526,7 +1505,7 @@ const resimMi = (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|bmp|gif
 async function dosyaOrnekleriKaydet(ornekler, ad, tip, iz) {
   const kaynakId = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const tarih = simdi();
-  for (const o of ornekler) await DB.put("yzOrnekler", { tur: o.tur, x: o.x, y: o.y, etiket: o.etiket, kaynak: "dosya", dosya: ad, dosyaTipi: tip, kaynakId, iz, tarih });
+  await DB.putCok("yzOrnekler", ornekler.map((o) => ({ tur: o.tur, x: o.x, y: o.y, etiket: o.etiket, kaynak: "dosya", dosya: ad, dosyaTipi: tip, kaynakId, iz, tarih })));
 }
 
 /** Seçilen PDF ve resimlerden eğitim örnekleri çıkarır. mod: "oto" | "sayfa" | "etiketli" */
@@ -1714,7 +1693,7 @@ function dosyaEgitimBagla(el) {
   el.querySelectorAll("[data-kay-sil]").forEach((b) => (b.onclick = async () => {
     const orn = list("yzOrnekler", (o) => o.kaynakId === b.dataset.kaySil);
     if (!confirm(`Bu dosyadan gelen ${orn.length} eğitim örneği silinsin mi? (Ağın daha önce öğrendikleri kalır.)`)) return;
-    for (const o of orn) await DB.del("yzOrnekler", o.id);
+    await DB.delCok("yzOrnekler", orn.map((o) => o.id));
     ciz();
   }));
   el.querySelectorAll("[data-orn-sil]").forEach((b) => (b.onclick = async () => {
@@ -2019,6 +1998,8 @@ const G = {
 const kuyruk = []; // yüklenmeyi bekleyen fotoğraflar: { odevId, dosya, adres, ogrenciId, gId }
 
 function git(tab, durum) {
+  if (typeof yzePencereKapat === "function") yzePencereKapat();
+  if (tab !== "yzegitim") YZE.demo.calisiyor = false; // canlı gösteri sekmeden çıkınca durur
   G.tab = tab;
   if (durum) Object.assign(G[tab], durum);
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -2809,7 +2790,7 @@ EKRAN.sinifanaliz = (el) => {
 // ---------------------------------------------------------------------------
 EKRAN.yz = (el) => {
   if (!yzVar()) {
-    el.innerHTML = `<h1>🧠 Yapay Zekâ</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı (YapayZeka klasörü ya da vendor/tf.min.js eksik). Program eşik kuralıyla çalışmaya devam ediyor.</div>`;
+    el.innerHTML = `<h1>🧠 Yapay Zekâ</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı (YapayZeka klasörü ya da vendor/tf-kaynak.js eksik). Program eşik kuralıyla çalışmaya devam ediyor.</div>`;
     return;
   }
   const b = window.YZ_BASLANGIC;
@@ -2884,7 +2865,7 @@ EKRAN.yz = (el) => {
   const kuyrukSil = el.querySelector("#yzKuyrukSil");
   if (kuyrukSil) kuyrukSil.onclick = async () => {
     if (!confirm("Geçici yedekler silinsin mi? Bu ödevlerden henüz öğrenilmemiş olanlar öğrenilmeyecek.")) return;
-    for (const k of list("egitimKuyrugu")) await DB.del("egitimKuyrugu", k.id);
+    await DB.delCok("egitimKuyrugu", list("egitimKuyrugu").map((k) => k.id));
     ciz();
   };
   dosyaEgitimBagla(el);
@@ -2918,10 +2899,665 @@ EKRAN.yz = (el) => {
   };
   el.querySelector("#yzOrnekSil").onclick = async () => {
     if (!confirm("Bütün eğitim örnekleri silinsin mi? (Ağın şu ana kadar öğrendikleri kalır.)")) return;
-    for (const o of list("yzOrnekler")) await DB.del("yzOrnekler", o.id);
+    await DB.delCok("yzOrnekler", list("yzOrnekler").map((o) => o.id));
     ciz();
   };
 };
+
+// ---------------------------------------------------------------------------
+// YZ EĞİTİMİ sekmesi: yapay zekânın içini hücre hücre ve matris olarak gösterir.
+// Bütün hesap arka plan işçisinde yapılır; bu ekran yalnızca çizer.
+// ---------------------------------------------------------------------------
+const YZE = {
+  tur: "harf",
+  ornek: null, // { x, y, kaynak }
+  veri: null, // işçiden gelen görselleştirme verisi
+  sec: null, // { k: "g" | "c", i }  g: gizli katman hücresi, c: çıkış hücresi
+  yukleniyor: false,
+  hata: null,
+  demo: { acik: false, calisiyor: false, adim: 0, kayiplar: [], dogruluk: null, faz: 0, deltaW: null },
+  tekrarlar: {},
+};
+// Gerçek eğitimlerin (Şimdi eğit, boşta eğitim) her adımı: canlı grafik için.
+const GERCEK_EGITIM = {
+  kayitlar: [],
+  ekle(o) {
+    if (!Number.isFinite(o.kayip)) return;
+    this.kayitlar.push({ tur: o.tur, mod: o.mod, kayip: o.kayip, dogruluk: o.dogruluk, t: Date.now() });
+    if (this.kayitlar.length > 600) this.kayitlar.splice(0, this.kayitlar.length - 600);
+    if (G.tab === "yzegitim") {
+      clearTimeout(this.t);
+      this.t = setTimeout(yzeGercekCiz, 200);
+    }
+  },
+};
+const YZE_RENK = ["#e0703a", "#3f8fd9", "#3fb894"]; // harf, rakam, işaret çizgileri
+const yzeBoyut = (tur) => (tur === "isaret" ? [YapayZeka.ISARET_Y, YapayZeka.ISARET_X] : [YapayZeka.RAKAM, YapayZeka.RAKAM]);
+const yzeEtiket = (tur, i) => (tur === "harf" ? YapayZeka.HARFLER[i].toLocaleUpperCase("tr-TR") : tur === "rakam" ? String(i) : "İşaretli");
+const yzeSayi = (v, b = 2) => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("tr-TR", { minimumFractionDigits: b, maximumFractionDigits: b });
+const yzeIsaretli = (v, b = 2) => (v >= 0 ? "+" : "") + yzeSayi(v, b);
+const yzeSirala = (n, deger) => [...Array(n).keys()].sort((a, b) => deger(b) - deger(a));
+
+/** Gri tonlu görüntüyü (0-255) resim adresine çevirir. ters: mürekkep koyu görünsün. */
+function yzeResim(veri, h, w, ters) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < h * w; i++) {
+    const v = veri[i];
+    if (ters) {
+      const g = 255 - v;
+      img.data.set([g, g, g, 255], i * 4);
+    } else img.data.set([Math.min(255, v * 1.1), Math.round(v * 0.62), Math.round(v * 0.28), 255], i * 4); // ısı haritası
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+
+/** Bu ağ için örnekler: öğretmen/dosya örnekleri + başlangıç modelinin tekrar örnekleri. */
+function yzeOrnekHavuzu(tur) {
+  const kendi = list("yzOrnekler", (o) => o.tur === tur && o.y != null && o.y >= 0).map((o) => ({ x: o.x, y: o.y, kaynak: o.kaynak }));
+  const t = (YZE.tekrarlar[tur] ||= (window.YZ_BASLANGIC?.tekrar?.[tur] || []).map(([x, y]) => ({ x: YapayZeka.b64.oku(x), y, kaynak: "baslangic" })));
+  return { kendi, hepsi: [...kendi, ...t] };
+}
+function yzeYeniOrnek() {
+  const { hepsi } = yzeOrnekHavuzu(YZE.tur);
+  // İşaret ağında hem işaretli hem boş şık görülsün diye ikisinden de seçilir.
+  const aday = YZE.tur === "isaret" ? hepsi.filter((o) => o.y === (Math.random() < 0.5 ? 1 : 0)) : hepsi;
+  YZE.ornek = (aday.length ? aday : hepsi)[Math.floor(Math.random() * (aday.length || hepsi.length))] || null;
+  YZE.sec = null;
+}
+
+/** Örneği ağdan geçirir (işçide) ve ekranı çizer. */
+async function yzeGetir() {
+  if (!YZE.ornek) return yzeCiz();
+  YZE.yukleniyor = true;
+  try {
+    const secili = YZE.sec?.k === "g" ? YZE.sec.i : null;
+    YZE.veri = await isci("gorsel", { tur: YZE.tur, x: YZE.ornek.x, secili, kopya: YZE.demo.acik });
+    YZE.veri.secili = secili;
+    YZE.hata = null;
+    if (!YZE.sec) {
+      const c = yzeCikis(YZE.veri);
+      YZE.sec = { k: "c", i: c.sira[0] };
+    }
+  } catch (e) {
+    YZE.hata = e.message;
+  }
+  YZE.yukleniyor = false;
+  yzeCiz();
+}
+
+/** Gizli ve çıkış katmanının sayıları (z'ler dahil, eksiksiz hesap). */
+function yzeCikis(v) {
+  const yog = v.katmanlar.filter((k) => k.tip === "Dense");
+  const gizli = yog[yog.length - 2];
+  const cikis = yog[yog.length - 1];
+  const nG = gizli.n;
+  const nC = cikis.n;
+  const z = [...Array(nC).keys()].map((j) => {
+    let t = v.cikisB[j];
+    for (let i = 0; i < nG; i++) t += gizli.degerler[i] * v.cikisW[i * nC + j];
+    return t;
+  });
+  return { gizli, cikis, nG, nC, z, w: (i, j) => v.cikisW[i * nC + j], sira: yzeSirala(nC, (j) => cikis.degerler[j]) };
+}
+
+// ---------- Çizimler ----------
+function yzeAgSvg(v) {
+  const C = yzeCikis(v);
+  const tur = YZE.tur;
+  const [h, w] = yzeBoyut(tur);
+  const goruntu = v.katmanlar.filter((k) => k.tip === "Conv2D" || k.tip === "MaxPooling2D");
+  const duz = v.katmanlar.find((k) => k.tip === "Flatten");
+  const W = 1000;
+  const H = 430;
+  const sutun = 2 + goruntu.length + 3;
+  const xs = [...Array(sutun).keys()].map((i) => 50 + (i * (W - 120)) / (sutun - 1));
+  const parca = [];
+  const etiket = (x, y, t, s = "") => `<text x="${x}" y="${y}" text-anchor="middle" class="${s}">${esc(t)}</text>`;
+  // Giriş
+  const gw = tur === "isaret" ? 96 : 72;
+  const gh = (gw * h) / w;
+  parca.push(`<image href="${yzeResim(YZE.ornek.x, h, w, true)}" x="${xs[0] - gw / 2}" y="${H / 2 - gh / 2 - 20}" width="${gw}" height="${gh}" style="image-rendering:pixelated" class="yze-resim"/>`);
+  parca.push(`<rect x="${xs[0] - gw / 2}" y="${H / 2 - gh / 2 - 20}" width="${gw}" height="${gh}" class="yze-cerceve"/>`);
+  parca.push(etiket(xs[0], H - 34, "Giriş"), etiket(xs[0], H - 20, `${w}×${h} piksel`, "soluk"));
+  // Evrişim ve havuzlama katmanları: özellik haritaları
+  goruntu.forEach((k, s) => {
+    const x = xs[s + 1];
+    const adet = Math.min(4, k.haritalar.length);
+    const bw = tur === "isaret" ? 64 : 44;
+    const bh = (bw * k.h) / k.w;
+    const ust = H / 2 - 20 - (adet * (bh + 8)) / 2;
+    for (let i = 0; i < adet; i++) {
+      parca.push(`<image href="${yzeResim(k.haritalar[i], k.h, k.w)}" x="${x - bw / 2}" y="${ust + i * (bh + 8)}" width="${bw}" height="${bh}" style="image-rendering:pixelated"/>`);
+      parca.push(`<rect x="${x - bw / 2}" y="${ust + i * (bh + 8)}" width="${bw}" height="${bh}" class="yze-cerceve"/>`);
+    }
+    parca.push(`<path d="M${xs[s] + 30} ${H / 2 - 20} L${x - bw / 2 - 6} ${H / 2 - 20}" class="yze-ok"/>`);
+    parca.push(etiket(x, H - 34, k.tip === "Conv2D" ? "Evrişim (ReLU)" : "Havuzlama 2×2"), etiket(x, H - 20, `${k.kanal} harita · ${k.w}×${k.h}`, "soluk"));
+  });
+  // Düzleştirme: en çok katkı verenler
+  const xD = xs[goruntu.length + 1];
+  const xG = xs[goruntu.length + 2];
+  const xC = xs[goruntu.length + 3];
+  let duzSira;
+  const gizliHazir = YZE.sec?.k === "g" && v.gizliGirisW && v.secili === YZE.sec.i;
+  if (gizliHazir) duzSira = yzeSirala(v.duzlestirme.length, (i) => Math.abs(v.duzlestirme[i] * v.gizliGirisW[i])).slice(0, 10);
+  else duzSira = v.duzlestirme ? yzeSirala(v.duzlestirme.length, (i) => v.duzlestirme[i]).slice(0, 10) : [];
+  const duzEn = Math.max(1e-6, ...duzSira.map((i) => v.duzlestirme[i]));
+  const yD = (i) => 40 + (i * (H - 110)) / 9;
+  // Gizli katman: en etkin 12 hücre (seçili hücre her zaman görünür)
+  let gSira = yzeSirala(C.nG, (i) => C.gizli.degerler[i]).slice(0, 12);
+  if (YZE.sec?.k === "g" && !gSira.includes(YZE.sec.i)) gSira = [...gSira.slice(0, 11), YZE.sec.i];
+  const gEn = Math.max(1e-6, ...C.gizli.degerler);
+  const yGz = (i) => 30 + (i * (H - 90)) / Math.max(1, gSira.length - 1);
+  // Çıkış: en olası 6 sınıf
+  let cSira = C.sira.slice(0, 6);
+  if (YZE.sec?.k === "c" && !cSira.includes(YZE.sec.i)) cSira = [...cSira.slice(0, 5), YZE.sec.i];
+  const yCk = (i) => (cSira.length === 1 ? H / 2 - 20 : 60 + (i * (H - 170)) / (cSira.length - 1));
+  // Ağırlık çizgileri: gizli → çıkış
+  let enW = 1e-6;
+  for (const i of gSira) for (const j of cSira) enW = Math.max(enW, Math.abs(C.w(i, j)));
+  const degisen = new Set();
+  if (YZE.demo.deltaW) {
+    const d = YZE.demo.deltaW;
+    const adaylar = [];
+    for (const i of gSira) for (const j of cSira) adaylar.push([i, j, Math.abs(d[i * C.nC + j])]);
+    adaylar.sort((a, b) => b[2] - a[2]).slice(0, 8).forEach(([i, j]) => degisen.add(`${i}:${j}`));
+  }
+  gSira.forEach((i, a) =>
+    cSira.forEach((j, b) => {
+      const wv = C.w(i, j);
+      const oran = Math.abs(wv) / enW;
+      const vurgu = (YZE.sec?.k === "g" && YZE.sec.i === i) || (YZE.sec?.k === "c" && YZE.sec.i === j);
+      const soluk = YZE.sec && !vurgu;
+      parca.push(`<line x1="${xG}" y1="${yGz(a)}" x2="${xC}" y2="${yCk(b)}" class="yze-cizgi ${wv >= 0 ? "yze-pos" : "yze-neg"} ${degisen.has(`${i}:${j}`) ? "degisti" : ""}" style="stroke-width:${(0.4 + 3.2 * oran).toFixed(2)};opacity:${(soluk ? 0.12 : 0.25 + 0.7 * oran).toFixed(2)}"/>`);
+    })
+  );
+  // Düzleştirme → gizli
+  if (gizliHazir) {
+    const a = gSira.indexOf(YZE.sec.i);
+    const en = Math.max(1e-6, ...duzSira.map((i) => Math.abs(v.gizliGirisW[i])));
+    duzSira.forEach((i, s) => {
+      const wv = v.gizliGirisW[i];
+      parca.push(`<line x1="${xD}" y1="${yD(s)}" x2="${xG}" y2="${yGz(a)}" class="yze-cizgi ${wv >= 0 ? "yze-pos" : "yze-neg"}" style="stroke-width:${(0.5 + 2.8 * (Math.abs(wv) / en)).toFixed(2)};opacity:.85"/>`);
+    });
+  } else duzSira.forEach((_, s) => gSira.forEach((__, a) => parca.push(`<line x1="${xD}" y1="${yD(s)}" x2="${xG}" y2="${yGz(a)}" class="yze-cizgi yze-gri"/>`)));
+  if (goruntu.length) parca.push(`<path d="M${xs[goruntu.length] + 30} ${H / 2 - 20} L${xD - 14} ${H / 2 - 20}" class="yze-ok"/>`);
+  // Hücre (yarı dolu daire)
+  const hucre = (x, y, r, oran, sinif, veri, yazi, yan) => {
+    const id = `yzek-${veri.replace(":", "-")}`;
+    const dolu = Math.max(0, Math.min(1, oran)) * 2 * r;
+    return `<g class="yze-hucre ${sinif}" ${veri.startsWith("d") ? "" : `data-sec="${veri}" tabindex="0" role="button"`}>
+      <clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>
+      <circle cx="${x}" cy="${y}" r="${r}" class="dis"/>
+      <rect x="${x - r}" y="${y + r - dolu}" width="${2 * r}" height="${dolu}" clip-path="url(#${id})" class="dolu"/>
+      <circle cx="${x}" cy="${y}" r="${r}" class="kenar"/>
+      ${yazi ? `<text x="${x + (yan || 0)}" y="${y + 4}" text-anchor="${yan > 0 ? "start" : yan < 0 ? "end" : "middle"}" class="hucre-yazi">${yazi}</text>` : ""}</g>`;
+  };
+  duzSira.forEach((i, s) => parca.push(hucre(xD, yD(s), 8, v.duzlestirme[i] / duzEn, "kucuk", `d:${i}`)));
+  parca.push(etiket(xD, H - 34, "Düzleştirme"), etiket(xD, H - 20, `${duz?.n || "–"} sayı (10'u)`, "soluk"));
+  gSira.forEach((i, a) => {
+    const secili = YZE.sec?.k === "g" && YZE.sec.i === i;
+    parca.push(hucre(xG, yGz(a), 13, C.gizli.degerler[i] / gEn, secili ? "secili" : "", `g:${i}`, yzeSayi(C.gizli.degerler[i]), -19));
+  });
+  parca.push(etiket(xG, H - 34, "Gizli katman (ReLU)"), etiket(xG, H - 20, `${C.nG} hücre (${gSira.length}'si)`, "soluk"));
+  cSira.forEach((j, b) => {
+    const p = C.cikis.degerler[j];
+    const kazanan = tur === "isaret" ? p >= 0.5 : j === C.sira[0];
+    const secili = YZE.sec?.k === "c" && YZE.sec.i === j;
+    parca.push(hucre(xC, yCk(b), 17, p, `${kazanan ? "kazanan" : ""} ${secili ? "secili" : ""}`, `c:${j}`, `${esc(yzeEtiket(tur, j))} %${Math.round(p * 100)}`, 24));
+  });
+  parca.push(etiket(xC, H - 34, tur === "isaret" ? "Çıkış (sigmoid)" : "Çıkış (softmax)"), etiket(xC, H - 20, tur === "isaret" ? "1 hücre" : `${C.nC} sınıf (${cSira.length}'sı)`, "soluk"));
+  return `<svg viewBox="0 0 ${W + 60} ${H}" class="yze-svg" role="img" aria-label="Sinir ağının katmanları">${parca.join("")}</svg>`;
+}
+
+/** Seçilen hücrenin içi: girişler × ağırlıklar → Σ → z → f(z) → a → çıkan ağırlıklar. */
+function yzeHucreBilgisi(v) {
+  const C = yzeCikis(v);
+  const tur = YZE.tur;
+  if (YZE.sec?.k === "g") {
+    if (!v.gizliGirisW || v.secili !== YZE.sec.i) return null;
+    const i0 = YZE.sec.i;
+    const x = v.duzlestirme;
+    const wv = v.gizliGirisW;
+    const sira = yzeSirala(x.length, (i) => Math.abs(x[i] * wv[i]));
+    const z = sira.reduce((t, i) => t + x[i] * wv[i], v.gizliB);
+    const giris = sira.slice(0, 5).map((i) => ({ ad: `x${i + 1}`, x: x[i], w: wv[i] }));
+    const cikanlar = C.sira.slice(0, 3).map((j) => ({ ad: yzeEtiket(tur, j), w: C.w(i0, j) }));
+    return { baslik: `Gizli hücre ${i0 + 1}`, n: x.length, giris, b: v.gizliB, z, a: Math.max(0, z), f: "ReLU", cikanlar, girisAdi: "Düzleştirme sayısı" };
+  }
+  const j0 = YZE.sec?.k === "c" ? YZE.sec.i : C.sira[0];
+  const sira = yzeSirala(C.nG, (i) => Math.abs(C.gizli.degerler[i] * C.w(i, j0)));
+  const giris = sira.slice(0, 5).map((i) => ({ ad: `h${i + 1}`, x: C.gizli.degerler[i], w: C.w(i, j0) }));
+  return { baslik: `Çıkış hücresi "${yzeEtiket(tur, j0)}"`, n: C.nG, giris, b: v.cikisB[j0], z: C.z[j0], a: C.cikis.degerler[j0], f: tur === "isaret" ? "sigmoid" : "softmax", cikanlar: null, girisAdi: "Gizli hücre" };
+}
+function yzeHucreSvg(B) {
+  const W = 1000;
+  const H = 320;
+  const p = [];
+  const enW = Math.max(1e-6, ...B.giris.map((g) => Math.abs(g.w)));
+  const yx = (i) => 40 + i * 52;
+  const S = { x: 470, y: 144 };
+  B.giris.forEach((g, i) => {
+    p.push(`<line x1="150" y1="${yx(i)}" x2="${S.x - 34}" y2="${S.y}" class="yze-cizgi ${g.w >= 0 ? "yze-pos" : "yze-neg"}" style="stroke-width:${(0.8 + 3 * (Math.abs(g.w) / enW)).toFixed(2)}"/>`);
+    p.push(`<circle cx="130" cy="${yx(i)}" r="18" class="yze-giris"/><text x="130" y="${yx(i) + 4}" text-anchor="middle" class="hucre-yazi">${esc(g.ad)}</text>`);
+    p.push(`<text x="104" y="${yx(i) + 4}" text-anchor="end">${yzeSayi(g.x)}</text>`);
+    const mx = 150 + (S.x - 34 - 150) * 0.55;
+    const my = yx(i) + (S.y - yx(i)) * 0.55;
+    p.push(`<text x="${mx}" y="${my - 6}" text-anchor="middle" class="${g.w >= 0 ? "yazi-pos" : "yazi-neg"}">w = ${yzeIsaretli(g.w)}</text>`);
+  });
+  p.push(`<text x="130" y="${yx(5) + 6}" text-anchor="middle" class="soluk">… toplam ${B.n} giriş</text>`);
+  // Σ
+  p.push(`<circle cx="${S.x}" cy="${S.y}" r="34" class="yze-sigma"/><text x="${S.x}" y="${S.y + 10}" text-anchor="middle" class="sigma">Σ</text>`);
+  p.push(`<line x1="${S.x}" y1="40" x2="${S.x}" y2="${S.y - 36}" class="yze-ok"/><text x="${S.x}" y="30" text-anchor="middle">Eşik (b) = ${yzeIsaretli(B.b)}</text>`);
+  p.push(`<line x1="${S.x + 34}" y1="${S.y}" x2="590" y2="${S.y}" class="yze-ok"/><text x="562" y="${S.y - 10}" text-anchor="middle">z = ${yzeSayi(B.z)}</text>`);
+  // f(z) kutusu ve küçük grafik
+  p.push(`<rect x="592" y="${S.y - 46}" width="120" height="92" rx="12" class="yze-kutu"/>`);
+  const fx = (t) => 602 + ((t + 6) / 12) * 100;
+  const fy = (u) => S.y + 30 - u * 56;
+  const egri = [];
+  for (let t = -6; t <= 6; t += 0.25) egri.push(`${fx(t).toFixed(1)},${fy(B.f === "ReLU" ? Math.min(1, Math.max(0, t) / 6) : 1 / (1 + Math.exp(-t))).toFixed(1)}`);
+  p.push(`<polyline points="${egri.join(" ")}" class="yze-egri"/>`);
+  p.push(`<text x="652" y="${S.y - 30}" text-anchor="middle">${B.f}</text>`);
+  p.push(`<line x1="712" y1="${S.y}" x2="790" y2="${S.y}" class="yze-ok"/>`);
+  p.push(`<circle cx="822" cy="${S.y}" r="30" class="yze-cikis"/><text x="822" y="${S.y + 5}" text-anchor="middle" class="hucre-yazi">a = ${yzeSayi(B.a)}</text>`);
+  if (B.cikanlar) {
+    B.cikanlar.forEach((c, i) => {
+      const y = 70 + i * 74;
+      p.push(`<line x1="852" y1="${S.y}" x2="960" y2="${y}" class="yze-cizgi ${c.w >= 0 ? "yze-pos" : "yze-neg"}" style="stroke-width:2"/>`);
+      p.push(`<circle cx="975" cy="${y}" r="15" class="yze-giris"/><text x="975" y="${y + 4}" text-anchor="middle" class="hucre-yazi">${esc(c.ad)}</text>`);
+      p.push(`<text x="905" y="${(S.y + y) / 2 - 8}" text-anchor="middle" class="${c.w >= 0 ? "yazi-pos" : "yazi-neg"}">${yzeIsaretli(c.w)}</text>`);
+    });
+  } else p.push(`<text x="822" y="${S.y + 52}" text-anchor="middle" class="soluk">olasılık %${Math.round(B.a * 100)}</text>`);
+  return `<svg viewBox="0 0 ${W + 20} ${H}" class="yze-svg" role="img" aria-label="Seçilen hücrenin hesabı">${p.join("")}</svg>`;
+}
+
+/** Aktivasyon fonksiyonu grafiği (seçilen hücrenin z'si üzerinde nokta). */
+function yzeAktivasyonSvg(B, v) {
+  if (B.f === "softmax") {
+    const C = yzeCikis(v);
+    const s = C.sira.slice(0, 6);
+    const bar = s
+      .map((j, i) => {
+        const p = C.cikis.degerler[j];
+        const secili = YZE.sec?.k === "c" ? YZE.sec.i === j : i === 0;
+        return `<text x="56" y="${36 + i * 28}" text-anchor="end">${esc(yzeEtiket(YZE.tur, j))}</text><rect x="64" y="${22 + i * 28}" width="${Math.max(2, p * 320)}" height="18" rx="5" class="${secili ? "yze-bar secili" : "yze-bar"}"/><text x="${72 + Math.max(2, p * 320)}" y="${36 + i * 28}">%${Math.round(p * 100)} · z = ${yzeSayi(C.z[j])}</text>`;
+      })
+      .join("");
+    return `<svg viewBox="0 0 470 200" class="yze-svg" role="img" aria-label="Softmax">${bar}</svg>
+      <p class="small">Softmax: <b>olasılık(i) = e<sup>zᵢ</sup> ÷ Σ e<sup>zⱼ</sup></b>. Bütün sınıfların olasılıkları toplanınca %100 olur; z'si en büyük olan sınıf kazanır.</p>`;
+  }
+  const W = 470;
+  const H = 210;
+  const aralik = B.f === "ReLU" ? Math.max(4, Math.ceil(Math.abs(B.z) + 1)) : 8;
+  const x = (t) => 40 + ((t + aralik) / (2 * aralik)) * (W - 60);
+  const fn = B.f === "ReLU" ? (t) => Math.max(0, t) : (t) => 1 / (1 + Math.exp(-t));
+  const enY = B.f === "ReLU" ? aralik : 1;
+  const y = (u) => H - 30 - (u / enY) * (H - 60);
+  const pts = [];
+  for (let i = 0; i <= 120; i++) {
+    const t = -aralik + (i / 120) * 2 * aralik;
+    pts.push(`${x(t).toFixed(1)},${y(fn(t)).toFixed(1)}`);
+  }
+  const zz = Math.max(-aralik, Math.min(aralik, B.z));
+  return `<svg viewBox="0 0 ${W} ${H}" class="yze-svg" role="img" aria-label="${B.f} grafiği">
+    <line x1="40" y1="${y(0)}" x2="${W - 20}" y2="${y(0)}" class="yze-eksen"/><line x1="${x(0)}" y1="20" x2="${x(0)}" y2="${H - 30}" class="yze-eksen"/>
+    <text x="${W - 22}" y="${y(0) + 16}" text-anchor="end" class="soluk">z</text><text x="${x(0) + 6}" y="28" class="soluk">a = ${B.f}(z)</text>
+    ${B.f === "sigmoid" ? `<line x1="40" y1="${y(1)}" x2="${W - 20}" y2="${y(1)}" class="yze-eksen kesik"/><text x="44" y="${y(1) - 4}" class="soluk">1</text>` : ""}
+    <polyline points="${pts.join(" ")}" class="yze-egri kalin"/>
+    <line x1="${x(zz)}" y1="${y(0)}" x2="${x(zz)}" y2="${y(fn(zz))}" class="yze-eksen kesik"/>
+    <circle cx="${x(zz)}" cy="${y(fn(zz))}" r="7" class="yze-nokta"/>
+    <text x="${x(zz) + 10}" y="${y(fn(zz)) - 10}">z = ${yzeSayi(B.z)} → a = ${yzeSayi(B.a)}</text></svg>
+    <p class="small">${B.f === "ReLU" ? "ReLU: <b>a = en büyük(0, z)</b>. z eksi ise hücre susar (a = 0); artı ise z'yi olduğu gibi geçirir." : "Sigmoid: <b>a = 1 ÷ (1 + e<sup>−z</sup>)</b>. Her sayıyı 0 ile 1 arasına sıkıştırır; 0,5'ten büyükse ağ \"işaretli\" der."}</p>`;
+}
+
+/** Seçime göre matris kesiti: çıkış katmanı (gizli → çıkış) ya da gizli katman (düzleştirme → gizli). */
+function yzeMatrisVerisi(v) {
+  const tur = YZE.tur;
+  if (YZE.sec?.k === "g") {
+    const K = v.gizliKesit;
+    if (!K || v.secili !== YZE.sec.i) return null;
+    return { katman: "Gizli katman", f: "ReLU", satir: K.sat.map((h) => `h${h + 1}`), sutun: K.sut.map((f) => `x${f + 1}`), W: K.W, x: K.x, b: K.b, z: K.z, a: K.z.map((z) => Math.max(0, z)), aBicim: (d) => yzeSayi(d), secili: 0, tumSatir: v.katmanlar.filter((k) => k.tip === "Dense").slice(-2)[0].n, tumSutun: v.duzlestirme.length };
+  }
+  const C = yzeCikis(v);
+  let sat = C.sira.slice(0, Math.min(5, C.nC));
+  const j0 = YZE.sec?.k === "c" ? YZE.sec.i : C.sira[0];
+  if (!sat.includes(j0)) sat = [...sat.slice(0, 4), j0];
+  const sut = yzeSirala(C.nG, (i) => C.gizli.degerler[i]).slice(0, 5);
+  return { katman: "Çıkış katmanı", f: tur === "isaret" ? "sigmoid" : "softmax", satir: sat.map((j) => yzeEtiket(tur, j)), sutun: sut.map((i) => `h${i + 1}`), W: sat.map((j) => sut.map((i) => C.w(i, j))), x: sut.map((i) => C.gizli.degerler[i]), b: sat.map((j) => v.cikisB[j]), z: sat.map((j) => C.z[j]), a: sat.map((j) => C.cikis.degerler[j]), aBicim: (p) => `%${Math.round(p * 100)}`, secili: sat.indexOf(j0), tumSatir: C.nC, tumSutun: C.nG };
+}
+/** Bilimsel gösterim: 0,000012 → 1,20 × 10⁻⁵ */
+function yzeBilimsel(v) {
+  if (v === 0) return "0";
+  if (Math.abs(v) >= 0.01 && Math.abs(v) < 1e4) return yzeSayi(v, 4);
+  const us = Math.floor(Math.log10(Math.abs(v)));
+  const ust = String(us).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+  return `${yzeSayi(v / 10 ** us, 2)} × 10${ust}`;
+}
+/** Determinant (Gauss yok etmesi); adımları da döndürür. */
+function yzeDeterminant(A0) {
+  const n = A0.length;
+  const A = A0.map((r) => [...r]);
+  let det = 1;
+  let degisim = 0;
+  for (let k = 0; k < n; k++) {
+    let p = k;
+    for (let r = k + 1; r < n; r++) if (Math.abs(A[r][k]) > Math.abs(A[p][k])) p = r;
+    if (Math.abs(A[p][k]) < 1e-12) return { det: 0, ucgen: A, degisim };
+    if (p !== k) {
+      [A[p], A[k]] = [A[k], A[p]];
+      degisim++;
+    }
+    for (let r = k + 1; r < n; r++) {
+      const c = A[r][k] / A[k][k];
+      for (let s = k; s < n; s++) A[r][s] -= c * A[k][s];
+    }
+  }
+  for (let k = 0; k < n; k++) det *= A[k][k];
+  return { det: degisim % 2 ? -det : det, ucgen: A, degisim };
+}
+const yzeMatrisTablo = (W, sinif = "", renk = null) => `<div class="yze-m ${sinif}"><table>${W.map((r) => `<tr>${r.map((d) => `<td style="${renk ? renk(d) : ""}">${yzeSayi(d)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+function yzeDeterminantHtml(M) {
+  const k = Math.min(M.W.length, M.W[0].length);
+  if (k < 2)
+    return `<h3>Determinant</h3><p class="small">Determinant yalnızca <b>kare</b> (satır sayısı = sütun sayısı) bir matriste hesaplanır. Bu kesit ${M.W.length}×${M.W[0].length}. 5×5'lik bir kare matris için yukarıdaki çizimde bir <b>gizli katman hücresine</b> tıklayın.</p>`;
+  const W = M.W.slice(0, k).map((r) => r.slice(0, k));
+  const s = yzeSayi;
+  const [[a, b], [c, d]] = W;
+  let html = `<h3>Determinant: det(W)</h3>
+    <p class="small muted" style="margin-top:0">Determinant, kare bir matristen hesaplanan tek bir sayıdır. Ağın kesitindeki gerçek ağırlıklardan (W, ${k}×${k}) hesaplandı.</p>
+    <p class="small"><b>2×2 (sol üst köşe):</b> det = a·d − b·c = (${s(a)} · ${s(d)}) − (${s(b)} · ${s(c)}) = <b>${yzeBilimsel(a * d - b * c)}</b></p>`;
+  if (k >= 3) {
+    const [[a1, b1, c1], [d1, e1, f1], [g1, h1, i1]] = W;
+    const t = [a1 * e1 * i1, b1 * f1 * g1, c1 * d1 * h1, c1 * e1 * g1, b1 * d1 * i1, a1 * f1 * h1];
+    html += `<p class="small"><b>3×3 (Sarrus kuralı):</b> det = a·e·i + b·f·g + c·d·h − c·e·g − b·d·i − a·f·h<br>= ${t.slice(0, 3).map(yzeBilimsel).join(" + ")} − ${t.slice(3).map(yzeBilimsel).join(" − ")} = <b>${yzeBilimsel(t[0] + t[1] + t[2] - t[3] - t[4] - t[5])}</b></p>`;
+  }
+  const D = yzeDeterminant(W);
+  const kosegen = D.ucgen.map((r, i) => r[i]);
+  html += `<p class="small"><b>${k}×${k} (satır işlemleriyle):</b> Matris, satırlar birbirinden çıkarılarak <b>üçgen</b> hâle getirilir (köşegenin altı sıfır olur). Determinant, köşegendeki sayıların çarpımıdır${D.degisim ? ` (${D.degisim} kez satır yer değiştirdiği için işareti ${D.degisim % 2 ? "değişir" : "değişmez"})` : ""}.</p>
+    <div class="yze-matris"><div class="yze-mblok">${yzeMatrisTablo(W)}<div class="yze-mad">W</div></div><span class="yze-isaret">→</span><div class="yze-mblok">${yzeMatrisTablo(D.ucgen, "", (x) => (Math.abs(x) < 1e-9 ? "opacity:.35" : ""))}<div class="yze-mad">üçgen hâli</div></div></div>
+    <p class="small">det(W) = ${kosegen.map((x) => `(${s(x, 3)})`).join(" · ")}${D.degisim % 2 ? " · (−1)" : ""} = <b class="yze-det">${yzeBilimsel(D.det)}</b></p>
+    <p class="small muted">Ne anlama gelir? Determinant sıfıra çok yakınsa bu hücrelerin ağırlıkları birbirine benziyor, yani aynı şeye bakıyorlar demektir; sıfırdan uzaksa her hücre farklı bir özelliği yakalıyor demektir. Ağ cevabını bulurken determinant kullanmaz; o, Z = W·x + b çarpımını yapar. Determinant matrisi tanımak için gösterilir.</p>`;
+  return html;
+}
+/** Matris gösterimi: Z = W·x + b → a (kesit) + determinant. */
+function yzeMatrisHtml(v) {
+  const M = yzeMatrisVerisi(v);
+  if (!M) return `<p class="muted"><span class="spinner"></span> Matris hesaplanıyor…</p>`;
+  const enW = Math.max(1e-6, ...M.W.flat().map(Math.abs));
+  const renk = (wv) => `background:${wv >= 0 ? "rgba(240,138,36," : "rgba(138,92,240,"}${(0.12 + 0.55 * (Math.abs(wv) / enW)).toFixed(2)})`;
+  const sec = (i) => (i === M.secili ? ' class="yze-satir-secili"' : "");
+  const kolon = (dizi, ad, bicim = yzeSayi) => `<div class="yze-mblok"><div class="yze-m"><table>${dizi.map((d, i) => `<tr${sec(i)}><td>${bicim(d)}</td></tr>`).join("")}</table></div><div class="yze-mad">${ad}</div></div>`;
+  const Wt = `<div class="yze-mblok"><div class="yze-m"><table>${M.W.map((r, j) => `<tr${sec(j)}>${r.map((w) => `<td style="${renk(w)}">${yzeIsaretli(w)}</td>`).join("")}</tr>`).join("")}</table></div><div class="yze-mad">W (${M.W.length}×${M.W[0].length})</div></div>`;
+  const etk = `<div class="yze-mblok"><div class="yze-m yok"><table>${M.satir.map((t, i) => `<tr${sec(i)}><td><b>${esc(t)}</b></td></tr>`).join("")}</table></div><div class="yze-mad">hücre</div></div>`;
+  const xAd = `<div class="yze-mblok"><div class="yze-m yok"><table>${M.sutun.map((t) => `<tr><td class="muted">${esc(t)}</td></tr>`).join("")}</table></div><div class="yze-mad">giriş</div></div>`;
+  return `<p class="small" style="margin-top:0"><b>${M.katman}</b> · Z = W·x + b, sonra a = ${M.f}(Z)</p>
+    <div class="yze-matris">${etk}${kolon(M.z, `Z (${M.z.length}×1)`)}<span class="yze-isaret">=</span>${Wt}<span class="yze-isaret">·</span>${xAd}${kolon(M.x, `x (${M.x.length}×1)`)}<span class="yze-isaret">+</span>${kolon(M.b, `b (${M.b.length}×1)`)}<span class="yze-isaret">→</span>${kolon(M.a, `a = ${M.f}(Z)`, M.aBicim)}</div>
+    <p class="small muted">Tabloda ağın gerçek ağırlıklarından <b>${M.W.length}×${M.W[0].length}'lik bir kesit</b> var (tamamı ${M.tumSatir}×${M.tumSutun}). Z'nin değerleri ${M.tumSutun} girişin <b>hepsiyle</b> hesaplanmıştır; bu yüzden yalnız tablodaki 5 girişle çarpınca aynı sayı çıkmaz. Seçili hücrenin satırı vurgulu. Turuncu = artı ağırlık, mor = eksi ağırlık.</p>
+    ${yzeDeterminantHtml(M)}`;
+}
+
+/** Kayıp grafiği (çizgi). */
+function yzeKayipSvg(seriler, bos) {
+  const W = 640;
+  const H = 190;
+  const hepsi = seriler.flatMap((s) => s.degerler);
+  if (!hepsi.length) return `<p class="muted small">${bos}</p>`;
+  const en = Math.max(...hepsi, 1e-6);
+  const n = Math.max(2, ...seriler.map((s) => s.degerler.length));
+  const x = (i) => 46 + (i / (n - 1)) * (W - 60);
+  const y = (v) => H - 26 - (v / en) * (H - 46);
+  const cizgiler = seriler
+    .filter((s) => s.degerler.length)
+    .map((s) => `<polyline points="${s.degerler.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" style="fill:none;stroke:${s.renk};stroke-width:2.2;stroke-linejoin:round"/>`)
+    .join("");
+  const efsane = seriler.map((s, i) => `<rect x="${50 + i * 150}" y="4" width="12" height="12" rx="3" style="fill:${s.renk}"/><text x="${66 + i * 150}" y="14">${esc(s.ad)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="yze-svg yze-grafik" role="img" aria-label="Kayıp grafiği">
+    <line x1="46" y1="${H - 26}" x2="${W - 10}" y2="${H - 26}" class="yze-eksen"/><line x1="46" y1="20" x2="46" y2="${H - 26}" class="yze-eksen"/>
+    <text x="40" y="${y(en) + 4}" text-anchor="end" class="soluk">${yzeSayi(en, en < 0.1 ? 3 : 2)}</text><text x="40" y="${H - 22}" text-anchor="end" class="soluk">0</text>
+    <text x="${W - 10}" y="${H - 8}" text-anchor="end" class="soluk">adım →</text>${cizgiler}${efsane}</svg>`;
+}
+
+// ---------- Ekran ----------
+EKRAN.yzegitim = (el) => {
+  if (!yzVar()) {
+    el.innerHTML = `<h1>🔬 Yapay Zekâ Eğitimi</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı (YapayZeka klasörü ya da vendor/tf-kaynak.js eksik).</div>`;
+    return;
+  }
+  const dugme = (t, ad) => `<button class="btn small ${YZE.tur === t ? "primary" : ""}" data-yzetur="${t}">${ad}</button>`;
+  const d = YZE.demo;
+  el.innerHTML = `
+    <h1>🔬 Yapay Zekâ Eğitimi</h1>
+    <p class="muted" style="margin-top:-6px">Yapay zekânızın içi: bir el yazısı örneği ağa girer, katman katman hücrelerden geçer ve ağ bir karar verir. Bir hücreye tıklayın, içindeki hesabı görün. Aşağıda ağın nasıl eğitildiğini canlı izleyebilirsiniz.</p>
+    <div class="card"><div class="toolbar" style="align-items:center">
+      <b>Ağ:</b> ${dugme("harf", "🔤 Harf ağı")} ${dugme("rakam", "🔢 Rakam ağı")} ${dugme("isaret", "✔️ İşaret ağı")}
+      <button class="btn small" id="yzeYeni">🎲 Başka örnek</button>
+      <span class="small muted" id="yzeOrnekBilgi"></span></div>
+      <div id="yzeAg" class="yze-alan"><p class="muted"><span class="spinner"></span> Ağ hazırlanıyor…</p></div>
+      <p class="small muted" style="margin:4px 0 0">Daireler hücrelerdir: <b>doluluk</b> hücrenin ne kadar etkin olduğunu (a) gösterir. Çizgiler ağırlıklardır: <span class="yze-renk pos">turuncu = artı</span>, <span class="yze-renk neg">mor = eksi</span>, kalın çizgi = büyük ağırlık. <span class="yze-renk kaz">Kırmızı kenarlı</span> hücre ağın kararıdır. <b>Bir hücreye tıklayın:</b> nasıl hesaplandığı, fonksiyon grafiği, matrisi ve determinantı açılır.</p></div>
+    <div class="card" id="yzeDetay"></div>
+    <div class="card"><h2>🎬 Canlı eğitim (gösteri)</h2>
+      <p class="small muted" style="margin-top:0">Gösteri, yapay zekânızın <b>kopyası</b> üzerinde çalışır; asıl ağ değişmez. Her adımda 16 örnek ağa girer (ileri yayılım), ağın yanılgısı ölçülür (kayıp), sonra hata geriye doğru dağıtılıp ağırlıklar biraz düzeltilir (geri yayılım). Yukarıdaki çizim her adımda yenilenir; kesikli akan çizgiler o adımda en çok değişen ağırlıklardır.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="yzeBasla" ${d.calisiyor ? "disabled" : ""}>▶ Eğitimi izle</button>
+        <button class="btn" id="yzeAdim" ${d.calisiyor ? "disabled" : ""}>⏭ Bir adım</button>
+        <button class="btn" id="yzeDur" ${d.calisiyor ? "" : "disabled"}>⏸ Durdur</button>
+        <button class="btn small danger" id="yzeSifir" ${d.acik ? "" : "disabled"}>↩️ Asıl ağa dön</button>
+      </div>
+      <div class="yze-faz" id="yzeFaz"><span data-faz="1">1 → İleri yayılım</span><span data-faz="2">2 Hata (kayıp) hesaplanır</span><span data-faz="3">3 ← Geri yayılım: ağırlıklar düzeltilir (ΔW)</span></div>
+      <div id="yzeDemoBilgi" class="small"></div>
+      <div id="yzeDemoGrafik"></div>
+      <div id="yzeDelta" class="small"></div></div>
+    <div class="card"><h2>📈 Gerçek eğitimler (canlı)</h2>
+      <p class="small muted" style="margin-top:0">"Şimdi eğit" ya da program boştayken kendiliğinden yapılan <b>gerçek</b> eğitimlerin her adımı burada çizilir. Kayıp düştükçe ağ öğreniyor demektir. Eğitim arka planda ayrı bir iş parçacığında yürür; program yavaşlamaz.</p>
+      <div id="yzeGercek"></div>
+      <p class="small muted">Hesap motoru: <b>${YZ.backend === "webgl" ? "Ekran kartı (WebGL)" : YZ.backend ? "İşlemci (CPU)" : "–"}</b> · Arka plan işçisi (Web Worker)</p></div>`;
+  el.querySelectorAll("[data-yzetur]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (YZE.tur === b.dataset.yzetur) return;
+      await yzeDemoKapat();
+      YZE.tur = b.dataset.yzetur;
+      YZE.veri = null;
+      yzeYeniOrnek();
+      ciz();
+      yzeGetir();
+    })
+  );
+  el.querySelector("#yzeYeni").addEventListener("click", () => {
+    yzeYeniOrnek();
+    yzeGetir();
+  });
+  el.querySelector("#yzeAg").addEventListener("click", (e) => yzeSecTikla(e.target.closest("[data-sec]")));
+  el.querySelector("#yzeAg").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      yzeSecTikla(e.target.closest("[data-sec]"));
+    }
+  });
+  el.querySelector("#yzeBasla").addEventListener("click", () => yzeDemoBaslat(true));
+  el.querySelector("#yzeAdim").addEventListener("click", () => yzeDemoBaslat(false));
+  el.querySelector("#yzeDur").addEventListener("click", () => {
+    YZE.demo.calisiyor = false;
+    yzeDemoDugmeler();
+  });
+  el.querySelector("#yzeSifir").addEventListener("click", async () => {
+    await yzeDemoKapat();
+    ciz();
+    yzeGetir();
+  });
+  if (!YZE.ornek) yzeYeniOrnek();
+  if (YZE.veri && !YZE.yukleniyor) yzeCiz();
+  else if (!YZE.yukleniyor) yzeGetir();
+  yzeDemoCiz();
+  yzeGercekCiz();
+};
+
+function yzeSecTikla(g) {
+  if (!g) return;
+  const [k, i] = g.dataset.sec.split(":");
+  YZE.sec = { k, i: +i };
+  yzeCiz();
+  yzePencereAc(); // hücrenin hesabı açılır pencerede
+  if (k === "g") yzeGetir(); // gizli hücrenin giriş ağırlıkları işçiden gelir
+}
+
+function yzeCiz() {
+  if (G.tab !== "yzegitim") return;
+  const $ = (id) => document.getElementById(id);
+  if (!$("yzeAg")) return;
+  if (YZE.hata) {
+    $("yzeAg").innerHTML = `<div class="card uyari">⚠ ${esc(YZE.hata)}</div>`;
+    return;
+  }
+  const v = YZE.veri;
+  if (!v || !YZE.ornek) return;
+  const C = yzeCikis(v);
+  const tahmin = YZE.tur === "isaret" ? (C.cikis.degerler[0] >= 0.5 ? "İşaretli" : "Boş") : yzeEtiket(YZE.tur, C.sira[0]);
+  const dogru = YZE.tur === "isaret" ? (YZE.ornek.y ? "İşaretli" : "Boş") : yzeEtiket(YZE.tur, YZE.ornek.y);
+  const kaynak = { ogretmen: "öğretmen düzeltmesi", dosya: "dosyadan", otomatik: "öğrenci ödevinden", baslangic: "başlangıç örneği" }[YZE.ornek.kaynak] || "";
+  $("yzeOrnekBilgi").innerHTML = `Örnek (${kaynak}) · Doğru cevap: <b>${esc(dogru)}</b> · Ağın tahmini: <b class="${tahmin === dogru ? "yze-dogru" : "yze-yanlis"}">${esc(tahmin)} ${tahmin === dogru ? "✓" : "✗"}</b>${YZE.demo.acik ? ' · <span class="chip">Gösteri kopyası</span>' : ""}`;
+  $("yzeAg").innerHTML = yzeAgSvg(v);
+  const detay = yzeDetayHtml(v);
+  $("yzeDetay").innerHTML = detay;
+  const pen = document.getElementById("yzePencere");
+  if (pen && !pen.hidden) pen.querySelector(".yze-pencere-icerik").innerHTML = detay;
+}
+/** Seçilen hücrenin bütün açıklaması: hesap, formül, fonksiyon grafiği, matris, determinant. */
+function yzeDetayHtml(v) {
+  const B = yzeHucreBilgisi(v);
+  if (!B) return `<p class="muted"><span class="spinner"></span> Hücre hesaplanıyor…</p>`;
+  const katki = B.giris.reduce((t, g) => t + g.x * g.w, 0);
+  const diger = B.z - B.b - katki;
+  return `<h2>🔎 ${esc(B.baslik)}: nasıl hesaplanıyor?</h2>
+    <div class="yze-alan">${yzeHucreSvg(B)}</div>
+    <div class="small"><p><b>1. Toplama:</b> z = ${B.giris.map((g) => `(${yzeIsaretli(g.w)} · ${yzeSayi(g.x)})`).join(" + ")} + <span class="muted">diğer ${B.n - B.giris.length} girişin katkısı (${yzeIsaretli(diger)})</span> + b (${yzeIsaretli(B.b)}) = <b>${yzeSayi(B.z)}</b></p>
+    <p><b>2. Aktivasyon:</b> a = ${B.f}(z) = <b>${B.f === "softmax" ? `%${Math.round(B.a * 100)}` : yzeSayi(B.a)}</b>. Bir hücre, gelen her sayıyı kendi ağırlığıyla çarpar, hepsini toplar, eşiği (b) ekler ve sonucu aktivasyon fonksiyonundan geçirir. Eğitim, bu ağırlıkları ve eşikleri yavaş yavaş düzeltmektir.</p></div>
+    <div class="yze-izgara">
+      <div><h3>📉 Fonksiyonun grafiği</h3>${yzeAktivasyonSvg(B, v)}</div>
+      <div><h3>🧮 Matris: Z = W·x + b</h3>${yzeMatrisHtml(v)}</div>
+    </div>`;
+}
+function yzePencereAc() {
+  let pen = document.getElementById("yzePencere");
+  if (!pen) {
+    pen = document.createElement("div");
+    pen.id = "yzePencere";
+    pen.className = "yze-pencere-arka";
+    pen.innerHTML = `<div class="yze-pencere" role="dialog" aria-modal="true" aria-label="Hücrenin hesabı"><button class="btn small yze-kapat" aria-label="Kapat">✕ Kapat</button><div class="yze-pencere-icerik"></div></div>`;
+    document.body.appendChild(pen);
+    pen.addEventListener("click", (e) => {
+      if (e.target === pen || e.target.closest(".yze-kapat")) yzePencereKapat();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") yzePencereKapat();
+    });
+  }
+  pen.hidden = false;
+  pen.querySelector(".yze-pencere-icerik").innerHTML = YZE.veri ? yzeDetayHtml(YZE.veri) : "";
+  pen.querySelector(".yze-kapat").focus();
+}
+function yzePencereKapat() {
+  const pen = document.getElementById("yzePencere");
+  if (pen) pen.hidden = true;
+}
+
+function yzeDemoDugmeler() {
+  const d = YZE.demo;
+  const $ = (id) => document.getElementById(id);
+  if (!$("yzeBasla")) return;
+  $("yzeBasla").disabled = d.calisiyor;
+  $("yzeAdim").disabled = d.calisiyor;
+  $("yzeDur").disabled = !d.calisiyor;
+  $("yzeSifir").disabled = !d.acik;
+}
+function yzeDemoCiz() {
+  const d = YZE.demo;
+  const $ = (id) => document.getElementById(id);
+  if (!$("yzeDemoBilgi")) return;
+  document.querySelectorAll("#yzeFaz span").forEach((s) => s.classList.toggle("aktif", +s.dataset.faz === d.faz));
+  $("yzeDemoBilgi").innerHTML = d.adim
+    ? `Adım: <b>${d.adim}</b> · Kayıp: <b>${yzeSayi(d.kayiplar[d.kayiplar.length - 1], 3)}</b> · Bu 16 örnekte doğruluk: <b>%${Math.round((d.dogruluk || 0) * 100)}</b>`
+    : `<span class="muted">Henüz adım atılmadı.</span>`;
+  $("yzeDemoGrafik").innerHTML = yzeKayipSvg([{ ad: `${AG_ADI[YZE.tur]} ağı (gösteri)`, renk: "var(--primary)", degerler: d.kayiplar }], "▶ Eğitimi izle'ye basınca kayıp grafiği burada çizilir.");
+  if (d.deltaW && YZE.veri) {
+    const C = yzeCikis(YZE.veri);
+    const en = yzeSirala(d.deltaW.length, (k) => Math.abs(d.deltaW[k])).slice(0, 5);
+    $("yzeDelta").innerHTML = `<b>Bu adımda en çok değişen ağırlıklar (ΔW, gizli → çıkış):</b> ${en.map((k) => `<span class="chip">h${Math.floor(k / C.nC) + 1} → ${esc(yzeEtiket(YZE.tur, k % C.nC))}: ${yzeIsaretli(d.deltaW[k], 4)}</span>`).join(" ")}`;
+  } else $("yzeDelta").innerHTML = "";
+}
+function yzeGercekCiz() {
+  const el = document.getElementById("yzeGercek");
+  if (!el) return;
+  const k = GERCEK_EGITIM.kayitlar;
+  const seriler = ["harf", "rakam", "isaret"].map((t, i) => ({ ad: `${AG_ADI[t]} ağı`, renk: YZE_RENK[i], degerler: k.filter((o) => o.tur === t).map((o) => o.kayip) }));
+  const son = k[k.length - 1];
+  el.innerHTML =
+    yzeKayipSvg(seriler, "Bu oturumda henüz gerçek eğitim olmadı. Yapay Zekâ sekmesinden \"Şimdi eğit\"e basın ya da program boştayken kendiliğinden eğitilmesini bekleyin.") +
+    (son ? `<p class="small">Son adım: <b>${AG_ADI[son.tur]} ağı</b> · ${son.mod === "bosta" ? "boşta eğitim" : "öğretmen eğitimi"} · kayıp <b>${yzeSayi(son.kayip, 3)}</b>${son.dogruluk != null ? ` · doğruluk %${Math.round(son.dogruluk * 100)}` : ""}</p>` : "");
+}
+
+const yzeBekle = (ms) => new Promise((r) => setTimeout(r, ms));
+function yzeDemoBaslat(surekli) {
+  const d = YZE.demo;
+  if (d.calisiyor || d.dongu || !YZE.ornek) return;
+  d.calisiyor = true;
+  YZE.hata = null;
+  yzeDemoDugmeler();
+  // Döngü bitene kadar gösteri kopyası silinmez (yzeDemoKapat bunu bekler).
+  d.dongu = yzeDemoDongu(surekli).finally(() => (d.dongu = null));
+  return d.dongu;
+}
+async function yzeDemoDongu(surekli) {
+  const d = YZE.demo;
+  try {
+    if (!d.acik) {
+      const { kendi } = yzeOrnekHavuzu(YZE.tur);
+      await isci("demoBasla", { tur: YZE.tur, ornekler: kendi.slice(-400).map((o) => ({ x: o.x, y: o.y })) });
+      d.acik = true;
+      d.adim = 0;
+      d.kayiplar = [];
+    }
+    do {
+      d.faz = 1;
+      yzeDemoCiz();
+      await yzeBekle(surekli ? 220 : 120);
+      const secili = YZE.sec?.k === "g" ? YZE.sec.i : null;
+      const r = await isci("demoAdim", { x: YZE.ornek.x, secili });
+      d.faz = 2;
+      d.adim = r.adim;
+      d.kayiplar.push(r.kayip);
+      if (d.kayiplar.length > 300) d.kayiplar.shift();
+      d.dogruluk = r.dogruluk;
+      yzeDemoCiz();
+      await yzeBekle(surekli ? 220 : 120);
+      d.faz = 3;
+      d.deltaW = r.deltaW;
+      YZE.veri = { ...r.gorsel, secili };
+      yzeCiz();
+      yzeDemoCiz();
+      await yzeBekle(surekli ? 320 : 0);
+    } while (d.calisiyor && surekli && G.tab === "yzegitim");
+  } catch (e) {
+    YZE.hata = e.message;
+    yzeCiz();
+  }
+  d.calisiyor = false;
+  d.faz = 0;
+  yzeDemoDugmeler();
+  yzeDemoCiz();
+}
+async function yzeDemoKapat() {
+  const d = YZE.demo;
+  d.calisiyor = false;
+  if (d.dongu) await d.dongu; // süren adım bitsin
+  YZE.hata = null;
+  if (d.acik) await isci("demoBitir").catch(() => {});
+  Object.assign(d, { acik: false, adim: 0, kayiplar: [], dogruluk: null, faz: 0, deltaW: null });
+  YZE.veri = null;
+}
 
 // ---------------------------------------------------------------------------
 // AYARLAR / YEDEK
@@ -2943,12 +3579,15 @@ async function yedektenYukle(dosya) {
   const veri = JSON.parse(await dosya.text());
   if (veri.program !== "odev-kontrol") throw new Error("Bu dosya bir Ödev Kontrol yedeği değil.");
   await DB.clearAll();
-  for (const s of STORES)
+  for (const s of STORES) {
+    const kayitlar = [];
     for (const o0 of veri[s] || []) {
       const o = JSON.parse(JSON.stringify(o0), (k, v) => (v && typeof v === "object" && v.$u8 != null ? YapayZeka.b64.oku(v.$u8) : v));
       for (const k of Object.keys(o)) if (o[k]?.$blob) o[k] = await (await fetch(o[k].$blob)).blob();
-      await DB.put(s, o);
+      kayitlar.push(o);
     }
+    await DB.putCok(s, kayitlar);
+  }
   if (veri.yzModel) await DB.req("kv", "readwrite", (st) => st.put(veri.yzModel, "yzModel"));
   A = { ...VARSAYILAN_AYARLAR, ...(veri.ayarlar || {}) };
   await DB.saveAyarlar();
@@ -2959,6 +3598,7 @@ function temaUygula() {
   document.documentElement.dataset.tema = A.tema === "koyu" ? "koyu" : "acik";
 }
 
+const VT_AD = { siniflar: "Sınıflar", ogrenciler: "Öğrenciler", kazanimlar: "Kazanımlar", kaynaklar: "Eğitim dosyaları", odevler: "Ödevler", sayfalar: "Ödev sayfaları", gonderimler: "Öğrenci gönderimleri", yzOrnekler: "Yapay zekâ eğitim örnekleri", egitimKuyrugu: "Geçici yedekler (boşta eğitim)" };
 EKRAN.ayar = (el) => {
   el.innerHTML = `
     <h1>⚙️ Ayarlar</h1>
@@ -2976,6 +3616,10 @@ EKRAN.ayar = (el) => {
       <div>
         <div class="card"><h2>Yedek</h2><p class="muted small">Veriler bu bilgisayardaki tarayıcının içinde saklanır. Tarayıcının "tüm site verilerini temizle" seçeneği verileri siler. Düzenli yedek alın.</p>
           <div class="toolbar"><button class="btn primary" id="yedek">💾 Yedek al</button><label class="btn">📂 Yedekten yükle<input type="file" id="geriYukle" accept=".json" class="dosya-input"></label></div></div>
+        <div class="card"><h2>🗄️ Veritabanı</h2>
+          <p class="small" style="margin-top:0"><b>IndexedDB + bellek önbelleği.</b> Veriler tarayıcının kendi veritabanında (IndexedDB) durur; program açılınca hepsi belleğe alınır, okumalar bellekten anında yapılır. Çok kayıt tek seferde (tek işlemde) yazılır. Ek kütüphane, sunucu ve internet gerekmez.</p>
+          <table>${STORES.map((s) => `<tr><td>${VT_AD[s] || s}</td><td class="sag"><b>${D[s].size}</b> kayıt</td></tr>`).join("")}
+          <tr><td>Kullanılan alan</td><td class="sag"><b id="vtAlan">…</b></td></tr></table></div>
         <div class="card telif-kart"><h2>©️ Fikrî mülkiyet</h2><p><b>Ödev Kontrol</b><br>© 2026 Şafak Ulusoy. Tüm hakları saklıdır.</p>
           <p class="small">Bu yazılım, kodu, tasarımı ve içeriği Şafak Ulusoy'un fikrî mülkiyetidir (5846 sayılı Fikir ve Sanat Eserleri Kanunu). Sahibinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması, satılması ya da başka bir programa örnek alınarak benzerinin yapılması <b>yasaktır</b>.</p>
           <p class="small muted">Kullanılan açık kaynak kütüphaneler (OpenCV, Tesseract, TensorFlow.js, pdf.js, SheetJS) kendi lisanslarıyla vendor klasöründedir.</p></div>
@@ -2984,6 +3628,10 @@ EKRAN.ayar = (el) => {
         <div class="card"><h2>Hakkında</h2><p class="small muted">Ödev Kontrol bütün işlemleri bu bilgisayarda yapar; fotoğraflar hiçbir yere gönderilmez ve internet gerekmez. Fotoğraf okuma: OpenCV (sayfa eşleştirme, el yazısı ayırma) ve Tesseract (basılı yazı okuma). Excel: SheetJS.</p></div>
       </div>
     </div>`;
+  navigator.storage?.estimate?.().then((t) => {
+    const e = document.getElementById("vtAlan");
+    if (e) e.textContent = `${(t.usage / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB`;
+  }).catch(() => {});
   el.querySelector("#tema").onclick = async () => {
     A.tema = A.tema === "koyu" ? "acik" : "koyu";
     temaUygula();

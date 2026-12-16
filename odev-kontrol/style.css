@@ -232,3 +232,67 @@ dialog::backdrop { background: var(--backdrop); }
 
 /* Fikrî mülkiyet satırı */
 footer.telif { text-align: center; font-size: 12px; color: var(--muted); padding: 18px 16px 28px; }
+
+/* ---------- YZ Eğitimi sekmesi ---------- */
+.yze-alan { overflow-x: auto; }
+.yze-svg { width: 100%; height: auto; display: block; }
+.yze-alan .yze-svg { min-width: 560px; }
+.yze-svg text { fill: var(--text); font: 600 12px var(--font-govde); }
+.yze-svg text.soluk { fill: var(--muted); font-weight: 600; font-size: 11px; }
+.yze-svg text.hucre-yazi { font-size: 11px; font-weight: 800; }
+.yze-svg text.sigma { font-size: 30px; font-weight: 800; }
+.yze-svg text.yazi-pos { fill: #c9661a; } .yze-svg text.yazi-neg { fill: #7a4fe0; }
+.yze-cizgi { fill: none; stroke-linecap: round; }
+.yze-pos { stroke: #f08a24; } .yze-neg { stroke: #8a5cf0; }
+.yze-gri { stroke: var(--line-strong); stroke-width: .5; opacity: .45; }
+.yze-cizgi.degisti { stroke-dasharray: 5 4; animation: yzeAkis .5s linear infinite; }
+@keyframes yzeAkis { to { stroke-dashoffset: -18; } }
+.yze-ok { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: none; }
+.yze-cerceve { fill: none; stroke: var(--line-strong); stroke-width: 1.2; }
+.yze-hucre .dis { fill: var(--card); }
+.yze-hucre .dolu { fill: color-mix(in srgb, var(--primary) 55%, transparent); }
+.yze-hucre .kenar { fill: none; stroke: var(--line-strong); stroke-width: 1.6; }
+.yze-hucre.kucuk .dolu { fill: color-mix(in srgb, var(--muted) 55%, transparent); }
+.yze-hucre[data-sec] { cursor: pointer; }
+.yze-hucre[data-sec]:hover .kenar, .yze-hucre[data-sec]:focus .kenar { stroke: var(--text); stroke-width: 2.4; }
+.yze-hucre:focus { outline: none; }
+.yze-hucre.kazanan .kenar { stroke: #e0383e; stroke-width: 3.2; }
+.yze-hucre.kazanan .dolu { fill: rgba(224, 56, 62, .55); }
+.yze-hucre.secili .kenar { stroke: var(--text); stroke-width: 3.2; stroke-dasharray: 4 2; }
+.yze-giris { fill: var(--chip); stroke: var(--chip-line); stroke-width: 1.5; }
+.yze-sigma, .yze-cikis { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 2; }
+.yze-kutu { fill: var(--card); stroke: var(--line-strong); stroke-width: 1.5; }
+.yze-egri { fill: none; stroke: var(--primary); stroke-width: 2; }
+.yze-egri.kalin { stroke-width: 3; }
+.yze-eksen { stroke: var(--line-strong); stroke-width: 1.2; }
+.yze-eksen.kesik { stroke-dasharray: 4 3; }
+.yze-nokta { fill: #e0383e; stroke: var(--card); stroke-width: 2; }
+.yze-bar { fill: color-mix(in srgb, var(--primary) 45%, transparent); }
+.yze-bar.secili { fill: #e0383e; }
+.yze-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.yze-izgara .yze-svg { min-width: 0; }
+.yze-grafik { max-width: 760px; }
+@media (max-width: 900px) { .yze-izgara { grid-template-columns: 1fr; } }
+.yze-matris { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.yze-mblok { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.yze-m { border-left: 2px solid var(--text); border-right: 2px solid var(--text); border-radius: 8px; padding: 2px 3px; }
+.yze-m.yok { border-color: transparent; }
+.yze-m table { border-collapse: collapse; }
+.yze-m td { padding: 2px 6px; font-size: 12.5px; text-align: right; border: 0; border-radius: 4px; }
+.yze-mad { font-size: 11px; color: var(--muted); font-weight: 700; }
+.yze-isaret { font-size: 22px; font-weight: 800; padding: 0 2px; margin-bottom: 16px; }
+.yze-faz { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.yze-faz span { padding: 5px 12px; border-radius: 999px; background: var(--chip); border: 1px solid var(--chip-line); font-weight: 700; font-size: 13px; transition: background .2s, color .2s; }
+.yze-faz span.aktif { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.yze-renk { font-weight: 800; } .yze-renk.pos { color: #d9741d; } .yze-renk.neg { color: #7a4fe0; } .yze-renk.kaz { color: #e0383e; }
+.yze-dogru { color: var(--ok-ink); } .yze-yanlis { color: var(--bad-ink); }
+@media (prefers-reduced-motion: reduce) { .yze-cizgi.degisti { animation: none; } }
+.yze-satir-secili td { outline: 2px solid #e0383e; outline-offset: -1px; font-weight: 800; }
+.yze-det { color: #e0383e; font-size: 15px; }
+#yzeDetay h3, .yze-pencere h3 { margin: 10px 0 6px; font-size: 16px; }
+.yze-pencere-arka { position: fixed; inset: 0; z-index: 50; background: var(--backdrop); display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
+.yze-pencere-arka[hidden] { display: none; }
+.yze-pencere { position: relative; background: var(--card); color: var(--text); border-radius: var(--r-kart); box-shadow: 0 12px 40px var(--shadow-strong); width: min(1100px, 100%); padding: 18px 20px; }
+.yze-pencere h2 { margin: 0 90px 8px 0; }
+.yze-kapat { position: absolute; top: 14px; right: 14px; }
+.yze-pencere .yze-svg { min-width: 0; }

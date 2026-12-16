@@ -18,7 +18,12 @@
    Bu dosya hem programda (tarayıcı) hem de başlangıç eğitiminde (Node.js) aynen kullanılır. */
 (function (kok, fabrika) {
   if (typeof module === "object" && module.exports) module.exports = fabrika;
-  else kok.YapayZeka = fabrika(kok.tf);
+  else {
+    // Ağlar arka plan işçisinde (yz-isci.js) çalışır; fabrika oraya kopyalanır. Ana sayfada yalnızca
+    // görüntü hazırlama işlevleri kullanılır (TensorFlow gerekmez).
+    kok.YapayZekaFabrika = fabrika;
+    kok.YapayZeka = fabrika(kok.tf);
+  }
 })(typeof self !== "undefined" ? self : this, function (tf) {
   "use strict";
 
@@ -428,7 +433,7 @@
    * Ağı örneklerle eğitir. ornekler: [{x: Uint8Array, y: 0/1 ya da 0-9, agirlik?}]
    * Sonuç: {kayip, dogruluk}
    */
-  async function egit(model, tur, ornekler, { epoch = 6, ogrenmeOrani = 0.001, cesit = true, ilerleme, durdur } = {}) {
+  async function egit(model, tur, ornekler, { epoch = 6, ogrenmeOrani = 0.001, cesit = true, ilerleme, durdur, adim } = {}) {
     derle(model, tur, ogrenmeOrani);
     // Ağırlıklı örnekler (ör. öğretmen düzeltmeleri) eğitimde o kadar kez tekrarlanır.
     const coklu = ornekler.flatMap((o) => Array(Math.max(1, Math.round(o.agirlik || 1))).fill(o));
@@ -448,7 +453,8 @@
           if (ilerleme) await ilerleme(e + 1, epoch, l);
         },
         // durdur() true dönerse (ör. öğretmen programı kullanmaya başladı) eğitim bir sonraki adımda durur.
-        onBatchEnd: async () => {
+        onBatchEnd: async (b, l) => {
+          if (adim) adim(b, l);
           if (durdur && durdur()) {
             model.stopTraining = true;
             durduruldu = true;
@@ -515,7 +521,7 @@
     ISARET_Y, ISARET_X, RAKAM, HARFLER, harfSinifi, sadeKelime,
     isaretKirp, rakamlariBul, harfleriBul, tekParca,
     isaretModeliKur, rakamModeliKur, harfModeliKur,
-    isaretTahmin, rakamTahmin, harfTahmin, sayiOku, kelimeOku, egit, dogruluk,
+    isaretTahmin, rakamTahmin, harfTahmin, sayiOku, kelimeOku, egit, dogruluk, derle, tensor,
     modelPaketle, modelAc, b64,
   };
 });
