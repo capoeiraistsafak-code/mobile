@@ -120,7 +120,7 @@ window.KONU = {
     kapakAlt: '10 tuzak soru · animasyonlu çözüm', sonraki: 'Dalgalar', kanca: 'TYT\'de bu TUZAKLARA düşme!',
     hookBaslik: 'KALDIRMA KUVVETİ', introSure: 8.2},
   P: [
-  // 1 · ★ taşırma kabı: taşan su → kaldırma kuvveti ve hacim; kütle bilinemez ------------------------
+  // 1 · [★★★★★] taşırma kabı: taşan su → kaldırma kuvveti ve hacim; kütle bilinemez ------------------------
   {konu: 'Taşırma Kabı',
    html: `<span class="qt">Ağzına kadar su dolu bir taşırma kabına bir cisim tamamen batırılıyor ve kaptan 200 g su taşıyor. (Suyun özkütlesi 1 g/cm³, g = 10 N/kg)<br>Buna göre,<br>
      I. Cisme etki eden kaldırma kuvveti 2 N'dir.<br>II. Cismin hacmi 200 cm³'tür.<br>III. Cismin kütlesi kesinlikle 200 g'dır.<br>
@@ -143,7 +143,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(0, 'D')},
 
-  // 2 · eşit hacim: demir ve alüminyuma eşit kaldırma kuvveti -------------------------------------------
+  // 2 · [★★★★] eşit hacim: demir ve alüminyuma eşit kaldırma kuvveti -------------------------------------------
   {konu: 'Eşit Hacimli Cisimler',
    html: `<span class="qt">Hacimleri eşit demir ve alüminyum küreler, iplerle tutularak suya tamamen batırılıyor.<br>Buna göre,<br>
      I. Kürelere etki eden kaldırma kuvvetleri eşittir.<br>II. Demir küreye etki eden kaldırma kuvveti daha büyüktür.<br>III. Kaldırma kuvveti, batan hacme ve sıvının özkütlesine bağlıdır.<br>
@@ -166,7 +166,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(1, 'E')},
 
-  // 3 · tamamen batmış cisim derine inince: kaldırma kuvveti değişmez, basınç artar --------------------------
+  // 3 · [★★★] tamamen batmış cisim derine inince: kaldırma kuvveti değişmez, basınç artar --------------------------
   {konu: 'Derinlik ve Kaldırma Kuvveti',
    html: `<span class="qt">Suya tamamen batmış bir taş, ipe bağlı olarak daha derine indiriliyor.<br>Buna göre,<br>
      I. Taşa etki eden kaldırma kuvveti değişmez.<br>II. Taşa etki eden sıvı basıncı artar.<br>III. Derinlik arttıkça kaldırma kuvveti de artar.<br>
@@ -190,7 +190,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(2, 'C')},
 
-  // 4 · dinamometre: kaldırma kuvveti = havadaki − sıvıdaki okuma ----------------------------------------
+  // 4 · [★★] dinamometre: kaldırma kuvveti = havadaki − sıvıdaki okuma ----------------------------------------
   {konu: 'Dinamometre',
    html: `<span class="qt">Havada dinamometreye asıldığında 30 N gösteren bir cisim, dinamometreye asılıyken suya tamamen batırıldığında dinamometre 20 N gösteriyor.<br>
      Buna göre, cisme etki eden kaldırma kuvveti kaç N'dir?</span>` + SK(3, ['10', '20', '30', '40', '50'], 1) +
@@ -211,7 +211,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(3, 'A')},
 
-  // 5 · hesap: Fk = V · d · g -----------------------------------------------------------------------
+  // 5 · [★] hesap: Fk = V · d · g -----------------------------------------------------------------------
   {konu: 'Kaldırma Kuvveti Hesabı',
    html: `<span class="qt">Hacmi 500 cm³ olan bir cisim, özkütlesi 1 g/cm³ olan suya tamamen batırılıyor. (g = 10 N/kg)<br>
      Buna göre, cisme etki eden kaldırma kuvveti kaç N'dir?</span>` + SK(4, ['0,5', '5', '50', '500', '5000'], 1) +
@@ -228,7 +228,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(4, 'B')},
 
-  // 6 · ★ yüzen buz eriyince su seviyesi değişmez ----------------------------------------------------
+  // 6 · [★★★★★] yüzen buz eriyince su seviyesi değişmez ----------------------------------------------------
   {konu: 'Eriyen Buz',
    html: `<span class="qt">Ağzına kadar su dolu bir bardakta yüzen buz tamamen eriyor.<br>Buna göre,<br>
      I. Bardaktaki su seviyesi değişmez.<br>II. Buzun suyun içinde kalan hacmi, buzun tüm hacmine eşittir.<br>III. Buz eriyince bardaktan su taşar.<br>
@@ -249,7 +249,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(5, 'A')},
 
-  // 7 · nehirden denize: kaldırma kuvveti değişmez, batan hacim azalır --------------------------------------
+  // 7 · [★★★★] nehirden denize: kaldırma kuvveti değişmez, batan hacim azalır --------------------------------------
   {konu: 'Tatlı Su ve Deniz Suyu',
    html: `<span class="qt">Nehirde yüzen bir gemi, yükü değişmeden denize geçiyor. (Deniz suyunun özkütlesi tatlı sudan büyüktür.)<br>Buna göre,<br>
      I. Gemiye etki eden kaldırma kuvveti değişmez.<br>II. Geminin suya batan hacmi azalır.<br>III. Denizde gemiye etki eden kaldırma kuvveti artar.<br>
@@ -269,7 +269,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(6, 'B')},
 
-  // 8 · denizaltı: askıda Fk = G; tanka su alınca G artar; tam batmışken Fk derinlikle değişmez -------------
+  // 8 · [★★★] denizaltı: askıda Fk = G; tanka su alınca G artar; tam batmışken Fk derinlikle değişmez -------------
   {konu: 'Denizaltı',
    html: `<span class="qt">Bir denizaltı, tanklarına su alarak batar, su boşaltarak yükselir.<br>Buna göre,<br>
      I. Denizaltı askıda kalırken kaldırma kuvveti ağırlığına eşittir.<br>II. Tanklara su alınınca denizaltının ağırlığı artar.<br>III. Tamamen batmış denizaltı derine indikçe kaldırma kuvveti değişmez.<br>
@@ -290,7 +290,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(7, 'E')},
 
-  // 9 · çelik gemi neden yüzer: ortalama özkütle küçük; yük artınca batan hacim artar ----------------------
+  // 9 · [★★] çelik gemi neden yüzer: ortalama özkütle küçük; yük artınca batan hacim artar ----------------------
   {konu: 'Gemiler Neden Yüzer',
    html: `<span class="qt">Çelikten yapılmış büyük bir gemi suda yüzüyor.<br>Buna göre,<br>
      I. Gemiye etki eden kaldırma kuvveti, geminin ağırlığına eşittir.<br>II. Çelik sudan hafif olduğu için gemi yüzer.<br>III. Gemiye yük konunca suya batan hacmi artar.<br>
@@ -311,7 +311,7 @@ window.KONU = {
      ...ADIM([[1, 2], [3, 4], [5, 6, 7, 8, 9]])],
    late: () => kutuIsik(8, 'C')},
 
-  // 10 · balon: gazlarda da kaldırma kuvveti var ---------------------------------------------------
+  // 10 · [★] balon: gazlarda da kaldırma kuvveti var ---------------------------------------------------
   {konu: 'Gazlarda Kaldırma Kuvveti',
    html: `<span class="qt">Helyum dolu bir balon havada yükseliyor.<br>Buna göre,<br>
      I. Havada da kaldırma kuvveti vardır.<br>II. Balona etki eden kaldırma kuvveti, balonun ağırlığından büyüktür.<br>III. Kaldırma kuvveti yalnız sıvılarda oluşur.<br>
@@ -362,7 +362,6 @@ window.KONU = {
   KONU.hook.f = t => { f0(t);                                                   // girişte bölüm yazısı baştan görünür; bu bölümün kartları öne çıkar
     const al = prog(t, 0.8, 1.3); st('hkAlt', {opacity: al, transform: `scale(${0.8 + 0.2 * ease(al)})`});
     for (let i = 0; i < 10; i++) if (i < ilk || i >= ilk + 5) $('hkk' + i).style.opacity *= 0.35; };
-  KONU.P.forEach((p, i) => { p.konu = '★'.repeat(5 - (i % 5)) + ' ' + p.konu; });   // çarpıcılık: her bölümde 5 yıldızdan 1 yıldıza
   if (b === '1') { KONU.P = KONU.P.slice(0, 5); M.puanYok = true; M.bosYazi = 'Devamı 2. bölümde ➜'; M.bitti = '5 TUZAK ÇÖZÜLDÜ';
     M.sonraki = '2. bölüm · Yüzme, Batma ve Gazlar'; M.outroSure = 3.5; M.kapakAlt = 'Tuzak 1–5'; M.baslik = M.unite = 'Sıvılarda Kaldırma Kuvveti'; M.hookBaslik = '<span style="font-size:60px">SIVILARDA KALDIRMA KUVVETİ</span>'; }
   else { KONU.P = KONU.P.slice(5); M.ilk = 5; M.kapakAlt = 'Tuzak 6–10'; M.baslik = M.unite = 'Yüzme, Batma ve Gazlar'; M.hookBaslik = '<span style="font-size:66px">YÜZME, BATMA VE GAZLAR</span>'; }   // giriş konuşması 1. bölümle aynı
