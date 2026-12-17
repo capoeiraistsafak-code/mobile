@@ -92,6 +92,53 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
 
 **Arka planda çalışır:** Sinir ağları programın ana akışında değil, ayrı bir iş parçacığında (Web Worker) çalışır. Okuma ve eğitim ne kadar sürerse sürsün ekran donmaz; siz programı kullanırken yapay zekâ arka planda işini yapar. Bilgisayarda ekran kartı varsa hesaplar ekran kartında (WebGL) yapılır, yoksa işlemcide.
 
+## ✍️ El Yazısı Atölyesi (kişilerin el yazısını öğretmek)
+
+**El Yazısı** sekmesinin üstünde iki düğme vardır: **✍️ Eğitim** ve **🧪 Eğitimi sına**.
+
+### ✍️ Eğitim (yazıyı öğretmek)
+
+1. **Kim yazıyor?** kutusundan bir öğrenci seçin ya da **➕ Yeni kişi ekle** ile bir ad yazın.
+2. **Kâğıt rengini** seçin: beyaz, kırık beyaz, sepya, saman kâğıdı, açık mat kırmızı, açık mat yeşil, açık mat mavi. İsterseniz **renk çemberinden** istediğiniz rengi ve koyuluğu ayarlayın. Kalem rengini (siyah, tükenmez mavi, kurşun kalem, kırmızı, yeşil) ve kalınlığını seçin.
+3. **Boş A4 kâğıdına** kalemle, parmakla ya da fareyle istediğiniz yere, istediğiniz kadar yazın. Satır ya da kutu yoktur. **🧽 Silgi** dokunduğunuz kalem darbesini siler, **↶ Geri al** son işlemi geri alır. Yazılanlar program kapansa da sayfada kalır.
+4. **Yapay zekâ yazdıkça algılar:** her kelimeyi kendisi bulur (sayfada kesik çizgili kutular) ve okur. Sağdaki **👁️ Yapay zekânın algıladığı** listesinde her kelimenin yanında ne okuduğu ve ne kadar emin olduğu yazar:
+   - **✓ emin (yeşil):** yapay zekâ bu kelimeyi kendisi öğrenir.
+   - **? emin değil (turuncu):** doğrusunu yazarsanız öğrenir, yazmazsanız atlar.
+   - **✎ sizin düzeltmeniz:** yanlış okuduğu bir kelimeyi düzeltirseniz, sizin yazdığınız doğru kabul edilir.
+5. **🤖 Algıla · Sına · Eğit** düğmesine basın; gerisini yapay zekâ yapar:
+   1. **Algılar:** sayfanın son hâlini okur.
+   2. **Sınar:** emin olduğu ve sizin düzelttiğiniz kelimeleri harflerine ayırır; bu yazıyı şu an ne kadar doğru okuduğunu ölçer.
+   3. **Verileri yerleştirir:** her harf, o kişinin adıyla veritabanına eğitim örneği olarak eklenir. Öğrenilen yazı sayfadan kalkar; emin olmadığı yazı düzeltmeniz için kalır.
+   4. **Eğitilir** ve aynı yazıyla kendini yeniden sınar: okuma başarısının önce ve sonra kaç olduğu gösterilir.
+
+Not: Yapay zekâ bir harfi yanlış okuyup bundan eminse, bu hatayı kendi kendine fark edemez. Bu yüzden listede yanlış okunan bir kelime görürseniz düzeltin; öğrenmesini sağlayan en değerli bilgi sizin düzeltmenizdir.
+
+### 🧪 Eğitimi sına (yazıyı tanıyor mu?)
+
+Üstte küçük bir sayfa, altında **🔤 Dijital yazı** kutusu vardır. Sayfaya yazdıkça yapay zekâ yazdıklarınızı **anında** dijital yazıya çevirir; kelimeler sayfadaki yerlerine göre satır satır dizilir. Yapay zekânın emin olmadığı kelimelerin altı turuncu çizilidir. Bu ekran hiçbir şey öğretmez; yanlış okunan yazıyı ✍️ Eğitim ekranında öğretin. **📋 Kopyala** ile yazıyı alabilirsiniz.
+
+Yapay zekâ yalnızca bu iki sayfaya yazılanı okur: **✍️ Eğitim**'deki A4 sayfası ve **🧪 Eğitimi sına**'deki sayfa. Programın başka hiçbir yerine yazılamaz; üstteki ✏️ Kalem modu da yalnız bu iki kâğıda yazar.
+
+Aynı ekranda **📷 Fotoğrafla dene** de vardır: başka bir kâğıda yazılmış bir kelimenin ya da sayının fotoğrafını çekin; yapay zekâ okur. Yanlış okuduysa **doğrusunu** yazıp **Bu yazıyı da öğret** ile öğretebilirsiniz.
+
+**Kişiler ve okuma başarısı** tablosu, her kişiden kaç harf ve rakam toplandığını ve yapay zekânın o kişinin yazısını ne kadar doğru okuduğunu gösterir. Eğitimden sonra yeniden ölçün.
+
+İpuçları:
+
+- Harfleri birbirinden biraz ayrık yazın. Tamamen bitişik (birleşik) yazıyı harflere ayırmak zordur.
+- Kalem rengi kâğıda çok yakınsa (ör. koyu kâğıtta kurşun kalem) program uyarır; o yazı fotoğrafta da okunmaz.
+- Tablette **✋ Yalnız kalem** açıkken avuç ve parmak yazmaz, yalnız kalem yazar; parmakla sayfa kaydırılır.
+
+## ✏️ Kalem modu
+
+Üst çubuktaki **✏️ Kalem** düğmesi, Kritik Kazanım Takip programındaki kalem modunun paletini açar. Kalem modu **yalnız iki kâğıtta** çalışır: **✍️ Eğitim**'deki A4 sayfası ve **🧪 Eğitimi sına**'daki sayfa. Düğme yalnız El Yazısı sekmesinde görünür; programın başka bir yerinde çalışmaz ve hiçbir şeyi etkilemez. Kalem moduyla kâğıda yazılan her şey yapay zekâ tarafından okunur (Eğitim'de öğrenilir, Eğitimi sına'da dijitale dönüşür). Açıkken kâğıdın çevresi renkli çizgiyle belirginleşir.
+
+- **Kalem** ve **Silgi** (dokunduğu kalem darbesini siler)
+- Renkler ve **renk çemberi**, **Geri / İleri**, **Temizle** (o anki kâğıtta)
+- **Yalnız kalem** (parmak ve avuç yazmaz; parmakla sayfa kaydırılır)
+- Palet küçültülebilir. Kısayollar: K kalem, S silgi, Ctrl+Z geri, Ctrl+Y ileri, Esc kapat. Üst menüye tıklayınca da kapanır.
+- Kapalıyken hiç işlemci kullanmaz.
+
 ## 🔬 YZ Eğitimi (yapay zekânın içini görmek)
 
 **YZ Eğitimi** sekmesi yapay zekânızın nasıl çalıştığını ve nasıl eğitildiğini gösterir:

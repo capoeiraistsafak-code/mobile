@@ -1169,7 +1169,7 @@ async function bostaEgit() {
       if (!yeni.length) continue;
       // Eski bilgisini unutmasın: başlangıç örneklerinden (işçide) ve öğretmen örneklerinden bir kısmı da
       // eğitime girer; başka bir kısmıyla önce/sonra sınanır. Kötüleşirse yeni hâli kabul edilmez.
-      const ogretmen = karistir(list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya"))).map((o) => ({ x: o.x, y: o.y }));
+      const ogretmen = karistir(list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya" || o.kaynak === "kalem"))).map((o) => ({ x: o.x, y: o.y }));
       const r = await isci("egit", {
         tur,
         mod: "bosta",
@@ -1247,7 +1247,7 @@ async function yzEgit(neden = "elle") {
   const sade = (o, agirlik) => ({ x: o.x, y: o.y, ...(agirlik ? { agirlik } : {}) });
   try {
     for (const tur of ["isaret", "rakam", "harf"]) {
-      const ogretmen = list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya")).sort(() => Math.random() - 0.5);
+      const ogretmen = list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya" || o.kaynak === "kalem")).sort(() => Math.random() - 0.5);
       const otomatik = list("yzOrnekler", (o) => o.tur === tur && o.kaynak === "otomatik");
       if (!ogretmen.length && !otomatik.length) continue;
       const sinamaSayisi = ogretmen.length >= 10 ? Math.ceil(ogretmen.length * 0.2) : 0;
@@ -1288,7 +1288,7 @@ async function yzDisaAktar() {
     surum: 1,
     tarih: simdi(),
     model: kayit, // null: henüz eğitilmedi (başlangıç modeli kullanılıyor)
-    ornekler: list("yzOrnekler").map((o) => ({ tur: o.tur, x: YapayZeka.b64.yaz(o.x), y: o.y, kaynak: o.kaynak, tarih: o.tarih, ...(o.kaynak === "dosya" ? { etiket: o.etiket, dosya: o.dosya, dosyaTipi: o.dosyaTipi, kaynakId: o.kaynakId, iz: o.iz } : {}) })),
+    ornekler: list("yzOrnekler").map((o) => ({ tur: o.tur, x: YapayZeka.b64.yaz(o.x), y: o.y, kaynak: o.kaynak, tarih: o.tarih, ...(o.kaynak === "dosya" ? { etiket: o.etiket, dosya: o.dosya, dosyaTipi: o.dosyaTipi, kaynakId: o.kaynakId, iz: o.iz } : {}), ...(o.kaynak === "kalem" ? { etiket: o.etiket, yazar: o.yazar, yazarId: o.yazarId, kagit: o.kagit } : {}) })),
   };
   indir(new Blob([JSON.stringify(veri)], { type: "application/json" }), `OdevKontrol_YapayZeka_${new Date().toISOString().slice(0, 10)}.json`);
 }
@@ -1436,13 +1436,24 @@ async function egitimSayfasiOku(blob) {
 
 /** Tek kelime/sayı yazılmış resim → her harf/rakam bir örnek (parça sayısı tutmazsa hata). */
 async function etiketliResimOku(blob, metin) {
-  await cvHazir;
   const sayi = /^\d+$/.test(metin.trim());
   const hedef = sayi ? metin.trim() : YapayZeka.sadeKelime(metin);
   if (!hedef) return { hata: "Yazdığınız metinde harf ya da rakam yok." };
   if (!sayi && /\d/.test(metin)) return { hata: "Harf ve rakam karışık olamaz: ya bir kelime ya da bir sayı yazın." };
+  let parcalar = await resimParcalari(blob, sayi);
+  // Bitişik yazılmış harfler tek parça görünebilir: eksik varsa en geniş parçayı bölünmüş hâliyle değiştir.
+  parcalar = parcalariDuzelt(parcalar, hedef.length);
+  if (parcalar.length !== hedef.length)
+    return { hata: `Resimde ${parcalar.length} ${sayi ? "rakam" : "harf"} bulundu ama "${metin}" ${hedef.length} ${sayi ? "rakam" : "harf"}. Harfleri ayrı ayrı yazılmış, düz beyaz kâğıtta tek kelime olmalı.` };
+  return { ornekler: parcalar.map((p, i) => ({ tur: sayi ? "rakam" : "harf", x: p.x, y: sayi ? +hedef[i] : YapayZeka.harfSinifi(hedef[i]), etiket: hedef[i] })) };
+}
+
+/** Bir resimdeki (fotoğraf ya da kalemle yazılmış sayfa satırı) harfleri/rakamları ayırır.
+    Kâğıdın rengi ne olursa olsun önce arka plan düzeltilir (duzle): kâğıt beyaz, yazı koyu olur. */
+async function resimParcalari(blob, sayi) {
+  await cvHazir;
   const gray = await griMat(blob, { maxSide: 1600 });
-  let parcalar = scope((keep) => {
+  return scope((keep) => {
     keep(gray);
     const flat = keep(duzle(gray, keep));
     const ink = keep(new cv.Mat());
@@ -1453,15 +1464,15 @@ async function etiketliResimOku(blob, metin) {
     const m = Math.round(Math.min(W, H) * 0.03); // fotoğraf kenarındaki gölgeler sayılmasın
     return (sayi ? YapayZeka.rakamlariBul : YapayZeka.harfleriBul)(ink.data, W, H, { x0: m, y0: m, x1: W - m, y1: H - m });
   });
-  // Bitişik yazılmış harfler tek parça görünebilir: eksik varsa en geniş parçayı bölünmüş hâliyle değiştir.
-  while (parcalar.length < hedef.length) {
+}
+/** Bitişik yazılmış harfler tek parça görünebilir: eksik varsa en geniş parçayı bölünmüş hâliyle değiştirir. */
+function parcalariDuzelt(parcalar, hedefSayi) {
+  while (parcalar.length < hedefSayi) {
     const i = parcalar.reduce((en, p, j) => (p.bolunmus && (en < 0 || p.kutu.x1 - p.kutu.x0 > parcalar[en].kutu.x1 - parcalar[en].kutu.x0) ? j : en), -1);
     if (i < 0) break;
     parcalar = [...parcalar.slice(0, i), ...parcalar[i].bolunmus, ...parcalar.slice(i + 1)];
   }
-  if (parcalar.length !== hedef.length)
-    return { hata: `Resimde ${parcalar.length} ${sayi ? "rakam" : "harf"} bulundu ama "${metin}" ${hedef.length} ${sayi ? "rakam" : "harf"}. Harfleri ayrı ayrı yazılmış, düz beyaz kâğıtta tek kelime olmalı.` };
-  return { ornekler: parcalar.map((p, i) => ({ tur: sayi ? "rakam" : "harf", x: p.x, y: sayi ? +hedef[i] : YapayZeka.harfSinifi(hedef[i]), etiket: hedef[i] })) };
+  return parcalar;
 }
 
 /** Dosya adından resimde ne yazdığını çıkarır ("telif_2.jpg" → "telif"); anlaşılmazsa null. */
@@ -2002,6 +2013,7 @@ function git(tab, durum) {
   if (typeof yzePencereKapat === "function") yzePencereKapat();
   if (tab !== "yzegitim") YZE.demo.calisiyor = false; // canlı gösteri sekmeden çıkınca durur
   G.tab = tab;
+  document.body.dataset.tab = tab; // ör. Kalem düğmesi yalnız El Yazısı sekmesinde görünür
   if (durum) Object.assign(G[tab], durum);
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelector("#tabs button.active")?.scrollIntoView({ block: "nearest", inline: "nearest" }); // tablette kayan menü
@@ -2799,7 +2811,7 @@ EKRAN.yz = (el) => {
   const b = window.YZ_BASLANGIC;
   const ornek = (tur, kaynak) => list("yzOrnekler", (o) => o.tur === tur && o.kaynak === kaynak).length;
   const ogretmen = ornek("isaret", "ogretmen") + ornek("rakam", "ogretmen") + ornek("harf", "ogretmen");
-  const dosyaOrnek = ornek("harf", "dosya") + ornek("rakam", "dosya");
+  const dosyaOrnek = ornek("harf", "dosya") + ornek("rakam", "dosya") + ornek("harf", "kalem") + ornek("rakam", "kalem");
   const yeni = list("yzOrnekler", (o) => o.kaynak === "ogretmen").length - (YZ.bilgi?.sonDuzeltmeSayisi || 0);
   const gecmis = [...(YZ.bilgi?.gecmis || [])].reverse();
   const yuzde = (v) => (v == null ? "–" : `%${Math.round(v * 100)}`);
@@ -2818,6 +2830,7 @@ EKRAN.yz = (el) => {
       <div class="stat"><b>${ornek("isaret", "otomatik") + (YZ.bosta?.ornek || 0)}</b>Ödevlerden kendi öğrendiği örnek</div>
       <div class="stat"><b>${D.egitimKuyrugu.size}</b>Geçici yedekte bekleyen ödev</div>
       <div class="stat"><b>${ornek("harf", "dosya") + ornek("rakam", "dosya")}</b>Dosyalardan örnek</div>
+      <div class="stat"><b>${ornek("harf", "kalem") + ornek("rakam", "kalem")}</b>Kalemle yazılan örnek</div>
       <div class="stat"><b>${Math.max(0, yeni)}</b>Eğitimi bekleyen düzeltme</div>
     </div>
     ${dosyaEgitimKarti()}
@@ -2852,7 +2865,7 @@ EKRAN.yz = (el) => {
       <div>
         <div class="card"><h2>Eğitim geçmişi</h2>
           ${gecmis.length ? `<div class="tablewrap"><table><tr><th>Tarih</th><th>Ağ</th><th class="sag">Örnek</th><th>Sınama doğruluğu</th><th>Sonuç</th></tr>
-            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "bosta" ? " (boşta)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
+            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "kalem" ? " (el yazısı)" : g.neden === "bosta" ? " (boşta)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
             : `<p class="muted">Henüz eğitim yapılmadı; başlangıç modeli kullanılıyor.</p>`}</div>
         <div class="card"><h2>Başlangıç modeli</h2><p class="small muted" style="margin-top:0">${esc(b.aciklama)}</p>
           <table><tr><td>İşaret ağı (denenmemiş sayfalarda)</td><td class="sag"><b>${yuzde(b.olcum.isaretDeneme)}</b></td></tr>
