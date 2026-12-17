@@ -26,3 +26,6 @@ Kullanıcının ElevenLabs kredisi sınırlıdır (aylık 30.000). Daha önce bi
 - Başlığın üstüne "9. SINIF FİZİK • KUVVET VE HAREKET" gibi sınıf/ünite satırı **yazılmaz**.
 - Sorular önce kontrol edilir; hata varsa düzeltilir ve kullanıcıya bildirilir. Boş PDF'de cevap işareti olmaz.
 - Çözümlü PDF: çözüm alanına renkli oklarla çizim, sorunun altına kırmızı kısa hesap/gerekçe, doğru şık kırmızı daire içinde.
+- **Grafik ve yorum (I-II-III) soruları yalnızca kullanıcı özellikle isterse** konur. Aksi hâlde sorular şekilli hesap sorusu olur (ör. serbest düşmede dikey şekil, eşit zaman aralıklarında h, 3h, 5h, 7h; atışlarda basketbol, futbol, golf gibi yörünge şekilleri).
+- Şekilli sorularda "Soru Şekli" + "Çözüm Alanı" kutuları olur; yalnızca yazıyla sorulan sorularda da altta "Çözüm Alanı" kutusu olur.
+- Sorular eğlenceli ve günlük hayattan bağlamlı olur (kişi adları, spor, oyun, doğa).
