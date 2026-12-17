@@ -429,6 +429,15 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .ey-yesil { color: #17714f; } .ey-turuncu { color: #b4600f; }
 .ey-adim-sonuc { margin: 6px 0; padding-left: 20px; color: var(--text, inherit); }
 .ey-adim-sonuc li { margin: 2px 0; }
+.ey-a4 { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: contain; }
+/* Dokunmatik ekranda sağda kaydırma çubuğu (kâğıt kaymadığı için sayfa buradan da kaydırılır) */
+.ey-cubuk { display: none; }
+@media (pointer: coarse) {
+  .ey-cubuk { display: block; position: fixed; right: 2px; top: 120px; bottom: 16px; width: 22px; z-index: 8; touch-action: none; border-radius: 11px; background: color-mix(in srgb, var(--line-strong) 45%, transparent); }
+  .ey-cubuk.gerek-yok { display: none; }
+  .ey-a4-kap, .ey-dene { margin-right: 18px; } /* çubuk kâğıdın üstüne binmesin */
+  .ey-cubuk-tutamak { width: 100%; border-radius: 11px; background: var(--primary); opacity: .75; box-shadow: 0 2px 8px var(--shadow-strong); }
+}
 .ey-calisma { display: grid; grid-template-columns: minmax(0, 820px) minmax(300px, 1fr); gap: 18px; align-items: start; margin: 14px 0; }
 .ey-a4-kap { min-width: 0; }
 .ey-oneri { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

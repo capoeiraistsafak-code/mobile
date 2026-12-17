@@ -127,7 +127,8 @@ Aynı ekranda **📷 Fotoğrafla dene** de vardır: başka bir kâğıda yazılm
 
 - Harfleri birbirinden biraz ayrık yazın. Tamamen bitişik (birleşik) yazıyı harflere ayırmak zordur.
 - Kalem rengi kâğıda çok yakınsa (ör. koyu kâğıtta kurşun kalem) program uyarır; o yazı fotoğrafta da okunmaz.
-- Tablette **✋ Yalnız kalem** açıkken avuç ve parmak yazmaz, yalnız kalem yazar; parmakla sayfa kaydırılır.
+- **Kâğıt hiçbir dokunuşta kaymaz** (kalem, parmak ya da avuç): yazarken sayfa yukarı aşağı gitmez. Sayfayı kâğıdın dışından parmakla ya da tabletteki sağdaki **kaydırma çubuğuyla** kaydırın.
+- Kalem (ör. Apple Pencil) ilk kez kâğıda değdiğinde **✋ Yalnız kalem** kendiliğinden açılır: avucunuzu kâğıda koyabilirsiniz, yalnız kalem yazar. İsterseniz düğmeyle kapatıp parmakla da yazabilirsiniz.
 
 ## ✏️ Kalem modu
 

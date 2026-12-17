@@ -202,9 +202,23 @@ function eyTuvalBagla(cv, sayfa) {
       sayfa.ciz();
     }
   };
+  // Kâğıt hiçbir dokunuşta kaymaz (kalem, parmak, avuç): yazarken sayfa yukarı aşağı gitmesin.
+  // touch-action: none yetmeyen tarayıcılar (eski iPad Safari) için dokunma olayı da durdurulur.
+  for (const t of ["touchstart", "touchmove"]) cv.addEventListener(t, (e) => e.cancelable && e.preventDefault(), { passive: false });
   cv.addEventListener("pointerdown", (e) => {
     const km = eyKalemModu();
-    if ((km ? km.yalnizKalem : EY.yalnizKalem) && e.pointerType === "touch") return; // avuç/parmak yazmaz, sayfa kaydırılır
+    if (e.pointerType === "pen" && !EY.yalnizKalem) {
+      // Kalem (ör. Apple Pencil) algılandı: bundan sonra avuç ve parmak yazmaz
+      EY.yalnizKalem = true;
+      eyAyarKaydet();
+      const b = document.getElementById("eyYalniz");
+      if (b) {
+        b.classList.add("primary");
+        b.textContent = "✋ Yalnız kalem: açık";
+      }
+      toast("Kalem algılandı: avucunuz ve parmağınız artık kâğıda yazmaz.");
+    }
+    if ((EY.yalnizKalem || km?.yalnizKalem) && e.pointerType === "touch") return; // avuç/parmak yazmaz (kâğıt da kaymaz)
     if (e.button > 0) return;
     e.preventDefault();
     try {
@@ -294,10 +308,51 @@ window.KalemKagit = {
   arac: () => {
     const cv = eyTuvalEl();
     const km = eyKalemModu();
-    if (cv) cv.style.touchAction = (km ? km.yalnizKalem : EY.yalnizKalem) ? "pan-y" : "none";
+    if (cv) cv.style.touchAction = "none"; // kâğıt hiçbir zaman kaymaz
   },
   yenile: () => window.KalemKagit.arac(),
 };
+
+// ---------- Sağdaki kaydırma çubuğu (tablette): kâğıt kaymadığı için sayfa buradan da kaydırılır ----------
+function eyCubukGuncelle() {
+  const c = document.getElementById("eyCubuk");
+  if (!c) return;
+  const t = c.firstElementChild;
+  const H = document.documentElement.scrollHeight;
+  const oran = Math.min(1, innerHeight / H);
+  const iz = c.clientHeight;
+  const boy = Math.max(48, iz * oran);
+  t.style.height = `${boy}px`;
+  t.style.transform = `translateY(${(H > innerHeight ? scrollY / (H - innerHeight) : 0) * (iz - boy)}px)`;
+  c.classList.toggle("gerek-yok", oran >= 1);
+}
+function eyCubukKur(c) {
+  if (!c) return;
+  let tut = null;
+  const git = (e) => {
+    const r = c.getBoundingClientRect();
+    const boy = c.firstElementChild.offsetHeight;
+    const k = Math.max(0, Math.min(1, (e.clientY - r.top - (tut ?? boy / 2)) / Math.max(1, r.height - boy)));
+    window.scrollTo(0, k * (document.documentElement.scrollHeight - innerHeight));
+  };
+  c.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try {
+      c.setPointerCapture(e.pointerId);
+    } catch (er) {}
+    const t = c.firstElementChild.getBoundingClientRect();
+    tut = e.clientY >= t.top && e.clientY <= t.bottom ? e.clientY - t.top : null; // tutamaktan tutunca kaymadan sürüklenir
+    git(e);
+  });
+  c.addEventListener("pointermove", (e) => {
+    if (c.hasPointerCapture?.(e.pointerId)) git(e);
+  });
+  const bit = () => (tut = null);
+  c.addEventListener("pointerup", bit);
+  c.addEventListener("pointercancel", bit);
+  requestAnimationFrame(eyCubukGuncelle);
+}
+window.addEventListener("scroll", () => G.tab === "elyazi" && eyCubukGuncelle(), { passive: true });
 
 // ---------- Tarama: sayfadaki yazıyı satırlara ve kelimelere ayırır ----------
 function eyKutu(c) {
@@ -791,7 +846,7 @@ EKRAN.elyazi = (el) => {
         <div><span class="ey-baslik">Araçlar</span><div class="toolbar" style="margin:0">
           <button type="button" class="btn small ${EY.silgi ? "primary" : ""}" id="eySilgi" title="Açıkken dokunduğunuz kalem darbesi silinir">🧽 Silgi: ${EY.silgi ? "açık" : "kapalı"}</button>
           <button type="button" class="btn small" id="eyGeri">↶ Geri al</button>
-          <button type="button" class="btn small ${EY.yalnizKalem ? "primary" : ""}" id="eyYalniz" title="Açıkken parmak/avuç yazmaz, sayfayı kaydırır; yalnız kalem ve fare yazar">✋ Yalnız kalem: ${EY.yalnizKalem ? "açık" : "kapalı"}</button>
+          <button type="button" class="btn small ${EY.yalnizKalem ? "primary" : ""}" id="eyYalniz" title="Açıkken parmak ve avuç yazmaz; yalnız kalem ve fare yazar. Kâğıt kaymaz: sayfayı kâğıdın dışından ya da sağdaki kaydırma çubuğuyla kaydırınar">✋ Yalnız kalem: ${EY.yalnizKalem ? "açık" : "kapalı"}</button>
           <button type="button" class="btn small danger" id="eyYeni">🗒️ Sayfayı temizle</button></div></div>
       </div>
       <div id="eyCark" class="ey-cark" hidden><canvas id="eyCarkC" width="240" height="240"></canvas>
@@ -800,8 +855,9 @@ EKRAN.elyazi = (el) => {
           <button type="button" class="btn small primary" id="eyCarkTamam">Tamam</button></div></div>
       ${kars > 0.5 ? `<div class="card uyari small" style="margin:10px 0 0">⚠ Bu kalem rengi bu kâğıtta zor seçiliyor (fotoğrafta da okunmaz). Daha koyu bir kalem ya da daha açık bir kâğıt seçin.</div>` : ""}
     </div>
+    <div class="ey-cubuk" id="eyCubuk" title="Sayfayı kaydırma çubuğu"><div class="ey-cubuk-tutamak"></div></div>
     ${dene ? `<div class="ey-dene">
-      <canvas id="eyDeneTuval" class="ey-a4 ey-kucuk" style="--kagit:${kagitRenk};touch-action:${EY.yalnizKalem ? "pan-y" : "none"}" aria-label="Deneme sayfası"></canvas>
+      <canvas id="eyDeneTuval" class="ey-a4 ey-kucuk" style="--kagit:${kagitRenk};touch-action:none" aria-label="Deneme sayfası"></canvas>
       <div class="card ey-dijital"><div class="ey-dijital-bas"><h2>🔤 Dijital yazı</h2><span class="small muted" id="eyDeneBilgi">${eyDeneBilgiHtml()}</span>
         <span class="ey-dijital-dugmeler"><button class="btn small" id="eyDeneKopya">📋 Kopyala</button></span></div>
         <div id="eyDeneMetin" class="ey-dijital-metin" aria-live="polite">${eyDeneMetinHtml()}</div>
@@ -809,7 +865,7 @@ EKRAN.elyazi = (el) => {
     </div>` : `    <div class="ey-calisma">
       <div class="ey-a4-kap">
         <p class="small muted ey-oneri">Ne yazacağınızı bilmiyorsanız: <b>${esc(EY.oneri)}</b> <button type="button" class="btn small" id="eyOneri" title="Başka öneri">↻</button></p>
-        <canvas id="eyTuval" class="ey-a4" style="--kagit:${kagitRenk};touch-action:${EY.yalnizKalem ? "pan-y" : "none"}" aria-label="A4 yazı kâğıdı"></canvas>
+        <canvas id="eyTuval" class="ey-a4" style="--kagit:${kagitRenk};touch-action:none" aria-label="A4 yazı kâğıdı"></canvas>
         <div class="toolbar ey-alt"><span class="small muted" id="eyDurum"></span></div>
       </div>
       <div>
@@ -886,6 +942,7 @@ EKRAN.elyazi = (el) => {
   el.querySelectorAll("[data-kalinlik]").forEach((b) => (b.onclick = () => ((EY.kalinlik = b.dataset.kalinlik), (EY.silgi = false), eyAyarKaydet(), ciz())));
   el.querySelector("#eySilgi").onclick = () => ((EY.silgi = !EY.silgi), ciz());
   el.querySelector("#eyYalniz").onclick = () => ((EY.yalnizKalem = !EY.yalnizKalem), eyAyarKaydet(), ciz());
+  eyCubukKur(el.querySelector("#eyCubuk"));
   el.querySelector("#eyGeri").onclick = () => eyGit(-1);
   el.querySelector("#eyYeni").onclick = () => eyTemizle();
   el.querySelector("#eyCarkAc").onclick = () => {
@@ -964,5 +1021,6 @@ window.YZIsci?.dinle((o) => {
   if (e && YZ.egitimde) e.innerHTML = `<span class="spinner"></span> ${esc(YZ.ilerleme)}`;
 });
 window.addEventListener("resize", () => {
+  if (G.tab === "elyazi") eyCubukGuncelle();
   if (G.tab === "elyazi") (EY.sekme === "dene" ? eyDeneCiz : eySayfaCiz)();
 });
