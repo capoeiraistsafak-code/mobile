@@ -1723,3 +1723,14 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .nd-soru-tablo td { vertical-align: top; }
 .nd-soru-tablo td.nd-kz { font-size: 11.5px; max-width: 340px; }
 .nd-d { color: var(--g-up-ink); font-weight: 700; }
+
+/* Kurum türü kartı + son sınıf eğitim sistemi (MEB | TYT/AYT) */
+.tur-chip { background: var(--chip); border: 2px solid var(--chip-line); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
+.tur-chip-ust { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.tur-chip-ust .sk-kapat[data-tur-duz] { font-size: 12px; font-weight: 600; padding: 2px 8px; margin-left: auto; line-height: 1.4; }
+.tur-sistem { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#inSistem { align-self: center; }
+.in-sistem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 4px 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--chip); }
+.in-sistem-tur { display: inline-flex; align-items: center; gap: 8px; }
+
+.rapor-sistem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 13.5px; }

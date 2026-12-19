@@ -3853,7 +3853,7 @@ function sinavKazanimlari(s) {
   // Sınavla aynı türdeki kazanımlar önce; yoksa sistemde tanımlı bütün kazanımlar
   let l = S.kazanimlar.filter(k => !!k.ornek === !!s.ornek);
   if (!l.length) l = S.kazanimlar.slice();
-  const sv = s.seviye ? [s.seviye] : kurumAl(s.kurum).seviyeler;
+  const sv = s.seviye ? [s.seviye, ...(sonSinifYks(s.seviye, s.kurum) ? YKS_SEVIYELER : [])] : kurumAl(s.kurum).seviyeler;
   const uygun = l.filter(k => !k.seviye || sv.includes(k.seviye));
   if (uygun.length) l = uygun;
   return l.slice().sort((a, b) => cmpTr(a.ders, b.ders) || cmpTr(kazanimKodu(a), kazanimKodu(b)));
@@ -4947,7 +4947,7 @@ function dersIslenmeVar(ders, svSet) {
  *  Soru tek bir konuya bağlanamazsa (ör. sonuç ders bazında girilmiş): o derste EN AZ BİR işlenmiş konu varsa işlenmiş
  *  sayılır — böylece hocanın o derste konu işlediği hiçbir sınav "işlenmiş" grafiğinden düşmez. */
 function soruKonuIslendiMi(s, q) {
-  if (sinavYks(s)) {
+  if (sinavYksDegerlendir(s)) {
     const t = soruEtutKonusu(s, q);
     if (t) return konuAdiIslendiMi(t.ders, t.ad);
     return dersIslenmeVar(soruDers(q), sinavYksSeviyeleri(s));
@@ -5165,9 +5165,41 @@ function kazanimOtomatikKonuHesapla(k) {
 }
 /** Sınav TYT/AYT mı? (konular TYT/AYT sisteminden eşleştirilir) */
 function sinavYks(s) { const t = sinavTuru(s); return t === 'TYT' || t === 'AYT'; }
+/** Bir kurum türünün son sınıf (12 ve Mezun) eğitim sistemi: 'meb' ya da 'yks' (TYT/AYT). Varsayılan TYT/AYT. */
+let SISTEM_ZORLA = '';   // rapor hazırlanırken geçici olarak 'meb' ya da 'yks'; boşsa Ayarlar'daki seçim
+const kurumSistemi = tip => SISTEM_ZORLA || ((S.kurumTurleri?.find(x => x.key === tip)?.sistem === 'meb') ? 'meb' : 'yks');
+/** fn'i, 12. sınıf ve mezunlar geçici olarak verilen sisteme göre değerlendirilerek çalıştırır (sistem boşsa Ayarlar geçerli). */
+function sistemleCalis(sistem, fn) {
+  if (!sistem) return fn();
+  const eski = SISTEM_ZORLA; SISTEM_ZORLA = sistem; veriSurum++;
+  try { return fn(); } finally { SISTEM_ZORLA = eski; veriSurum++; }
+}
+/** Raporlarda MEB | TYT/AYT anahtarı (gizli alan name ile okunur). */
+const raporSistemHtml = (sec = '') => `<div class="rapor-sistem"><span><b>12. sınıf ve mezunlar</b> hangi işlenen konulara göre değerlendirilsin?</span>
+  <span class="sis-toggle" data-rapor-sistem role="group" aria-label="Rapor: son sınıf eğitim sistemi">${[['', 'Ayarlardaki gibi'], ['meb', 'MEB'], ['yks', 'TYT/AYT']].map(([k, a]) => `<button type="button" class="sis-sec${sec === k ? ' aktif' : ''}" data-sistem-sec="${k}" aria-pressed="${sec === k}">${a}</button>`).join('')}</span>
+  <input type="hidden" name="konuSistem" value="${esc(sec)}"></div>`;
+function raporSistemBagla(kok) {
+  kok.querySelectorAll('[data-rapor-sistem]').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('[data-sistem-sec]'); if (!b) return;
+    g.querySelectorAll('.sis-sec').forEach(x => { x.classList.toggle('aktif', x === b); x.setAttribute('aria-pressed', x === b); });
+    g.parentElement.querySelector('[name="konuSistem"]').value = b.dataset.sistemSec;
+  }));
+}
+const sonSinifMi = sv => String(sv) === '12' || norm(String(sv)) === 'mezun';
+/** Bu kurumun bu seviyesi TYT/AYT işlenen konularına göre mi değerlendirilir? (12. sınıf / mezun + kurum türü TYT/AYT) */
+const sonSinifYks = (seviye, kurumKey) => !!kurumKey && sonSinifMi(seviye) && kurumSistemi(kurumTipi(kurumKey)) === 'yks';
+/** Bir sınıfın (seviye + kurum) işlenen konu listesi seviyeleri: TYT/AYT sistemindeki son sınıf → TYT + AYT alanları; aksi hâlde kendisi. */
+function sinifKonuSeviyeleri(seviye, kurumKey) {
+  return sonSinifYks(seviye, kurumKey) ? YKS_SEVIYELER.slice() : [String(seviye)];
+}
+/** Sınav TYT/AYT konularıyla mı değerlendirilir? TYT/AYT sınavları her zaman; diğer denemeler TYT/AYT sistemindeki son sınıfta. */
+const sinavYksDegerlendir = s => sinavYks(s) || (!!s.seviye && sonSinifYks(s.seviye, s.kurum));
 /** Sınavın konu havuzu seviyeleri: TYT sınavı → yalnız TYT; AYT sınavı → AYT alanları (TYT karışmaz). */
 function sinavYksSeviyeleri(s) {
-  return sinavTuru(s) === 'TYT' ? new Set(['TYT']) : new Set(['AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık']);
+  const tr = sinavTuru(s);
+  if (tr === 'TYT') return new Set(['TYT']);
+  if (tr === 'AYT') return new Set(['AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık']);
+  return new Set(YKS_SEVIYELER);   // TYT/AYT sistemindeki son sınıfın diğer denemeleri: TYT + AYT konuları
 }
 /** Serbest konu adının MEB (sınıf) karşılığının ÜNİTESİ — kaba TYT/AYT konusuna köprü (ör. "Düzlem Aynalar" → "Optik"). */
 function yksKonuKopruUnite(ders, metinler, ornek, kod) {
@@ -5201,7 +5233,7 @@ function soruYksKonu(s, q) {
 }
 /** Sınav sorusunun etüt konusu (kazanımdan; kazanım yoksa sorunun konu adından). TYT/AYT sınavları yalnız TYT/AYT konularına bağlanır. */
 function soruEtutKonusu(s, q, seviye) {
-  const yks = sinavYks(s);
+  const yks = sinavYksDegerlendir(s);
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
   if (k) {
     const elle = kzElle(k);
@@ -5551,6 +5583,24 @@ function inYilGuncelle() {
 }
 /** İşlenen konular paneli: ders/sınıf seçip konu kutularına dokunarak seçersin;
  *  üstteki araç çubuğundan seçilenleri işlendi yapar, siler; konu ekler, öğretim yılını güncellersin. */
+/** Kurum türünün son sınıf sistemini değiştirir; bütün analiz, etüt ve işlenme hesapları yeniden yapılır. */
+function kurumSistemiAyarla(key, sistem) {
+  const tur = S.kurumTurleri.find(x => x.key === key);
+  if (!tur || kurumSistemi(key) === sistem) return;
+  tur.sistem = sistem;
+  veriSurum++; if (typeof esle !== 'undefined' && esle) esle.surum = -1;
+  kaydet(); ciz(); if (aktifModul === 'ayar') cizAyar();
+  toast(`${tur.ad}: 12. sınıf ve mezunlar artık ${sistem === 'yks' ? 'TYT/AYT' : 'MEB'} işlenen konularına göre değerlendirilir.`, 4000);
+}
+/** İşlenen konular panelinin üstünde: hangi kurum türünde son sınıf hangi listeyle değerlendiriliyor (buradan da değiştirilir). */
+function inSistemBilgiHtml() {
+  const turler = S.kurumTurleri.filter(t => KURUMLAR.some(k => k.tip === t.key && (k.seviyeler || []).some(sonSinifMi)));
+  if (!turler.length) return '';
+  return `<div class="in-sistem"><span class="muted small"><b>12. sınıf ve mezunlar</b> hangi işlenen konu listesine göre değerlendirilsin?</span>
+    ${turler.map(t => { const sis = kurumSistemi(t.key); return `<span class="in-sistem-tur"><b>${esc(t.ad)}</b><span class="sis-toggle" data-tur-sistem="${esc(t.key)}" role="group" aria-label="${esc(t.ad)}: son sınıf eğitim sistemi">
+      <button type="button" class="sis-sec${sis === 'meb' ? ' aktif' : ''}" data-sistem="meb" aria-pressed="${sis === 'meb'}">MEB</button><button type="button" class="sis-sec${sis === 'yks' ? ' aktif' : ''}" data-sistem="yks" aria-pressed="${sis === 'yks'}">TYT/AYT</button></span></span>`; }).join('')}
+    <span class="muted small">MEB: 12. sınıf konuları · TYT/AYT: TYT ve AYT konuları (TYT ve AYT türündeki sınavlar her zaman TYT/AYT konularıyla değerlendirilir).</span></div>`;
+}
 function cizIslenen() {
   if (!$('#islenenListe')) return;
   const konular = S.konular.filter(t => !t.ornek);
@@ -5558,8 +5608,11 @@ function cizIslenen() {
   if (filtre.inDers && !dersler.includes(filtre.inDers)) filtre.inDers = '';
   if (!filtre.inDers) filtre.inDers = dersler[0] || '';
   $('#inDers').innerHTML = dersler.length ? dersler.map(d => opt(d, d, d === filtre.inDers)).join('') : opt('', 'Konu listesi yok');
-  const dersKonu = konular.filter(t => t.ders === filtre.inDers);
+  const sisUy = t => !filtre.inSis || (filtre.inSis === 'yks') === YKS_SEVIYE_SET.has(String(t.seviye));
+  const dersKonu = konular.filter(t => t.ders === filtre.inDers && sisUy(t));
   const siniflar = [...new Set(dersKonu.map(t => String(t.seviye)))].sort(esSevCmp);
+  $$('#inSistem [data-in-sis]').forEach(b => { const on = b.dataset.inSis === (filtre.inSis || ''); b.classList.toggle('aktif', on); b.setAttribute('aria-pressed', on); });
+  const bilgi = $('#inSistemBilgi'); if (bilgi) bilgi.innerHTML = inSistemBilgiHtml();
   if (filtre.inSinif && !siniflar.includes(filtre.inSinif)) filtre.inSinif = '';
   $('#inSinif').innerHTML = opt('', 'Bütün sınıflar') + siniflar.map(v => opt(v, seviyeAdi(v), v === filtre.inSinif)).join('');
   const liste = dersKonu.filter(t => !filtre.inSinif || String(t.seviye) === filtre.inSinif)
@@ -6278,6 +6331,8 @@ function etutOlaylari() {
   // İşlenen konular paneli (seç → üstten işlendi/sil/ekle)
   $('#inDers').onchange = e => { filtre.inDers = e.target.value; filtre.inSinif = ''; inSecili.clear(); cizIslenen(); };
   $('#inSinif').onchange = e => { filtre.inSinif = e.target.value; cizIslenen(); };
+  $('#inSistem').addEventListener('click', e => { const b = e.target.closest('[data-in-sis]'); if (!b) return; filtre.inSis = b.dataset.inSis; filtre.inSinif = ''; inSecili.clear(); cizIslenen(); });
+  $('#inSistemBilgi').addEventListener('click', e => { const b = e.target.closest('[data-tur-sistem] [data-sistem]'); if (b) kurumSistemiAyarla(b.closest('[data-tur-sistem]').dataset.turSistem, b.dataset.sistem); });
   const inSec = id => { if (inSecili.has(id)) inSecili.delete(id); else inSecili.add(id); cizIslenen(); };
   $('#islenenListe').addEventListener('click', e => {
     const sil = e.target.closest('[data-in-sil]'); if (sil) { inKonuSil(sil.dataset.inSil); return; }
@@ -6392,9 +6447,19 @@ function kurumAyarCiz() {
   const tl = $('#kurumTurListe');
   if (tl) tl.innerHTML = S.kurumTurleri.map(t => {
     const n = KURUMLAR.filter(k => k.tip === t.key).length;
-    return `<span class="seviye-chip">${esc(t.ad)} <span class="muted small">(${n} kurum)</span>
-      <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
-      <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></span>`;
+    const sis = kurumSistemi(t.key);
+    const sonSinifVar = KURUMLAR.some(k => k.tip === t.key && (k.seviyeler || []).some(sonSinifMi));
+    return `<div class="tur-chip">
+      <div class="tur-chip-ust"><b>${esc(t.ad)}</b> <span class="muted small">(${n} kurum)</span>
+        <button type="button" class="sk-kapat" data-tur-duz="${esc(t.key)}" aria-label="${esc(t.ad)} adını değiştir" title="Adını değiştir">Düzenle</button>
+        <button type="button" class="sk-kapat" data-tur-sil="${esc(t.key)}" aria-label="${esc(t.ad)} türünü sil" title="Sil">×</button></div>
+      <div class="tur-sistem" title="Bu kurum türündeki 12. sınıf ve mezunlar hangi işlenen konu listesine (ders programına) göre değerlendirilsin?">
+        <span class="muted small">12. sınıf ve mezun:</span>
+        <span class="sis-toggle" data-tur-sistem="${esc(t.key)}" role="group" aria-label="${esc(t.ad)}: son sınıf eğitim sistemi">
+          <button type="button" class="sis-sec${sis === 'meb' ? ' aktif' : ''}" data-sistem="meb" aria-pressed="${sis === 'meb'}">MEB</button>
+          <button type="button" class="sis-sec${sis === 'yks' ? ' aktif' : ''}" data-sistem="yks" aria-pressed="${sis === 'yks'}">TYT/AYT</button>
+        </span>${sonSinifVar ? '' : '<span class="muted small">(bu türde 12. sınıf / mezun yok)</span>'}</div>
+    </div>`;
   }).join('');
   yayinListesiCiz();
   const stl = $('#sinavTurListe');
@@ -6948,6 +7013,8 @@ function olaylar() {
     const d = e.target.closest('[data-kurum-duz]'); if (d) { kurumDialog(KURUM[d.dataset.kurumDuz]); return; }
     const sl = e.target.closest('[data-kurum-sil]'); if (sl) { kurumSil(sl.dataset.kurumSil); return; }
     const td = e.target.closest('[data-tur-duz]'); if (td) { kurumTuruDuzenle(td.dataset.turDuz); return; }
+    const tsis = e.target.closest('[data-tur-sistem] [data-sistem]');
+    if (tsis) { kurumSistemiAyarla(tsis.closest('[data-tur-sistem]').dataset.turSistem, tsis.dataset.sistem); return; }
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
     const sd = e.target.closest('[data-stur-duz]'); if (sd) { sinavTuruDuzenle(sd.dataset.sturDuz); return; }
     const ss = e.target.closest('[data-stur-sil]'); if (ss) { sinavTuruSil(ss.dataset.sturSil); return; }
@@ -7514,7 +7581,7 @@ const ND_VARSAYILAN = { dersTablo: true, konuListe: true, soruListe: true, d: fa
 const ndSecim = () => ({ ...ND_VARSAYILAN, ...(S.ayarlar.ndSecim || {}) });
 /** Sorunun konusu: YKS sınavlarında Eşleştirme'deki konu, diğerlerinde sorunun / kazanımın konusu. */
 function ndSoruKonu(s, q) {
-  if (sinavYks(s)) { const t = soruEtutKonusu(s, q); if (t?.ad) return t.ad; }
+  if (sinavYksDegerlendir(s)) { const t = soruEtutKonusu(s, q); if (t?.ad) return t.ad; }
   return soruKonu(q);
 }
 /** Nokta ayrıntısında soru soru liste: doğru / yanlış / boş seçimine göre, konusu ve kazanımıyla. */
@@ -10316,7 +10383,7 @@ function mssHesap(kurum = MSS.kurum, tur = MSS.tur) {
   }).filter(x => x.ogr).sort((x, y) => (y.son ? y.son.fark : -1e9) - (x.son ? x.son.fark : -1e9) || sinifSirala(x.c, y.c));
   // Müfredat ilerlemesi: yüklenen konu listelerinde işlenen konuların oranı (kapsamdaki sınıf düzeyleri)
   const konular = (S.konular || []).filter(t => !gercek || !t.ornek);
-  const sevSet = new Set(siniflar.map(c => String(c.seviye)));
+  const sevSet = new Set(siniflar.flatMap(c => sinifKonuSeviyeleri(c.seviye, c.kurum)));
   let kl = konular.filter(t => sevSet.has(String(t.seviye)));
   if (!kl.length) kl = konular;
   const mufMap = new Map();
@@ -11183,6 +11250,8 @@ function anRaporAc() {
         ${raporSecenek('grup', 'Göster', [['sinav', 'Sınava göre'], ['ay', 'Aya göre'], ['yil', 'Yıla göre']], v.grup)}
         ${raporSecenek('olcu', 'Ölçü', [['net', 'Net'], ['oran', 'Başarı yüzdesi']], v.olcu)}
       </div>
+      ${raporSistemHtml(v.konuSistem || '')}
+      <p class="muted small">MEB: 12. sınıf konuları · TYT/AYT: TYT ve AYT konuları. Grafikler (işlenmiş / işlenmemiş konulara göre), tablolar ve konu listeleri bu seçime göre hazırlanır; TYT ve AYT türündeki sınavlar her zaman TYT/AYT konularıyla değerlendirilir.</p>
     </fieldset>
     <fieldset><legend>4. Sayfada neler olsun?</legend>
       <div class="rapor-satir">
@@ -11223,6 +11292,7 @@ function anRaporAc() {
     if (p?.brans && f.querySelector(`[name="ders"][value="${CSS.escape(p.brans)}"]`)) f.querySelectorAll('[name="ders"]').forEach(k => { k.checked = k.value === p.brans; });
   });
   f.querySelector('[name="grafik"]').addEventListener('change', suz);
+  raporSistemBagla(f);
   const istAna = f.querySelector('[name="istatistik"]'), istKap = f.querySelector('#raporIstSec');
   const istGuncel = () => istKap.classList.toggle('pasif', !istAna.checked);
   istAna.addEventListener('change', istGuncel); istGuncel();
@@ -11235,7 +11305,7 @@ function anRaporHazirla(onizle) {
     kurum: r.deger('kurum'), ogretmen: r.deger('ogretmen'), siniflar: r.kutular('sinif'), sinifDuzen: r.deger('sinifDuzen'), dersler: r.kutular('ders'),
     tur: r.deger('tur'), donem: r.deger('donem'), grup: r.deger('grup'), olcu: r.deger('olcu'), grafik: r.deger('grafik'), nokta: r.deger('nokta'),
     donemTablo: r.isaret('donemTablo'), istatistik: r.isaret('istatistik'), istKutu: r.kutular('istKutu'), ogrenciListe: r.isaret('ogrenciListe'), yon: r.deger('yon'),
-    islenenListe: r.isaret('islenenListe'), islenmemisListe: r.isaret('islenmemisListe'),
+    islenenListe: r.isaret('islenenListe'), islenmemisListe: r.isaret('islenmemisListe'), konuSistem: r.deger('konuSistem'),
   };
   if (!v.siniflar.length) { toast('En az bir sınıf seçin.'); return false; }
   if (!v.dersler.length) { toast('En az bir ders seçin.'); return false; }
@@ -11246,7 +11316,8 @@ function anRaporHazirla(onizle) {
   if (onizle) { raporOnizle('Öğrenci Gelişim Analizi · Önizleme', html, v.yon, anRaporAc); return false; }
   setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`, `Öğrenci Gelişim Analizi Raporu - ${tarihTr(bugun())}`), 0);
 }
-function anRaporHtml(v) {
+function anRaporHtml(v) { return sistemleCalis(v.konuSistem, () => anRaporHtmlIc(v)); }
+function anRaporHtmlIc(v) {
   const gruplar = v.sinifDuzen === 'ayri' ? v.siniflar.map(id => [id]) : [v.siniflar];
   const yedekAN = { ...AN }, yedekSon = anSon;
   const sayfalar = [];
@@ -11279,7 +11350,7 @@ function anRaporHtml(v) {
 /** Raporun son sayfası: seçilen sınıfların seviyesindeki işlenen / işlenmemiş konular, ders ve ünite ünite. */
 function anRaporKonuSayfa(v) {
   const cl = v.siniflar.map(sinifBul).filter(Boolean);
-  const seviyeler = new Set(cl.map(c => String(c.seviye)));
+  const seviyeler = new Set(cl.flatMap(c => sinifKonuSeviyeleri(c.seviye, c.kurum)));
   const tum = v.dersler.some(d => d === '@toplam');
   const alanlar = new Set(v.dersler.filter(d => d === '@sozel' || d === '@sayisal').map(d => d.slice(1)));
   const adlar = new Set(v.dersler.filter(d => !d.startsWith('@')).map(norm));
@@ -11302,7 +11373,9 @@ function anRaporKonuSayfa(v) {
     return `<section class="rapor-blok rapor-konular"><h2>${baslik} (${n})</h2>${parca || `<p class="muted">${islendi ? 'Henüz “işlendi” işaretlenen konu yok. Konular Eşleştirme sekmesinde işaretlenir.' : 'İşlenmemiş konu kalmadı.'}</p>`}</section>`;
   };
   const sinifYazi = cl.length > 6 ? `${cl.length} sınıf` : cl.sort(sinifSirala).map(c => sinifEtiket(c)).join(', ');
-  let h = raporBas('Öğrenci Gelişim Analizi · Konu durumu', 'İşlenen ve işlenmemiş konular', `${esc(sinifYazi)} · ${l.length ? `${l.filter(konuIslendiMi).length} / ${l.length} konu işlendi` : 'Bu seviye ve derslerde konu listesi yok'}`);
+  const sonSinif = cl.filter(c => sonSinifMi(c.seviye));
+  const sisYazi = sonSinif.length ? ` · 12. sınıf / mezun: ${[...new Set(sonSinif.map(c => sonSinifYks(c.seviye, c.kurum) ? 'TYT/AYT konuları' : 'MEB 12. sınıf konuları'))].join(' ve ')}` : '';
+  let h = raporBas('Öğrenci Gelişim Analizi · Konu durumu', 'İşlenen ve işlenmemiş konular', `${esc(sinifYazi)}${sisYazi} · ${l.length ? `${l.filter(konuIslendiMi).length} / ${l.length} konu işlendi` : 'Bu seviye ve derslerde konu listesi yok'}`);
   if (v.islenenListe) h += bolum(true, 'İşlenen konular');
   if (v.islenmemisListe) h += bolum(false, 'İşlenmemiş konular');
   return `<article class="rapor-sayfa">${h}</article>`;
