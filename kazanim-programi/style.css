@@ -1837,3 +1837,17 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .rapor .rk-liste.rk-sutun2 { display: block; columns: 2; column-gap: 14px; }
 .rapor .rk-liste.rk-sutun3 { display: block; columns: 3; column-gap: 14px; }
 .rapor .rk-liste.rk-sutun2 li, .rapor .rk-liste.rk-sutun3 li { break-inside: avoid; margin-bottom: 1px; }
+
+/* Çok aşamalı sıralama çubuğu: "Sırala 1 [ölçüt] [yön] sonra 2 [ölçüt] [yön] sonra 3 …" */
+.sirala-cubuk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 7px 10px; background: var(--chip); border: 1px solid var(--chip-line, var(--line)); border-radius: 12px; font-size: 13px; }
+.sirala-et { font-size: 15px; color: var(--muted); }
+.sirala-baslik { font-weight: 800; margin-right: 2px; }
+.sirala-adim { display: inline-flex; align-items: center; gap: 5px; }
+.sirala-no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; flex: none; }
+.sirala-cubuk select { width: auto; min-width: 0; max-width: 230px; padding: 4px 26px 4px 8px; font-size: 13px; min-height: 32px; }
+.sirala-yon { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 10px; font: 700 12px var(--font-govde, inherit); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.sirala-yon:hover { border-color: var(--primary); }
+.sirala-sonra { color: var(--muted); font-size: 12px; font-weight: 700; }
+.sirala-sifirla { margin-left: auto; border: 0; background: none; color: var(--primary); font: 700 12px var(--font-govde, inherit); cursor: pointer; text-decoration: underline; padding: 4px; }
+@media (max-width: 760px) { .sirala-cubuk select { max-width: 100%; flex: 1 1 150px; } .sirala-adim { flex: 1 1 100%; flex-wrap: wrap; } .sirala-yon { flex: 0 1 auto; max-width: 100%; white-space: normal; } .sirala-sifirla { margin-left: 0; } }
+@media print { .sirala-yer, .sirala-cubuk { display: none !important; } }
