@@ -941,7 +941,14 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
     const yzVeri = window.YapayZeka
       ? p.sorular.map((q) =>
           q.tip === "yazili"
-            ? { no: q.no, kelime: kelimeSorusu(q), parcalar: (kelimeSorusu(q) ? YapayZeka.harfleriBul : YapayZeka.rakamlariBul)(ink.data, ink.cols, ink.rows, q.bolge) }
+            ? {
+                no: q.no,
+                kelime: kelimeSorusu(q),
+                parcalar: (kelimeSorusu(q) ? YapayZeka.harfleriBul : YapayZeka.rakamlariBul)(ink.data, ink.cols, ink.rows, q.bolge),
+                // PaddleOCR için cevap alanının resmi (beyaz üstüne siyah yazı) ve doğru cevabın harf sayısına göre ayrılmış hâli
+                resim: window.PaddleOkuyucu ? bolgeResmi(ink, q.bolge) : null,
+                ayrik: kelimeSorusu(q) && q.dogruCevap ? YapayZeka.karakterleriAyir(ink.data, ink.cols, ink.rows, q.bolge, YapayZeka.sadeKelime(q.dogruCevap).length) : null,
+              }
             : { no: q.no, kirp: Object.fromEntries(q.siklar.map((o) => [o.letter, YapayZeka.isaretKirp(ink.data, ink.cols, ink.rows, o.box)])) }
         )
       : [];
@@ -999,6 +1006,7 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
   if (r.eslesti) {
     r.kaplama = await tuvalBlob(r.tuval, "image/jpeg", 0.8);
     await yzOku(r);
+    await paddleCevapOku(r);
   }
   delete r.tuval;
   return r;
@@ -1057,6 +1065,61 @@ async function yzKaydet(gecmisEk) {
   YZ.bilgi = kayit;
 }
 
+/** Mürekkep maskesinin bir bölgesini PaddleOCR'nin okuyacağı resme çevirir (beyaz kâğıt, siyah yazı). */
+function bolgeResmi(ink, b) {
+  const x0 = Math.max(0, Math.round(b.x0)), y0 = Math.max(0, Math.round(b.y0));
+  const w = Math.min(ink.cols, Math.round(b.x1)) - x0, h = Math.min(ink.rows, Math.round(b.y1)) - y0;
+  if (w < 4 || h < 4) return null;
+  const d = new ImageData(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = ink.data[(y0 + y) * ink.cols + x0 + x] ? 0 : 255;
+      const i = (y * w + x) * 4;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+      d.data[i + 3] = 255;
+    }
+  return d;
+}
+/** PaddleOCR yazılı cevabı bütün olarak okur; kendi ağımızdan daha iyi okuduysa onun okuması kullanılır. */
+async function paddleCevapOku(r) {
+  try {
+    if (window.PaddleOkuyucu?.var && A.paddleKullan !== false) await paddleCevaplar(r);
+  } finally {
+    for (const v of r.yzVeri || []) delete v.resim; // resim yalnız okuma için; veritabanına yazılmaz
+  }
+}
+async function paddleCevaplar(r) {
+  for (const v of r.yzVeri) {
+    if (!v.resim) continue;
+    const c = r.cevaplar.find((x) => x.no === v.no);
+    if (!c) continue;
+    let p;
+    try {
+      p = await PaddleOkuyucu.oku(v.resim);
+    } catch (e) {
+      console.warn("PaddleOCR okuyamadı:", e.message);
+      return;
+    }
+    c.paddle = { metin: p.metin, guven: p.guven };
+    if (!p.metin) continue;
+    if (v.kelime) {
+      const beklenen = r.sorular?.find((x) => x.no === v.no)?.dogruCevap || "";
+      const b = beklenen ? PaddleOkuyucu.benzerlik(p.metin, beklenen) : null;
+      if (p.guven >= 0.6 && (c.okunan == null || !c.okunan || p.guven >= (c.guven ?? 0) || (b ?? 0) > (c.benzerlik ?? 0))) {
+        c.kendiOkumasi = { okunan: c.okunan, guven: c.guven, benzerlik: c.benzerlik };
+        Object.assign(c, { tur: "kelime", okunan: p.metin, guven: p.guven, benzerlik: b, okuyan: "paddle", islem: true });
+        // PaddleOCR doğru cevabı okuduysa harfler, doğru cevabın harf sayısına göre ayrılmış parçalardan alınır (kendi ağımız bunlarla öğrenir).
+        if ((b ?? 0) >= 0.9 && v.ayrik?.length) c.parcalar = v.ayrik.map((q, i) => ({ ...q, harf: YapayZeka.sadeKelime(beklenen)[i], p: p.guven }));
+      }
+    } else {
+      const rakam = p.metin.replace(/[\s.,]/g, "");
+      if (/^\d+$/.test(rakam) && p.guven >= 0.6 && p.guven >= (c.guven ?? 0)) {
+        c.kendiOkumasi = { okunan: c.okunan, guven: c.guven };
+        Object.assign(c, { okunan: rakam, guven: p.guven, okuyan: "paddle", islem: true });
+      }
+    }
+  }
+}
 /** Okunan sayfaya sinir ağlarının görüşünü ekler (ağlar işçide çalışır). */
 async function yzOku(r) {
   if (!YZ.hazir || !r.yzVeri?.length) return;
@@ -2802,7 +2865,7 @@ function sonucEkrani(el, g) {
             const kz = kazanimBul(r.q.kazanimKod, p.ornek);
             return `<tr><td><b>${r.no}</b>${r.q.kazanimKod || r.q.konu ? `<br><span class="muted small">${esc(r.q.kazanimKod || "")} ${esc(r.q.konu || kz?.konu || "")}</span>` : ""}</td>
               <td>${r.tip === "yazili"
-                ? `${r.okunan ? `<b>${esc(r.okunan)}</b> ${r.tur === "kelime" && r.duzeltmeYazi == null ? `<span class="muted small" title="Doğru cevaba benzerlik">≈%${Math.round((r.benzerlik ?? 0) * 100)}</span>` : `<span class="muted small" title="Yapay zekânın okuma güveni">%${Math.round(r.guven * 100)}</span>`}` : "–"}<br><span class="small"><input data-yazi="${i}" value="${esc(g.cevaplar[i].duzeltmeYazi ?? "")}" placeholder="Düzelt" style="width:80px;padding:3px 6px"></span>`
+                ? `${r.okunan ? `<b>${esc(r.okunan)}</b>${r.okuyan === "paddle" ? ` <span class="small" title="PaddleOCR okudu${r.kendiOkumasi?.okunan ? `; kendi ağımız: ${esc(r.kendiOkumasi.okunan)}` : ""}">🅿️</span>` : ""} ${r.tur === "kelime" && r.duzeltmeYazi == null ? `<span class="muted small" title="Doğru cevaba benzerlik">≈%${Math.round((r.benzerlik ?? 0) * 100)}</span>` : `<span class="muted small" title="Yapay zekânın okuma güveni">%${Math.round(r.guven * 100)}</span>`}` : "–"}<br><span class="small"><input data-yazi="${i}" value="${esc(g.cevaplar[i].duzeltmeYazi ?? "")}" placeholder="Düzelt" style="width:80px;padding:3px 6px"></span>`
                 : `${r.isaret ? `<b>${r.isaret}</b> <span class="muted small" title="${r.okuyan === "yz" ? "Yapay zekânın güveni" : "İşaretin bu şıkta yoğunlaşma oranı"}">%${Math.round(r.pay * 100)}</span>` : r.durum === "multi" ? "Birden fazla" : r.durum === "farkli" ? `<span class="small" title="${esc(r.neden)}">🧠 ${r.yzOkuma.isaret || (r.yzOkuma.durum === "none" ? "–" : "çok")} / 📏 ${r.kural.isaret || (r.kural.durum === "none" ? "–" : "çok")}</span>` : "–"}${r.okuyan === "yz" && r.durum !== "farkli" ? ` <span title="Yapay zekâ ve kural aynı okudu">🧠</span>` : ""}
                   <br><select data-duzelt="${i}" class="small" style="padding:3px 6px;margin-top:4px" title="Öğrenci aslında hangi şıkkı işaretledi? (Yapay zekâ bundan öğrenir)"><option value="">Doğru okundu</option>${r.q.siklar.map((o) => `<option value="${o.letter}" ${g.cevaplar[i].duzeltme === o.letter ? "selected" : ""}>Aslında ${o.letter}</option>`).join("")}<option value="yok" ${g.cevaplar[i].duzeltme === "yok" ? "selected" : ""}>Aslında işaretsiz</option></select>`}</td>
               <td>${r.anahtarHarf ? `<b>${r.anahtarHarf}</b>${r.anahtarKaynak === "cogunluk" ? ` <span class="muted small" title="Öğrenci çoğunluğundan">(ç)</span>` : ""}` : "?"}</td>

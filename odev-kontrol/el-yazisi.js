@@ -58,15 +58,16 @@ const EY = {
   deneGecmis: [],
   deneSonuc: [], // canlı okuma: { okunan, guven, satir, kutu }
   tekrar: null, // tekrar yazma etkinliği: { kelime, adet }
+  okuyucu: "birlikte", // "birlikte" (PaddleOCR + kendi ağımız), "kendi" (yalnız TensorFlow ağımız), "paddle"
 };
 try {
   const a = JSON.parse(localStorage.getItem("ok_elyazi") || "{}");
-  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar"]) if (k in a) EY[k] = a[k];
+  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar", "okuyucu"]) if (k in a) EY[k] = a[k];
   EY.cizgiler = JSON.parse(localStorage.getItem("ok_elyazi_sayfa") || "[]");
 } catch (e) {}
 const eyAyarKaydet = () => {
   try {
-    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme, tekrar: EY.tekrar }));
+    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme, tekrar: EY.tekrar, okuyucu: EY.okuyucu }));
   } catch (e) {}
 };
 let eySayfaZaman = 0;
@@ -474,7 +475,10 @@ const eyOrtanca = (d) => {
 function eyKelimeleriBul(cizgiler = EY.cizgiler) {
   const ogeler = cizgiler.map((c) => ({ c, b: eyKutu(c) }));
   const boy = (o) => o.b.y1 - o.b.y0;
-  const med = eyOrtanca(ogeler.map(boy)) || 40;
+  // Ölçü olarak çizgi boylarının %75'lik dilimi alınır (ortanca değil): kısa bir kelimede (ör. "ü") noktalar
+  // çizgilerin çoğunu oluşturur; ortanca alınsa noktalar "büyük" sayılır ve ayrı bir satır/kelime olurdu.
+  const boylar = ogeler.map(boy).sort((a, b) => a - b);
+  const med = boylar.length ? boylar[Math.min(boylar.length - 1, Math.floor(boylar.length * 0.75))] : 40;
   const buyuk = ogeler.filter((o) => boy(o) >= med * 0.45).sort((a, b) => boy(b) - boy(a));
   const kucuk = ogeler.filter((o) => boy(o) < med * 0.45); // i/j noktaları, ş/ç çengelleri, ğ/ü/ö işaretleri
   const satirlar = [];
@@ -520,7 +524,36 @@ function eyKelimeleriBul(cizgiler = EY.cizgiler) {
       kel.x1 = Math.max(kel.x1, o.b.x1);
     }
   });
+  // Elle birleştirilen kelimeler (🔗): aynı "g" numaralı çizgiler hep aynı kelimede kalır.
+  for (let i = 0; i < kelimeler.length; i++) {
+    const gler = new Set(kelimeler[i].ogeler.map((o) => o.c.g).filter(Boolean));
+    if (!gler.size) continue;
+    for (let j = kelimeler.length - 1; j > i; j--)
+      if (kelimeler[j].ogeler.some((o) => gler.has(o.c.g))) {
+        kelimeler[i].ogeler.push(...kelimeler[j].ogeler);
+        kelimeler.splice(j, 1);
+      }
+  }
   return kelimeler.map((k) => ({ satir: k.satir, cizgiler: k.ogeler.map((o) => o.c), kutu: eyBirlesik(k.ogeler.map((o) => o.b)) }));
+}
+/** 🔗 İki kelimeyi tek kelime yapar (ör. ü'nün noktaları ayrı kelime sanıldıysa). ✂️ ile geri ayrılır. */
+function eyKelimeBirlestir(i, j) {
+  const a = EY.kelimeler[i];
+  const b = EY.kelimeler[j];
+  if (!a || !b) return;
+  eyDegisecek();
+  const g = Math.max(0, ...EY.cizgiler.map((c) => c.g || 0)) + 1;
+  for (const c of [...a.cizgiler, ...b.cizgiler]) c.g = g;
+  eySayfaSakla();
+  eyA4Oku();
+}
+function eyKelimeAyir(i) {
+  const a = EY.kelimeler[i];
+  if (!a) return;
+  eyDegisecek();
+  for (const c of a.cizgiler) delete c.g;
+  eySayfaSakla();
+  eyA4Oku();
 }
 /** Bir kelimeyi, fotoğrafı çekilmiş bir kâğıt parçası gibi resme çevirir (kâğıt rengi + doku + yazı). */
 async function eyKelimeResmi(k) {
@@ -544,8 +577,28 @@ async function eyKelimeResmi(k) {
   t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
   return { blob, resim: t.toDataURL("image/png") };
 }
-/** Bir kelime resmini okur: harf ağı ve rakam ağı ikisi de okur; hangisi daha eminse o kabul edilir. */
+/** Bir kelime resmini okur. İki okuyucu var:
+    - Kendi ağımız (TensorFlow): harflere ayırıp harf ağı ve rakam ağıyla okur; hangisi daha eminse o.
+    - PaddleOCR: kelimeyi bütün olarak okur (bitişik yazıyı ve noktaları kendisi çözer).
+    "Birlikte" seçiliyse daha emin olanın okuması alınır; PaddleOCR'nin okuması kendi ağımıza öğretmen olur. */
 async function eyKelimeOku(blob) {
+  const okuyucu = EY.okuyucu || "birlikte";
+  const [kendi, paddle] = await Promise.all([okuyucu === "paddle" ? null : eyKendiOku(blob), okuyucu === "kendi" || !window.PaddleOkuyucu?.var ? null : eyPaddleOku(blob)]);
+  if (okuyucu === "kendi" || !paddle) return { ...(kendi || { tur: "harf", okunan: "", guven: 0 }), kendi, okuyan: "kendi" };
+  if (okuyucu === "paddle" || !kendi || (paddle.okunan && paddle.guven >= kendi.guven - 0.05)) return { ...paddle, kendi, paddle, okuyan: "paddle" };
+  return { ...kendi, kendi, paddle, okuyan: "kendi" };
+}
+async function eyPaddleOku(blob) {
+  try {
+    const r = await PaddleOkuyucu.oku(blob);
+    const metin = r.metin.replace(/\s+/g, "");
+    return { tur: /^\d+$/.test(metin) ? "rakam" : "harf", okunan: metin, guven: r.guven };
+  } catch (e) {
+    console.warn("PaddleOCR:", e.message);
+    return null;
+  }
+}
+async function eyKendiOku(blob) {
   try {
     const [ph, pr] = await Promise.all([resimParcalari(blob, false, 0), resimParcalari(blob, true)]);
     const th = ph.length ? await isci("tahmin", { tur: "harf", xs: ph.slice(0, 40).map((p) => p.x) }) : [];
@@ -562,7 +615,7 @@ async function eyKelimeOku(blob) {
 const eyOkunmus = new Map();
 const eyKimlik = new WeakMap();
 let eySayac = 0;
-const eyAnahtar = (cizgiler) => cizgiler.map((c) => eyKimlik.get(c) ?? (eyKimlik.set(c, ++eySayac), eySayac)).sort((a, b) => a - b).join(",") + "|" + eyKagitRengi();
+const eyAnahtar = (cizgiler) => cizgiler.map((c) => eyKimlik.get(c) ?? (eyKimlik.set(c, ++eySayac), eySayac)).sort((a, b) => a - b).join(",") + "|" + eyKagitRengi() + "|" + (EY.okuyucu || "birlikte");
 let eyDeneZaman = 0;
 let eyDeneNo = 0;
 function eyDeneOkuZamanla() {
@@ -589,7 +642,7 @@ async function eyDeneOku() {
   for (const g of gruplar) {
     const { o } = await eyOnbellekliOku(g);
     if (no !== eyDeneNo) return; // bu arada yeni yazı geldi; yeni okuma sürüyor
-    sonuc.push({ okunan: o.okunan, guven: o.guven, tur: o.tur, satir: g.satir, kutu: g.kutu });
+    sonuc.push({ okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, kendi: o.kendi, satir: g.satir, kutu: g.kutu });
   }
   EY.deneSonuc = sonuc;
   eyDeneCiz();
@@ -607,7 +660,7 @@ function eyDeneMetinHtml() {
   for (const o of EY.deneSonuc) (satirlar[o.satir - 1] ||= []).push(o);
   return satirlar
     .filter(Boolean)
-    .map((s) => `<div>${s.map((o) => `<span class="${o.guven < 0.6 ? "ey-emin-degil" : ""}" title="Eminlik %${Math.round(o.guven * 100)}">${esc(o.okunan || "?")}</span>`).join(" ")}</div>`)
+    .map((s) => `<div>${s.map((o) => `<span class="${o.guven < 0.6 ? "ey-emin-degil" : ""}" title="${o.okuyan === "paddle" ? "PaddleOCR" : "Kendi ağımız"} · eminlik %${Math.round(o.guven * 100)}${o.okuyan === "paddle" && o.kendi ? ` · kendi ağımız: ${esc(o.kendi.okunan || "–")}` : ""}">${esc(o.okunan || "?")}</span>`).join(" ")}</div>`)
     .join("");
 }
 function eyDeneBilgiHtml() {
@@ -635,7 +688,7 @@ async function eyA4Oku() {
     const { a, o } = await eyOnbellekliOku(g);
     if (no !== eyA4No) return false;
     const e = eski.get(a);
-    yeni.push({ ...g, anahtar: a, blob: o.blob, resim: o.resim, okunan: o.okunan, guven: o.guven, tur: o.tur, metin: e?.duzeltildi ? e.metin : o.okunan, duzeltildi: !!e?.duzeltildi, sonuc: e?.sonuc?.hata ? e.sonuc : null });
+    yeni.push({ ...g, anahtar: a, blob: o.blob, resim: o.resim, okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, kendi: o.kendi, metin: e?.duzeltildi ? e.metin : o.okunan, duzeltildi: !!e?.duzeltildi, sonuc: e?.sonuc?.hata ? e.sonuc : null });
   }
   EY.kelimeler = yeni;
   eyTekrarKontrol();
@@ -663,6 +716,8 @@ function eyTaramaYenile() {
     })
   );
   t.querySelector("#eyOtomatik")?.addEventListener("click", () => eyOtomatik());
+  t.querySelectorAll("[data-eybirlestir]").forEach((b) => (b.onclick = () => eyKelimeBirlestir(+b.dataset.eybirlestir - 1, +b.dataset.eybirlestir)));
+  t.querySelectorAll("[data-eyayir]").forEach((b) => (b.onclick = () => eyKelimeAyir(+b.dataset.eyayir)));
 }
 function eyYazarBilgi() {
   if (!EY.yazar) return null;
@@ -791,7 +846,11 @@ async function eyFotoOku(dosya, sayi, dogrusu) {
   EY.deneme = { yukleniyor: true, ad: dosya.name };
   ciz();
   try {
-    const hedef = dogrusu ? (sayi ? dogrusu.replace(/\D/g, "") : YapayZeka.sadeKelime(dogrusu)) : "";
+    const temiz = (m) => (sayi ? m.replace(/\D/g, "") : YapayZeka.sadeKelime(m));
+    // PaddleOCR kelimeyi bütün olarak okur; doğrusu yazılmadıysa ve PaddleOCR eminse onun okuması doğru kabul edilebilir.
+    const paddle = window.PaddleOkuyucu?.var && EY.okuyucu !== "kendi" ? await eyPaddleOku(dosya) : null;
+    const paddleHedef = !dogrusu && paddle && paddle.guven >= 0.8 ? temiz(paddle.okunan) : "";
+    const hedef = dogrusu ? temiz(dogrusu) : paddleHedef;
     let parcalar = await resimParcalari(dosya, sayi, hedef ? hedef.length : sayi ? undefined : 0);
     parcalar = parcalar.slice(0, 40);
     const tur = sayi ? "rakam" : "harf";
@@ -800,6 +859,8 @@ async function eyFotoOku(dosya, sayi, dogrusu) {
       ad: dosya.name,
       tur,
       hedef,
+      hedefPaddle: !!paddleHedef,
+      paddle,
       resim: URL.createObjectURL(dosya),
       parcalar: parcalar.map((p, i) => ({ x: p.x, ch: tur === "harf" ? t[i].harf : String(t[i].rakam), p: t[i].p })),
     };
@@ -891,7 +952,8 @@ function eyTaramaHtml() {
       .map(
         (k, i) => `<div class="ey-kelime ${k.sonuc?.hata ? "hata" : ""}">
           <span class="ey-kno">${i + 1}</span><img src="${k.resim}" alt="${i + 1}. kelime">
-          <label><small>YZ okudu: <b>${esc(k.okunan || "–")}</b> ${eyRozet(k)}</small><input type="text" data-ek="${i}" value="${esc(k.metin)}" placeholder="Ne yazıyor?" autocomplete="off" spellcheck="false"></label>
+          <label><small>${k.okuyan === "paddle" ? "PaddleOCR" : "YZ"} okudu: <b>${esc(k.okunan || "–")}</b> ${eyRozet(k)}${k.okuyan === "paddle" && k.kendi ? ` <span class="muted" title="Kendi ağımızın (TensorFlow) okuması; eğitildikçe PaddleOCR'ye yaklaşır">· 🧠 kendi ağımız: ${esc(k.kendi.okunan || "–")}</span>` : ""}</small><input type="text" data-ek="${i}" value="${esc(k.metin)}" placeholder="Ne yazıyor?" autocomplete="off" spellcheck="false"></label>
+          <span class="ey-kbirlestir">${i > 0 ? `<button type="button" class="btn small" data-eybirlestir="${i}" title="Bu parçayı bir önceki kelimeyle birleştir (ör. ü'nün noktaları ayrı görünüyorsa)">🔗 Öncekiyle birleştir</button>` : ""}${k.cizgiler.some((c) => c.g) ? `<button type="button" class="btn small" data-eyayir="${i}" title="Elle birleştirmeyi geri al">✂️ Ayır</button>` : ""}</span>
           ${k.sonuc?.hata ? `<div class="ey-khata">⚠ ${esc(k.sonuc.hata)}</div>` : ""}</div>`
       )
       .join("")}</div>
@@ -958,6 +1020,9 @@ EKRAN.elyazi = (el) => {
       <canvas id="eyDeneTuval" class="ey-a4 ey-kucuk" style="--kagit:${kagitRenk};touch-action:none" aria-label="Deneme sayfası"></canvas>
       <div class="card ey-dijital"><div class="ey-dijital-bas"><h2>🔤 Dijital yazı</h2><span class="small muted" id="eyDeneBilgi">${eyDeneBilgiHtml()}</span>
         <span class="ey-dijital-dugmeler"><button class="btn small" id="eyDeneKopya">📋 Kopyala</button></span></div>
+        ${window.PaddleOkuyucu?.var ? `<div class="ey-okuyucu" role="group" aria-label="Okuyucu"><span class="small muted">Okuyan:</span>
+          ${[["birlikte", "🤝 Birlikte (en iyisi)"], ["kendi", "🧠 Yalnız kendi ağımız"], ["paddle", "🅿️ Yalnız PaddleOCR"]].map(([k, a]) => `<button type="button" class="btn small ${(EY.okuyucu || "birlikte") === k ? "primary" : ""}" data-okuyucu="${k}">${a}</button>`).join("")}</div>
+        <p class="small muted" style="margin:0 0 6px">Eğitimin işe yarayıp yaramadığını görmek için <b>Yalnız kendi ağımız</b>ı seçin: PaddleOCR'nin yardımı olmadan, yalnız sizin eğittiğiniz ağ okur.</p>` : ""}
         <div id="eyDeneMetin" class="ey-dijital-metin" aria-live="polite">${eyDeneMetinHtml()}</div>
         <p class="small muted" style="margin:0">Altı turuncu çizili kelimelerden yapay zekâ emin değil. Yanlış okuduğu yazıyı ✍️ Eğitim ekranında öğretin.</p></div>
     </div>` : `    <div class="ey-calisma">
@@ -1013,6 +1078,7 @@ EKRAN.elyazi = (el) => {
     eyOkunmus.clear(); // eğitimden sonra yapay zekâ değişmiş olabilir: yazı yeniden okunur
     if (EY.deneCizgiler.length) eyDeneOku();
   }
+  el.querySelectorAll("[data-okuyucu]").forEach((b) => (b.onclick = () => ((EY.okuyucu = b.dataset.okuyucu), eyAyarKaydet(), ciz())));
   el.querySelectorAll("[data-eysekme]").forEach((b) => (b.onclick = () => ((EY.sekme = b.dataset.eysekme), eyAyarKaydet(), ciz())));
   el.querySelector("#eyDeneKopya")?.addEventListener("click", async () => {
     const satirlar = [];
@@ -1111,9 +1177,10 @@ function eyDenemeHtml(kucukResim) {
   const okunan = d.parcalar.map((p) => p.ch).join("");
   const dogruMu = d.hedef ? okunan === d.hedef : null;
   return `<div class="ey-deneme"><img src="${d.resim}" alt="Denenen fotoğraf" class="ey-deneme-resim">
-    <p>Okunan: <b class="ey-okunan ${dogruMu == null ? "" : dogruMu ? "yze-dogru" : "yze-yanlis"}">${esc(okunan || "(yazı bulunamadı)")}</b>${d.hedef ? ` · doğrusu: <b>${esc(d.hedef)}</b> ${dogruMu ? "✓" : "✗"}` : ""}</p>
+    <p>🧠 Kendi ağımız okudu: <b class="ey-okunan ${dogruMu == null ? "" : dogruMu ? "yze-dogru" : "yze-yanlis"}">${esc(okunan || "(yazı bulunamadı)")}</b>${d.hedef ? ` · ${d.hedefPaddle ? "PaddleOCR'ye göre doğrusu" : "doğrusu"}: <b>${esc(d.hedef)}</b> ${dogruMu ? "✓" : "✗"}` : ""}</p>
+    ${d.paddle ? `<p>🅿️ PaddleOCR okudu: <b>${esc(d.paddle.okunan || "–")}</b> <span class="small muted">eminlik %${Math.round(d.paddle.guven * 100)}</span></p>` : ""}
     <div class="ey-parcalar">${d.parcalar.map((p) => `<span class="ey-parca">${kucukResim(p.x)}<b>${esc(p.ch)}</b><small>%${Math.round(p.p * 100)}</small></span>`).join("")}</div>
-    ${d.hedef && d.hedef.length === d.parcalar.length ? `<button class="btn small" id="eyDenemeOgret">➕ Bu yazıyı da öğret (doğrusuyla)</button>` : d.hedef ? `<p class="small muted">${d.parcalar.length} parça bulundu, doğrusu ${d.hedef.length} karakter; öğretmek için sayılar eşit olmalı.</p>` : ""}</div>`;
+    ${d.hedef && d.hedef.length === d.parcalar.length ? `<button class="btn small" id="eyDenemeOgret">➕ Bu yazıyı kendi ağımıza da öğret (${d.hedefPaddle ? "PaddleOCR'nin okumasıyla" : "doğrusuyla"})</button>` : d.hedef ? `<p class="small muted">${d.parcalar.length} parça bulundu, doğrusu ${d.hedef.length} karakter; öğretmek için sayılar eşit olmalı.</p>` : ""}</div>`;
 }
 function eyOrneklerHtml(kisi, kucukResim) {
   const o = list("yzOrnekler", (x) => x.kaynak === "kalem" && x.yazar === kisi).slice(-240);

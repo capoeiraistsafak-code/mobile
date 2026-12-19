@@ -469,3 +469,6 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .ey-tekrar-kelime { font: 800 22px var(--font-baslik, inherit); color: var(--primary); }
 .ey-ilerleme { height: 10px; border-radius: 99px; background: var(--primary-soft); overflow: hidden; margin: 8px 0 4px; }
 .ey-ilerleme i { display: block; height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s; }
+.ey-okuyucu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
+.ey-kbirlestir { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.ey-kbirlestir:empty { display: none; }

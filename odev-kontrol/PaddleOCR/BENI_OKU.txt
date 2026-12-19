@@ -1,0 +1,32 @@
+PaddleOCR klasörü — Ödev Kontrol'ün ikinci okuyucusu
+=====================================================
+
+Ne var?
+- paddle-okuyucu.js : okuyucu (ayrı iş parçacığında çalışır, ekran donmaz).
+- paddle-veri.js    : PaddleOCR'nin PP-OCRv5 mobil kelime tanıyıcısı + ONNX Runtime Web 1.22.0,
+                      sıkıştırılmış olarak (internet gerekmez). hazirla.py ile üretilir.
+- hazirla.py        : paddle-veri.js'i yeniden üretir (geliştirici içindir).
+- LICENSE-paddleocr.txt (Apache-2.0, PaddlePaddle), LICENSE-onnxruntime.txt (MIT, Microsoft).
+
+Nereden geldi?
+- Model: PaddlePaddle'ın resmi PP-OCRv5 mobil tanıyıcısı (çok dilli, Latin alfabesini ve Türkçe
+  harfleri içerir), ONNX biçiminde npm paketi "pdfmarkdown-ppocrv5-models" (Apache-2.0).
+- Çalıştırıcı: npm paketi "onnxruntime-web" 1.22.0 (MIT).
+
+Ne değiştirildi? (hazirla.py ve öncesindeki adım)
+- Çıkış katmanı 18.385 sınıftan (Çince, Japonca, Korece... dahil) 128 sınıfa indirildi:
+  Latin harfleri (büyük/küçük), Türkçe harfler (ç ğ ı ö ş ü Ç Ö Ş Ü), rakamlar, noktalama ve
+  matematik işaretleri (+ - × ÷ = ± √ π ≤ ≥ ...). Bu "alfabe modülü"dür: başka bir alfabe için
+  yalnız bu sınıf listesi değişir. Model 16,5 MB'tan 7,7 MB'a indi, daha hızlı ve daha emin okur.
+- Dosyadan açılan sayfada (file:// ya da tabletteki content://) çalışsın diye ONNX Runtime'ın
+  modül dosyası klasik işçiye uyarlandı.
+
+Nasıl kullanılıyor?
+- El Yazısı: yazdıkça her kelimeyi hem PaddleOCR hem kendi ağımız okur; daha emin olan alınır.
+  "Eğitimi sına"da "Yalnız kendi ağımız" seçilirse PaddleOCR'nin yardımı olmadan okunur.
+- Ödev kontrolü: yazılı cevapları PaddleOCR de okur; kendi ağımızdan iyi okursa onun okuması
+  kullanılır (sonuçta 🅿️ işareti).
+- Öğretmen: PaddleOCR'nin emin okuduğu kelimeler, harf sayısına göre ayrılıp kendi ağımıza
+  eğitim örneği olur. Böylece PaddleOCR'nin bilgisi kendi hafif ağımıza aktarılır.
+
+Bu klasör silinirse program yalnız kendi ağıyla (TensorFlow) çalışmaya devam eder.

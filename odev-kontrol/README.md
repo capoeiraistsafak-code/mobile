@@ -101,6 +101,18 @@ Ayarlar'daki genel yedek de yapay zekâyı içerir.
 
 **Arka planda çalışır:** Sinir ağları programın ana akışında değil, ayrı bir iş parçacığında (Web Worker) çalışır. Okuma ve eğitim ne kadar sürerse sürsün ekran donmaz; siz programı kullanırken yapay zekâ arka planda işini yapar. Bilgisayarda ekran kartı varsa hesaplar ekran kartında (WebGL) yapılır, yoksa işlemcide.
 
+## 🅿️ PaddleOCR (ikinci okuyucu)
+
+Program, kendi yapay zekâsının (TensorFlow) yanında **PaddleOCR**'nin kelime tanıyıcısını da içerir (PP-OCRv5 mobil, Apache-2.0). İnternet gerekmez; ayrı bir iş parçacığında çalışır, ekran donmaz. İlk okumada bir kez kurulur (yaklaşık yarım saniye), sonra bir kelimeyi 30–60 milisaniyede okur.
+
+- Kelimeyi **harflere ayırmadan bütün olarak** okur: bitişik el yazısını ve i/ü/ö noktalarını kendisi çözer.
+- Yalnız **Latin alfabesi** (Türkçe harfler dahil), rakamlar, noktalama ve matematik işaretleri tanınır. Bu sınıf listesi "alfabe modülü"dür; başka bir alfabe sonra eklenebilir.
+- **Ödev kontrolü:** yazılı cevapları PaddleOCR de okur. Kendi ağımızdan daha iyi okursa onun okuması kullanılır; sonuçta 🅿️ işareti görünür (üstüne gelince kendi ağımızın okuması da görünür).
+- **El Yazısı:** her kelimeyi ikisi de okur, daha emin olanın okuması alınır. Listede "🧠 kendi ağımız: …" yazısı, kendi ağımızın ne okuduğunu gösterir.
+- **Öğretmen olarak:** PaddleOCR'nin emin okuduğu kelimeler, harf sayısına göre ayrılıp kendi ağımıza eğitim örneği olur. Böylece PaddleOCR'nin bilgisi kendi hafif ağımıza aktarılır. Kendi ağımız yeterince öğrendiğinde PaddleOCR klasörü kaldırılabilir; program kendi ağıyla çalışmaya devam eder.
+
+Ayrıntılar: `PaddleOCR/BENI_OKU.txt`.
+
 ## ✍️ El Yazısı Atölyesi (kişilerin el yazısını öğretmek)
 
 **El Yazısı** sekmesinin üstünde iki düğme vardır: **✍️ Eğitim** ve **🧪 Eğitimi sına**.
@@ -126,6 +138,8 @@ Ayarlar'daki genel yedek de yapay zekâyı içerir.
 - **Bitişik (el yazısı)** yazılmış harfler, mürekkebin en ince olduğu yerlerden kelimedeki harf sayısı kadar parçaya bölünür.
 - Parça fazlaysa birbirine en yakın parçalar birleştirilir.
 
+**🔗 Öncekiyle birleştir:** Yapay zekâ bir kelimenin parçalarını (ör. ü'nün noktalarını ya da ayrık yazılmış bir harfi) ayrı kelime sandıysa, listede o parçanın altındaki 🔗 düğmesine basın; bir önceki kelimeyle tek kelime olur. **✂️ Ayır** birleştirmeyi geri alır. (Kısa kelimelerde noktalar artık kendiliğinden kelimesine katılır.)
+
 **🔁 Tekrar yazma:** Yapay zekâ en az tanıdığı harflere göre bir kelime ve **kaç kez yazılacağını (1–10)** önerir, ör. "öğretmen kelimesini 7 kez yazın". İsterseniz kendi kelimenizi yazın; yapay zekâ onun için de sayıyı söyler (o harflerden ne kadar az örnek varsa o kadar çok tekrar ister). **▶ Başla**ya basıp kelimeyi sayfaya o kadar kez yazın. Sayıya ulaşınca yapay zekâ bütün yazılışları o kelime olarak alır, harflerine ayırır ve **kendisi eğitilir**; hiçbir düğmeye basmanız gerekmez. Her tekrar aynı harfin farklı bir yazılışıdır; yapay zekâ o kişinin yazısındaki çeşitliliği böyle öğrenir.
 
 Kalem kâğıdın dışına çıksa da çizgi kâğıdın kenarında kalır: yazı hiçbir zaman sayfadan taşmaz.
@@ -133,6 +147,8 @@ Kalem kâğıdın dışına çıksa da çizgi kâğıdın kenarında kalır: yaz
 Not: Yapay zekâ bir harfi yanlış okuyup bundan eminse, bu hatayı kendi kendine fark edemez. Bu yüzden listede yanlış okunan bir kelime görürseniz düzeltin; öğrenmesini sağlayan en değerli bilgi sizin düzeltmenizdir.
 
 ### 🧪 Eğitimi sına (yazıyı tanıyor mu?)
+
+**Okuyan** düğmeleri: **🤝 Birlikte** (PaddleOCR ve kendi ağımızdan daha emin olan), **🧠 Yalnız kendi ağımız** (eğitimin işe yarayıp yaramadığını görmek için), **🅿️ Yalnız PaddleOCR**.
 
 Üstte küçük bir sayfa, altında **🔤 Dijital yazı** kutusu vardır. Sayfaya yazdıkça yapay zekâ yazdıklarınızı **anında** dijital yazıya çevirir; kelimeler sayfadaki yerlerine göre satır satır dizilir. Yapay zekânın emin olmadığı kelimelerin altı turuncu çizilidir. Bu ekran hiçbir şey öğretmez; yanlış okunan yazıyı ✍️ Eğitim ekranında öğretin. **📋 Kopyala** ile yazıyı alabilirsiniz.
 
@@ -238,6 +254,8 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 | `Kazanim/` | **Kendi** kazanım listeleriniz (K12) |
 | `Odev/` | Öğrencilerden gelen fotoğraflar; her ödev için ayrı bir alt klasör açabilirsiniz |
 | `vendor/` | Kütüphaneler. Bu klasörü silmeyin. |
+| `YapayZeka/` | Kendi yapay zekâmız (TensorFlow ağları ve başlangıç modeli). Bu klasörü silmeyin. |
+| `PaddleOCR/` | İkinci okuyucu (PaddleOCR kelime tanıyıcısı). Silinirse program yalnız kendi ağıyla çalışır. |
 
 ## Tek dosyalık sürüm
 
