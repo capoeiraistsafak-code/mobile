@@ -11365,9 +11365,9 @@ function anRaporKonuSayfa(v) {
     const parca = sirali.map(g => {
       const sec = g.konular.filter(k => konuIslendiMi(k) === islendi).sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
       if (!sec.length) return '';
-      const uniteler = new Map(); sec.forEach(k => { const u = k.unite || 'Ünite belirtilmemiş'; (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k.ad); });
+      const uniteler = new Map(); sec.forEach(k => { const u = String(k.unite || '').trim(); (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k.ad); });
       return `<div class="rapor-konu-grup"><h3>${esc(g.ders)} · ${esc(seviyeAdi(g.seviye))} <small>${sec.length} / ${g.konular.length} konu</small></h3>
-        <ul>${[...uniteler].map(([u, ks]) => `<li><b>${esc(u)}:</b> ${ks.map(esc).join(', ')}</li>`).join('')}</ul></div>`;
+        <ul>${[...uniteler].map(([u, ks]) => (u ? `<li><b>${esc(u)}:</b> ${ks.map(esc).join(', ')}</li>` : `<li>${ks.map(esc).join(', ')}</li>`)).join('')}</ul></div>`;
     }).join('');
     const n = l.filter(k => konuIslendiMi(k) === islendi).length;
     return `<section class="rapor-blok rapor-konular"><h2>${baslik} (${n})</h2>${parca || `<p class="muted">${islendi ? 'Henüz “işlendi” işaretlenen konu yok. Konular Eşleştirme sekmesinde işaretlenir.' : 'İşlenmemiş konu kalmadı.'}</p>`}</section>`;
