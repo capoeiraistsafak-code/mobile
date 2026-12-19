@@ -95,7 +95,12 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
 - Yeni bir sürümde ağın yapısı değiştiyse, dosyadaki ağ atlanır ve yapay zekâ yedekteki örneklerle **kendisi yeniden eğitilir**. Asıl değerli olan örneklerdir; hiçbir yedek boşa gitmez.
 - Tablette program her açılışta farklı bir adresten açılabilir (ör. `content://…`); bu yüzden yeni sürümü açtığınızda ilk iş yedeği yükleyin.
 
-**Veri derleme:** Eğitim örnekleri çok çoğalınca (20.000'i geçince) yapay zekâ eğitimden önce veriyi kendisi derler: birebir aynı örnekler teke iner, bir harf için 400 örneği geçince birbirine en çok benzeyenler atılır, en farklı yazılar tutulur. Öğretmenin ve kalemin örnekleri önceliklidir. **🗜️ Veriyi şimdi derle** düğmesiyle elle de yapılabilir. Derlemeden önce yedek almak isterseniz **Eğitimi yedekle**yi kullanın.
+**Veri derleme:** Eğitim örnekleri çok çoğalınca (20.000'i geçince) yapay zekâ eğitimden önce veriyi kendisi derler. Elle de yapılabilir: **Yapay Zekâ** ve **El Yazısı** sayfalarında **🗜️ Verileri derle** kartı var.
+- **🗜️ Verileri derle:** birebir aynı örnekler teke iner. Neredeyse aynı olanlar (ör. aynı kişinin 100 "i"sinden sonucu değiştirmeyen fazlalar) çıkarılır; her harfte en az 30 örnek kalır. Bir harf için 400 örneği geçince en farklı yazılar tutulur. Öğretmenin ve kalemin örnekleri önceliklidir. Ardından her harf ve rakam için kalan tutarlı örneklerden bir **🧩 şablon** (o harfin tipik şekli) oluşturulur ve kartta gösterilir. Şablona aykırı örnekler şablona katılmaz.
+- **🧭 Tutarlılık derle:** bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Üç ölçüt birlikte kullanılır: harfin şablonu, en benzer 7 örnek (komşular) ve yapay zekânın kendi görüşü. Yapay zekâ kayıtlı harfi doğruluyorsa örneğe dokunulmaz. Bulunanlar önce resimleriyle gösterilir; işareti kaldırılanlar kalır, **✓ Seçilenleri çıkar** ile çıkarılır. Çıkarılanlar saklanır: **↩️ Çıkarılanları geri al** hepsini geri getirir.
+- Şık (işaret) örneklerinde yalnız birebir aynı olanlar çıkarılır: kutu çerçevesi her resimde aynı olduğundan piksel benzerliği orada ayırt edici değil. Hesap `YapayZeka/derleme.js` dosyasındadır.
+
+Derlemeden önce yedek almak isterseniz **Eğitimi yedekle**yi kullanın.
 
 Ayarlar'daki genel yedek de yapay zekâyı içerir.
 
@@ -254,7 +259,7 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 | `Kazanim/` | **Kendi** kazanım listeleriniz (K12) |
 | `Odev/` | Öğrencilerden gelen fotoğraflar; her ödev için ayrı bir alt klasör açabilirsiniz |
 | `vendor/` | Kütüphaneler. Bu klasörü silmeyin. |
-| `YapayZeka/` | Kendi yapay zekâmız (TensorFlow ağları ve başlangıç modeli). Bu klasörü silmeyin. |
+| `YapayZeka/` | Kendi yapay zekâmız (TensorFlow ağları, başlangıç modeli ve veri derleme: `derleme.js`). Bu klasörü silmeyin. |
 | `PaddleOCR/` | İkinci okuyucu (PaddleOCR kelime tanıyıcısı). Silinirse program yalnız kendi ağıyla çalışır. |
 
 ## Tek dosyalık sürüm

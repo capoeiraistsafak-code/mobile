@@ -479,3 +479,14 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .alfabe-sec span { display: flex; flex-direction: column; gap: 2px; }
 .alfabe-sec small { color: var(--muted, #888); }
 .alfabe-sec.pasif { opacity: .55; }
+
+/* Veri derleme: tutarlılık önizlemesi ve harf şablonları */
+.yz-tutarli { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: var(--th, #f6f8fc); }
+.yz-aday-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 6px; max-height: 320px; overflow: auto; }
+.yz-aday { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.3; cursor: pointer; }
+.yz-aday .ey-ornek { width: 40px; height: 40px; flex: none; }
+.yz-sablon-baslik { font-size: 14px; margin: 12px 0 6px; }
+.yz-sablonlar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.yz-sablon { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 46px; font-size: 12px; }
+.yz-sablon .ey-ornek { width: 42px; height: 42px; }
+.yz-sablon small { color: var(--muted); font-size: 10px; }

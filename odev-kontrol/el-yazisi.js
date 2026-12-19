@@ -1048,6 +1048,7 @@ EKRAN.elyazi = (el) => {
         <div class="card"><h2>💾 Eğitim yedeği</h2>
           <p class="small muted" style="margin-top:0">Yapay zekânın bütün eğitimi tek dosyaya (.okyz) kaydedilir ve programın <b>her yeni sürümünde</b> yüklenebilir. Yükleme eski eğitimi silmez, birleştirir. Yeni sürümü açtığınızda ilk iş bu yedeği yükleyin.</p>
           <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div></div>
+        <div class="card"><h2>🗜️ Verileri derle</h2>${yzDerleHtml()}</div>
       </div>
     </div>`}
     ${dene ? `        <div class="card"><h2>📷 Fotoğrafla dene</h2>
@@ -1131,6 +1132,7 @@ EKRAN.elyazi = (el) => {
   if (!dene) {
     eyTekrarBagla(el.querySelector("#eyTekrar"));
     yzYedekBagla(el);
+    yzDerleBagla(el);
   }
   el.querySelector("#eyOlc")?.addEventListener("click", async (e) => {
     e.target.disabled = true;
