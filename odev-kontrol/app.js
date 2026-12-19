@@ -3893,7 +3893,8 @@ EKRAN.ayar = (el) => {
 // ---------------------------------------------------------------------------
 // Başlat
 // ---------------------------------------------------------------------------
-document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => git(b.dataset.tab)));
+let sekmeSecildi = false; // program açılırken kullanıcı bir sekmeye tıkladıysa açılış onu Ana Sayfa'ya geri atmasın
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => ((sekmeSecildi = true), git(b.dataset.tab))));
 (async () => {
   try {
     await DB.open();
@@ -3908,5 +3909,6 @@ document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => git(
   // Yarım kalan işleri yeniden sıraya al.
   for (const p of list("sayfalar", (x) => x.durum === "isleniyor" && x.foto)) siraya(() => sayfaIsle(p));
   for (const g of list("gonderimler", (x) => x.durum === "bekliyor" || x.durum === "isleniyor")) siraya(() => gonderimIsle(g));
-  git("panel");
+  if (!sekmeSecildi) git("panel");
+  else ciz(); // seçilen sekme, yüklenen verilerle yeniden çizilsin
 })();
