@@ -1763,6 +1763,82 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 
 .rapor-sistem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 13.5px; }
 
+/* ===== Rapor görünümü (bütün A4 raporlar ve listeler) =====
+   Renk yalnızca katkıdır: yapı çerçeve, kalınlık ve işaretle (▲ ▼ ✓ ○) kurulur; siyah-beyaz çıktıda da okunur. */
+.rapor th, #printArea th { position: static; }
+.rapor { --r-ana: #15509e; --r-ana-k: #10294f; --r-acik: #e8effa; --r-cizgi: #cbd6e6; }
+.rapor-bas { border-bottom: 3px solid var(--r-ana); padding-bottom: 9px; margin-bottom: 14px; position: relative; }
+.rapor-bas small { color: var(--r-ana); letter-spacing: .06em; }
+.rapor-bas h1 { color: var(--r-ana-k); letter-spacing: -.01em; }
+.rapor-tarih { border-left: 1px solid var(--r-cizgi); padding-left: 10px; }
+.rapor-donem { background: var(--r-acik); border: 1px solid var(--r-cizgi); border-left: 4px solid var(--r-ana); border-radius: 6px; }
+.rapor h2, #printArea .rapor h2 {
+  font-size: 14.5px; color: var(--r-ana-k); margin: 4px 0 8px; padding: 0 0 5px 10px; letter-spacing: 0;
+  border-bottom: 1.5px solid var(--r-cizgi); border-left: 4px solid var(--r-ana); line-height: 1.25;
+}
+.rapor h2 small { font-weight: 600; color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+.rapor-tablo { border: 1px solid var(--r-cizgi); }
+.rapor-tablo th { background: var(--r-acik); color: var(--r-ana-k); border-color: var(--r-cizgi); border-bottom: 2px solid var(--r-ana); font-size: 11px; }
+.rapor-tablo td { border-color: var(--r-cizgi); }
+.rapor-tablo tbody tr:nth-child(even) td, .rapor-tablo tr:nth-child(even) td { background: #f6f8fc; }
+.rapor-ist > div { border-color: var(--r-cizgi); border-top: 3px solid var(--r-ana); border-radius: 6px; background: #fff; }
+.rapor-ist span { color: var(--r-ana); }
+
+/* Konu durumu sayfası: ders kartları, ilerleme çubuğu, ünite satırları */
+.rapor-konular h2 .rk-isaret { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border: 1.5px solid var(--r-ana); border-radius: 50%; font-size: 11px; line-height: 1; color: var(--r-ana); vertical-align: 1px; }
+.rapor-konular.rk-islendi h2 .rk-isaret { background: var(--r-ana); color: #fff; }
+.rapor .rapor-konu-grup { border: 1px solid var(--r-cizgi); border-left: 4px solid var(--r-ana); border-radius: 6px; padding: 6px 10px 4px; margin: 0 0 7px; break-inside: avoid; page-break-inside: avoid; }
+.rapor .rk-islenmedi .rapor-konu-grup { border-left-style: dashed; border-left-color: #6b7a90; }
+.rk-bas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid #e3e8f0; }
+.rapor .rk-bas h3, #printArea .rapor .rk-bas h3 { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; font-size: 13px; color: var(--r-ana-k); font-weight: 800; flex: 1 1 auto; }
+.rapor .rk-bas h3 small, #printArea .rapor .rk-bas h3 small { color: var(--muted); font-weight: 700; font-size: 11px; margin-left: 4px; }
+.rk-say { font-size: 11px; font-weight: 700; color: var(--text); }
+.rk-cubuk { display: inline-block; width: 80px; height: 8px; border: 1px solid var(--r-ana); border-radius: 4px; overflow: hidden; background: #fff; vertical-align: middle; }
+.rk-cubuk i { display: block; height: 100%; background: var(--r-ana); }
+.rk-yuzde { font-size: 11px; color: var(--r-ana-k); min-width: 32px; text-align: right; }
+.rk-satir { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; padding: 3px 0; font-size: 11.2px; line-height: 1.45; border-top: 1px dotted #d6dde8; }
+.rk-satir:first-of-type { border-top: 0; }
+.rk-satir b { color: var(--r-ana-k); font-weight: 800; }
+.rk-satir span { color: var(--text); }
+.tablo-cubuk { width: 70px; height: 7px; margin-right: 4px; }
+
+/* Yönetim raporu: özet göstergeler ızgara */
+.rapor .mss-ist .an-kpiler, .rapor .mss-ist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.rapor .mss-ist .an-kpi { display: block; border: 1px solid var(--r-cizgi); border-top: 3px solid var(--r-ana); border-radius: 6px; padding: 6px 9px; box-shadow: none; background: #fff; animation: none; break-inside: avoid; }
+.rapor .mss-ist .an-kpi > div > span { font-size: 10.5px; color: var(--r-ana); text-transform: uppercase; letter-spacing: .02em; }
+.rapor .mss-ist .an-kpi b { font-size: 16px; margin: 1px 0; }
+.rapor .mss-ist .an-kpi small { font-size: 10.5px; color: var(--muted); }
+.rapor .mss-ist .an-kpi i, .rapor .mss-ist .an-kpi svg { display: none; }
+
+/* Önizlemedeki siyah-beyaz anahtarı */
+.sb-anahtar { margin: 0 0 10px; }
+.sb-anahtar small { display: block; font-weight: 500; }
+
+/* ===== Siyah-beyaz yazıcı =====
+   Bütün rapor gri tonlara çevrilir; renkle ayrılan şeyler desen ve kesikli çizgiyle ayrılır. */
+.rapor.sb, #printArea.sb { filter: grayscale(1); }
+:is(.rapor.sb, #printArea.sb) :is(rect, path).mum-dus,
+:is(.rapor.sb, #printArea.sb) :is(rect, path)[fill="var(--g-down)"] { fill: url(#sbTarama) #555; stroke: #222; stroke-width: 1; }
+:is(.rapor.sb, #printArea.sb) :is(rect, path)[fill="var(--g-4)"] { fill: url(#sbNokta) #bbb; stroke: #444; stroke-width: .8; }
+:is(.rapor.sb, #printArea.sb) :is(rect, path).mum-yuk, :is(.rapor.sb, #printArea.sb) :is(rect, path)[fill="var(--g-up)"] { fill: #555; stroke: #222; stroke-width: 1; }
+:is(.rapor.sb, #printArea.sb) .lj-dus, :is(.rapor.sb, #printArea.sb) i[style*="--g-down"] { background: repeating-linear-gradient(45deg, #222 0 2px, #fff 2px 5px) !important; border: 1px solid #222; }
+:is(.rapor.sb, #printArea.sb) i[style*="--g-4"] { background: radial-gradient(#333 30%, #fff 34%) 0 0 / 5px 5px !important; border: 1px solid #444; }
+:is(.rapor.sb, #printArea.sb) i[style*="--g-up"] { background: #555 !important; border: 1px solid #222; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-2)"], :is(.rapor.sb, #printArea.sb) line[stroke="var(--g-2)"] { stroke-dasharray: 7 3; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-3)"], :is(.rapor.sb, #printArea.sb) line[stroke="var(--g-3)"] { stroke-dasharray: 2 3; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-4)"], :is(.rapor.sb, #printArea.sb) line[stroke="var(--g-4)"] { stroke-dasharray: 10 3 2 3; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-5)"] { stroke-dasharray: 4 4; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-6)"] { stroke-dasharray: 12 4; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-7)"] { stroke-dasharray: 2 2 6 2; }
+:is(.rapor.sb, #printArea.sb) path[stroke="var(--g-8)"] { stroke-dasharray: 1 3; }
+:is(.rapor.sb, #printArea.sb) .rapor-tablo tr:nth-child(even) td { background: #f3f3f3; }
+:is(.rapor.sb, #printArea.sb) .rapor-tablo th { background: #e9e9e9; border-bottom-color: #222; }
+/* Sade listelerin üst şeridi */
+.liste-ust { display: none; }
+@media print {
+  #printArea .liste-ust { display: flex; justify-content: space-between; font-size: 9.5px; color: #5c6a7e; border-bottom: 1px solid #ccd6e6; padding-bottom: 3px; margin-bottom: 8px; letter-spacing: .02em; }
+}
+
 </style>
 </head>
 <body class="kilitli">
@@ -2179,6 +2255,12 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
         </select>
       </label>
       <p class="muted small">Grafik modülü arka planda çalışır; veriler değiştikçe grafikleri bu aralıkta kendiliğinden yeniler.</p>
+      <label class="toggle" for="aSiyahBeyaz" style="margin-top:14px">
+        <input type="checkbox" id="aSiyahBeyaz" role="switch">
+        <span class="toggle-bar" aria-hidden="true"></span>
+        <span>Siyah-beyaz yazıcı</span>
+      </label>
+      <p class="muted small">Açıkken bütün raporlar ve listeler gri tonlarda hazırlanır: düşüş ve yanlış çubukları çizgili, grafik çizgileri farklı kesikli olur; siyah-beyaz çıktıda karışmaz. Rapor önizlemesinden de açılıp kapatılabilir.</p>
     </div>
     <div class="card">
       <h3>Örnek veriler</h3>
@@ -7152,8 +7234,18 @@ const dosyaAdi = s => String(s)
 /** PDF/çıktı dosya adı: okunaklı kalsın (Türkçe harfler durur), yalnız dosya adında
  *  sorun çıkaran karakterler (/ \ : * ? " < > |) temizlenir. */
 const pdfAdi = s => String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** Siyah-beyaz çıktı için tarama deseni: renkler griye dönünce "düşüş / yanlış" çubukları çizgili görünür. */
+const SB_DESEN = '<svg class="sb-desen" width="0" height="0" aria-hidden="true" style="position:absolute"><defs>'
+  + '<pattern id="sbTarama" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="2.4" height="6" fill="#222"/></pattern>'
+  + '<pattern id="sbNokta" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><circle cx="2.5" cy="2.5" r="1.1" fill="#333"/></pattern></defs></svg>';
+const raporSb = () => !!S.ayarlar?.raporSb;
+/** Desen tanımı sayfada bir kez durur (önizleme de yazdırma da aynı desene başvurur). */
+function sbDesenEkle() { if (!document.getElementById('sbTarama')) document.body.insertAdjacentHTML('beforeend', SB_DESEN); }
 function yazdir(html, dosyaIsmi) {
-  $('#printArea').innerHTML = html;
+  sbDesenEkle();
+  const ust = /rapor-sayfa/.test(html) ? '' : `<div class="liste-ust"><span>Kritik Kazanım Takip</span><span>Rapor tarihi: ${tarihTr(bugun())}</span></div>`;
+  $('#printArea').innerHTML = ust + html;
+  $('#printArea').classList.toggle('sb', raporSb());
   const dlg = $('#dlg');
   const acikti = dlg.open;
   if (acikti) dlg.close();
@@ -10226,7 +10318,7 @@ function dgDetayYazdir() {
     <div class="nd-secim-satir"><b>Soru listesinde:</b>${tik('d', 'Doğru yapılan')}${tik('y', 'Yanlış yapılan')}${tik('b', 'Boş bırakılan')}<span class="tik-ayrac" aria-hidden="true"></span>${tik('konu', 'Konusu')}${tik('kazanim', 'Kazanımı')}
       <label class="nd-sira">Sırala <select data-nd="sira">${[['no', 'Soru numarasına göre'], ['durum', 'Önce yanlış, sonra boş, sonra doğru'], ['konu', 'Konuya göre']].map(([k, a]) => opt(k, a, o.sira === k)).join('')}</select></label></div></div>`;
   const baslik = `Nokta ayrıntısı · ${x0.ad}`;
-  dialogAc(baslik, `<p class="muted small">Tiklere göre rapor hemen değişir; seçimleriniz bir dahaki sefere de hatırlanır.${ARTIFACT ? ' Önizleme sürümünde yazdırma kapalıdır.' : ' Yazdırma penceresinde “PDF olarak kaydet”i seçebilirsiniz.'}</p>${secim}<div class="rapor-onizle-alan"><div class="rapor rapor-onizle" id="ndOnizle">${govde()}</div></div>`, [
+  dialogAc(baslik, `<p class="muted small">Tiklere göre rapor hemen değişir; seçimleriniz bir dahaki sefere de hatırlanır.${ARTIFACT ? ' Önizleme sürümünde yazdırma kapalıdır.' : ' Yazdırma penceresinde “PDF olarak kaydet”i seçebilirsiniz.'}</p>${secim}${sbAnahtarHtml()}<div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${raporSb() ? 'sb' : ''}" id="ndOnizle">${govde()}</div></div>`, [
     ...(ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { const tam = `${raporYon('dikey')}<div class="rapor">${govde()}</div>`; setTimeout(() => yazdir(tam, `Nokta ayrintisi - ${x0.ad} - ${tarihTr(bugun())}`), 0); } }]),
     { ad: 'Kapat' },
   ]);
@@ -10239,6 +10331,8 @@ function dgDetayYazdir() {
     S.ayarlar.ndSecim = { ...o }; kaydet();
     $('#ndOnizle').innerHTML = govde();
   });
+  sbDesenEkle();
+  sbAnahtarBagla($('#dlgIcerik'));
 }
 function dersDegisimleri() {
   return anDersler().map(ders => {
@@ -10466,7 +10560,7 @@ const GRAFIK = {
    *  gAttr: <g> etiketine eklenecek öznitelikler; baslik: title içeriği (boşsa yok);
    *  ayrac: fitil ile gövde arasına konacak metin. */
   mum(o) {
-    return `<g${o.gAttr || ''}>${o.baslik ? `<title>${o.baslik}</title>` : ''}<line x1="${o.cx}" x2="${o.cx}" y1="${o.yYuksek}" y2="${o.yDusuk}" stroke="${o.renk}" stroke-width="1.5"/>${o.ayrac || ''}<rect x="${o.cx - o.bw / 2}" y="${o.yUst}" width="${o.bw}" height="${Math.max(2, o.yAlt - o.yUst)}" rx="2" fill="${o.renk}"/></g>`;
+    return `<g${o.gAttr || ''}>${o.baslik ? `<title>${o.baslik}</title>` : ''}<line x1="${o.cx}" x2="${o.cx}" y1="${o.yYuksek}" y2="${o.yDusuk}" stroke="${o.renk}" stroke-width="1.5"/>${o.ayrac || ''}<rect x="${o.cx - o.bw / 2}" y="${o.yUst}" width="${o.bw}" height="${Math.max(2, o.yAlt - o.yUst)}" rx="2" fill="${o.renk}" class="${String(o.renk).includes('down') ? 'mum-dus' : 'mum-yuk'}" stroke="${o.renk}"/></g>`;
   },
 };
 function anaGrafikCiz(kapIc) {
@@ -10577,7 +10671,7 @@ function anaGrafikCiz(kapIc) {
   kap.dataset.cx = JSON.stringify(donemler.map((_, i) => cx(i)));
   kap.dataset.w = W;
   const lj = [];
-  if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu" style="background:var(--g-down)"></i>Düşüş</span>');
+  if (mum) lj.push('<span><i class="kutu" style="background:var(--g-up)"></i>Yükseliş</span>', '<span><i class="kutu lj-dus" style="background:var(--g-down)"></i>Düşüş</span>');
   if (mum && hoVar) lj.push('<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 5px,transparent 5px 9px)"></i>3 dönemlik hareketli ortalama</span>');
   else if (sutun) lj.push('<span><i class="kutu" style="background:var(--g-1)"></i>Dönem ortalaması</span>');
   else if (dagilim) lj.push('<span><i class="nokta" style="background:var(--g-1);opacity:.4"></i>Bir öğrenci</span>', '<span><i style="background:var(--g-1)"></i>Ortalama</span>');
@@ -10878,6 +10972,7 @@ async function cikisYap() {
 function temaUygula() {
   document.documentElement.setAttribute('data-tema', S.ayarlar.koyuMod ? 'koyu' : 'acik');
   const t = $('#aKoyuMod'); if (t) t.checked = !!S.ayarlar.koyuMod;
+  const sb = $('#aSiyahBeyaz'); if (sb) sb.checked = raporSb();
 }
 function gorevKutusuOlaylari() {
   $('#ayarGorevKutusu').addEventListener('change', e => {
@@ -10888,6 +10983,11 @@ function gorevKutusuOlaylari() {
   });
 }
 function temaOlaylari() {
+  $('#aSiyahBeyaz')?.addEventListener('change', e => {
+    S.ayarlar.raporSb = e.target.checked;
+    kaydetHemen();
+    toast(e.target.checked ? 'Raporlar siyah-beyaz yazıcıya göre hazırlanacak.' : 'Raporlar renkli hazırlanacak.');
+  });
   $('#aKoyuMod').addEventListener('change', e => {
     S.ayarlar.koyuMod = e.target.checked;
     kaydetHemen(); temaUygula();
@@ -12154,7 +12254,7 @@ Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}<
   }
   s += '</svg></div>';
   const lj = [];
-  if (tip === 'mum') lj.push('<span><i class="pp-kutu" style="background:var(--g-up)"></i>Yükseliş</span><span><i class="pp-kutu" style="background:var(--g-down)"></i>Düşüş</span>');
+  if (tip === 'mum') lj.push('<span><i class="pp-kutu" style="background:var(--g-up)"></i>Yükseliş</span><span><i class="pp-kutu lj-dus" style="background:var(--g-down)"></i>Düşüş</span>');
   if (tip === 'sutun') lj.push('<span><i class="pp-kutu" style="background:var(--g-axis)"></i>Kurum ortalaması</span>');
   else if (tip !== 'mum' || tek) lj.push('<span><i class="pp-g"></i>Kurum ortalaması</span>');
   if (tip === 'dagilim') { lj.push(`<span class="muted">${PP.nokta === 'sinif' ? 'Bir sınıfın bir sınav ortalaması' : 'Bir öğrencinin bir sınavı'} · renkler: sınıf</span>`); ppNoktaLejant.forEach(([g, rk]) => lj.push(`<span><i class="pp-nokta" style="background:${rk};opacity:.8"></i>${esc(g)}</span>`)); lj.push('<span><i class="pp-g" style="border-top-color:var(--g-ink2);opacity:.7"></i>Eğilim (genel yön)</span>'); }
@@ -13104,15 +13204,20 @@ function mssExcel() {
 function mssPdf() {
   const h = mssHesap();
   const kurum = MSS.kurum ? kurumAl(MSS.kurum).ad : 'Bütün kurumlar';
-  const tablo = (bas, satirlar) => `<table class="rapor-tablo"><tr>${bas.map(b => `<th>${esc(b)}</th>`).join('')}</tr>${satirlar.map(s => `<tr>${s.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const sag = new Set(['Öğrenci', 'Başarı %', 'Kuruma göre', 'Değişim', 'Katılım %', 'Uyarı', 'Son başarı %', 'Konu', 'İşlenen']);
+  const tablo = (bas, satirlar) => `<table class="rapor-tablo"><thead><tr>${bas.map(b => `<th${sag.has(b) ? ' class="sag"' : ''}>${esc(b)}</th>`).join('')}</tr></thead><tbody>${satirlar.map(s => `<tr>${s.map((c, i) => `<td${sag.has(bas[i]) ? ' class="sag"' : ''}>${typeof c === 'object' && c ? c.html : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const r = v => (v == null ? '—' : fmt(v, 1));
-  const html = `<div class="mss-rapor"><h1>Yönetim Raporu</h1><p>${esc(kurum)}${MSS.tur ? ' · ' + esc(MSS.tur) : ''} · ${tarihTr(bugun())}</p>
-    <div class="mss-rapor-kpi">${mssKpiHtml(h)}</div>
-    <h2>Sınıf karşılaştırma</h2>${tablo(['Sınıf', 'Öğrenci', 'Son sınav', 'Başarı %', 'Kuruma göre', 'Değişim', 'Katılım %', 'Uyarı'], h.sinifSatir.filter(x => x.son).map(x => [sinifAdi(x.c, true), x.ogr, x.son.s.ad, r(x.son.ort), r(x.son.fark), r(x.degisim), r(x.katilim), x.risk]))}
-    <h2>Erken uyarı (${h.riskler.length})</h2>${h.riskler.length ? tablo(['Öğrenci', 'Sınıf', 'Neden', 'Son başarı %'], h.riskler.map(x => [adSoyad(x.o), x.c ? sinifAdi(x.c, true) : '', x.nedenler.map(n => n.ad).join(', '), x.son ? Math.round(x.son.oran) : '—'])) : '<p>Erken uyarıda öğrenci yok.</p>'}
-    <h2>Müfredat ilerlemesi</h2>${h.mufredat.length ? tablo(['Ders', 'Konu', 'İşlenen', 'İlerleme %'], h.mufredat.map(x => [x.ders, x.n, x.isl, Math.round(x.isl / x.n * 100)])) : '<p>Konu listesi yüklenmemiş.</p>'}
-    <h2>Eylem planı</h2>${S.mssEylem.length ? tablo(['Eylem / karar', 'Alan', 'Sorumlu', 'Son tarih', 'Durum'], S.mssEylem.map(e => [e.baslik, e.kategori || '', personelBul(e.sorumlu)?.ad || '', e.termin ? tarihTr(e.termin) : '', e.durum + (mssEylemGecikti(e) ? ' (süresi geçti)' : '')])) : '<p>Eylem yok.</p>'}</div>`;
-  yazdir(html, `Yonetim Raporu ${bugun()}`);
+  const isaretli = v => (v == null || !Number.isFinite(v) ? '—' : { html: `${v > 0 ? '▲ ' : v < 0 ? '▼ ' : ''}${fmt(Math.abs(v), 1)}` });
+  const cubuk = y => ({ html: `<span class="rk-cubuk tablo-cubuk"><i style="width:${Math.round(y)}%"></i></span> %${Math.round(y)}` });
+  const blok = (baslik, ic) => `<section class="rapor-blok"><h2>${baslik}</h2>${ic}</section>`;
+  const html = `<article class="rapor-sayfa">${raporBas('Yönetim · Kurum raporu', 'Yönetim Raporu', `${esc(kurum)}${MSS.tur ? ' · ' + esc(MSS.tur) : ''}`)}
+    <section class="rapor-blok"><h2>Özet göstergeler</h2><div class="mss-ist">${mssKpiHtml(h)}</div></section>
+    ${blok('Sınıf karşılaştırma', tablo(['Sınıf', 'Öğrenci', 'Son sınav', 'Başarı %', 'Kuruma göre', 'Değişim', 'Katılım %', 'Uyarı'], h.sinifSatir.filter(x => x.son).map(x => [sinifAdi(x.c, true), x.ogr, x.son.s.ad, r(x.son.ort), isaretli(x.son.fark), isaretli(x.degisim), r(x.katilim), x.risk])))}
+    ${blok(`Erken uyarı <small>${h.riskler.length} öğrenci</small>`, h.riskler.length ? tablo(['Öğrenci adı', 'Sınıf', 'Neden', 'Son başarı %'], h.riskler.map(x => [adSoyad(x.o), x.c ? sinifAdi(x.c, true) : '', x.nedenler.map(n => n.ad).join(', '), x.son ? Math.round(x.son.oran) : '—'])) : '<p class="muted">Erken uyarıda öğrenci yok.</p>')}
+    ${blok('Müfredat ilerlemesi', h.mufredat.length ? tablo(['Ders', 'Konu', 'İşlenen', 'İlerleme'], h.mufredat.map(x => [x.ders, x.n, x.isl, cubuk(x.isl / x.n * 100)])) : '<p class="muted">Konu listesi yüklenmemiş.</p>')}
+    ${blok('Eylem planı', S.mssEylem.length ? tablo(['Eylem / karar', 'Alan', 'Sorumlu', 'Son tarih', 'Durum'], S.mssEylem.map(e => [e.baslik, e.kategori || '', personelBul(e.sorumlu)?.ad || '', e.termin ? tarihTr(e.termin) : '', e.durum + (mssEylemGecikti(e) ? ' (süresi geçti)' : '')])) : '<p class="muted">Eylem yok.</p>')}
+  </article>`;
+  raporOnizle('Yönetim · Önizleme', html, 'dikey');
 }
 function mssOlaylari() {
   $('#btnMssEylem').onclick = () => mssEylemDialog(null);
@@ -13726,13 +13831,26 @@ function raporOnizle(baslik, html, yon, geri) {
   const tam = `${raporYon(yon)}<div class="rapor">${html}</div>`;
   const dlg = $('#dlg');
   const yazdirBtn = ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => { setTimeout(() => yazdir(tam, `${baslik.split('·')[0].trim()} Raporu - ${tarihTr(bugun())}`), 0); } }];
-  dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Sayfalar A4 boyutundadır; her ders ayrı sayfaya basılır.</p><div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${yon === 'yatay' ? 'yatay' : ''}">${html}</div></div>`, [
+  dialogAc(baslik, `<p class="muted small">${ARTIFACT ? 'Önizleme sürümünde yazdırma kapalıdır; programın kendisinde (HTML dosyası) “PDF olarak kaydet” ile alınır.' : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.'} Sayfalar A4 boyutundadır; her ders ayrı sayfaya basılır.</p>
+    ${sbAnahtarHtml()}<div class="rapor-onizle-alan"><div class="rapor rapor-onizle ${yon === 'yatay' ? 'yatay' : ''} ${raporSb() ? 'sb' : ''}">${html}</div></div>`, [
     ...(geri ? [{ ad: '← Ölçütlere dön', tikla: () => { geri(); return false; } }] : []),
     ...yazdirBtn,
     { ad: 'Kapat' },
   ]);
   dlg.classList.add('genis');
   dlg.addEventListener('close', () => dlg.classList.remove('genis'), { once: true });
+  sbDesenEkle();
+  sbAnahtarBagla($('#dlgIcerik'));
+}
+/** Önizlemede "Siyah-beyaz yazıcı" anahtarı: açıkken rapor gri tonlarda gösterilir ve öyle basılır. */
+const sbAnahtarHtml = () => `<label class="toggle sb-anahtar"><input type="checkbox" data-sb-anahtar role="switch" ${raporSb() ? 'checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span><b>Siyah-beyaz yazıcı</b> <small class="muted">açıkken renkler gri tonlara çevrilir; düşüş ve yanlış çubukları çizgili, çizgiler farklı kesikli olur</small></span></label>`;
+function sbAnahtarBagla(kok) {
+  const k = kok?.querySelector('[data-sb-anahtar]'); if (!k) return;
+  k.addEventListener('change', () => {
+    S.ayarlar.raporSb = k.checked; kaydet();
+    document.querySelectorAll('.rapor-onizle').forEach(r => r.classList.toggle('sb', k.checked));
+    const a = $('#aSiyahBeyaz'); if (a) a.checked = k.checked;
+  });
 }
 
 // --- Öğrenci Gelişim raporu ---
@@ -13919,12 +14037,16 @@ function anRaporKonuSayfa(v) {
     const parca = sirali.map(g => {
       const sec = g.konular.filter(k => konuIslendiMi(k) === islendi).sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
       if (!sec.length) return '';
+      const isl = g.konular.filter(konuIslendiMi).length, yuzde = Math.round(isl / g.konular.length * 100);
       const uniteler = new Map(); sec.forEach(k => { const u = String(k.unite || '').trim(); (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k.ad); });
-      return `<div class="rapor-konu-grup"><h3>${esc(g.ders)} · ${esc(seviyeAdi(g.seviye))} <small>${sec.length} / ${g.konular.length} konu</small></h3>
-        <ul>${[...uniteler].map(([u, ks]) => (u ? `<li><b>${esc(u)}:</b> ${ks.map(esc).join(', ')}</li>` : `<li>${ks.map(esc).join(', ')}</li>`)).join('')}</ul></div>`;
+      const satir = ([u, ks]) => `<div class="rk-satir"><b>${u ? esc(u) : 'Üniteler'}</b><span>${ks.map(esc).join(' · ')}</span></div>`;
+      return `<div class="rapor-konu-grup"><div class="rk-bas"><h3>${esc(g.ders)} <small>${esc(seviyeAdi(g.seviye))}</small></h3>
+        <span class="rk-say">${islendi ? `${sec.length} / ${g.konular.length} işlendi` : `${sec.length} / ${g.konular.length} işlenmedi`}</span>
+        <span class="rk-cubuk" title="İşlenen: %${yuzde}"><i style="width:${yuzde}%"></i></span><b class="rk-yuzde">%${yuzde}</b></div>
+        ${[...uniteler].map(satir).join('')}</div>`;
     }).join('');
     const n = l.filter(k => konuIslendiMi(k) === islendi).length;
-    return `<section class="rapor-blok rapor-konular"><h2>${baslik} (${n})</h2>${parca || `<p class="muted">${islendi ? 'Henüz “işlendi” işaretlenen konu yok. Konular Eşleştirme sekmesinde işaretlenir.' : 'İşlenmemiş konu kalmadı.'}</p>`}</section>`;
+    return `<section class="rapor-blok rapor-konular ${islendi ? 'rk-islendi' : 'rk-islenmedi'}"><h2><span class="rk-isaret">${islendi ? '✓' : '○'}</span>${baslik} <small>${n} konu</small></h2>${parca || `<p class="muted">${islendi ? 'Henüz “işlendi” işaretlenen konu yok. Konular Eşleştirme sekmesinde işaretlenir.' : 'İşlenmemiş konu kalmadı.'}</p>`}</section>`;
   };
   const sinifYazi = cl.length > 6 ? `${cl.length} sınıf` : cl.sort(sinifSirala).map(c => sinifEtiket(c)).join(', ');
   const sonSinif = cl.filter(c => sonSinifMi(c.seviye));
