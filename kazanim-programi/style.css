@@ -1810,3 +1810,30 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 @media print {
   #printArea .liste-ust { display: flex; justify-content: space-between; font-size: 9.5px; color: #5c6a7e; border-bottom: 1px solid #ccd6e6; padding-bottom: 3px; margin-bottom: 8px; letter-spacing: .02em; }
 }
+
+/* İşlenen konular tablosu: her ders kendi bölümünde, seviye seviye tablo; işlenen ve işlenmemiş yan yana */
+.rk-ders { break-inside: auto; margin-bottom: 16px; }
+.rapor .rk-tablo { table-layout: fixed; margin: 0 0 8px; font-size: 11px; }
+.rapor .rk-tablo tr { break-inside: avoid; page-break-inside: avoid; }
+.rapor .rk-tablo thead { display: table-header-group; }
+.rapor .rk-tablo .rk-seviye th { background: #fff; color: var(--r-ana-k); font-size: 12px; font-weight: 800; border-bottom: 1.5px solid var(--r-ana); border-left: 4px solid var(--r-ana); padding: 5px 8px; }
+.rapor .rk-tablo .rk-seviye th span { float: right; font-weight: 700; font-size: 10.5px; color: var(--muted); }
+.rapor .rk-tablo th small { font-weight: 700; color: var(--muted); margin-left: 4px; }
+.rapor .rk-tablo th.rk-unite { width: 24%; }
+.rapor .rk-tablo tbody th.rk-unite { background: #f6f8fc; color: var(--r-ana-k); font-weight: 800; font-size: 11px; border-bottom: 1px solid var(--r-cizgi); text-align: left; vertical-align: top; }
+.rapor .rk-tablo tbody th.rk-unite small { display: block; margin: 2px 0 0; font-size: 10px; }
+.rapor .rk-tablo td { vertical-align: top; padding: 4px 7px; }
+.rapor .rk-tablo tbody tr:nth-child(even) td { background: #fff; }
+.rapor .rk-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px 0; }
+.rapor .rk-liste li { display: flex; gap: 5px; align-items: baseline; line-height: 1.4; }
+.rapor .rk-i { flex: none; display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; font-size: 8px; font-weight: 900; line-height: 1; transform: translateY(1px); }
+.rapor .rk-liste.isl li { color: var(--text); font-weight: 600; }
+.rapor .rk-liste.isl .rk-i { background: var(--r-ana); color: #fff; }
+.rapor .rk-liste.islm li { color: #3f4b5e; }
+.rapor .rk-liste.islm .rk-i { border: 1.2px solid #6b7a90; color: transparent; }
+.rapor .rk-yok { color: var(--muted); font-style: italic; font-size: 10.5px; }
+.rapor .rk-ozet td, .rapor .rk-ozet th { padding: 3px 7px; }
+:is(.rapor.sb, #printArea.sb) .rk-tablo tbody th.rk-unite { background: #f1f1f1; }
+.rapor .rk-liste.rk-sutun2 { display: block; columns: 2; column-gap: 14px; }
+.rapor .rk-liste.rk-sutun3 { display: block; columns: 3; column-gap: 14px; }
+.rapor .rk-liste.rk-sutun2 li, .rapor .rk-liste.rk-sutun3 li { break-inside: avoid; margin-bottom: 1px; }

@@ -11397,28 +11397,44 @@ function anRaporKonuSayfa(v) {
   const gruplar = new Map();
   l.forEach(k => { const a = k.ders + '|' + k.seviye; let g = gruplar.get(a); if (!g) gruplar.set(a, g = { ders: k.ders, seviye: k.seviye, konular: [] }); g.konular.push(k); });
   const sirali = [...gruplar.values()].sort((a, b) => cmpTr(a.ders, b.ders) || konuSeviyeSira(a.seviye) - konuSeviyeSira(b.seviye));
-  const bolum = (islendi, baslik) => {
-    const parca = sirali.map(g => {
-      const sec = g.konular.filter(k => konuIslendiMi(k) === islendi).sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
-      if (!sec.length) return '';
-      const isl = g.konular.filter(konuIslendiMi).length, yuzde = Math.round(isl / g.konular.length * 100);
-      const uniteler = new Map(); sec.forEach(k => { const u = String(k.unite || '').trim(); (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k.ad); });
-      const satir = ([u, ks]) => `<div class="rk-satir"><b>${u ? esc(u) : 'Üniteler'}</b><span>${ks.map(esc).join(' · ')}</span></div>`;
-      return `<div class="rapor-konu-grup"><div class="rk-bas"><h3>${esc(g.ders)} <small>${esc(seviyeAdi(g.seviye))}</small></h3>
-        <span class="rk-say">${islendi ? `${sec.length} / ${g.konular.length} işlendi` : `${sec.length} / ${g.konular.length} işlenmedi`}</span>
-        <span class="rk-cubuk" title="İşlenen: %${yuzde}"><i style="width:${yuzde}%"></i></span><b class="rk-yuzde">%${yuzde}</b></div>
-        ${[...uniteler].map(satir).join('')}</div>`;
+  // Her ders kendi bölümünde: altında o dersin (her seviyesi için) işlenen ve işlenmemiş konuları yan yana bir tabloda
+  const isl = v.islenenListe, islm = v.islenmemisListe;
+  const dersler = [];
+  sirali.forEach(g => { let d = dersler[dersler.length - 1]; if (!d || d.ad !== g.ders) dersler.push(d = { ad: g.ders, gruplar: [] }); d.gruplar.push(g); });
+  const yuzdeYaz = (a, n) => (n ? Math.round(a / n * 100) : 0);
+  const konuHucre = (ks, islendi, sutun = 1) => ks.length
+    ? `<ul class="rk-liste ${islendi ? 'isl' : 'islm'}${sutun > 1 && ks.length > 5 ? ` rk-sutun${sutun}` : ''}">${ks.map(k => `<li><span class="rk-i" aria-hidden="true">${islendi ? '✓' : '○'}</span>${esc(k.ad)}</li>`).join('')}</ul>`
+    : `<span class="rk-yok">${islendi ? 'İşlenen konu yok' : 'Hepsi işlendi'}</span>`;
+  const seviyeTablo = g => {
+    const ks = g.konular.slice().sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
+    const iN = ks.filter(konuIslendiMi).length;
+    const uniteler = new Map();
+    ks.forEach(k => { const u = String(k.unite || '').trim(); (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k); });
+    // Ünitesi olmayan listelerde (TYT/AYT) her satır zaten bir ünite: ünite sütunu yok, konular iki sütunda
+    const uniteVar = [...uniteler.keys()].some(Boolean), sutun = uniteVar ? 1 : (isl && islm ? 2 : 3);
+    const satirlar = [...uniteler].map(([u, l]) => {
+      const a = l.filter(konuIslendiMi), b = l.filter(k => !konuIslendiMi(k));
+      return `<tr>${uniteVar ? `<th scope="row" class="rk-unite">${u ? esc(u) : 'Diğer'}<small>${a.length} / ${l.length}</small></th>` : ''}${isl ? `<td>${konuHucre(a, true, sutun)}</td>` : ''}${islm ? `<td>${konuHucre(b, false, sutun)}</td>` : ''}</tr>`;
     }).join('');
-    const n = l.filter(k => konuIslendiMi(k) === islendi).length;
-    return `<section class="rapor-blok rapor-konular ${islendi ? 'rk-islendi' : 'rk-islenmedi'}"><h2><span class="rk-isaret">${islendi ? '✓' : '○'}</span>${baslik} <small>${n} konu</small></h2>${parca || `<p class="muted">${islendi ? 'Henüz “işlendi” işaretlenen konu yok. Konular Eşleştirme sekmesinde işaretlenir.' : 'İşlenmemiş konu kalmadı.'}</p>`}</section>`;
+    return `<table class="rapor-tablo rk-tablo"><thead>
+      <tr class="rk-seviye"><th colspan="${(uniteVar ? 1 : 0) + (isl ? 1 : 0) + (islm ? 1 : 0)}">${esc(seviyeAdi(g.seviye))}${uniteVar ? '' : ' · üniteler'}<span>${iN} / ${ks.length} konu işlendi · %${yuzdeYaz(iN, ks.length)}</span></th></tr>
+      <tr>${uniteVar ? '<th class="rk-unite">Ünite</th>' : ''}${isl ? `<th>✓ İşlenen konular <small>${iN}</small></th>` : ''}${islm ? `<th>○ İşlenmemiş konular <small>${ks.length - iN}</small></th>` : ''}</tr></thead>
+      <tbody>${satirlar}</tbody></table>`;
   };
+  const dersBolum = d => {
+    const hepsi = d.gruplar.flatMap(g => g.konular), iN = hepsi.filter(konuIslendiMi).length;
+    return `<section class="rapor-blok rk-ders"><h2>${esc(d.ad)} <small>${iN} / ${hepsi.length} konu işlendi · %${yuzdeYaz(iN, hepsi.length)}</small></h2>${d.gruplar.map(seviyeTablo).join('')}</section>`;
+  };
+  const ozet = dersler.length > 1 ? `<section class="rapor-blok"><h2>Derslere göre özet</h2><table class="rapor-tablo rk-ozet"><thead><tr><th>Ders</th><th class="sag">Konu</th><th class="sag">✓ İşlenen</th><th class="sag">○ İşlenmemiş</th><th class="sag">İşlenen %</th></tr></thead><tbody>${dersler.map(d => {
+    const hepsi = d.gruplar.flatMap(g => g.konular), iN = hepsi.filter(konuIslendiMi).length;
+    return `<tr><td><b>${esc(d.ad)}</b></td><td class="sag">${hepsi.length}</td><td class="sag">${iN}</td><td class="sag">${hepsi.length - iN}</td><td class="sag"><b>%${yuzdeYaz(iN, hepsi.length)}</b></td></tr>`;
+  }).join('')}</tbody></table></section>` : '';
   const sinifYazi = cl.length > 6 ? `${cl.length} sınıf` : cl.sort(sinifSirala).map(c => sinifEtiket(c)).join(', ');
   const sonSinif = cl.filter(c => sonSinifMi(c.seviye));
   const sisYazi = sonSinif.length ? ` · 12. sınıf / mezun: ${[...new Set(sonSinif.map(c => sonSinifYks(c.seviye, c.kurum) ? 'TYT/AYT konuları' : 'MEB 12. sınıf konuları'))].join(' ve ')}` : '';
   let h = raporBas('Öğrenci Gelişim Analizi · Konu durumu', 'İşlenen ve işlenmemiş konular', `${esc(sinifYazi)}${sisYazi} · ${l.length ? `${l.filter(konuIslendiMi).length} / ${l.length} konu işlendi` : 'Bu seviye ve derslerde konu listesi yok'}`);
-  if (v.islenenListe) h += bolum(true, 'İşlenen konular');
-  if (v.islenmemisListe) h += bolum(false, 'İşlenmemiş konular');
-  return `<article class="rapor-sayfa">${h}</article>`;
+  h += l.length ? ozet + dersler.map(dersBolum).join('') : `<p class="muted">Bu seviye ve derslerde konu listesi yok. Konular Etüt sekmesinden yüklenir.</p>`;
+  return `<article class="rapor-sayfa rapor-konular">${h}</article>`;
 }
 function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const dersAd = ders ? dersSecimAdi(ders) : 'Toplam (bütün dersler)';
