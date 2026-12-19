@@ -57,15 +57,16 @@ const EY = {
   deneCizgiler: [], // "Eğitimi sına" sayfasındaki yazı
   deneGecmis: [],
   deneSonuc: [], // canlı okuma: { okunan, guven, satir, kutu }
+  tekrar: null, // tekrar yazma etkinliği: { kelime, adet }
 };
 try {
   const a = JSON.parse(localStorage.getItem("ok_elyazi") || "{}");
-  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme"]) if (k in a) EY[k] = a[k];
+  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar"]) if (k in a) EY[k] = a[k];
   EY.cizgiler = JSON.parse(localStorage.getItem("ok_elyazi_sayfa") || "[]");
 } catch (e) {}
 const eyAyarKaydet = () => {
   try {
-    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme }));
+    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme, tekrar: EY.tekrar }));
   } catch (e) {}
 };
 let eySayfaZaman = 0;
@@ -92,6 +93,99 @@ function eyOneriYap() {
   EY.oneri = [rast(EY_KELIMELER), rast(EY_KELIMELER), rast(EY_KELIMELER).toLocaleUpperCase("tr-TR"), String(Math.floor(100 + Math.random() * 9900)), rast(EY_KELIMELER)].join(" · ");
 }
 eyOneriYap();
+
+// ---------- Tekrar yazma: yapay zekâ bir kelimeyi kaç kez yazmanız gerektiğini söyler ----------
+// Harf başına örnek sayısına bakar: kelimedeki en az tanınan harfin örneği azsa daha çok tekrar ister (1–10).
+// Yazılan her tekrar, kelimenin farklı bir yazılışıdır; hepsi doğrusuyla birlikte eğitim örneği olur.
+function eyHarfSayilari() {
+  const yazar = eyYazarBilgi()?.yazar;
+  const say = new Map();
+  for (const o of list("yzOrnekler", (o) => o.tur === "harf" && o.kaynak !== "otomatik")) {
+    const a = o.y;
+    say.set(a, (say.get(a) || 0) + (yazar && o.yazar === yazar ? 3 : 1)); // bu kişinin örnekleri daha değerli
+  }
+  return say;
+}
+function eyTekrarSayisi(kelime, say = eyHarfSayilari()) {
+  const sade = YapayZeka.sadeKelime(kelime || "");
+  if (!sade) return { adet: 0, harf: "", ornek: 0 };
+  let enAz = Infinity;
+  let harf = "";
+  for (const h of sade) {
+    const n = say.get(YapayZeka.harfSinifi(h)) || 0;
+    if (n < enAz) (enAz = n), (harf = h);
+  }
+  return { adet: Math.max(1, Math.min(10, Math.round(10 - enAz / 4))), harf, ornek: enAz };
+}
+function eyTekrarOner() {
+  const say = eyHarfSayilari();
+  const puanli = EY_KELIMELER.filter((k) => k.length >= 3 && k.length <= 9 && YapayZeka.sadeKelime(k) === k)
+    .map((k) => ({ k, p: [...new Set(k)].reduce((t, h) => t + 1 / (1 + (say.get(YapayZeka.harfSinifi(h)) || 0)), 0) }))
+    .sort((a, b) => b.p - a.p)
+    .slice(0, 6);
+  const k = puanli[Math.floor(Math.random() * puanli.length)]?.k || "kalem";
+  return { kelime: k, ...eyTekrarSayisi(k, say) };
+}
+let eyTekrarZaman = 0;
+/** Tekrar sayısına ulaşılınca yapay zekâ kendisi öğrenir (kimse düğmeye basmak zorunda değil). */
+function eyTekrarKontrol() {
+  clearTimeout(eyTekrarZaman);
+  const t = EY.tekrar;
+  if (!t || EY.otomatikAdim) return;
+  for (const k of EY.kelimeler) {
+    k.metin = t.kelime;
+    k.duzeltildi = true;
+  }
+  if (EY.kelimeler.length >= t.adet && eyYazarBilgi())
+    eyTekrarZaman = setTimeout(async () => {
+      if (!EY.tekrar || EY.kelimeler.length < EY.tekrar.adet) return;
+      const bitti = EY.tekrar;
+      await eyOtomatik();
+      if (EY.tekrar === bitti) EY.tekrar = null;
+      eyAyarKaydet();
+      ciz();
+    }, 1500);
+}
+function eyTekrarHtml() {
+  const t = EY.tekrar;
+  if (t) {
+    const n = Math.min(EY.kelimeler.length, t.adet);
+    return `<div class="ey-tekrar-aktif"><div><span class="ey-tekrar-kelime">${esc(t.kelime)}</span> <span class="small muted">kelimesini sayfaya <b>${t.adet} kez</b> yazın (alt alta ya da yan yana).</span></div>
+      <div class="ey-ilerleme" aria-label="${n} / ${t.adet}"><i style="width:${Math.round((n / t.adet) * 100)}%"></i></div>
+      <div class="small"><b>${n} / ${t.adet}</b> yazıldı${n >= t.adet ? (eyYazarBilgi() ? " · yapay zekâ öğreniyor…" : " · öğrenmesi için yukarıdan yazan kişiyi seçin") : ""}</div>
+      <div class="toolbar"><button type="button" class="btn small" id="eyTekrarBitir">⏹ Bitir</button></div></div>`;
+  }
+  const o = EY.tekrarOneri || (EY.tekrarOneri = eyTekrarOner());
+  return `<p class="small" style="margin-top:0">🤖 Yapay zekâ önerisi: <b>${esc(o.kelime)}</b> kelimesini <b>${o.adet} kez</b> yazın.
+      <span class="muted">${o.ornek ? `En az tanıdığı harf "${esc(o.harf)}" (${o.ornek} örnek).` : `"${esc(o.harf)}" harfini henüz hiç görmedi.`}</span></p>
+    <div class="ey-tekrar-sec"><input type="text" id="eyTekrarKelime" value="${esc(o.kelime)}" autocomplete="off" spellcheck="false" aria-label="Tekrar yazılacak kelime">
+      <span class="small" id="eyTekrarAdet">× <b>${o.adet}</b></span>
+      <button type="button" class="btn small primary" id="eyTekrarBasla">▶ Başla</button><button type="button" class="btn small" id="eyTekrarYeni" title="Başka kelime öner">↻</button></div>`;
+}
+function eyTekrarBagla(el) {
+  const k = el.querySelector("#eyTekrarKelime");
+  k?.addEventListener("input", () => {
+    const r = eyTekrarSayisi(k.value);
+    el.querySelector("#eyTekrarAdet").innerHTML = r.adet ? `× <b>${r.adet}</b>` : "";
+  });
+  el.querySelector("#eyTekrarBasla")?.addEventListener("click", () => {
+    const kelime = k.value.trim().toLocaleLowerCase("tr-TR");
+    const r = eyTekrarSayisi(kelime);
+    if (!r.adet) return toast("Bir kelime yazın.");
+    EY.tekrar = { kelime, adet: r.adet };
+    EY.tekrarOneri = null;
+    eyAyarKaydet();
+    eyTekrarKontrol();
+    ciz();
+  });
+  el.querySelector("#eyTekrarYeni")?.addEventListener("click", () => ((EY.tekrarOneri = eyTekrarOner()), ciz()));
+  el.querySelector("#eyTekrarBitir")?.addEventListener("click", () => {
+    EY.tekrar = null;
+    for (const w of EY.kelimeler) if (w.duzeltildi) (w.metin = w.okunan), (w.duzeltildi = false);
+    eyAyarKaydet();
+    ciz();
+  });
+}
 /** Sayfada bir değişiklik olmadan önce: geri alma için eski hâli saklar, eski tarama geçersiz olur. */
 function eyDegisecek() {
   EY.ileri = [];
@@ -192,7 +286,9 @@ function eyTuvalBagla(cv, sayfa) {
   const nokta = (e) => {
     const r = cv.getBoundingClientRect();
     const k = EY_EN / r.width;
-    return { x: Math.round((e.clientX - r.left) * k * 10) / 10, y: Math.round((e.clientY - r.top) * k * 10) / 10 };
+    // Kalem kâğıdın dışına çıksa da çizgi kenarda kalır: yazı hiçbir zaman sayfadan taşmaz.
+    const sinir = (v, en) => Math.round(Math.min(en - 4, Math.max(4, v)) * 10) / 10;
+    return { x: sinir((e.clientX - r.left) * k, EY_EN), y: sinir((e.clientY - r.top) * k, r.height * k) };
   };
   const silNokta = (q) => {
     const once = sayfa.al().length;
@@ -451,7 +547,7 @@ async function eyKelimeResmi(k) {
 /** Bir kelime resmini okur: harf ağı ve rakam ağı ikisi de okur; hangisi daha eminse o kabul edilir. */
 async function eyKelimeOku(blob) {
   try {
-    const [ph, pr] = await Promise.all([resimParcalari(blob, false), resimParcalari(blob, true)]);
+    const [ph, pr] = await Promise.all([resimParcalari(blob, false, 0), resimParcalari(blob, true)]);
     const th = ph.length ? await isci("tahmin", { tur: "harf", xs: ph.slice(0, 40).map((p) => p.x) }) : [];
     const tr = pr.length ? await isci("tahmin", { tur: "rakam", xs: pr.slice(0, 40).map((p) => p.x) }) : [];
     const ort = (t) => (t.length ? t.reduce((s, v) => s + v.p, 0) / t.length : 0);
@@ -542,8 +638,11 @@ async function eyA4Oku() {
     yeni.push({ ...g, anahtar: a, blob: o.blob, resim: o.resim, okunan: o.okunan, guven: o.guven, tur: o.tur, metin: e?.duzeltildi ? e.metin : o.okunan, duzeltildi: !!e?.duzeltildi, sonuc: e?.sonuc?.hata ? e.sonuc : null });
   }
   EY.kelimeler = yeni;
+  eyTekrarKontrol();
   eySayfaCiz();
   eyTaramaYenile();
+  const tk = document.getElementById("eyTekrar");
+  if (tk && EY.tekrar) (tk.innerHTML = eyTekrarHtml()), eyTekrarBagla(tk);
   return true;
 }
 function eyTaramaYenile() {
@@ -611,9 +710,9 @@ async function eyOtomatik() {
         ozet.hatali++;
         continue;
       }
-      const parcalar = parcalariDuzelt(await resimParcalari(k.blob, sayi), hedef.length);
+      const parcalar = await resimParcalari(k.blob, sayi, hedef.length);
       if (parcalar.length !== hedef.length) {
-        k.sonuc = { hata: `${parcalar.length} ${sayi ? "rakam" : "harf"} bulundu ama "${metin}" ${hedef.length} ${sayi ? "rakam" : "harf"}. Kutudaki yazıyı kontrol edin; harfler çok bitişikse biraz ayrık yazın.` };
+        k.sonuc = { hata: "Kutuda yazı bulunamadı." };
         ozet.hatali++;
         continue;
       }
@@ -692,9 +791,8 @@ async function eyFotoOku(dosya, sayi, dogrusu) {
   EY.deneme = { yukleniyor: true, ad: dosya.name };
   ciz();
   try {
-    let parcalar = await resimParcalari(dosya, sayi);
     const hedef = dogrusu ? (sayi ? dogrusu.replace(/\D/g, "") : YapayZeka.sadeKelime(dogrusu)) : "";
-    if (hedef) parcalar = parcalariDuzelt(parcalar, hedef.length);
+    let parcalar = await resimParcalari(dosya, sayi, hedef ? hedef.length : sayi ? undefined : 0);
     parcalar = parcalar.slice(0, 40);
     const tur = sayi ? "rakam" : "harf";
     const t = parcalar.length ? await isci("tahmin", { tur, xs: parcalar.map((p) => p.x) }) : [];
@@ -869,6 +967,7 @@ EKRAN.elyazi = (el) => {
         <div class="toolbar ey-alt"><span class="small muted" id="eyDurum"></span></div>
       </div>
       <div>
+        <div class="card"><h2>🔁 Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
         <div class="card"><h2>👁️ Yapay zekânın algıladığı</h2><div id="eyTarama">${eyTaramaHtml()}</div>
           ${so ? `<div class="ey-sonuc ok"><b>🤖 Son otomatik öğrenme (${esc(so.yazar)})</b>
             <ol class="ey-adim-sonuc"><li><b>Algıladı:</b> ${so.algilanan} kelime</li>
@@ -881,6 +980,9 @@ EKRAN.elyazi = (el) => {
           <p class="small muted">Eğitim arka planda yapılır; program yavaşlamaz. Yeni hâl eskisinden kötüyse kabul edilmez, eski hâl korunur.</p>
           <div class="toolbar"><button class="btn primary" id="eyEgit" ${YZ.egitimde || !YZ.hazir || !kalem.length ? "disabled" : ""}>🧠 Yapay zekâyı bu el yazılarıyla eğit</button></div>
           <p class="small" id="eyEgitimDurum">${YZ.egitimde ? `<span class="spinner"></span> ${esc(YZ.ilerleme)}` : ""}</p></div>
+        <div class="card"><h2>💾 Eğitim yedeği</h2>
+          <p class="small muted" style="margin-top:0">Yapay zekânın bütün eğitimi tek dosyaya (.okyz) kaydedilir ve programın <b>her yeni sürümünde</b> yüklenebilir. Yükleme eski eğitimi silmez, birleştirir. Yeni sürümü açtığınızda ilk iş bu yedeği yükleyin.</p>
+          <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div></div>
       </div>
     </div>`}
     ${dene ? `        <div class="card"><h2>📷 Fotoğrafla dene</h2>
@@ -960,6 +1062,10 @@ EKRAN.elyazi = (el) => {
   });
   el.querySelector("#eyCarkTamam").onclick = () => (eyAyarKaydet(), ciz());
   el.querySelector("#eyEgit")?.addEventListener("click", () => yzEgit("kalem"));
+  if (!dene) {
+    eyTekrarBagla(el.querySelector("#eyTekrar"));
+    yzYedekBagla(el);
+  }
   el.querySelector("#eyOlc")?.addEventListener("click", async (e) => {
     e.target.disabled = true;
     e.target.innerHTML = `<span class="spinner"></span> Ölçülüyor…`;

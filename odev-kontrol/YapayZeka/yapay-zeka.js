@@ -191,6 +191,151 @@
     }
   }
 
+  /**
+   * Bir kelimeyi TAM OLARAK `adet` karaktere ayırır (öğretmen ne yazıldığını söylediğinde).
+   * 1) Üst üste binen parçalar tek harf olur: i/j noktası, ö/ü/ğ işaretleri, ş/ç çengeli, iki çizgiyle yazılan k, t...
+   * 2) Parça fazlaysa birbirine en yakın komşular birleşir.
+   * 3) Parça azsa (bitişik / el yazısı) en geniş parçalar, mürekkebin en ince olduğu dikey çizgilerden bölünür.
+   * Sonuç hiçbir zaman "sayı tutmadı" hatası vermez; her parça 28x28 görüntü olur.
+   * adet = 0: sayı bilinmiyor; yalnız 1. adım (noktalar/çengeller harfine katılır), bölme/birleştirme yapılmaz.
+   */
+  function karakterleriAyir(ink, W, H, r, adet) {
+    const x0 = Math.max(0, Math.round(r.x0));
+    const y0 = Math.max(0, Math.round(r.y0));
+    const w = Math.min(W, Math.round(r.x1)) - x0;
+    const h = Math.min(H, Math.round(r.y1)) - y0;
+    if (w < 4 || h < 4) return [];
+    const etiket = new Int32Array(w * h);
+    let parcalar = [];
+    const yigin = [];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (!ink[(y0 + y) * W + x0 + x] || etiket[y * w + x]) continue;
+        const p = { x0: x, y0: y, x1: x, y1: y, n: 0, noktalar: [] };
+        const id = parcalar.length + 1;
+        etiket[y * w + x] = id;
+        yigin.push(y * w + x);
+        while (yigin.length) {
+          const i = yigin.pop();
+          const px = i % w;
+          const py = (i - px) / w;
+          p.n++;
+          p.noktalar.push(i);
+          if (px < p.x0) p.x0 = px;
+          if (px > p.x1) p.x1 = px;
+          if (py < p.y0) p.y0 = py;
+          if (py > p.y1) p.y1 = py;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = px + dx;
+              const ny = py + dy;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+              const j = ny * w + nx;
+              if (!etiket[j] && ink[(y0 + ny) * W + x0 + nx]) {
+                etiket[j] = id;
+                yigin.push(j);
+              }
+            }
+        }
+        parcalar.push(p);
+      }
+    const toplam = parcalar.reduce((t, p) => t + p.n, 0);
+    parcalar = parcalar.filter((p) => p.n >= Math.max(3, toplam * 0.002)); // toz, leke
+    if (!parcalar.length) return [];
+    const en = (p) => p.x1 - p.x0 + 1;
+    const birlestir = (a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), n: a.n + b.n, noktalar: a.noktalar.concat(b.noktalar) });
+    // 1) Dikeyde üst üste binenler tek harf
+    let degisti = true;
+    while (degisti) {
+      degisti = false;
+      parcalar.sort((a, b) => a.x0 - b.x0);
+      for (let i = 0; i < parcalar.length && !degisti; i++)
+        for (let j = i + 1; j < parcalar.length; j++) {
+          const a = parcalar[i];
+          const b = parcalar[j];
+          if (b.x0 > a.x1) break;
+          const ortak = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + 1;
+          const dikeyBosluk = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1); // satırlar arası değil, harfin kendi işareti olmalı
+          if (ortak >= 0.5 * Math.min(en(a), en(b)) && dikeyBosluk < Math.max(a.y1 - a.y0, b.y1 - b.y0) + 1) {
+            parcalar.splice(j, 1);
+            parcalar[i] = birlestir(a, b);
+            degisti = true;
+            break;
+          }
+        }
+    }
+    parcalar.sort((a, b) => a.x0 - b.x0);
+    // 2) Fazlaysa en yakın komşular birleşir
+    while (adet && parcalar.length > adet) {
+      let k = 0;
+      let enAz = Infinity;
+      for (let i = 0; i < parcalar.length - 1; i++) {
+        const bosluk = parcalar[i + 1].x0 - parcalar[i].x1;
+        if (bosluk < enAz) {
+          enAz = bosluk;
+          k = i;
+        }
+      }
+      parcalar.splice(k, 2, birlestir(parcalar[k], parcalar[k + 1]));
+    }
+    // 3) Azsa geniş parçalar bölünür: her parçaya genişliğiyle orantılı harf sayısı düşer
+    if (adet && parcalar.length < adet) {
+      const harfEni = parcalar.reduce((t, p) => t + en(p), 0) / adet;
+      const c = parcalar.map((p) => Math.max(1, Math.round(en(p) / harfEni)));
+      let fark = adet - c.reduce((t, v) => t + v, 0);
+      while (fark > 0) {
+        let k = 0;
+        parcalar.forEach((p, i) => (en(p) / c[i] > en(parcalar[k]) / c[k] ? (k = i) : 0));
+        c[k]++;
+        fark--;
+      }
+      while (fark < 0) {
+        let k = -1;
+        parcalar.forEach((p, i) => (c[i] > 1 && (k < 0 || en(p) / c[i] < en(parcalar[k]) / c[k]) ? (k = i) : 0));
+        if (k < 0) break;
+        c[k]--;
+        fark++;
+      }
+      const yeni = [];
+      parcalar.forEach((p, i) => {
+        if (c[i] === 1) return yeni.push(p);
+        const pw = en(p);
+        const sutun = new Array(pw).fill(0);
+        for (const q of p.noktalar) sutun[(q % w) - p.x0]++;
+        const sinir = [0];
+        for (let k = 1; k < c[i]; k++) {
+          const hedef = Math.round((k * pw) / c[i]);
+          const pay = Math.max(1, Math.round((pw / c[i]) * 0.4));
+          let enIyi = hedef;
+          for (let x = Math.max(sinir[sinir.length - 1] + 1, hedef - pay); x <= Math.min(pw - 1, hedef + pay); x++)
+            if (sutun[x] < sutun[enIyi] || (sutun[x] === sutun[enIyi] && Math.abs(x - hedef) < Math.abs(enIyi - hedef))) enIyi = x;
+          sinir.push(Math.max(enIyi, sinir[sinir.length - 1] + 1));
+        }
+        sinir.push(pw);
+        for (let k = 0; k < c[i]; k++) {
+          const noktalar = p.noktalar.filter((q) => (q % w) - p.x0 >= sinir[k] && (q % w) - p.x0 < sinir[k + 1]);
+          if (!noktalar.length) {
+            // boş dilim (çok ince harf): bir sütunluk boş parça yerine komşu sütundan bir nokta al
+            const yedek = p.noktalar.find((q) => (q % w) - p.x0 >= sinir[k]) ?? p.noktalar[p.noktalar.length - 1];
+            noktalar.push(yedek);
+          }
+          let a = Infinity, b = Infinity, cc = -1, d = -1;
+          for (const q of noktalar) {
+            const qx = q % w;
+            const qy = (q - qx) / w;
+            if (qx < a) a = qx;
+            if (qy < b) b = qy;
+            if (qx > cc) cc = qx;
+            if (qy > d) d = qy;
+          }
+          yeni.push({ x0: a, y0: b, x1: cc, y1: d, n: noktalar.length, noktalar });
+        }
+      });
+      parcalar = yeni;
+    }
+    return parcalar.map((g) => ({ kutu: { x0: x0 + g.x0, y0: y0 + g.y0, x1: x0 + g.x1 + 1, y1: y0 + g.y1 + 1 }, x: mnistBicimi(g, w) }));
+  }
+
   /** Bir parçayı MNIST gibi hazırlar: en uzun kenar 20 piksel, kütle merkezi ortada, 28x28. */
   function mnistBicimi(g, w) {
     const gw = g.x1 - g.x0 + 1;
@@ -519,7 +664,7 @@
 
   return {
     ISARET_Y, ISARET_X, RAKAM, HARFLER, harfSinifi, sadeKelime,
-    isaretKirp, rakamlariBul, harfleriBul, tekParca,
+    isaretKirp, rakamlariBul, harfleriBul, karakterleriAyir, tekParca,
     isaretModeliKur, rakamModeliKur, harfModeliKur,
     isaretTahmin, rakamTahmin, harfTahmin, sayiOku, kelimeOku, egit, dogruluk, derle, tensor,
     modelPaketle, modelAc, b64,

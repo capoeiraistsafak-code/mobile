@@ -1240,6 +1240,7 @@ async function yzDuzeltmeKaydet(g, c) {
 /** Ağları öğretmenin düzeltmeleriyle (ve emin okumalarla) yeniden eğitir. Kötüleşirse eskisini korur. */
 async function yzEgit(neden = "elle") {
   if (!YZ.hazir || YZ.egitimde) return;
+  if (D.yzOrnekler.size > YZ_DERLE_ESIGI) await yzDerle({ sessiz: true }).catch(() => {});
   YZ.egitimde = true;
   YZ.ilerleme = "Hazırlanıyor…";
   yenidenCiz();
@@ -1281,27 +1282,167 @@ async function yzEgit(neden = "elle") {
 }
 
 /** Eğitimi (ağların öğrendikleri + eğitim örnekleri) tek dosyaya kaydeder. */
+// Yapay zekâ yedeği (sürüm 2). Kalıcı biçim: ileride hangi sürüm gelirse gelsin bu dosyalar okunur.
+//  - Dosya gzip ile sıkıştırılır (.okyz); tarayıcı sıkıştıramıyorsa düz JSON yazılır. İkisi de okunur.
+//  - Eğitim ÖRNEKLERİ asıl yedektir: ağın yapısı değişse bile örneklerden yeniden eğitilir.
+//  - Ağ (model) bu sürüme uymazsa atlanır; örnekler yine eklenir ve ağ onlarla yeniden eğitilir.
+//  - İçe aktarma eski eğitimi SİLMEZ: örnekler birleştirilir, aynı örnek iki kez eklenmez.
+const YZ_YEDEK_PROGRAM = "odev-kontrol-yapay-zeka";
+const YZ_ORNEK_ALANLARI = ["tur", "y", "kaynak", "tarih", "etiket", "dosya", "dosyaTipi", "kaynakId", "iz", "yazar", "yazarId", "kagit"];
+/** Örneğin parmak izi: aynı resim + aynı cevap = aynı örnek. */
+function yzOrnekIzi(o) {
+  let h = 2166136261;
+  const x = o.x;
+  for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x[i], 16777619);
+  return `${o.tur}|${o.y}|${h >>> 0}`;
+}
+async function yzSikistir(metin) {
+  if (typeof CompressionStream === "undefined") return new Blob([metin], { type: "application/json" });
+  const akis = new Blob([metin]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Blob([await new Response(akis).arrayBuffer()], { type: "application/gzip" });
+}
+async function yzAc(dosya) {
+  const bas = new Uint8Array(await dosya.slice(0, 2).arrayBuffer());
+  if (bas[0] === 0x1f && bas[1] === 0x8b) {
+    if (typeof DecompressionStream === "undefined") throw new Error("Bu tarayıcı sıkıştırılmış yedeği açamıyor; Chrome, Edge ya da güncel Safari kullanın.");
+    return JSON.parse(await new Response(dosya.stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  }
+  return JSON.parse(await dosya.text());
+}
 async function yzDisaAktar() {
   const kayit = (await DB.req("kv", "readonly", (st) => st.get("yzModel"))) || null;
-  const veri = {
-    program: "odev-kontrol-yapay-zeka",
-    surum: 1,
-    tarih: simdi(),
-    model: kayit, // null: henüz eğitilmedi (başlangıç modeli kullanılıyor)
-    ornekler: list("yzOrnekler").map((o) => ({ tur: o.tur, x: YapayZeka.b64.yaz(o.x), y: o.y, kaynak: o.kaynak, tarih: o.tarih, ...(o.kaynak === "dosya" ? { etiket: o.etiket, dosya: o.dosya, dosyaTipi: o.dosyaTipi, kaynakId: o.kaynakId, iz: o.iz } : {}), ...(o.kaynak === "kalem" ? { etiket: o.etiket, yazar: o.yazar, yazarId: o.yazarId, kagit: o.kagit } : {}) })),
-  };
-  indir(new Blob([JSON.stringify(veri)], { type: "application/json" }), `OdevKontrol_YapayZeka_${new Date().toISOString().slice(0, 10)}.json`);
+  const ornekler = list("yzOrnekler").map((o) => {
+    const k = { x: YapayZeka.b64.yaz(o.x) };
+    for (const a of YZ_ORNEK_ALANLARI) if (o[a] != null) k[a] = o[a];
+    return k;
+  });
+  const veri = { program: YZ_YEDEK_PROGRAM, surum: 2, tarih: simdi(), ornekSayisi: ornekler.length, model: kayit, ornekler };
+  const blob = await yzSikistir(JSON.stringify(veri));
+  const uzanti = blob.type === "application/gzip" ? "okyz" : "json";
+  indir(blob, `OdevKontrol_YapayZeka_${new Date().toISOString().slice(0, 10)}.${uzanti}`);
+  return { ornek: ornekler.length, boyut: blob.size };
 }
-async function yzIceAktar(dosya) {
-  const veri = JSON.parse(await dosya.text());
-  if (veri.program !== "odev-kontrol-yapay-zeka") throw new Error("Bu dosya bir Ödev Kontrol yapay zekâ yedeği değil.");
-  if (veri.model) await isci("dogrula", { paket: veri.model.isaret }); // bozuk dosyayı yüklemeden önce yakala
-  await DB.delCok("yzOrnekler", list("yzOrnekler").map((o) => o.id));
-  await DB.putCok("yzOrnekler", (veri.ornekler || []).map((o) => ({ ...o, x: YapayZeka.b64.oku(o.x) })));
-  if (veri.model) await DB.req("kv", "readwrite", (st) => st.put(veri.model, "yzModel"));
-  else await DB.req("kv", "readwrite", (st) => st.delete("yzModel"));
+/** mod "birlestir" (varsayılan): örnekler eklenir, eskiler kalır. mod "degistir": eskiler silinir. */
+async function yzIceAktar(dosya, mod = "birlestir") {
+  const veri = await yzAc(dosya);
+  if (veri.program !== YZ_YEDEK_PROGRAM) throw new Error("Bu dosya bir Ödev Kontrol yapay zekâ yedeği değil.");
+  // Örnekler: hangi sürümden gelirse gelsin 784 baytlık resim + cevap olarak okunur; bozuk olanlar atlanır.
+  const gelen = [];
+  let bozuk = 0;
+  for (const o of veri.ornekler || []) {
+    try {
+      const x = YapayZeka.b64.oku(o.x);
+      if (x.length !== 784 || !["isaret", "rakam", "harf"].includes(o.tur) || o.y == null) throw 0;
+      const k = { x };
+      for (const a of YZ_ORNEK_ALANLARI) if (o[a] != null) k[a] = o[a];
+      k.kaynak = k.kaynak || "dosya";
+      gelen.push(k);
+    } catch (e) {
+      bozuk++;
+    }
+  }
+  if (mod === "degistir") await DB.delCok("yzOrnekler", list("yzOrnekler").map((o) => o.id));
+  const izler = new Set(list("yzOrnekler").map(yzOrnekIzi));
+  const yeniler = gelen.filter((o) => {
+    const iz = yzOrnekIzi(o);
+    if (izler.has(iz)) return false;
+    izler.add(iz);
+    return true;
+  });
+  await DB.putCok("yzOrnekler", yeniler);
+  // Ağ: yalnız bu sürümde açılabiliyorsa ve elimizdekinden yeniyse ya da "değiştir" seçildiyse yüklenir.
+  let model = "atlandi";
+  if (veri.model) {
+    try {
+      for (const t of ["isaret", "rakam", "harf"]) if (veri.model[t]) await isci("dogrula", { paket: veri.model[t] });
+      if (mod === "degistir" || !YZ.bilgi || YZ.bilgi.baslangic || (veri.model.surum || 0) > (YZ.bilgi.surum || 0)) {
+        await DB.req("kv", "readwrite", (st) => st.put(veri.model, "yzModel"));
+        model = "yuklendi";
+      } else model = "korundu";
+    } catch (e) {
+      model = "uymadi";
+    }
+  }
   await yzYukle();
-  return { ornek: (veri.ornekler || []).length, surum: veri.model?.surum || 0 };
+  await yzDerle({ sessiz: true });
+  // Ağ dosyadan gelmediyse yeni örneklerle kendisi eğitilir (kimse bir şey yapmak zorunda değil).
+  if (yeniler.length && model !== "yuklendi") setTimeout(() => yzEgit("yedek"), 50);
+  return { ornek: gelen.length, yeni: yeniler.length, ayni: gelen.length - yeniler.length, bozuk, model, surum: veri.model?.surum || 0, dosyaSurumu: veri.surum || 1 };
+}
+
+// Veri derleme: Claude'un dolan bağlamı özetlemesi gibi, eğitim örnekleri çok büyüyünce yapı bozulmadan sıkıştırılır.
+//  1) Birebir aynı örnekler (aynı resim, aynı cevap) tek örneğe iner.
+//  2) Bir harf/rakam için örnek sınırı aşılırsa en birbirine BENZEMEYENLER tutulur (en uzak nokta seçimi);
+//     böylece yazı çeşitliliği korunur, kopya gibi duran örnekler atılır. Öğretmenin/kalemin örnekleri önce korunur.
+//  Atılan örnekler önce otomatik yedeğe yazılmaz; isteyen "Eğitimi dışa aktar" ile tam yedek alabilir.
+const YZ_SINIF_SINIRI = 400; // bir harf/rakam için en çok örnek
+const YZ_DERLE_ESIGI = 20000; // toplam bundan büyükse eğitimden önce kendiliğinden derlenir
+function yzOzet(x) {
+  const k = new Float32Array(49);
+  for (let y = 0; y < 28; y++) for (let i = 0; i < 28; i++) k[((y / 4) | 0) * 7 + ((i / 4) | 0)] += x[y * 28 + i] / 4080;
+  return k;
+}
+async function yzDerle({ sessiz = false, sinir = YZ_SINIF_SINIRI } = {}) {
+  const hepsi = list("yzOrnekler");
+  const sil = [];
+  const gorulen = new Map();
+  for (const o of hepsi) {
+    const iz = yzOrnekIzi(o);
+    if (gorulen.has(iz)) sil.push(o.id);
+    else gorulen.set(iz, o);
+  }
+  const siniflar = new Map();
+  for (const o of gorulen.values()) {
+    const a = `${o.tur}|${o.y}`;
+    if (!siniflar.has(a)) siniflar.set(a, []);
+    siniflar.get(a).push(o);
+  }
+  const oncelik = (o) => (o.kaynak === "ogretmen" || o.kaynak === "kalem" ? 0 : o.kaynak === "dosya" ? 1 : 2);
+  for (const grup of siniflar.values()) {
+    if (grup.length <= sinir) continue;
+    grup.sort((a, b) => oncelik(a) - oncelik(b) || (b.tarih || "").localeCompare(a.tarih || ""));
+    const oz = grup.map((o) => yzOzet(o.x));
+    const uzak = new Float32Array(grup.length).fill(Infinity);
+    const secili = new Uint8Array(grup.length);
+    let son = 0;
+    for (let n = 0; n < sinir; n++) {
+      secili[son] = 1;
+      let enI = -1;
+      for (let i = 0; i < grup.length; i++) {
+        if (secili[i]) continue;
+        let d = 0;
+        for (let j = 0; j < 49; j++) d += (oz[i][j] - oz[son][j]) ** 2;
+        if (d < uzak[i]) uzak[i] = d;
+        // öncelikli kaynaklar biraz avantajlı: aynı uzaklıkta öğretmenin örneği seçilir
+        if (enI < 0 || uzak[i] * (1.2 - 0.1 * oncelik(grup[i])) > uzak[enI] * (1.2 - 0.1 * oncelik(grup[enI]))) enI = i;
+      }
+      if (enI < 0) break;
+      son = enI;
+    }
+    grup.forEach((o, i) => !secili[i] && sil.push(o.id));
+  }
+  if (sil.length) await DB.delCok("yzOrnekler", sil);
+  if (!sessiz && typeof sonucKarti === "function") sonucKarti(true, "Eğitim verisi derlendi", sil.length ? [`${hepsi.length} örnekten ${sil.length} tanesi atıldı (aynı ya da çok benzer)`, `Kalan: ${hepsi.length - sil.length}`] : ["Atılacak örnek yok; veri zaten derli toplu."]);
+  return { once: hepsi.length, atilan: sil.length };
+}
+const YZ_MODEL_YAZI = { yuklendi: "Ağ dosyadan yüklendi", korundu: "Buradaki ağ daha yeni; o korundu", uymadi: "Dosyadaki ağ bu sürüme uymadı; örneklerle yeniden eğitiliyor", atlandi: "Dosyada ağ yoktu" };
+/** Yedek düğmeleri (YZ Ayarları ve El Yazısı sayfası ortak kullanır). */
+function yzYedekBagla(el) {
+  const d = el.querySelector("#yzDisa");
+  if (d) d.onclick = () => yzDisaAktar().then((r) => toast(`Yedeklendi: ${r.ornek} örnek, ${Math.max(1, Math.round(r.boyut / 1024))} KB`)).catch((e) => sonucKarti(false, "Yedeklenemedi", [e.message]));
+  const i = el.querySelector("#yzIce");
+  if (i) i.onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const r = await yzIceAktar(f);
+      sonucKarti(true, "Yapay zekâ yedeği yüklendi", [`Dosyada ${r.ornek} örnek: ${r.yeni} yeni eklendi, ${r.ayni} zaten vardı${r.bozuk ? `, ${r.bozuk} bozuk atlandı` : ""}`, YZ_MODEL_YAZI[r.model] + (r.model === "yuklendi" && r.surum ? ` (${r.surum}. sürüm)` : "")]);
+    } catch (err) {
+      sonucKarti(false, "Yedek yüklenemedi", [err.message]);
+    }
+    ciz();
+  };
 }
 async function yzBaslangicaDon() {
   await DB.req("kv", "readwrite", (st) => st.delete("yzModel"));
@@ -1440,17 +1581,15 @@ async function etiketliResimOku(blob, metin) {
   const hedef = sayi ? metin.trim() : YapayZeka.sadeKelime(metin);
   if (!hedef) return { hata: "Yazdığınız metinde harf ya da rakam yok." };
   if (!sayi && /\d/.test(metin)) return { hata: "Harf ve rakam karışık olamaz: ya bir kelime ya da bir sayı yazın." };
-  let parcalar = await resimParcalari(blob, sayi);
-  // Bitişik yazılmış harfler tek parça görünebilir: eksik varsa en geniş parçayı bölünmüş hâliyle değiştir.
-  parcalar = parcalariDuzelt(parcalar, hedef.length);
-  if (parcalar.length !== hedef.length)
-    return { hata: `Resimde ${parcalar.length} ${sayi ? "rakam" : "harf"} bulundu ama "${metin}" ${hedef.length} ${sayi ? "rakam" : "harf"}. Harfleri ayrı ayrı yazılmış, düz beyaz kâğıtta tek kelime olmalı.` };
+  // Harf sayısı yazdığınız kelimeden gelir: bitişik yazı bölünür, i/ö/ü noktaları ve iki çizgili harfler birleştirilir.
+  const parcalar = await resimParcalari(blob, sayi, hedef.length);
+  if (parcalar.length !== hedef.length) return { hata: "Resimde yazı bulunamadı." };
   return { ornekler: parcalar.map((p, i) => ({ tur: sayi ? "rakam" : "harf", x: p.x, y: sayi ? +hedef[i] : YapayZeka.harfSinifi(hedef[i]), etiket: hedef[i] })) };
 }
 
 /** Bir resimdeki (fotoğraf ya da kalemle yazılmış sayfa satırı) harfleri/rakamları ayırır.
     Kâğıdın rengi ne olursa olsun önce arka plan düzeltilir (duzle): kâğıt beyaz, yazı koyu olur. */
-async function resimParcalari(blob, sayi) {
+async function resimParcalari(blob, sayi, adet) {
   await cvHazir;
   const gray = await griMat(blob, { maxSide: 1600 });
   return scope((keep) => {
@@ -1462,19 +1601,13 @@ async function resimParcalari(blob, sayi) {
     const W = ink.cols;
     const H = ink.rows;
     const m = Math.round(Math.min(W, H) * 0.03); // fotoğraf kenarındaki gölgeler sayılmasın
-    return (sayi ? YapayZeka.rakamlariBul : YapayZeka.harfleriBul)(ink.data, W, H, { x0: m, y0: m, x1: W - m, y1: H - m });
+    const r = { x0: m, y0: m, x1: W - m, y1: H - m };
+    // adet verildiyse (doğru kelime biliniyor) parça sayısı tam o kadar olur.
+    // adet = 0: sayı bilinmiyor ama i/ö/ü noktaları yine harfine katılır.
+    if (adet != null) return YapayZeka.karakterleriAyir(ink.data, W, H, r, adet);
+    return (sayi ? YapayZeka.rakamlariBul : YapayZeka.harfleriBul)(ink.data, W, H, r);
   });
 }
-/** Bitişik yazılmış harfler tek parça görünebilir: eksik varsa en geniş parçayı bölünmüş hâliyle değiştirir. */
-function parcalariDuzelt(parcalar, hedefSayi) {
-  while (parcalar.length < hedefSayi) {
-    const i = parcalar.reduce((en, p, j) => (p.bolunmus && (en < 0 || p.kutu.x1 - p.kutu.x0 > parcalar[en].kutu.x1 - parcalar[en].kutu.x0) ? j : en), -1);
-    if (i < 0) break;
-    parcalar = [...parcalar.slice(0, i), ...parcalar[i].bolunmus, ...parcalar.slice(i + 1)];
-  }
-  return parcalar;
-}
-
 /** Dosya adından resimde ne yazdığını çıkarır ("telif_2.jpg" → "telif"); anlaşılmazsa null. */
 function adindanMetin(ad) {
   let e = ad.replace(/\.[^.]+$/, "").trim().replace(/\s*\(\d+\)$/, "").replace(/^(.+?)[_\-\s]+\d+$/, "$1").trim();
@@ -2858,14 +2991,16 @@ EKRAN.yz = (el) => {
           <p class="small muted">Kabul edilmeyen: eğitimden sonra ağ eskisinden kötü sonuç verdi, eski hâli korundu (yedek yine silinir).</p>
           ${D.egitimKuyrugu.size ? `<button class="btn small danger" id="yzKuyrukSil">🗑️ Geçici yedekleri sil</button>` : ""}</div>
         <div class="card"><h2>Yedek</h2>
-          <p class="muted small" style="margin-top:0">Yapay zekânın öğrendikleri (ağlar ve bütün eğitim örnekleri, dosyalardan eklenenler dahil) tek bir dosyaya kaydedilir. Başka bir bilgisayara taşıyabilir ya da sonra geri yükleyebilirsiniz. (Ayarlar'daki genel yedek de yapay zekâyı içerir.)</p>
-          <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi dışa aktar</button><label class="btn">📥 Eğitimi içe aktar<input type="file" id="yzIce" accept=".json" class="dosya-input"></label></div>
+          <p class="muted small" style="margin-top:0">Yapay zekânın öğrendikleri (ağlar ve bütün eğitim örnekleri: el yazısı sayfası, dosyalar, düzeltmeler) sıkıştırılmış tek bir dosyaya (.okyz) kaydedilir. Bu yedek programın <b>bütün sonraki sürümlerinde</b> açılır: ağın yapısı değişse bile örneklerden yeniden eğitilir. İçe aktarma eski eğitimi silmez, birleştirir; aynı örnek iki kez eklenmez.</p>
+          <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle (birleştir)<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div>
+          <p class="muted small">Toplam ${D.yzOrnekler.size} örnek. Örnekler ${YZ_DERLE_ESIGI} sayısını geçince eğitimden önce kendiliğinden <b>derlenir</b>: aynı olanlar teke iner, bir harf için ${YZ_SINIF_SINIRI} örneği geçince en farklı yazılar tutulur.</p>
+          <div class="toolbar"><button class="btn small" id="yzDerle">🗜️ Veriyi şimdi derle</button></div>
           <div class="toolbar"><button class="btn small danger" id="yzSifirla">↩️ Başlangıç modeline dön</button><button class="btn small danger" id="yzOrnekSil">🗑️ Eğitim örneklerini sil</button></div></div>
       </div>
       <div>
         <div class="card"><h2>Eğitim geçmişi</h2>
           ${gecmis.length ? `<div class="tablewrap"><table><tr><th>Tarih</th><th>Ağ</th><th class="sag">Örnek</th><th>Sınama doğruluğu</th><th>Sonuç</th></tr>
-            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "kalem" ? " (el yazısı)" : g.neden === "bosta" ? " (boşta)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
+            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "kalem" ? " (el yazısı)" : g.neden === "bosta" ? " (boşta)" : g.neden === "yedek" ? " (yedek)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
             : `<p class="muted">Henüz eğitim yapılmadı; başlangıç modeli kullanılıyor.</p>`}</div>
         <div class="card"><h2>Başlangıç modeli</h2><p class="small muted" style="margin-top:0">${esc(b.aciklama)}</p>
           <table><tr><td>İşaret ağı (denenmemiş sayfalarda)</td><td class="sag"><b>${yuzde(b.olcum.isaretDeneme)}</b></td></tr>
@@ -2894,17 +3029,9 @@ EKRAN.yz = (el) => {
     sonucKarti(true, "Yapay zekâ ayarları kaydedildi");
     ciz();
   };
-  el.querySelector("#yzDisa").onclick = () => yzDisaAktar().catch((e) => sonucKarti(false, "Dışa aktarılamadı", [e.message]));
-  el.querySelector("#yzIce").onchange = async (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    if (!f || !confirm("Yapay zekânın şu anki eğitimi silinip dosyadaki eğitim yüklenecek. Devam edilsin mi?")) return;
-    try {
-      const r = await yzIceAktar(f);
-      sonucKarti(true, "Yapay zekâ eğitimi yüklendi", [`${r.ornek} eğitim örneği`, r.surum ? `${r.surum}. sürüm model` : "Başlangıç modeli"]);
-    } catch (err) {
-      sonucKarti(false, "İçe aktarılamadı", [err.message]);
-    }
+  yzYedekBagla(el);
+  el.querySelector("#yzDerle").onclick = async () => {
+    await yzDerle();
     ciz();
   };
   el.querySelector("#yzSifirla").onclick = async () => {

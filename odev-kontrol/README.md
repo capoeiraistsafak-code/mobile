@@ -86,9 +86,18 @@ Program bu bilgisayarda, internetsiz çalışan üç küçük sinir ağı (Tenso
 1. **Eğitim sayfası (önerilen):** **🖨️ Eğitim sayfalarını yazdır** ile 3 boş sayfa yazdırın: Harfler 1, Harfler 2, Rakamlar. Öğrenciler her kutuya satırın başındaki harfi ya da rakamı yazar. Sayfanın fotoğrafını ya da taranmış PDF'ini yükleyin. Program sayfayı tanır ve her dolu kutu bir eğitim örneği olur.
 2. **Adı yazılı resim:** Tek bir kelime ya da sayı yazılmış resimdir. Dosya adı, resimde yazanla aynı olmalı: `ergonomi.jpg`, `180.png`, `telif_2.jpg`. Adından anlaşılmayan resimlerde program ne yazdığını size sorar.
 
-Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan harfleri görebilir, yanlış olanı tıklayıp silebilirsiniz. Aynı dosya iki kez eklenmez. Dosyaların kendisi saklanmaz, yalnızca çıkarılan örnekler saklanır. Bu örnekler de **Eğitimi dışa aktar** ile yedeklenir.
+Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan harfleri görebilir, yanlış olanı tıklayıp silebilirsiniz. Aynı dosya iki kez eklenmez. Dosyaların kendisi saklanmaz, yalnızca çıkarılan örnekler saklanır. Bu örnekler de **Eğitimi yedekle** ile yedeklenir.
 
-**Yedek:** Yapay Zekâ sekmesindeki **Eğitimi dışa aktar** düğmesi, ağların öğrendiklerini ve bütün eğitim örneklerini tek dosyaya kaydeder. **Eğitimi içe aktar** ile geri yüklenir. Ayarlar'daki genel yedek de yapay zekâyı içerir.
+**Yedek (bütün sürümlerde geçerli):** Yapay Zekâ sekmesindeki ve El Yazısı sayfasındaki **📤 Eğitimi yedekle** düğmesi, ağların öğrendiklerini ve bütün eğitim örneklerini sıkıştırılmış tek bir dosyaya (`.okyz`) kaydeder. **📥 Yedeği yükle** ile geri yüklenir:
+
+- Yedek programın **bütün sonraki sürümlerinde** açılır. Eski `.json` yedekleri de açılır.
+- Yükleme eski eğitimi **silmez, birleştirir**; aynı örnek iki kez eklenmez. Birkaç bilgisayarın ya da tabletin yedeğini tek programda toplayabilirsiniz.
+- Yeni bir sürümde ağın yapısı değiştiyse, dosyadaki ağ atlanır ve yapay zekâ yedekteki örneklerle **kendisi yeniden eğitilir**. Asıl değerli olan örneklerdir; hiçbir yedek boşa gitmez.
+- Tablette program her açılışta farklı bir adresten açılabilir (ör. `content://…`); bu yüzden yeni sürümü açtığınızda ilk iş yedeği yükleyin.
+
+**Veri derleme:** Eğitim örnekleri çok çoğalınca (20.000'i geçince) yapay zekâ eğitimden önce veriyi kendisi derler: birebir aynı örnekler teke iner, bir harf için 400 örneği geçince birbirine en çok benzeyenler atılır, en farklı yazılar tutulur. Öğretmenin ve kalemin örnekleri önceliklidir. **🗜️ Veriyi şimdi derle** düğmesiyle elle de yapılabilir. Derlemeden önce yedek almak isterseniz **Eğitimi yedekle**yi kullanın.
+
+Ayarlar'daki genel yedek de yapay zekâyı içerir.
 
 **Arka planda çalışır:** Sinir ağları programın ana akışında değil, ayrı bir iş parçacığında (Web Worker) çalışır. Okuma ve eğitim ne kadar sürerse sürsün ekran donmaz; siz programı kullanırken yapay zekâ arka planda işini yapar. Bilgisayarda ekran kartı varsa hesaplar ekran kartında (WebGL) yapılır, yoksa işlemcide.
 
@@ -111,6 +120,16 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
    3. **Verileri yerleştirir:** her harf, o kişinin adıyla veritabanına eğitim örneği olarak eklenir. Öğrenilen yazı sayfadan kalkar; emin olmadığı yazı düzeltmeniz için kalır.
    4. **Eğitilir** ve aynı yazıyla kendini yeniden sınar: okuma başarısının önce ve sonra kaç olduğu gösterilir.
 
+**Harf sayısı hiçbir zaman hata vermez.** Kelimenin doğrusu bilindiğinde (yapay zekâ emindir ya da siz düzelttiniz) harf sayısı o kelimeden alınır:
+
+- **i, j, ö, ü, ğ, İ** gibi noktalı ve işaretli harflerin noktası/işareti kendi harfine katılır; **ş, ç** çengeli ve **iki çizgiyle yazılan k, t** gibi harfler tek harf sayılır.
+- **Bitişik (el yazısı)** yazılmış harfler, mürekkebin en ince olduğu yerlerden kelimedeki harf sayısı kadar parçaya bölünür.
+- Parça fazlaysa birbirine en yakın parçalar birleştirilir.
+
+**🔁 Tekrar yazma:** Yapay zekâ en az tanıdığı harflere göre bir kelime ve **kaç kez yazılacağını (1–10)** önerir, ör. "öğretmen kelimesini 7 kez yazın". İsterseniz kendi kelimenizi yazın; yapay zekâ onun için de sayıyı söyler (o harflerden ne kadar az örnek varsa o kadar çok tekrar ister). **▶ Başla**ya basıp kelimeyi sayfaya o kadar kez yazın. Sayıya ulaşınca yapay zekâ bütün yazılışları o kelime olarak alır, harflerine ayırır ve **kendisi eğitilir**; hiçbir düğmeye basmanız gerekmez. Her tekrar aynı harfin farklı bir yazılışıdır; yapay zekâ o kişinin yazısındaki çeşitliliği böyle öğrenir.
+
+Kalem kâğıdın dışına çıksa da çizgi kâğıdın kenarında kalır: yazı hiçbir zaman sayfadan taşmaz.
+
 Not: Yapay zekâ bir harfi yanlış okuyup bundan eminse, bu hatayı kendi kendine fark edemez. Bu yüzden listede yanlış okunan bir kelime görürseniz düzeltin; öğrenmesini sağlayan en değerli bilgi sizin düzeltmenizdir.
 
 ### 🧪 Eğitimi sına (yazıyı tanıyor mu?)
@@ -125,7 +144,7 @@ Aynı ekranda **📷 Fotoğrafla dene** de vardır: başka bir kâğıda yazılm
 
 İpuçları:
 
-- Harfleri birbirinden biraz ayrık yazın. Tamamen bitişik (birleşik) yazıyı harflere ayırmak zordur.
+- Hem ayrık hem bitişik yazabilirsiniz. Bitişik yazıda doğru kelime biliniyorsa harf sayısı tutar; ama harf sınırları tahmin edildiği için ayrık yazı daha temiz örnek verir.
 - Kalem rengi kâğıda çok yakınsa (ör. koyu kâğıtta kurşun kalem) program uyarır; o yazı fotoğrafta da okunmaz.
 - **Kâğıt hiçbir dokunuşta kaymaz** (kalem, parmak ya da avuç): yazarken sayfa yukarı aşağı gitmez. Sayfayı kâğıdın dışından parmakla ya da tabletteki sağdaki **kaydırma çubuğuyla** kaydırın.
 - Kalem (ör. Apple Pencil) ilk kez kâğıda değdiğinde **✋ Yalnız kalem** kendiliğinden açılır: avucunuzu kâğıda koyabilirsiniz, yalnız kalem yazar. İsterseniz düğmeyle kapatıp parmakla da yazabilirsiniz.

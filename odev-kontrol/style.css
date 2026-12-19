@@ -462,3 +462,10 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .ey-deneme-resim { max-width: 100%; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
 .ey-okunan { font-size: 20px; letter-spacing: 2px; }
 @media (max-width: 1100px) { .ey-calisma { grid-template-columns: 1fr; } }
+
+/* Tekrar yazma etkinliği */
+.ey-tekrar-sec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ey-tekrar-sec input { flex: 1 1 140px; min-width: 0; }
+.ey-tekrar-kelime { font: 800 22px var(--font-baslik, inherit); color: var(--primary); }
+.ey-ilerleme { height: 10px; border-radius: 99px; background: var(--primary-soft); overflow: hidden; margin: 8px 0 4px; }
+.ey-ilerleme i { display: block; height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s; }
