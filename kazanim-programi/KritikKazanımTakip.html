@@ -14411,8 +14411,8 @@ function anRaporKonuSayfa(v, o = {}) {
   const dersler = [];
   sirali.forEach(g => { let d = dersler[dersler.length - 1]; if (!d || d.ad !== g.ders) dersler.push(d = { ad: g.ders, gruplar: [] }); d.gruplar.push(g); });
   const yuzdeYaz = (a, n) => (n ? Math.round(a / n * 100) : 0);
-  const konuHucre = (ks, islendi, sutun = 1) => ks.length
-    ? `<ul class="rk-liste ${islendi ? 'isl' : 'islm'}${sutun > 1 && ks.length > 5 ? ` rk-sutun${sutun}` : ''}">${ks.map(k => `<li><span class="rk-i" aria-hidden="true">${islendi ? '✓' : '○'}</span>${esc(k.ad)}</li>`).join('')}</ul>`
+  const konuHucre = (ks, islendi, sutun = 3) => ks.length
+    ? `<ul class="rk-liste ${islendi ? 'isl' : 'islm'}${sutun > 1 && ks.length > 1 ? ` rk-sutun${sutun}` : ''}">${ks.map(k => `<li><span class="rk-i" aria-hidden="true">${islendi ? '✓' : '○'}</span>${esc(k.ad)}</li>`).join('')}</ul>`
     : `<span class="rk-yok">${islendi ? 'İşlenen konu yok' : 'Hepsi işlendi'}</span>`;
   const seviyeTablo = g => {
     const ks = g.konular.slice().sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
@@ -14420,7 +14420,7 @@ function anRaporKonuSayfa(v, o = {}) {
     const uniteler = new Map();
     ks.forEach(k => { const u = String(k.unite || '').trim(); (uniteler.get(u) || uniteler.set(u, []).get(u)).push(k); });
     // Ünitesi olmayan listelerde (TYT/AYT) her satır zaten bir ünite: ünite sütunu yok, konular iki sütunda
-    const uniteVar = [...uniteler.keys()].some(Boolean), sutun = uniteVar ? 1 : (isl && islm ? 2 : 3);
+    const uniteVar = [...uniteler.keys()].some(Boolean), sutun = 3; // her derste konular 3'lü yan yana
     const satirlar = [...uniteler].map(([u, l]) => {
       const a = l.filter(konuIslendiMi), b = l.filter(k => !konuIslendiMi(k));
       return `<tr>${uniteVar ? `<th scope="row" class="rk-unite">${u ? esc(u) : 'Diğer'}<small>${a.length} / ${l.length}</small></th>` : ''}${isl ? `<td>${konuHucre(a, true, sutun)}</td>` : ''}${islm ? `<td>${konuHucre(b, false, sutun)}</td>` : ''}</tr>`;
