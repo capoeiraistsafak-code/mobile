@@ -1873,3 +1873,7 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
   .sirala-sifirla { margin-left: 0; }
 }
 @media print { .sirala-yer, .sirala-cubuk { display: none !important; } }
+
+/* Grafiğin altındaki notlarda "Soru sayısı" */
+.soru-notu { display: inline; }
+.soru-notu b { font-weight: 800; }

@@ -7752,7 +7752,7 @@ function cizAnalizModul(animasyon = false) {
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
-        <p class="grafik-alt">${anKapsamOzeti(ogrenciler, sinavSayisi)}${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+        <p class="grafik-alt">${anKapsamOzeti(ogrenciler, sinavSayisi)}${soruSayisiHtml()} ${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
       </div>
       <div class="an-yan">${ozetHtml(donemler, ogrenciler)}${AN.grafik === 'dagilim' ? `<aside class="card nokta-detay" id="anNoktaDetay" aria-label="Nokta ayrıntısı">${dgDetayHtml()}</aside>` : ''}</div>
     </div>
@@ -7765,6 +7765,43 @@ function cizAnalizModul(animasyon = false) {
   if (anAnimasyon) sayacOynat(el);
 }
 /** Grafik/tablo açıklamasının başına konan kapsam özeti: noktalar ve tablo kaç öğrenci, kaç sınıf, kaç sınav üzerinden. */
+/** Seçili kapsamın (sınıflar, dönem) girdiği sınavlarda her dersin, sınav türüne göre bir sınavdaki soru sayısı
+ *  (ör. Fizik: TYT 7, AYT 14). Sınav türü süzgecinden bağımsızdır; TYT ve AYT birlikte görünür. */
+function soruSayilari(ders = AN.ders) {
+  const bas = donemBaslangic();
+  const sinavlar = S.sinavlar.filter(s => (!bas || String(s.tarih || '') >= bas) && S.sonuclar[s.id]
+    && Object.keys(S.sonuclar[s.id]).some(id => { const o = ogrenciBul(id); return o && kapsamUygun(o); }))
+    .sort((a, b) => cmpTr(a.tarih, b.tarih));
+  const turler = [], dersler = [], m = new Map(), toplam = new Map();
+  for (const s of sinavlar) {
+    const tur = sinavTuru(s), say = new Map();
+    (s.sorular || []).forEach(q => { if (q.ders && dersSecimUyar(q.ders, ders)) say.set(q.ders, (say.get(q.ders) || 0) + 1); });
+    if (!say.size) continue;
+    if (!turler.includes(tur)) turler.push(tur);
+    let n = 0;
+    say.forEach((k, d) => { n += k; let x = m.get(d); if (!x) { m.set(d, x = new Map()); dersler.push(d); } (x.get(tur) || x.set(tur, []).get(tur)).push(k); });
+    (toplam.get(tur) || toplam.set(tur, []).get(tur)).push(n);
+  }
+  turler.sort((a, b) => SINAV_TURLERI.indexOf(a) - SINAV_TURLERI.indexOf(b));
+  return { turler, dersler, m, toplam };
+}
+/** "7" ya da sınavdan sınava değişiyorsa "6–7". */
+/** Denemelerde en çok görülen soru sayısı (çoğunluk): 9 sınavda 7, 1 sınavda 6 ise 7. Eşitlikte büyük olan. */
+const soruAralik = l => {
+  if (!l?.length) return '—';
+  const say = new Map(); l.forEach(k => say.set(k, (say.get(k) || 0) + 1));
+  let en = null, enN = 0; say.forEach((n, k) => { if (n > enN || (n === enN && k > en)) { en = k; enN = n; } });
+  return String(en);
+};
+/** Grafiğin altındaki küçük notlara eklenen "Soru sayısı" (denemelerden sayılır, her ders için TYT / AYT).
+ *  Tek derste: "Soru sayısı: TYT 7 · AYT 14". Toplamda: türlerin toplamı ve ders ders kısa liste. */
+function soruSayisiHtml(ders = AN.ders) {
+  const { turler, dersler, m, toplam } = soruSayilari(ders);
+  if (!dersler.length) return '';
+  const turYaz = x => turler.filter(tr => x.has(tr)).map(tr => `${esc(tr)} ${soruAralik(x.get(tr))}`).join(' · ');
+  if (dersler.length === 1) return `<span class="soru-notu"><b>Soru sayısı:</b> ${turYaz(m.get(dersler[0]))} (bir denemede)</span>`;
+  return `<span class="soru-notu"><b>Soru sayısı (bir denemede):</b> toplam ${turYaz(toplam)} — ${dersler.map(d => `${esc(d)}: ${turYaz(m.get(d))}`).join('; ')}.</span>`;
+}
 function anKapsamOzeti(ogrenciler, sinavSayisi) {
   const sinifSay = new Set(ogrenciler.map(x => x.o?.sinifId).filter(Boolean)).size;
   return `<b>${ogrenciler.length} öğrenci · ${sinifSay} sınıf · ${sinavSayisi} sınav</b> üzerinden. `;
@@ -11724,7 +11761,10 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const olcuBaslik = AN.olcu === 'oran' ? 'Başarı yüzdesi' : 'Net';
   const donemBilgi = { ad: `${RAPOR_DONEM_AD[v.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) };
   let h = raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', `${dersAd} · ${olcuBaslik} istatistik raporu`, altYazi, donemBilgi);
-  if (v.grafik) h += `<section class="rapor-blok"><h2>${esc(dersAd)} · ${v.grafik === 'pasta' ? `dağılım (${esc(son.uzunAd)})` : olcuAd() + ' gelişimi'}</h2>${anRaporGrafik()}</section>`;
+  const soruSay = soruSayisiHtml(ders);
+  const soruNot = soruSay ? `<p class="grafik-alt">${soruSay}</p>` : '';
+  if (v.grafik) h += `<section class="rapor-blok"><h2>${esc(dersAd)} · ${v.grafik === 'pasta' ? `dağılım (${esc(son.uzunAd)})` : olcuAd() + ' gelişimi'}</h2>${anRaporGrafik()}${soruNot}</section>`;
+  else if (soruNot) h += soruNot;
   if (v.donemTablo) {
     h += `<section class="rapor-blok"><h2>Dönem tablosu</h2><table class="rapor-tablo"><thead><tr><th>Dönem</th><th class="sag">Sınav</th><th class="sag">Katılım</th><th class="sag">Ortalama</th><th class="sag">En yüksek</th><th class="sag">En düşük</th><th class="sag">Ortadaki yarı</th><th class="sag">Önceki döneme göre</th></tr></thead><tbody>
       ${donemler.map((d, i) => { const l = [...d.ogrOrt.values()]; return `<tr><td>${esc(d.uzunAd)}</td><td class="sag">${d.sinavSayisi}</td><td class="sag">${d.katilim}</td><td class="sag"><b>${olcuFmt(d.ort)}</b></td><td class="sag">${olcuFmt(Math.max(...l))}</td><td class="sag">${olcuFmt(Math.min(...l))}</td><td class="sag">${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}</td><td class="sag">${i ? degisimHtml(d.ort - donemler[i - 1].ort) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
