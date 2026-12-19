@@ -1906,6 +1906,9 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .soru-notu { display: inline; }
 .soru-notu b { font-weight: 800; }
 
+/* Rapor sonundaki dönem tablosu: dönemin sınavları */
+.rapor .donem-sinav { display: block; margin-top: 2px; font-size: 10px; font-weight: 400; color: var(--r-soluk, #5d6b82); line-height: 1.35; }
+
 </style>
 </head>
 <body class="kilitli">
@@ -14352,6 +14355,8 @@ function anRaporHtmlIc(v) {
   const gruplar = v.sinifDuzen === 'ayri' ? v.siniflar.map(id => [id]) : [v.siniflar];
   const yedekAN = { ...AN }, yedekSon = anSon;
   const sayfalar = [];
+  const tekSayfa = gruplar.length === 1 && v.dersler.length === 1;   // tek sayfalık raporda dönem tablosu yerinde kalır
+  if (v.donemTablo && !tekSayfa) v = { ...v, donemSonda: true };
   try {
     Object.assign(AN, { ogretmen: '', kurumTip: '', kapsam: 'tum', tur: v.tur, donem: v.donem, grup: v.grup, olcu: v.olcu, grafik: v.grafik || 'cizgi', nokta: v.nokta, ogr: '', pastaDonem: '' });
     for (const g of gruplar) {
@@ -14381,6 +14386,7 @@ function anRaporHtmlIc(v) {
       // Sınav sonucu olmadığı için sayfası çıkmayan dersler: konuları son sayfada, yine ders ders
       if (konuVar) { const secilen = v.dersler.filter(d => !d.startsWith('@')); const kalan = secilen.length ? anRaporKonuSayfa(v, { siniflar: g, dersler: secilen, haric: yazilan }) : ''; if (kalan) sayfalar.push(kalan); }
     }
+    if (v.donemSonda && sayfalar.length) { const son = anDonemSonSayfa(v); if (son) sayfalar.push(son); }
   } finally {
     for (const k of Object.keys(AN)) delete AN[k];
     Object.assign(AN, yedekAN);
@@ -14456,6 +14462,21 @@ function anRaporKonuSayfa(v, o = {}) {
   h += l.length ? (o.haric ? '' : ozet) + yazilacak.map(dersBolum).join('') : `<p class="muted">Bu seviye ve derslerde konu listesi yok. Konular Etüt sekmesinden yüklenir.</p>`;
   return `<article class="rapor-sayfa rapor-konular">${h}</article>`;
 }
+/** Dönem tablosu: her dönemin sınavları, katılım, ortalama, en yüksek / en düşük öğrenci. */
+function anDonemTablo(donemler, sinavAdlari = false) {
+  return `<table class="rapor-tablo"><thead><tr><th>Dönem</th><th class="sag">Sınav</th><th class="sag">Katılım</th><th class="sag">Ortalama</th><th class="sag">En yüksek</th><th class="sag">En düşük</th><th class="sag">Ortadaki yarı</th><th class="sag">Önceki döneme göre</th></tr></thead><tbody>
+      ${donemler.map((d, i) => { const l = [...d.ogrOrt.values()]; return `<tr><td>${esc(d.uzunAd)}${sinavAdlari ? `<small class="donem-sinav">${[...d.sinavlar.values()].sort((a, b) => cmpTr(a.s.tarih, b.s.tarih)).map(x => `${esc(x.s.ad)}${x.s.tarih ? ` (${tarihTr(x.s.tarih)})` : ''}`).join(' · ')}</small>` : ''}</td><td class="sag">${d.sinavSayisi}</td><td class="sag">${d.katilim}</td><td class="sag"><b>${olcuFmt(d.ort)}</b></td><td class="sag">${olcuFmt(Math.max(...l))}</td><td class="sag">${olcuFmt(Math.min(...l))}</td><td class="sag">${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}</td><td class="sag">${i ? degisimHtml(d.ort - donemler[i - 1].ort) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
+      </tbody></table>`;
+}
+/** Çok sayfalı raporda dönem tablosu bir kez, raporun en sonunda: bütün seçili sınıflar ve dersler. */
+function anDonemSonSayfa(v) {
+  AN.siniflar = new Set(v.siniflar); AN.ders = '';
+  const kayit = anVeri(); if (!kayit.length) return '';
+  const donemler = anDonemler(kayit);
+  const alt = `Bu tablo raporun tamamı içindir: seçili bütün sınıflar ve bütün dersler · ${esc(v.tur || 'Bütün sınav türleri')} · Ölçü: ${olcuAd()}`;
+  return `<article class="rapor-sayfa">${raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', 'Dönem tablosu · raporda kullanılan sınavlar', alt, { ad: `${RAPOR_DONEM_AD[v.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) })}
+    <section class="rapor-blok"><h2>Dönem tablosu</h2>${anDonemTablo(donemler, true)}</section></article>`;
+}
 function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const dersAd = ders ? dersSecimAdi(ders) : 'Toplam (bütün dersler)';
   const ilk = donemler[0], son = donemler[donemler.length - 1];
@@ -14468,11 +14489,7 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const soruNot = soruSay ? `<p class="grafik-alt">${soruSay}</p>` : '';
   if (v.grafik) h += `<section class="rapor-blok"><h2>${esc(dersAd)} · ${v.grafik === 'pasta' ? `dağılım (${esc(son.uzunAd)})` : olcuAd() + ' gelişimi'}</h2>${anRaporGrafik()}${soruNot}</section>`;
   else if (soruNot) h += soruNot;
-  if (v.donemTablo) {
-    h += `<section class="rapor-blok"><h2>Dönem tablosu</h2><table class="rapor-tablo"><thead><tr><th>Dönem</th><th class="sag">Sınav</th><th class="sag">Katılım</th><th class="sag">Ortalama</th><th class="sag">En yüksek</th><th class="sag">En düşük</th><th class="sag">Ortadaki yarı</th><th class="sag">Önceki döneme göre</th></tr></thead><tbody>
-      ${donemler.map((d, i) => { const l = [...d.ogrOrt.values()]; return `<tr><td>${esc(d.uzunAd)}</td><td class="sag">${d.sinavSayisi}</td><td class="sag">${d.katilim}</td><td class="sag"><b>${olcuFmt(d.ort)}</b></td><td class="sag">${olcuFmt(Math.max(...l))}</td><td class="sag">${olcuFmt(Math.min(...l))}</td><td class="sag">${olcuFmt(d.q1)} – ${olcuFmt(d.q3)}</td><td class="sag">${i ? degisimHtml(d.ort - donemler[i - 1].ort) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
-      </tbody></table></section>`;
-  }
+  if (v.donemTablo && !v.donemSonda) h += `<section class="rapor-blok"><h2>Dönem tablosu</h2>${anDonemTablo(donemler)}</section>`;
   if (v.istatistik) {
     const ist = raporIstatistik(kayit.map(k => k.v));
     const enY = kayit.reduce((a, k) => (k.v > a.v ? k : a)), enD = kayit.reduce((a, k) => (k.v < a.v ? k : a));
