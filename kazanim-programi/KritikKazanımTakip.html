@@ -14318,6 +14318,12 @@ function anRaporHtmlIc(v) {
       const cl = g.map(sinifBul).filter(Boolean).sort(sinifSirala);
       const tipAd = [...new Set(cl.map(c => kurumTipAdi(kurumTipi(c.kurum))))].join(' ve ');
       const sinifYazi = cl.length === anRaporSiniflar().length ? 'Bütün sınıflar' : cl.length > 6 ? `${cl.length} sınıf` : cl.map(c => `${seviyeAdi(c.seviye)}${c.sube ? ' / ' + c.sube : ''}`).join(', ');
+      // Konu listesi istenmişse her dersin işlenen / işlenmemiş konuları KENDİ sayfasının altına yazılır.
+      // Toplam ve alan (sözel / sayısal) sayfalarında derslere göre özet çıkar; kendi sayfası olan derslerin tablosu orada tekrar edilmez.
+      const konuVar = v.islenenListe || v.islenmemisListe;
+      const sayfaDersleri = new Set(v.dersler.filter(d => !d.startsWith('@')).map(norm));
+      const yazilan = new Set();
+      const sayfaEkle = (html, konu) => { const i = html.lastIndexOf('</article>'); sayfalar.push(konu && i >= 0 ? html.slice(0, i) + konu + html.slice(i) : html + konu); };
       for (const dv of v.dersler) {
         const ders = dv === '@toplam' ? '' : dv;
         AN.ders = ders;
@@ -14326,24 +14332,32 @@ function anRaporHtmlIc(v) {
         const donemler = anDonemler(kayit), ogrenciler = anOgrenciler(donemler);
         anSon = { donemler, ogrenciler };
         const ogrt = v.ogretmen ? S.personel.find(x => x.id === v.ogretmen) : null;
-        sayfalar.push(anRaporSayfa(v, ders, kayit, donemler, ogrenciler, `${ogrt ? `Öğretmen: ${esc(ogrt.ad)} · ` : ''}${esc(tipAd)} · ${esc(sinifYazi)}`));
+        const konu = !konuVar ? '' : dv.startsWith('@')
+          ? anRaporKonuSayfa(v, { siniflar: g, dersler: [dv], haric: sayfaDersleri, gomulu: true, yazilan, yalnizOzet: sayfaDersleri.size > 0 })
+          : anRaporKonuSayfa(v, { siniflar: g, dersler: [dv], gomulu: true, yazilan });
+        sayfaEkle(anRaporSayfa(v, ders, kayit, donemler, ogrenciler, `${ogrt ? `Öğretmen: ${esc(ogrt.ad)} · ` : ''}${esc(tipAd)} · ${esc(sinifYazi)}`), konu);
       }
+      // Sınav sonucu olmadığı için sayfası çıkmayan dersler: konuları son sayfada, yine ders ders
+      if (konuVar) { const secilen = v.dersler.filter(d => !d.startsWith('@')); const kalan = secilen.length ? anRaporKonuSayfa(v, { siniflar: g, dersler: secilen, haric: yazilan }) : ''; if (kalan) sayfalar.push(kalan); }
     }
   } finally {
     for (const k of Object.keys(AN)) delete AN[k];
     Object.assign(AN, yedekAN);
     anSon = yedekSon;
   }
-  if (v.islenenListe || v.islenmemisListe) sayfalar.push(anRaporKonuSayfa(v));
   return sayfalar.join('');
 }
-/** Raporun son sayfası: seçilen sınıfların seviyesindeki işlenen / işlenmemiş konular, ders ve ünite ünite. */
-function anRaporKonuSayfa(v) {
-  const cl = v.siniflar.map(sinifBul).filter(Boolean);
+/** İşlenen / işlenmemiş konular, ders ders ve ünite ünite.
+ *  o.siniflar / o.dersler: kapsam (yoksa raporun seçimi); o.haric: tablosu başka yerde yazılan dersler (norm);
+ *  o.gomulu: ders sayfasının altına eklenecek bölüm (başlıksız); o.yazilan: tablosu yazılan dersler buraya eklenir.
+ *  Gömülü değilse ayrı bir sayfa döner; yazılacak ders yoksa boş metin. */
+function anRaporKonuSayfa(v, o = {}) {
+  const cl = (o.siniflar || v.siniflar).map(sinifBul).filter(Boolean);
   const seviyeler = new Set(cl.flatMap(c => sinifKonuSeviyeleri(c.seviye, c.kurum)));
-  const tum = v.dersler.some(d => d === '@toplam');
-  const alanlar = new Set(v.dersler.filter(d => d === '@sozel' || d === '@sayisal').map(d => d.slice(1)));
-  const adlar = new Set(v.dersler.filter(d => !d.startsWith('@')).map(norm));
+  const dsec = o.dersler || v.dersler;
+  const tum = dsec.some(d => d === '@toplam');
+  const alanlar = new Set(dsec.filter(d => d === '@sozel' || d === '@sayisal').map(d => d.slice(1)));
+  const adlar = new Set(dsec.filter(d => !d.startsWith('@')).map(norm));
   const dersUygun = d => tum || alanlar.has(dersAlani(d)) || adlar.has(norm(d));
   const ornekSinif = cl.some(c => c.ornek);
   let l = (S.konular || []).filter(k => seviyeler.has(String(k.seviye)) && dersUygun(k.ders));
@@ -14377,9 +14391,9 @@ function anRaporKonuSayfa(v) {
   };
   const dersBolum = d => {
     const hepsi = d.gruplar.flatMap(g => g.konular), iN = hepsi.filter(konuIslendiMi).length;
-    return `<section class="rapor-blok rk-ders"><h2>${esc(d.ad)} <small>${iN} / ${hepsi.length} konu işlendi · %${yuzdeYaz(iN, hepsi.length)}</small></h2>${d.gruplar.map(seviyeTablo).join('')}</section>`;
+    return `<section class="rapor-blok rk-ders"><h2>${o.gomulu ? `<span class="rk-isaret" aria-hidden="true">✓</span>${esc(d.ad)} · işlenen ve işlenmemiş konular` : esc(d.ad)} <small>${iN} / ${hepsi.length} konu işlendi · %${yuzdeYaz(iN, hepsi.length)}</small></h2>${d.gruplar.map(seviyeTablo).join('')}</section>`;
   };
-  const ozet = dersler.length > 1 ? `<section class="rapor-blok"><h2>Derslere göre özet</h2><table class="rapor-tablo rk-ozet"><thead><tr><th>Ders</th><th class="sag">Konu</th><th class="sag">✓ İşlenen</th><th class="sag">○ İşlenmemiş</th><th class="sag">İşlenen %</th></tr></thead><tbody>${dersler.map(d => {
+  const ozet = dersler.length > 1 ? `<section class="rapor-blok rk-ozet-blok"><h2>${o.gomulu ? '<span class="rk-isaret" aria-hidden="true">✓</span>İşlenen ve işlenmemiş konular · derslere göre özet' : 'Derslere göre özet'}</h2><table class="rapor-tablo rk-ozet"><thead><tr><th>Ders</th><th class="sag">Konu</th><th class="sag">✓ İşlenen</th><th class="sag">○ İşlenmemiş</th><th class="sag">İşlenen %</th></tr></thead><tbody>${dersler.map(d => {
     const hepsi = d.gruplar.flatMap(g => g.konular), iN = hepsi.filter(konuIslendiMi).length;
     return `<tr><td><b>${esc(d.ad)}</b></td><td class="sag">${hepsi.length}</td><td class="sag">${iN}</td><td class="sag">${hepsi.length - iN}</td><td class="sag"><b>%${yuzdeYaz(iN, hepsi.length)}</b></td></tr>`;
   }).join('')}</tbody></table></section>` : '';
@@ -14387,7 +14401,18 @@ function anRaporKonuSayfa(v) {
   const sonSinif = cl.filter(c => sonSinifMi(c.seviye));
   const sisYazi = sonSinif.length ? ` · 12. sınıf / mezun: ${[...new Set(sonSinif.map(c => sonSinifYks(c.seviye, c.kurum) ? 'TYT/AYT konuları' : 'MEB 12. sınıf konuları'))].join(' ve ')}` : '';
   let h = raporBas('Öğrenci Gelişim Analizi · Konu durumu', 'İşlenen ve işlenmemiş konular', `${esc(sinifYazi)}${sisYazi} · ${l.length ? `${l.filter(konuIslendiMi).length} / ${l.length} konu işlendi` : 'Bu seviye ve derslerde konu listesi yok'}`);
-  h += l.length ? ozet + dersler.map(dersBolum).join('') : `<p class="muted">Bu seviye ve derslerde konu listesi yok. Konular Etüt sekmesinden yüklenir.</p>`;
+  const haric = o.haric || new Set();
+  const yazilacak = dersler.filter(d => !haric.has(norm(d.ad)));
+  if (!o.yalnizOzet) yazilacak.forEach(d => o.yazilan?.add(norm(d.ad)));
+  if (o.gomulu) {
+    if (!l.length) return '';
+    // Toplam / alan sayfası: önce özet, sonra kendi sayfası olmayan derslerin tabloları
+    // ders ders sayfa da seçildiyse toplam / alan sayfasında yalnız özet (ayrıntı her dersin kendi sayfasında)
+    if (o.yalnizOzet) return dersler.length > 1 ? `<div class="rapor-konular rk-gomulu">${ozet}</div>` : '';
+    return `<div class="rapor-konular rk-gomulu">${dersler.length > 1 ? ozet : ''}${yazilacak.map(dersBolum).join('')}</div>`;
+  }
+  if (o.haric && !yazilacak.length) return '';
+  h += l.length ? (o.haric ? '' : ozet) + yazilacak.map(dersBolum).join('') : `<p class="muted">Bu seviye ve derslerde konu listesi yok. Konular Etüt sekmesinden yüklenir.</p>`;
   return `<article class="rapor-sayfa rapor-konular">${h}</article>`;
 }
 function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
