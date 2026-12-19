@@ -7703,7 +7703,7 @@ function cizAnalizModul(animasyon = false) {
   $('#anNokta').hidden = AN.grafik !== 'dagilim';
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
-  $$('#anIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
+  $$('#gaIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
   cizAnalizIslenmeOzet();
 
   $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
@@ -8511,7 +8511,7 @@ function analizOlaylari() {
   $('#anGrafik').addEventListener('click', e => { const b = e.target.closest('[data-grafik]'); if (b) degis('grafik', b.dataset.grafik); });
   $('#anNokta').addEventListener('click', e => { const b = e.target.closest('[data-nokta]'); if (b) degis('nokta', b.dataset.nokta); });
   $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
-  $('#anIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
+  $('#gaIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
   $('#anIslenmeOzet')?.addEventListener('toggle', e => { const d = e.target.closest('details.aio'); if (d) anIslenmeAcik = d.open; }, true);
   $('#anIslenmeOzet')?.addEventListener('click', e => { const b = e.target.closest('[data-aio-ders]'); if (b) degis('ders', b.dataset.aioDers); });
   const ic = $('#anIcerik');
