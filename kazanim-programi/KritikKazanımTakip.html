@@ -1866,18 +1866,40 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .rapor .rk-liste.rk-sutun3 { display: block; columns: 3; column-gap: 14px; }
 .rapor .rk-liste.rk-sutun2 li, .rapor .rk-liste.rk-sutun3 li { break-inside: avoid; margin-bottom: 1px; }
 
-/* Çok aşamalı sıralama çubuğu: "Sırala 1 [ölçüt] [yön] sonra 2 [ölçüt] [yön] sonra 3 …" */
-.sirala-cubuk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 7px 10px; background: var(--chip); border: 1px solid var(--chip-line, var(--line)); border-radius: 12px; font-size: 13px; }
+/* Çok aşamalı sıralama çubuğu: üstte "Sırala · Ölçüt sayısı 1 2 3", altında seçilen sayıda ölçüt.
+   Dar alanlarda (ör. sınav listesi) her parça alt satıra geçer, hiçbir şey taşmaz. */
+.sirala-yer { min-width: 0; max-width: 100%; }
+.sirala-cubuk { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 7px 10px; background: var(--chip); border: 1px solid var(--chip-line, var(--line)); border-radius: 12px; font-size: 13px; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.sirala-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .sirala-et { font-size: 15px; color: var(--muted); }
-.sirala-baslik { font-weight: 800; margin-right: 2px; }
-.sirala-adim { display: inline-flex; align-items: center; gap: 5px; }
-.sirala-no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; flex: none; }
-.sirala-cubuk select { width: auto; min-width: 0; max-width: 230px; padding: 4px 26px 4px 8px; font-size: 13px; min-height: 32px; }
-.sirala-yon { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 10px; font: 700 12px var(--font-govde, inherit); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.sirala-baslik { font-weight: 800; }
+.sirala-sayi { display: inline-flex; align-items: center; gap: 4px; }
+.sirala-sayi-et { color: var(--muted); font-size: 12px; font-weight: 700; margin-right: 2px; }
+.sirala-sayi button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: 800 12.5px var(--font-govde, inherit); cursor: pointer; padding: 0; }
+.sirala-sayi button.aktif { background: var(--primary); border-color: var(--primary); color: var(--primary-ink, #fff); }
+.sirala-adimlar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
+.sirala-adim { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.sirala-no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: var(--primary-ink, #fff); font-size: 11px; font-weight: 800; flex: none; }
+.sirala-cubuk select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; padding: 4px 26px 4px 8px; font-size: 13px; min-height: 32px; }
+.sirala-yon { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 10px; font: 700 12px var(--font-govde, inherit); cursor: pointer; min-height: 32px; max-width: 100%; white-space: normal; text-align: left; }
 .sirala-yon:hover { border-color: var(--primary); }
 .sirala-sonra { color: var(--muted); font-size: 12px; font-weight: 700; }
 .sirala-sifirla { margin-left: auto; border: 0; background: none; color: var(--primary); font: 700 12px var(--font-govde, inherit); cursor: pointer; text-decoration: underline; padding: 4px; }
-@media (max-width: 760px) { .sirala-cubuk select { max-width: 100%; flex: 1 1 150px; } .sirala-adim { flex: 1 1 100%; flex-wrap: wrap; } .sirala-yon { flex: 0 1 auto; max-width: 100%; white-space: normal; } .sirala-sifirla { margin-left: 0; } }
+/* Dar kapsayıcıda (sınav listesi, telefon): her ölçüt kendi satırında, kutu satırı doldurur */
+.sirala-dar .sirala-adim, .sirala-dar .sirala-adimlar { flex-direction: column; align-items: stretch; }
+.sirala-dar .sirala-adim { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 5px; width: 100%; }
+.sirala-dar .sirala-sonra { grid-column: 1 / -1; }
+.sirala-dar .sirala-cubuk select { width: 100%; }
+.sirala-dar .sirala-yon { grid-column: 2; justify-self: start; }
+.sirala-dar .sirala-sifirla { margin-left: 0; }
+@media (max-width: 760px) {
+  .sirala-adimlar { flex-direction: column; align-items: stretch; }
+  .sirala-adim { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 5px; width: 100%; }
+  .sirala-sonra { grid-column: 1 / -1; }
+  .sirala-cubuk select { width: 100%; }
+  .sirala-yon { grid-column: 2; justify-self: start; }
+  .sirala-sifirla { margin-left: 0; }
+}
 @media print { .sirala-yer, .sirala-cubuk { display: none !important; } }
 
 </style>
@@ -6413,27 +6435,24 @@ function siraUygula(liste, dizi) {
   });
 }
 const siraIlkOlcut = liste => siraSecimi(liste)[0]?.k;
-/** Sıralama çubuğu: "Sırala: [1. ölçüt] [yön] · sonra [2. ölçüt] [yön] · sonra [3. ölçüt] [yön]". */
+/** Sıralama çubuğu: üstte "Ölçüt sayısı 1 | 2 | 3"; altında yalnız seçilen sayıda ölçüt (her biri: ölçüt + yön). */
 function siralaHtml(liste) {
   const t = SIRALA[liste], sec = siraSecimi(liste);
+  const enCok = Math.min(3, Object.keys(t.olcut).length);
   const yonAd = (o, y) => (o.yonAd || SIRA_YON_AD[o.tip])[y < 0 ? 1 : 0];
-  let h = `<span class="sirala-et" aria-hidden="true">⇅</span><b class="sirala-baslik">Sırala</b>`;
-  for (let i = 0; i < 3; i++) {
-    const x = sec[i];
-    if (i > 0 && !sec[i - 1]) break;
-    const kullanilan = new Set(sec.slice(0, i).map(s => s.k));
-    const secenek = Object.entries(t.olcut).filter(([k]) => !kullanilan.has(k));
-    if (!secenek.length) break;
-    if (i > 0) h += `<span class="sirala-sonra">sonra</span>`;
-    h += `<span class="sirala-adim"><span class="sirala-no" aria-hidden="true">${i + 1}</span>`
-      + `<select data-sirala-k="${i}" aria-label="${i + 1}. sıralama ölçütü">${i > 0 ? opt('', i === 1 ? '— ikinci ölçüt yok —' : '— üçüncü ölçüt yok —', !x) : ''}${secenek.map(([k, o]) => opt(k, o.ad, x?.k === k)).join('')}</select>`
-      + (x ? `<button type="button" class="sirala-yon" data-sirala-yon="${i}" title="Sıralama yönünü değiştir">${x.y < 0 ? '↓' : '↑'} ${esc(yonAd(t.olcut[x.k], x.y))}</button>` : '')
-      + `</span>`;
-    if (!x) break;
-  }
+  const sayi = `<span class="sirala-sayi" role="group" aria-label="Ölçüt sayısı"><span class="sirala-sayi-et">Ölçüt sayısı</span>${[1, 2, 3].filter(n => n <= enCok).map(n =>
+    `<button type="button" data-sirala-sayi="${n}" class="${sec.length === n ? 'aktif' : ''}" aria-pressed="${sec.length === n}">${n}</button>`).join('')}</span>`;
+  const adimlar = sec.map((x, i) => {
+    // bütün ölçütler her kutuda; başka adımda seçili olan seçilirse iki adım yer değiştirir
+    const secenek = Object.entries(t.olcut);
+    return `<span class="sirala-adim">${i ? '<span class="sirala-sonra">sonra</span>' : ''}<span class="sirala-no" aria-hidden="true">${i + 1}</span>`
+      + `<select data-sirala-k="${i}" aria-label="${i + 1}. sıralama ölçütü">${secenek.map(([k, o]) => opt(k, o.ad, x.k === k)).join('')}</select>`
+      + `<button type="button" class="sirala-yon" data-sirala-yon="${i}" title="Sıralama yönünü değiştir">${x.y < 0 ? '↓' : '↑'} ${esc(yonAd(t.olcut[x.k], x.y))}</button></span>`;
+  }).join('');
   const varsayilanMi = JSON.stringify(sec) === JSON.stringify(t.varsayilan);
-  if (!varsayilanMi) h += `<button type="button" class="sirala-sifirla" data-sirala-sifirla title="${esc(t.ad)} için ilk sıralamaya dön">Varsayılana dön</button>`;
-  return `<div class="sirala-cubuk" data-sirala="${liste}" role="group" aria-label="${esc(t.ad)} sıralaması">${h}</div>`;
+  return `<div class="sirala-cubuk" data-sirala="${liste}" role="group" aria-label="${esc(t.ad)} sıralaması">
+    <div class="sirala-ust"><span class="sirala-et" aria-hidden="true">⇅</span><b class="sirala-baslik">Sırala</b>${sayi}${varsayilanMi ? '' : `<button type="button" class="sirala-sifirla" data-sirala-sifirla title="${esc(t.ad)} için ilk sıralamaya dön">Varsayılana dön</button>`}</div>
+    <div class="sirala-adimlar">${adimlar}</div></div>`;
 }
 /** Sıralama çubuğunu hedef öğenin hemen üstüne koyar (yoksa oluşturur, varsa yeniler). */
 function siralaYerlestir(liste, hedef) {
@@ -6444,8 +6463,9 @@ function siralaYerlestir(liste, hedef) {
     yer = document.createElement('div'); yer.className = 'sirala-yer'; yer.dataset.siralaYer = liste;
     el.parentNode.insertBefore(yer, el);
   }
+  yer.classList.toggle('sirala-dar', (el.parentNode.clientWidth || 999) < 560);   // sınav listesi gibi dar alanlarda alt alta
   if (!yer.contains(document.activeElement)) yer.innerHTML = siralaHtml(liste);
-  else { const odak = document.activeElement.dataset; yer.innerHTML = siralaHtml(liste); const s = odak.siralaK != null ? yer.querySelector(`[data-sirala-k="${odak.siralaK}"]`) : odak.siralaYon != null ? yer.querySelector(`[data-sirala-yon="${odak.siralaYon}"]`) : null; s?.focus(); }
+  else { const odak = document.activeElement.dataset; yer.innerHTML = siralaHtml(liste); const s = odak.siralaK != null ? yer.querySelector(`[data-sirala-k="${odak.siralaK}"]`) : odak.siralaYon != null ? yer.querySelector(`[data-sirala-yon="${odak.siralaYon}"]`) : odak.siralaSayi != null ? yer.querySelector(`[data-sirala-sayi="${odak.siralaSayi}"]`) : null; s?.focus(); }
 }
 function siraKaydet(liste, sec) {
   S.ayarlar.sirala = { ...(S.ayarlar.sirala || {}), [liste]: sec };
@@ -6457,13 +6477,24 @@ function siralaOlaylari() {
   document.addEventListener('change', e => {
     const s = e.target.closest('[data-sirala-k]'); if (!s) return;
     const liste = s.closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;
-    const i = +s.dataset.siralaK, sec = siraSecimi(liste).slice(0, i);
-    if (s.value) { const eski = siraSecimi(liste)[i]; const o = SIRALA[liste].olcut[s.value]; sec.push({ k: s.value, y: eski?.k === s.value ? eski.y : (o.tip === 'tarih' ? -1 : 1) }); }
-    // sonraki adımlarda aynı ölçüt kalmasın
-    const devam = siraSecimi(liste).slice(i + 1).filter(x => !sec.some(y => y.k === x.k));
-    siraKaydet(liste, s.value ? [...sec, ...devam].slice(0, 3) : sec);
+    const i = +s.dataset.siralaK, sec = siraSecimi(liste).map(x => ({ ...x })), o = SIRALA[liste].olcut[s.value];
+    if (!o || !sec[i]) return;
+    const j = sec.findIndex(x => x.k === s.value);
+    if (j >= 0 && j !== i) sec[j] = { ...sec[i] };
+    sec[i] = { k: s.value, y: o.tip === 'tarih' ? -1 : 1 };
+    siraKaydet(liste, sec);
   });
   document.addEventListener('click', e => {
+    const n = e.target.closest('[data-sirala-sayi]');
+    if (n) {
+      const liste = n.closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;
+      const hedef = +n.dataset.siralaSayi, tn = SIRALA[liste], sec = siraSecimi(liste).slice(0, hedef).map(x => ({ ...x }));
+      // eksik ölçütleri önce varsayılandan, sonra listedeki sıradan tamamla
+      const aday = [...tn.varsayilan.map(x => x.k), ...Object.keys(tn.olcut)];
+      for (const k of aday) { if (sec.length >= hedef) break; if (!sec.some(x => x.k === k)) sec.push({ k, y: tn.olcut[k].tip === 'tarih' ? -1 : 1 }); }
+      siraKaydet(liste, sec);
+      return;
+    }
     const y = e.target.closest('[data-sirala-yon]'), z = e.target.closest('[data-sirala-sifirla]');
     if (!y && !z) return;
     const liste = (y || z).closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;

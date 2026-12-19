@@ -3736,27 +3736,24 @@ function siraUygula(liste, dizi) {
   });
 }
 const siraIlkOlcut = liste => siraSecimi(liste)[0]?.k;
-/** Sıralama çubuğu: "Sırala: [1. ölçüt] [yön] · sonra [2. ölçüt] [yön] · sonra [3. ölçüt] [yön]". */
+/** Sıralama çubuğu: üstte "Ölçüt sayısı 1 | 2 | 3"; altında yalnız seçilen sayıda ölçüt (her biri: ölçüt + yön). */
 function siralaHtml(liste) {
   const t = SIRALA[liste], sec = siraSecimi(liste);
+  const enCok = Math.min(3, Object.keys(t.olcut).length);
   const yonAd = (o, y) => (o.yonAd || SIRA_YON_AD[o.tip])[y < 0 ? 1 : 0];
-  let h = `<span class="sirala-et" aria-hidden="true">⇅</span><b class="sirala-baslik">Sırala</b>`;
-  for (let i = 0; i < 3; i++) {
-    const x = sec[i];
-    if (i > 0 && !sec[i - 1]) break;
-    const kullanilan = new Set(sec.slice(0, i).map(s => s.k));
-    const secenek = Object.entries(t.olcut).filter(([k]) => !kullanilan.has(k));
-    if (!secenek.length) break;
-    if (i > 0) h += `<span class="sirala-sonra">sonra</span>`;
-    h += `<span class="sirala-adim"><span class="sirala-no" aria-hidden="true">${i + 1}</span>`
-      + `<select data-sirala-k="${i}" aria-label="${i + 1}. sıralama ölçütü">${i > 0 ? opt('', i === 1 ? '— ikinci ölçüt yok —' : '— üçüncü ölçüt yok —', !x) : ''}${secenek.map(([k, o]) => opt(k, o.ad, x?.k === k)).join('')}</select>`
-      + (x ? `<button type="button" class="sirala-yon" data-sirala-yon="${i}" title="Sıralama yönünü değiştir">${x.y < 0 ? '↓' : '↑'} ${esc(yonAd(t.olcut[x.k], x.y))}</button>` : '')
-      + `</span>`;
-    if (!x) break;
-  }
+  const sayi = `<span class="sirala-sayi" role="group" aria-label="Ölçüt sayısı"><span class="sirala-sayi-et">Ölçüt sayısı</span>${[1, 2, 3].filter(n => n <= enCok).map(n =>
+    `<button type="button" data-sirala-sayi="${n}" class="${sec.length === n ? 'aktif' : ''}" aria-pressed="${sec.length === n}">${n}</button>`).join('')}</span>`;
+  const adimlar = sec.map((x, i) => {
+    // bütün ölçütler her kutuda; başka adımda seçili olan seçilirse iki adım yer değiştirir
+    const secenek = Object.entries(t.olcut);
+    return `<span class="sirala-adim">${i ? '<span class="sirala-sonra">sonra</span>' : ''}<span class="sirala-no" aria-hidden="true">${i + 1}</span>`
+      + `<select data-sirala-k="${i}" aria-label="${i + 1}. sıralama ölçütü">${secenek.map(([k, o]) => opt(k, o.ad, x.k === k)).join('')}</select>`
+      + `<button type="button" class="sirala-yon" data-sirala-yon="${i}" title="Sıralama yönünü değiştir">${x.y < 0 ? '↓' : '↑'} ${esc(yonAd(t.olcut[x.k], x.y))}</button></span>`;
+  }).join('');
   const varsayilanMi = JSON.stringify(sec) === JSON.stringify(t.varsayilan);
-  if (!varsayilanMi) h += `<button type="button" class="sirala-sifirla" data-sirala-sifirla title="${esc(t.ad)} için ilk sıralamaya dön">Varsayılana dön</button>`;
-  return `<div class="sirala-cubuk" data-sirala="${liste}" role="group" aria-label="${esc(t.ad)} sıralaması">${h}</div>`;
+  return `<div class="sirala-cubuk" data-sirala="${liste}" role="group" aria-label="${esc(t.ad)} sıralaması">
+    <div class="sirala-ust"><span class="sirala-et" aria-hidden="true">⇅</span><b class="sirala-baslik">Sırala</b>${sayi}${varsayilanMi ? '' : `<button type="button" class="sirala-sifirla" data-sirala-sifirla title="${esc(t.ad)} için ilk sıralamaya dön">Varsayılana dön</button>`}</div>
+    <div class="sirala-adimlar">${adimlar}</div></div>`;
 }
 /** Sıralama çubuğunu hedef öğenin hemen üstüne koyar (yoksa oluşturur, varsa yeniler). */
 function siralaYerlestir(liste, hedef) {
@@ -3767,8 +3764,9 @@ function siralaYerlestir(liste, hedef) {
     yer = document.createElement('div'); yer.className = 'sirala-yer'; yer.dataset.siralaYer = liste;
     el.parentNode.insertBefore(yer, el);
   }
+  yer.classList.toggle('sirala-dar', (el.parentNode.clientWidth || 999) < 560);   // sınav listesi gibi dar alanlarda alt alta
   if (!yer.contains(document.activeElement)) yer.innerHTML = siralaHtml(liste);
-  else { const odak = document.activeElement.dataset; yer.innerHTML = siralaHtml(liste); const s = odak.siralaK != null ? yer.querySelector(`[data-sirala-k="${odak.siralaK}"]`) : odak.siralaYon != null ? yer.querySelector(`[data-sirala-yon="${odak.siralaYon}"]`) : null; s?.focus(); }
+  else { const odak = document.activeElement.dataset; yer.innerHTML = siralaHtml(liste); const s = odak.siralaK != null ? yer.querySelector(`[data-sirala-k="${odak.siralaK}"]`) : odak.siralaYon != null ? yer.querySelector(`[data-sirala-yon="${odak.siralaYon}"]`) : odak.siralaSayi != null ? yer.querySelector(`[data-sirala-sayi="${odak.siralaSayi}"]`) : null; s?.focus(); }
 }
 function siraKaydet(liste, sec) {
   S.ayarlar.sirala = { ...(S.ayarlar.sirala || {}), [liste]: sec };
@@ -3780,13 +3778,24 @@ function siralaOlaylari() {
   document.addEventListener('change', e => {
     const s = e.target.closest('[data-sirala-k]'); if (!s) return;
     const liste = s.closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;
-    const i = +s.dataset.siralaK, sec = siraSecimi(liste).slice(0, i);
-    if (s.value) { const eski = siraSecimi(liste)[i]; const o = SIRALA[liste].olcut[s.value]; sec.push({ k: s.value, y: eski?.k === s.value ? eski.y : (o.tip === 'tarih' ? -1 : 1) }); }
-    // sonraki adımlarda aynı ölçüt kalmasın
-    const devam = siraSecimi(liste).slice(i + 1).filter(x => !sec.some(y => y.k === x.k));
-    siraKaydet(liste, s.value ? [...sec, ...devam].slice(0, 3) : sec);
+    const i = +s.dataset.siralaK, sec = siraSecimi(liste).map(x => ({ ...x })), o = SIRALA[liste].olcut[s.value];
+    if (!o || !sec[i]) return;
+    const j = sec.findIndex(x => x.k === s.value);
+    if (j >= 0 && j !== i) sec[j] = { ...sec[i] };
+    sec[i] = { k: s.value, y: o.tip === 'tarih' ? -1 : 1 };
+    siraKaydet(liste, sec);
   });
   document.addEventListener('click', e => {
+    const n = e.target.closest('[data-sirala-sayi]');
+    if (n) {
+      const liste = n.closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;
+      const hedef = +n.dataset.siralaSayi, tn = SIRALA[liste], sec = siraSecimi(liste).slice(0, hedef).map(x => ({ ...x }));
+      // eksik ölçütleri önce varsayılandan, sonra listedeki sıradan tamamla
+      const aday = [...tn.varsayilan.map(x => x.k), ...Object.keys(tn.olcut)];
+      for (const k of aday) { if (sec.length >= hedef) break; if (!sec.some(x => x.k === k)) sec.push({ k, y: tn.olcut[k].tip === 'tarih' ? -1 : 1 }); }
+      siraKaydet(liste, sec);
+      return;
+    }
     const y = e.target.closest('[data-sirala-yon]'), z = e.target.closest('[data-sirala-sifirla]');
     if (!y && !z) return;
     const liste = (y || z).closest('[data-sirala]')?.dataset.sirala; if (!SIRALA[liste]) return;
