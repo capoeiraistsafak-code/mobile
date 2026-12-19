@@ -1708,3 +1708,18 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 }
 @media print { .moduller, .ha-ortu { display: none !important; } }
 @media (max-width: 760px), (pointer: coarse) { .kisayol-ipucu, .ha-ipucu { display: none; } }
+
+/* Rapor: istatistik kutusu seçimi, konu listeleri; nokta ayrıntısı tikleri */
+.rapor-ist-sec { margin: 2px 0 8px 26px; padding: 6px 10px; border-left: 3px solid var(--line); }
+.rapor-ist-sec.pasif { opacity: .45; }
+.rapor-konular .rapor-konu-grup { break-inside: avoid; margin-bottom: 8px; }
+.rapor-konular h3 { margin: 8px 0 2px; font-size: 13px; }
+.rapor-konular h3 small { font-weight: 600; color: #5d6b82; margin-left: 6px; }
+.rapor-konular ul { margin: 0; padding-left: 16px; font-size: 11.5px; line-height: 1.45; }
+.nd-secim { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); }
+.nd-secim-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.nd-secim-satir > b { min-width: 120px; }
+.nd-sira { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-left: auto; }
+.nd-soru-tablo td { vertical-align: top; }
+.nd-soru-tablo td.nd-kz { font-size: 11.5px; max-width: 340px; }
+.nd-d { color: var(--g-up-ink); font-weight: 700; }
