@@ -3805,12 +3805,28 @@ function temaUygula() {
 }
 
 const VT_AD = { siniflar: "Sınıflar", ogrenciler: "Öğrenciler", kazanimlar: "Kazanımlar", kaynaklar: "Eğitim dosyaları", odevler: "Ödevler", sayfalar: "Ödev sayfaları", gonderimler: "Öğrenci gönderimleri", yzOrnekler: "Yapay zekâ eğitim örnekleri", egitimKuyrugu: "Geçici yedekler (boşta eğitim)" };
+// Ayarlar'daki alfabe listesi. Şimdilik yalnız Latin açık; diğerleri görünür ama seçilemez (alfabe modülü sonra eklenecek).
+const ALFABE_LISTESI = [
+  { ad: "Latin (Türkçe dahil)", ornek: "a b c ç ğ ı ö ş ü · 0–9 · + − × ÷ =", acik: true },
+  { ad: "Diğer Latin harfleri (Avrupa dilleri)", ornek: "é ñ ß å ø æ" },
+  { ad: "Yunan alfabesi", ornek: "α β γ λ μ Ω Δ" },
+  { ad: "Kiril (Rusça)", ornek: "а б в г д ж" },
+  { ad: "Arap alfabesi", ornek: "ا ب ت ث ج" },
+  { ad: "Çince", ornek: "中 文 字" },
+  { ad: "Japonca", ornek: "あ い う ア イ ウ" },
+  { ad: "Korece", ornek: "한 국 어" },
+  { ad: "Hintçe (Devanagari)", ornek: "क ख ग घ" },
+];
 EKRAN.ayar = (el) => {
   el.innerHTML = `
     <h1>⚙️ Ayarlar</h1>
     <div class="yanyana">
       <div>
         <div class="card"><h2>Görünüm</h2><button class="btn" id="tema">${A.tema === "koyu" ? "☀️ Açık mod" : "🌙 Koyu mod"}</button></div>
+        <div class="card" id="alfabeKart"><h2>🔤 Tanınacak alfabeler</h2>
+          <p class="small muted" style="margin-top:0">Yapay zekâ şimdilik yalnız <b>Latin alfabesini</b> okur (Türkçe harfler, rakamlar, noktalama ve matematik işaretleri dahil). Diğer alfabeler sonraki sürümlerde eklenecek; şimdilik seçilemez.</p>
+          <div class="alfabe-liste">${ALFABE_LISTESI.map((a) => `<label class="alfabe-sec ${a.acik ? "" : "pasif"}" title="${a.acik ? "Şu an kullanılan alfabe" : "Henüz eklenmedi"}"><input type="checkbox" ${a.acik ? "checked" : ""} disabled>
+            <span><b>${esc(a.ad)}</b><small>${esc(a.ornek)}${a.acik ? "" : " · yakında"}</small></span></label>`).join("")}</div></div>
         <div class="card"><h2>Değerlendirme</h2><div class="form-grid">
           <label>Kazanım "eksik" sınırı (%)<input type="number" min="1" max="100" id="eS" value="${A.eksikSiniri}"></label>
           <label>Eksik demek için en az soru<input type="number" min="1" max="50" id="eN" value="${A.eksikEnAzSoru}"></label>

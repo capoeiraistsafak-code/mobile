@@ -493,6 +493,13 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .ey-okuyucu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
 .ey-kbirlestir { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .ey-kbirlestir:empty { display: none; }
+.alfabe-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.alfabe-sec { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.alfabe-sec:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.alfabe-sec input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary); }
+.alfabe-sec span { display: flex; flex-direction: column; gap: 2px; }
+.alfabe-sec small { color: var(--muted, #888); }
+.alfabe-sec.pasif { opacity: .55; }
 
 </style>
 </head>
@@ -5756,12 +5763,28 @@ function temaUygula() {
 }
 
 const VT_AD = { siniflar: "Sınıflar", ogrenciler: "Öğrenciler", kazanimlar: "Kazanımlar", kaynaklar: "Eğitim dosyaları", odevler: "Ödevler", sayfalar: "Ödev sayfaları", gonderimler: "Öğrenci gönderimleri", yzOrnekler: "Yapay zekâ eğitim örnekleri", egitimKuyrugu: "Geçici yedekler (boşta eğitim)" };
+// Ayarlar'daki alfabe listesi. Şimdilik yalnız Latin açık; diğerleri görünür ama seçilemez (alfabe modülü sonra eklenecek).
+const ALFABE_LISTESI = [
+  { ad: "Latin (Türkçe dahil)", ornek: "a b c ç ğ ı ö ş ü · 0–9 · + − × ÷ =", acik: true },
+  { ad: "Diğer Latin harfleri (Avrupa dilleri)", ornek: "é ñ ß å ø æ" },
+  { ad: "Yunan alfabesi", ornek: "α β γ λ μ Ω Δ" },
+  { ad: "Kiril (Rusça)", ornek: "а б в г д ж" },
+  { ad: "Arap alfabesi", ornek: "ا ب ت ث ج" },
+  { ad: "Çince", ornek: "中 文 字" },
+  { ad: "Japonca", ornek: "あ い う ア イ ウ" },
+  { ad: "Korece", ornek: "한 국 어" },
+  { ad: "Hintçe (Devanagari)", ornek: "क ख ग घ" },
+];
 EKRAN.ayar = (el) => {
   el.innerHTML = `
     <h1>⚙️ Ayarlar</h1>
     <div class="yanyana">
       <div>
         <div class="card"><h2>Görünüm</h2><button class="btn" id="tema">${A.tema === "koyu" ? "☀️ Açık mod" : "🌙 Koyu mod"}</button></div>
+        <div class="card" id="alfabeKart"><h2>🔤 Tanınacak alfabeler</h2>
+          <p class="small muted" style="margin-top:0">Yapay zekâ şimdilik yalnız <b>Latin alfabesini</b> okur (Türkçe harfler, rakamlar, noktalama ve matematik işaretleri dahil). Diğer alfabeler sonraki sürümlerde eklenecek; şimdilik seçilemez.</p>
+          <div class="alfabe-liste">${ALFABE_LISTESI.map((a) => `<label class="alfabe-sec ${a.acik ? "" : "pasif"}" title="${a.acik ? "Şu an kullanılan alfabe" : "Henüz eklenmedi"}"><input type="checkbox" ${a.acik ? "checked" : ""} disabled>
+            <span><b>${esc(a.ad)}</b><small>${esc(a.ornek)}${a.acik ? "" : " · yakında"}</small></span></label>`).join("")}</div></div>
         <div class="card"><h2>Değerlendirme</h2><div class="form-grid">
           <label>Kazanım "eksik" sınırı (%)<input type="number" min="1" max="100" id="eS" value="${A.eksikSiniri}"></label>
           <label>Eksik demek için en az soru<input type="number" min="1" max="50" id="eN" value="${A.eksikEnAzSoru}"></label>

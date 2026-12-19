@@ -472,3 +472,10 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .ey-okuyucu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
 .ey-kbirlestir { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .ey-kbirlestir:empty { display: none; }
+.alfabe-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.alfabe-sec { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.alfabe-sec:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.alfabe-sec input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary); }
+.alfabe-sec span { display: flex; flex-direction: column; gap: 2px; }
+.alfabe-sec small { color: var(--muted, #888); }
+.alfabe-sec.pasif { opacity: .55; }
