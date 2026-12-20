@@ -225,7 +225,7 @@
   { const g0 = 10, OL = .5;
     const hes = v => { const t = v.th * RAD, vx = v.v0 * Math.cos(t), vy = v.v0 * Math.sin(t), T = 2 * vy / g0; return { vx, vy, T, R: vx * T, Hm: vy * vy / (2 * g0) }; };
     yorumKonu({ sinav: 'AYT', konu: 'İki Boyutta Hareket (Atışlar)', kod: 'AYT5', icon: '🎯', baslik: 'Eğik atışta menzil ve tepe noktası',
-      gorev: 'Topun atış hızını ve namlunun açısını değiştir; uçuş süresini, en büyük yüksekliği ve menzili gözle (hava direnci yok; gülle namlu ağzıyla aynı yükseklikteki düzlüğe düşer).',
+      gorev: 'Topun atış hızını ve namlunun açısını değiştir; uçuş süresini, en büyük yüksekliği ve menzili gözle (hava direnci yok). Menzil (x), güllenin namlu ağzı yüksekliğine (kesikli çizgi) geri indiği noktaya kadar aldığı yatay yoldur.',
       v0: { v0: 20, th: 45 }, data: [['g', '10 m/s²']], yukari: .05,
       ibre: [{ k: 'v0', ad: 'Atış hızı (v₀)', min: 10, max: 40, adim: 1, yaz: v => `${fs(v, 2)} m/s`, tb: 'v₀ (m/s)' },
         { k: 'th', ad: 'Atış açısı (θ)', min: 15, max: 75, adim: 5, yaz: v => `${fs(v)}°`, tb: 'θ', hizli: [['30°', 30], ['45°', 45], ['60°', 60]] }],
@@ -246,22 +246,23 @@
           y: `Üçünde de v<sub>y</sub> = 10 m/s → <b>t<sub>uçuş</sub> = 2 s ve h<sub>max</sub> = 5 m (hepsi eşit)</b><br>v<sub>x</sub>: 17,3 m/s, 10 m/s, 5,8 m/s → menzil: 34,6 m, 20 m, 11,5 m → <b>x<sub>K</sub> > x<sub>L</sub> > x<sub>M</sub></b>`, n: ['Uçuş süresi ve yükseklik yalnız düşey hıza bağlıdır; menzil yatay hıza da bağlıdır.'] }],
       kur(g) { adKur('AYT5'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const ta = FZ.topArabasi(t, OL); ta.aci(.6);
-          const set = kutu(t, 1, 1, .76, 0x6b8e3d, 0, 0, 0, { edge: false }), yer = kutu(t, 1, .02, .76, 0x86b04f, 0, 0, 0, { edge: false });
+          const sev = FZ.cizgi(t, 0x64748b);   /* namlu ağzı seviyesi (kesikli) */
           const yr = FZ.cizgi(t, [0xdc2626, 0x2563eb, 0x15803d][i]), gl = FZ.gulle(t, .09), gh = FZ.gulle(t, .09);
-          o.S.push({ t, ta, set, yer, yr, gl, gh, ov0: ok(0x7c3aed, 'AYT5v' + i), ovx: ok(0x2563eb, 'AYT5x' + i), ovy: ok(0x16a34a, 'AYT5y' + i), otx: ok(0x2563eb, 'AYT5p' + i), og: ok(0xdc2626, 'AYT5g' + i) });
+          o.S.push({ t, ta, sev, yr, gl, gh, ov0: ok(0x7c3aed, 'AYT5v' + i), ovx: ok(0x2563eb, 'AYT5x' + i), ovy: ok(0x16a34a, 'AYT5y' + i), otx: ok(0x2563eb, 'AYT5p' + i), og: ok(0xdc2626, 'AYT5g' + i) });
           [['v', '#7c3aed'], ['x', '#2563eb'], ['y', '#16a34a'], ['R', '#b91c1c'], ['H', '#0369a1'], ['g', '#dc2626']].forEach(([q, c]) => etiket('AYT5' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const n0 = L.length, RM = Math.max(...Hs.map(H => H.R), 20), s = 6 / RM, kv = .9 / Math.max(...L.map(v => v.v0)); let hM = 0;
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], z = (i - (n0 - 1) / 2) * .75;   // K, L, M yan yana şeritlerde (aynı ölçek)
           n.t.position.set(-3.6, 0, z); n.ta.aci(v.th * RAD); n.t.updateMatrixWorld(true); const A = n.ta.agiz(), ym = A.y, ax = A.x - n.t.position.x;
-          const sx = ax + .05, ex = ax + RM * s + .45; n.set.scale.set(ex - sx, ym, 1); n.set.position.set((sx + ex) / 2, ym / 2, 0); n.yer.scale.set(ex - sx, 1, 1); n.yer.position.set((sx + ex) / 2, ym + .01, 0);
-          const pts = []; for (let j = 0; j <= 40; j++) { const tt = H.T * j / 40; pts.push(V3(ax + H.vx * tt * s, ym + (H.vy * tt - g0 * tt * tt / 2) * s, 0)); } FZ.setLine(n.yr, pts);
-          const tp = V3(ax + H.vx * H.T / 2 * s, ym + H.Hm * s, 0); n.gl.position.copy(tp); n.gh.position.set(ax + H.R * s, ym + .09, 0); n.gh.visible = S.goster; hM = Math.max(hM, ym + H.Hm * s);
+          FZ.setLine(n.sev, [V3(ax, ym, 0), V3(ax + H.R * s + .3, ym, 0)]);
+          const h0 = ym / s, tY = (H.vy + Math.sqrt(H.vy * H.vy + 2 * g0 * h0)) / g0;   /* top yerde durur; gülle namlu seviyesinden sonra yere kadar düşer */
+          const pts = []; for (let j = 0; j <= 40; j++) { const tt = tY * j / 40; pts.push(V3(ax + H.vx * tt * s, ym + (H.vy * tt - g0 * tt * tt / 2) * s, 0)); } FZ.setLine(n.yr, pts);
+          const tp = V3(ax + H.vx * H.T / 2 * s, ym + H.Hm * s, 0); n.gl.position.copy(tp); n.gh.position.set(ax + H.vx * tY * s, .09, 0); n.gh.visible = S.goster; hM = Math.max(hM, ym + H.Hm * s);
           const Aw = A.clone(), Tw = tp.clone().add(n.t.position), e = V3(Math.cos(v.th * RAD), Math.sin(v.th * RAD), 0), Lw = V3(n.t.position.x + ax + H.R * s, ym, z);
           if (ayrinti(S, L, i)) { YP.ok(S, n.ov0, Aw, e, kv * v.v0); YP.ok(S, n.ovx, Aw, V3(1, 0, 0), kv * H.vx); YP.ok(S, n.ovy, Aw, V3(0, 1, 0), kv * H.vy);
             YP.tag(S, 'AYT5v' + i, `v₀ = ${fs(v.v0, 2)} m/s`, Aw, -70, 0, true); YP.tag(S, 'AYT5g' + i, 'g', Tw.clone().add(V3(0, -.45, 0)), 14, 10); YP.tag(S, 'AYT5H' + i, `h<sub>max</sub> = ${fs(H.Hm, 1)} m`, Tw, 80, 0); }
           YP.ok(S, n.otx, Tw, V3(1, 0, 0), kv * H.vx); YP.ok(S, n.og, Tw, V3(0, -1, 0), .45);
-          YP.tag(S, 'AYT5R' + i, et(S, 'x', `${fs(H.R, 1)} m`), Lw, 0, 20 + 24 * i);
+          YP.tag(S, 'AYT5R' + i, et(S, 'x', `${fs(H.R, 1)} m`), Lw, 0, 20 + 30 * i);
           adYaz('AYT5', i, ad[i], '', Tw, -34); });
         return { w: 6 + 2.4, h: Math.max(hM, 1.5) + n0 * .3, cx: -.4 }; } }); }
 
