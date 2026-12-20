@@ -177,7 +177,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 #qGovde{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:16px;scrollbar-width:auto;scrollbar-color:#F5A300 #2a303c;margin-right:-10px;padding-right:10px}
 #qGovde::-webkit-scrollbar{width:14px}#qGovde::-webkit-scrollbar-thumb{background:#F5A300;border-radius:8px}#qGovde>*{flex-shrink:0}
 #qGovde>#solWrap{flex:1 0 auto;min-height:240px;max-height:calc(100vh - 330px)}#qGovde>#solWrap:has(>#sol:empty){min-height:0;display:none}
-#qAlt{flex:none;display:flex;align-items:center;gap:12px}#qAlt:has(>#qnext.hide){display:none}
+#qAlt{flex:none;display:flex;align-items:center;gap:12px}#qAlt:has(>#qnext.hide):has(>#akisTekrar.hide){display:none}#qAlt:not(:has(>#akisTekrar)):has(>#qnext.hide){display:none}
 .kcb{position:fixed;width:18px;z-index:60;background:rgba(15,18,25,.75);border:1px solid #556070;border-radius:9px;touch-action:none;cursor:pointer}.kcb.hide{display:none}
 .kcb i{position:absolute;left:1px;right:1px;top:0;border-radius:8px;background:#F5A300;box-shadow:0 0 0 2px rgba(0,0,0,.25);touch-action:none;cursor:grab}.kcb.tut i{background:#FFC93C;cursor:grabbing}
 .kcbVar{scrollbar-width:none}.kcbVar::-webkit-scrollbar{display:none}

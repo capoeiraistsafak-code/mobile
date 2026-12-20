@@ -18,6 +18,8 @@
 //   2. SORU  : sahne donmuş hâldeyken soru sorulur.
 //   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
 //   4. BİTİR : sahne bitince "Soruyu bitir ✓" çıkar; öğretmen basmadan ASLA sonraki adıma geçilmez (bütün sorularda).
+// TEKRAR: soru kartında "↺ Sahneyi tekrarla" (sorunun anına kadarki sahne baştan oynar, soru anında yine durur);
+//         "Soruyu bitir"in yanında "↺ Tekrarla" (cevaptan sonraki sahne soru anından yeniden oynar).
 // Aynı noktada ardışık sorular (en fazla 3) sahne DONMUŞKEN art arda sorulur; sahne baştan oynatılmaz.
 // Sahne yalnız o noktanın SON sorusu çözülünce ilerler (serüven: dur → en fazla 3 soru → ilerle → sonraki nokta).
 //
@@ -44,18 +46,27 @@
     // ---------- arayüz: sağ altta "Sahneyi geç" ve "Bitir" ----------
     _dugmeler() {
       const css = document.createElement('style');
-      css.textContent = `#akisGec,#akisBitir{position:absolute;right:36px;bottom:24px;z-index:7;font:800 34px Inter;border-radius:22px;padding:18px 36px;box-shadow:0 12px 30px rgba(0,0,0,.45);border:3px solid #fff}
+      css.textContent = `#akisAlt{position:absolute;right:36px;bottom:24px;z-index:7;display:flex;flex-direction:column;gap:14px;align-items:flex-end}
+        #akisGec,#akisBitir,#akisTekrar2{font:800 34px Inter;border-radius:22px;padding:18px 36px;box-shadow:0 12px 30px rgba(0,0,0,.45);border:3px solid #fff}
+        #akisTekrar2,#akisTekrar{background:rgba(17,24,39,.88);color:#93c5fd;border-color:#93c5fd}
+        #akisTekrar{font:800 32px Inter;border-radius:20px;padding:16px 28px;border:3px solid #93c5fd}
         #akisGec{background:rgba(17,24,39,.88);color:#fde047;border-color:#fde047}#akisBitir{background:#22c55e;color:#0b2b16;animation:nab 1.4s ease-in-out infinite}
         #akisRozet{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:6;background:rgba(17,24,39,.8);color:#fde047;font:800 22px Inter;padding:6px 18px;border-radius:16px;pointer-events:none}`;
       document.head.appendChild(css);
-      const kok = $('stage') || document.body;
-      const b1 = document.createElement('button'); b1.id = 'akisGec'; b1.className = 'hide'; b1.textContent = 'Sahneyi geç ⏭'; kok.appendChild(b1);
-      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Soruyu bitir ✓'; kok.appendChild(b2);
+      const kok = $('stage') || document.body, alt = document.createElement('div'); alt.id = 'akisAlt'; kok.appendChild(alt);
+      const b3 = document.createElement('button'); b3.id = 'akisTekrar2'; b3.className = 'hide'; b3.textContent = '↺ Tekrarla'; b3.title = 'Cevaptan sonraki sahneyi yeniden oynat'; alt.appendChild(b3);
+      const b1 = document.createElement('button'); b1.id = 'akisGec'; b1.className = 'hide'; b1.textContent = 'Sahneyi geç ⏭'; alt.appendChild(b1);
+      const b2 = document.createElement('button'); b2.id = 'akisBitir'; b2.className = 'hide'; b2.textContent = 'Soruyu bitir ✓'; alt.appendChild(b2);
+      const b4 = document.createElement('button'); b4.id = 'akisTekrar'; b4.className = 'hide'; b4.textContent = '↺ Sahneyi tekrarla'; b4.title = 'Sorunun anına kadarki sahneyi yeniden oynat';
+      const qa = $('qAlt'); if (qa) qa.insertBefore(b4, qa.firstChild);
+      b3.onclick = () => { try { SFX.click(); } catch (e) {} this.tekrarSonra(); };
+      b4.onclick = () => { try { SFX.click(); } catch (e) {} this.tekrarOnce(); };
       const r = document.createElement('div'); r.id = 'akisRozet'; r.className = 'hide'; kok.appendChild(r);
       b1.onclick = () => { try { SFX.click(); } catch (e) {} this.gec(); };
       b2.onclick = () => { try { SFX.click(); } catch (e) {} this._bitir(); };
     }
     _goster(gec, bitir, rozet) { $('akisGec').classList.toggle('hide', !gec); $('akisBitir').classList.toggle('hide', !bitir);
+      $('akisTekrar2').classList.toggle('hide', !(bitir && this._sonraOyna));
       const r = $('akisRozet'); r.classList.toggle('hide', !rozet); if (rozet) r.textContent = rozet; }
     _paneller(gizli) { ['board', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
     _acik() { return typeof CANL === 'undefined' || CANL.acik; }
@@ -63,18 +74,22 @@
 
     // ---------- sahne durumunun kopyası (aynı olaya ikinci soru gelince sahne baştan oynasın) ----------
     _kopya(S) { const kop = v => v == null || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(kop) : typeof v.clone === 'function' ? v.clone() : undefined;
-      const c = {}; for (const [k, v] of Object.entries(S)) { const y = kop(v); if (y !== undefined || v === undefined) c[k] = y; } return c; }   // iç içe diziler ve vektörler korunur
-    _geriYukle(S, c) { Object.assign(S, this._kopya(c)); }
+      const c = {}; for (const [k, v] of Object.entries(S)) { const y = kop(v); if (y !== undefined || v === undefined) c[k] = y; }
+      Object.defineProperty(c, '_anahtar', { value: Object.keys(S), enumerable: false }); return c; }   // iç içe diziler ve vektörler korunur
+    _geriYukle(S, c) { const ad = c._anahtar && new Set(c._anahtar); if (ad) Object.keys(S).forEach(k => { if (!ad.has(k)) delete S[k]; });   // sonradan eklenen değişkenler silinir
+      Object.assign(S, this._kopya(c)); }
 
     // ---------- 1. ÖNCE: hikâye ----------
     soruOncesi(st, sor) {
       const M = GAME.M, q = st.q; this.iptal();
       const ayniNokta = this.sonAdimQ && !st.do;                                  // aynı noktada sonraki soru: sahne donmuş kalır, baştan OYNATILMAZ
       this.sonAdimQ = true;
-      if (ayniNokta) { this._dur(true); return sor(); }
+      const sorS = () => { this.snapSoru = this._kopya(M.S); sor(); this._tekrarDugme(); };   // soru anındaki sahne (tekrar için)
+      if (ayniNokta) { this._dur(true); return sorS(); }
       const sure = q.hikaye && q.hikaye.sure != null ? q.hikaye.sure : q.durT != null ? q.durT : this.ayar.hikayeSure;
-      if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this._dur(false); return sor(); }
-      this.faz = 'once'; this._sor = sor; this._dur(false); this._paneller(true); this.kamSifirla();
+      if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this.snapOnce = null; this._dur(false); return sorS(); }
+      this.snapOnce = this._kopya(M.S); this._onceSure = sure;                       // hikâyenin başı: "Sahneyi tekrarla" buradan oynatır
+      this.faz = 'once'; this._sor = sorS; this._dur(false); this._paneller(true); this.kamSifirla();
       this._goster(true, false, '🎬 Olay');
       let hareket = 0; const t0 = M.S.t || 0;                                     // süreler FİZİK zamanıyla (yavaş cihazda da aynı)
       const adim = () => { if (this.faz !== 'once') return;
@@ -114,13 +129,14 @@
       if (GAME.gez) { this._dur(false); return devam(); }                       // yalnız Önceki/Sonraki ile gezinirken
       if (!this._acik()) { this._dur(false); return this._bitirGoster(); }        // canlandırma kapalıysa sahne yok ama 'Soruyu bitir' yine çıkar
       const olay = st && st.p === q ? this.olayAdimlari(GAME.i) : null;
+      if (!this.snapSoru) this.snapSoru = this._kopya(M.S);
       if (olay) {                                                                 // tahmin → olay sahnesi → 'Soruyu bitir'
         this._devam = () => { GAME.i += olay.n; devam(); };
-        this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olay'); this.kamSifirla(); this._dur(false);
-        return this._olayOynat(olay); }
+        this._sonraOyna = () => { this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olay'); this.kamSifirla(); this._dur(false); this._olayOynat(olay); };
+        return this._sonraOyna(); }
       const sonraki = M.steps[GAME.i + 1];
       if (sonraki && sonraki.q && !sonraki.do && !sonraki.p) { this._dur(true); return this._bitirGoster(); }   // bu noktada soru bitmedi: sahne ilerlemez
-      this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
+      this._sonraOyna = () => { this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
       try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
       this._dur(false);
       const enUzun = q.sure || q._sure || this.ayar.sonraEnUzun, t0 = M.S.t || 0; let hareketVar = false;
@@ -130,15 +146,35 @@
         const bitti = gecen >= enUzun || (gecen > 1.2 && this.kam.sessiz > this.ayar.sessizBitis);
         if (bitti) return this._bitirGoster();                                   // her soruda: öğretmen 'Soruyu bitir'e basana kadar beklenir
         this._t = requestAnimationFrame(adim); };
-      this._t = requestAnimationFrame(adim);
+      this._t = requestAnimationFrame(adim); };
+      this._sonraOyna();
     }
     _bitirGoster() { cancelAnimationFrame(this._t); this.faz = 'bitir'; this._paneller(false); this._goster(false, true, null); }
-    _bitir() { cancelAnimationFrame(this._t); const d = this._devam; this._devam = null; this.faz = null; this._paneller(false); this._goster(false, false, null); this.kamSifirla(true); d && d(); }
+    _bitir() { cancelAnimationFrame(this._t); const d = this._devam; this._devam = null; this.faz = null; this._sonraOyna = null; this.snapSoru = null; $('akisTekrar').classList.add('hide'); this._paneller(false); this._goster(false, false, null); this.kamSifirla(true); d && d(); }
 
-    // "Sahneyi geç": öncedeysek doğrudan soruya, sonradaysak bitir
-    gec() { if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitirGoster(); }   // sonrada geç → 'Soruyu bitir' (soru atlanmaz)
+    // ---------- TEKRAR: soru kartındaki "↺ Sahneyi tekrarla" → sorunun anına kadarki sahne baştan oynar, sahne yine soru anında durur ----------
+    _tekrarDugme() { const b = $('akisTekrar'); if (b) b.classList.toggle('hide', !this.snapOnce || !this._acik()); }
+    tekrarOnce() { const M = GAME.M; if (!M || !this.snapOnce || this.faz === 'tekrar' || this.faz === 'once') return;
+      cancelAnimationFrame(this._t); this.faz = 'tekrar'; $('qc').style.visibility = 'hidden'; this._paneller(true); this._goster(true, false, '🎬 Sahne tekrarı');
+      this._geriYukle(M.S, this.snapOnce); this.kamSifirla(); this._dur(false);
+      let hareket = 0; const t0 = M.S.t || 0, sure = this._onceSure || this.ayar.hikayeSure;
+      const adim = () => { if (this.faz !== 'tekrar') return; const gecen = (M.S.t || 0) - t0;
+        if (this.kam.izlenen) hareket = Math.max(hareket, gecen);
+        if ((gecen > 0.7 && !hareket) || gecen >= sure) return this._tekrarBitti();
+        this._t = requestAnimationFrame(adim); };
+      this._t = requestAnimationFrame(adim); }
+    _tekrarBitti() { if (this.faz !== 'tekrar') return; cancelAnimationFrame(this._t); const M = GAME.M;
+      if (this.snapSoru) this._geriYukle(M.S, this.snapSoru);                     // sahne birebir soru anındaki hâline döner
+      this.faz = 'soru'; this._dur(true); this._paneller(false); this._goster(false, false, null); $('qc').style.visibility = ''; }
+    // "Soruyu bitir"in yanındaki "↺ Tekrarla" → cevaptan sonraki sahne (soru anından itibaren) yeniden oynar
+    tekrarSonra() { const M = GAME.M; if (!M || !this._sonraOyna || this.faz !== 'bitir') return;
+      if (this.snapSoru) this._geriYukle(M.S, this.snapSoru); this._sonraOyna(); }
+
+    // "Sahneyi geç": öncedeysek doğrudan soruya, sonradaysak bitir, tekrardaysak soruya dön
+    gec() { if (this.faz === 'tekrar') return this._tekrarBitti(); if (this.faz === 'once') return this._soruAni(); if (this.faz === 'sonra') return this._bitirGoster(); }   // sonrada geç → 'Soruyu bitir' (soru atlanmaz)
     // gezinme (önceki/sonraki), görev değişimi: her şeyi temizle
-    iptal(sessiz) { cancelAnimationFrame(this._t); if (!sessiz) { this._sor = null; this._devam = null; } this.faz = null; this._paneller(false); this._goster(false, false, null); }
+    iptal(sessiz) { cancelAnimationFrame(this._t); if (!sessiz) { this._sor = null; this._devam = null; } this.faz = null; this._sonraOyna = null; this._paneller(false); this._goster(false, false, null);
+      const qc = $('qc'); if (qc) qc.style.visibility = ''; }
     adimDegisti(st) { if (!(st && st.q)) this.sonAdimQ = false; }
 
     // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------

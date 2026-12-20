@@ -55,6 +55,7 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 
 - Her soru 4 aşamadır: **ÖNCE** (hikâye sahnesi oynar, kamera hareket eden cismi izler, sorunun anına gelince sahne durur) → **SORU** (donmuş sahnede soru) → **SONRA** (cevaptan sonra sahne kaldığı yerden devam eder) → **BİTİR** (sahne bitince sağ altta **"Soruyu bitir ✓"**; öğretmen basmadan ASLA sonraki adıma geçilmez — görev, ders ve tahmin soruları dahil bütün sorularda; hareketsiz sahnede de, canlandırma kapalıyken de).
 - Sağ altta **"Sahneyi geç ⏭"** düğmesi vardır (öncede doğrudan soruya, sonrada "Soruyu bitir"e atlar; soruyu atlamaz).
+- **Tekrar:** Soru kartında **"↺ Sahneyi tekrarla"** (sorunun anına kadarki sahne baştan oynar, sahne yine soru anında durur ve soru geri gelir); "Soruyu bitir"in üstünde **"↺ Tekrarla"** (cevaptan sonraki sahne soru anından yeniden oynar).
 - Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne **baştan oynatılır**.
 - **Kamera takibi** otomatiktir (sahnede en hızlı hareket eden cisim); sahne isterse `takip: (S, nes) => Vector3` ile izlenecek noktayı kendisi verir.
 - Soru ayarı (isteğe bağlı): `q.hikaye = { sure }` / `q.durT` (öncesi süresi, 0 = hikâye yok), `q.sure` (sonrası en fazla), `q.canlandir(S, M)` (özel canlandırma).
