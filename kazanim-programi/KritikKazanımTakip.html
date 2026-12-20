@@ -9107,7 +9107,8 @@ function cizEtutListe() {
           <div class="etut-arac">
             <select data-etut-ekle="${esc(e.key)}" data-dolu="0" aria-label="Öğrenci ekle">${opt('', 'Öğrenci ekle…')}</select>
             <button type="button" class="btn small" data-etut-ayrinti="${esc(e.key)}">Ayrıntı / Yazdır</button>
-            <button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>Etüt ver</button>
+            ${(b => b.v && !b.yeni.length ? '<button type="button" class="btn small" disabled title="Bu etüt bugün verildi">Bugün verildi ✓</button>'
+              : `<button type="button" class="btn small primary" data-etut-ver="${esc(e.key)}" ${e.ogrenciler.length ? '' : 'disabled'}>${b.v ? `Etüt ver (+${b.yeni.length} yeni)` : 'Etüt ver'}</button>`)(etutBugunKaydi(e))}
             ${e.duzenli ? `<button type="button" class="btn small" data-etut-sifirla="${esc(e.key)}" title="Elle yapılan değişiklikleri geri al">↺ Otomatik liste</button>` : ''}
           </div>
         </div>`).join('')}</div>`).join('')}
@@ -9171,6 +9172,7 @@ function etutDuzenAl(key) {
 function cizVerilenEtutler() {
   const alan = $('#verilenEtutler');
   if (!alan) return;
+  etutKayitBirlestir();
   const l = siraUygula('verilenEtut', (S.etutler || []).slice());
   if (l.length > 1) siralaYerlestir('verilenEtut', alan); else alan.previousElementSibling?.matches?.('.sirala-yer') && alan.previousElementSibling.remove();
   alan.innerHTML = !l.length ? '<p class="muted">Henüz etüt verilmedi. Etüt listesindeki bir konu kutusunda “Etüt ver”e bas.</p>'
@@ -9181,13 +9183,39 @@ function cizVerilenEtutler() {
         <div class="etut-arac">${ARTIFACT ? '' : `<button type="button" class="btn small" data-verilen-yazdir="${v.id}">Yazdır</button>`}<button type="button" class="btn small danger" data-verilen-sil="${v.id}">Sil</button></div>
       </div>`).join('')}</div>`;
 }
+/** Aynı gün, aynı ders ve konu/kazanım için tek etüt kaydı tutulur. */
+const etutKayitAnahtari = v => `${v.tarih}|${norm(v.ders)}|${norm(v.konu)}`;
+const etutKonuYazi = t => t.kazanim ? `${t.unite ? t.unite + ' · ' : ''}${t.ad}` : t.ad;
+/** Bu kutu bugün verilmiş mi: bugünkü kayıt ve henüz o kayıtta olmayan öğrenciler. */
+function etutBugunKaydi(e) {
+  const k = etutKayitAnahtari({ tarih: bugun(), ders: e.t.ders, konu: etutKonuYazi(e.t) });
+  const v = (S.etutler || []).find(x => etutKayitAnahtari(x) === k);
+  return { v, yeni: e.ogrenciler.map(x => x.o.id).filter(id => !v?.ogrenciler.includes(id)) };
+}
+/** Daha önce aynı gün aynı etüt birden çok kez verildiyse kayıtları tek kayıtta birleştirir. */
+function etutKayitBirlestir() {
+  const l = S.etutler || [], bir = new Map(); let degisti = false;
+  l.forEach(v => {
+    const k = etutKayitAnahtari(v), d = bir.get(k);
+    if (!d) { bir.set(k, v); return; }
+    degisti = true;
+    d.ogrenciler = [...new Set([...d.ogrenciler, ...(v.ogrenciler || [])])];
+    d.sinavlar = [...new Set([...(d.sinavlar || []), ...(v.sinavlar || [])])];
+  });
+  if (degisti) { S.etutler = [...bir.values()]; kaydet(); }
+}
 function etutVer(key) {
   const e = etutHesapla().liste.find(x => x.key === key);
   if (!e || !e.ogrenciler.length) return;
   S.etutler = S.etutler || [];
-  S.etutler.push({ id: uid(), tarih: bugun(), ders: e.t.ders, konu: e.t.kazanim ? `${e.t.unite ? e.t.unite + ' · ' : ''}${e.t.ad}` : e.t.ad, seviye: e.t.seviye || '', ogrenciler: e.ogrenciler.map(x => x.o.id), sinavlar: etutSinavlari().map(s => s.ad) });
-  kaydet(); cizVerilenEtutler();
-  toast(`${e.t.ders} · ${e.t.ad}: ${e.ogrenciler.length} öğrenciye etüt verildi.`);
+  const { v, yeni } = etutBugunKaydi(e);
+  if (v && !yeni.length) { toast(`${e.t.ders} · ${e.t.ad}: bu etüt bugün zaten verildi.`); return; }
+  if (v) {   // bugün verilmiş, listeye yeni öğrenci eklenmiş: aynı kayda eklenir
+    v.ogrenciler.push(...yeni);
+    v.sinavlar = [...new Set([...(v.sinavlar || []), ...etutSinavlari().map(s => s.ad)])];
+  } else S.etutler.push({ id: uid(), tarih: bugun(), ders: e.t.ders, konu: etutKonuYazi(e.t), seviye: e.t.seviye || '', ogrenciler: e.ogrenciler.map(x => x.o.id), sinavlar: etutSinavlari().map(s => s.ad) });
+  kaydet(); cizVerilenEtutler(); cizEtutListe();
+  toast(v ? `${e.t.ders} · ${e.t.ad}: bugünkü etüde ${yeni.length} öğrenci eklendi.` : `${e.t.ders} · ${e.t.ad}: ${e.ogrenciler.length} öğrenciye etüt verildi.`);
 }
 function verilenYazdir(v) {
   const ogr = v.ogrenciler.map(ogrenciBul).filter(Boolean).sort((a, b) => sinifSirala(sinifBul(a.sinifId), sinifBul(b.sinifId)) || cmpTr(adSoyad(a), adSoyad(b)));
