@@ -39,7 +39,7 @@
     // --- dinamik
     [/net kuvvet|newton|kuvvet uygul|ivmesi kaç|ivme kaç|ivmesiyle/, [`${s('F', 'net')} = m · a`]],
     [/ağırlık|kütlesi.*kg|mg\b/, ['G = m · g']],
-    [/sürtünme(?! yok)(?!siz)/, [`${s('f', 's')} = k · N`, `durgun: ${s('f', 's')} ≤ ${s('f', 'max')} = ${s('k', 's')} · N`]],
+    [/sürtünme(?! yok)(?!siz)/, [`kayarken: ${s('f', 'k')} = ${s('μ', 'k')} · N`, `kaymıyorken: ${s('f', 's')} = uygulanan kuvvet · ${s('f', 's')} ≤ ${s('f', 'max')} = ${s('μ', 's')} · N`]],
     [/eğik düzlem|eğimli|rampa/, ['eğime paralel: mg sin θ', 'eğime dik: N = mg cos θ']],
     [/ip gerilme|birbirine bağlı|sistemin ivme|iple bağlı/, [`a = ${F(s('F', 'net'), s('m', 'toplam'))}`, 'her cisim için ayrı: F<sub>net</sub> = m · a']],
     [/asansör/, ['yukarı ivme: N = m(g + a)', 'aşağı ivme: N = m(g − a)']],
@@ -251,7 +251,20 @@
   function tamamla(Q, L) { const ak = ozelAnahtar(Q.t), k_ = OZEL[ak] ? ak : Object.keys(OZEL).find(k => ak.startsWith(k)), oz = k_ && OZEL[k_]; if (oz) ozelKullanilan.add(k_); if (oz) return oz.map(f => tekCerceve(`<span class="fm">${f}</span>`));
     const gor = new Set(), out = [];
     const ekle = h0 => { const h = tekCerceve(h0), k = imza(h); if (!k || gor.has(k) || /[✓✗]/.test(h)) return; /* çözümden ✓/✗ işaretli satır alınmaz */ gor.add(k); out.push(h); };
-    (L || []).forEach(ekle); cerceveli(Q).forEach(ekle); if (out.length < 3) kutuphane(Q).forEach(ekle);
+    (L || []).forEach(ekle); cerceveli(Q).forEach(ekle); const n0 = out.length;
+    if (out.length < 3) { const lib = kutuphane(Q), uy = lib.filter(h => ilgili(Q, h)); (uy.length || n0 ? uy : lib.slice(0, 2)).forEach(ekle); }
     return out.slice(0, 5); }
-  window.FORMUL = { K, ozelKullanilan, ozelAnahtar, tamamla, kutuphane, cerceveli, OZEL, ozelEkle, F, SQ, s, k2, Y };
+  // kütüphaneden gelen formül bu soruyla ilgili mi? (soru metni + şıklar + çözümde formülün sembolleri / kelimeleri geçiyor mu)
+  const SEMBOL = h => { _d.innerHTML = h; _d.querySelectorAll('.fr').forEach(e => e.replaceWith(' ' + [...e.children].map(c => c.textContent).join(' ') + ' ')); _d.querySelectorAll('sub').forEach(e => e.replaceWith('_' + e.textContent + ' ')); _d.querySelectorAll('sup').forEach(e => e.replaceWith(' ')); return _d.textContent; };
+  const TOKEN = t => (t.match(/[A-Za-zΔρλμθωεγτσφπα-ωΑ-ΩçğıöşüÇĞİÖŞÜ]+(?:_[^\s=·+−\-/()]*)?/g) || []);
+  const KOKU = t => new Set(duz(t).split(/[^a-zçğıöşüâ]+/).filter(w => w.length >= 5).map(w => w.slice(0, 5)));
+  const BOS = new Set(['cos', 'sin', 'tan', 'sabit', 'ile', 've', 'π', 'g', 'e', 'k', 'h', 'c']);
+  function ilgili(Q, h) { const metin = SEMBOL((Q.t || '') + ' ' + (Q.o || []).join(' ') + ' ' + (Q.s || []).join(' ')), f = SEMBOL(h);
+    const tm = new Set(TOKEN(metin)); if (!/=/.test(f)) { const a = KOKU(f), b = KOKU(metin); let n = 0; a.forEach(w => { if (b.has(w)) n++; }); return n >= 2 || (n >= 1 && a.size <= 3); }
+    const sol = TOKEN(f.split('=')[0]).filter(x => !BOS.has(x) && x.length <= 8); const hep = TOKEN(f).filter(x => !BOS.has(x) && x.length <= 8);
+    if (sol.length && sol.some(x => tm.has(x))) return true;
+    const ort = hep.filter(x => tm.has(x)).length; return hep.length > 0 && ort >= Math.max(2, Math.ceil(hep.length * .6)); }
+  const BILGI = {}; const bilgiEkle = (bas, L) => { BILGI[ozelAnahtar(bas)] = L; };
+  const bilgi = Q => { const ak = ozelAnahtar(Q.t), k_ = BILGI[ak] ? ak : Object.keys(BILGI).find(k => ak.startsWith(k)); return k_ ? BILGI[k_] : null; };
+  window.FORMUL = { ilgili, BILGI, bilgiEkle, bilgi, K, ozelKullanilan, ozelAnahtar, tamamla, kutuphane, cerceveli, OZEL, ozelEkle, F, SQ, s, k2, Y };
 })();

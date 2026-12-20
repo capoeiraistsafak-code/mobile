@@ -1981,11 +1981,12 @@ function notIcerik() {
   const cevapli = !GAME.q || GAME.q.answered, no = Q && Q.t ? M.steps.filter(s => s.q).findIndex(s => s.q === Q) + 1 : 0;
   if (Q && Q.t && !cevapli) {                                   // SORU ÇÖZÜLMEDEN ÖNCE: yalnız bu soruyu çözmek için gereken bilgi
     const FM_ = soruFormul(Q), BL = (Q.b || []).concat((Q.n || []).filter(m => !m.startsWith('<div class="nt-svg"') && !/TUZAK|yanlış|sanmak|✓|✗|<em>|hata/i.test(m) && !/\d/.test(m.replace(/<su[bp]>[^<]*<\/su[bp]>/g, '').replace(/<[^>]+>/g, ''))));   // cevaptan önce: sayı/sonuç içeren 'neden' satırları gizli (cevabı ele vermesin)
-    const K_ = (!FM_.length && !BL.length) ? soruBilgi(M, Q).slice(0, 1) : [];
+    const EK = (window.FORMUL && FORMUL.bilgi(Q)) || []; EK.forEach(m => { if (!BL.includes(m)) BL.unshift(m); });   // soruya özel bilgi (konular/not_bilgi.js)
+    const K_ = !BL.length ? soruBilgi(M, Q).slice(0, 1) : [];
     h += `<div class="nt-k">SORU ${no} · BU SORUYU ÇÖZMEK İÇİN</div>`;
-    if (FM_.length) h += `<div class="nt-k" style="color:#fde047;margin-top:6px">GEREKLİ FORMÜLLER</div>` + FM_.map(nt).join('');
-    if (BL.length) h += `<div class="nt-k" style="color:#fde047;margin-top:10px">BİLMEN GEREKEN</div>` + BL.map(nt).join('');
-    K_.forEach(k => { h += `<div class="nt-k" style="color:#fde047;margin-top:10px">${k.b}</div>` + k.m.map(nt).join(''); });
+    if (BL.length) h += `<div class="nt-k" style="color:#fde047;margin-top:6px">1 · BİLMEN GEREKEN</div>` + BL.map(nt).join('');   // önce bilgi, sonra formül
+    K_.forEach(k => { h += `<div class="nt-k" style="color:#fde047;margin-top:6px">1 · BİLMEN GEREKEN · ${k.b}</div>` + k.m.map(nt).join(''); });
+    if (FM_.length) h += `<div class="nt-k" style="color:#fde047;margin-top:10px">2 · GEREKLİ FORMÜLLER</div>` + FM_.map(nt).join('');
     if (!FM_.length && !BL.length && !K_.length) h += nt('Soruyu dikkatle oku; verilenleri sol kutudan kontrol et.');
     h += `<div class="nt-m" style="color:#94a3b8"><div>Cevapladıktan sonra burada "neden böyle?" açıklaması açılır.</div></div>`;
     return h; }
@@ -2336,6 +2337,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/kit.js"></script>
 <script src="konular/formuller.js"></script>
 <script src="konular/formul_ozel.js"></script>
+<script src="konular/not_bilgi.js"></script>
 <script src="konular/tyt1.js"></script>
 <script src="konular/tyt2.js"></script>
 <script src="konular/tyt3.js"></script>
