@@ -43,10 +43,12 @@ def gizle(kaynak):
 if '--gizli' in sys.argv:
     js = gizle(js)
 CDN = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+# Bütünlük özeti: CDN'deki dosya değiştirilirse tarayıcı çalıştırmaz (vendor/ ile aynı dosya)
+CDN_SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw'
 if '--artifact' in sys.argv:
     out = sys.argv[sys.argv.index('--artifact') + 1]
     body = h[h.index('>', h.index('<body')) + 1:h.index('</body>')]
-    body = body.replace('<script src="vendor/xlsx.full.min.js"></script>', f'<script src="{CDN}"></script>')
+    body = body.replace('<script src="vendor/xlsx.full.min.js"></script>', f'<script src="{CDN}" integrity="{CDN_SRI}" crossorigin="anonymous"></script>')
     body = body.replace('<script src="app.js"></script>', '<script>window.KT_ARTIFACT = true;\n' + js + '\n</script>')
     fontlar = re.findall(r'<link rel="(?:preconnect|stylesheet)" href="https://fonts[^>]*>', h)
     page = ('<title>Kritik Kazanım Takip</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'

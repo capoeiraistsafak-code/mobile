@@ -2918,6 +2918,90 @@ function dkTip() { return (S.kurumTurleri.find(t => t.key === 'dk') || S.kurumTu
 function varsayilanKurum() { const tip = varsayilanTip(); return (KURUMLAR.find(k => k.tip === tip) || KURUMLAR[0]).key; }
 /** Belirli seviyeyi kapsayan (tercihen o türdeki) kurum. */
 function seviyeliKurum(seviye, tip) { return (KURUMLAR.find(k => k.tip === tip && k.seviyeler.includes(seviye)) || KURUMLAR.find(k => k.seviyeler.includes(seviye)) || KURUMLAR[0]).key; }
+// ---------------------------------------------------------------------------
+// VERİ ŞİFRELEME: bilgiler tarayıcıda şifreli durur (AES-GCM, anahtar şifreden PBKDF2 ile türetilir).
+// Şifre bilinmeden öğrenci, sınav ve sonuç bilgileri okunamaz. Şifresiz okunabilen yalnız ayarlar ve cihaz kaydıdır.
+// ---------------------------------------------------------------------------
+const SIFRE_TUR = 200000;                                   // PBKDF2 tekrar sayısı (tahmin denemelerini yavaşlatır)
+const DUZ_TABLOLAR = new Set(['cihaz', 'sifreSurum', 'ayarlar']);   // kişisel bilgi içermez; kilit ekranından önce gerekir
+const VARSAYILAN_SIFRE_KDF = { tuz: 'a2t0LXZhcnNheWlsYW4tMjAyNg==', ozet: 'tEBIqog4JaUrRZdkbb4TFAan/PLIXZx6nLNryE4lXVg=' };
+let VK = null;          // açık oturumun anahtarı: { key, tuz }
+let KDF = null;         // kayıtlı şifreleme bilgisi: { tuz, tur, dog: {iv, ct} }
+let veriHazir = false;  // şifre girilip bilgiler açılana kadar yalnız düz tablolar yazılır, hiçbir tablo silinmez
+const sifreliMi = x => !!x && typeof x === 'object' && x.sifreli === 1;
+const b64 = u => { let s = ''; const b = new Uint8Array(u); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64Coz = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const kriptoVar = () => !!(globalThis.crypto && crypto.subtle && crypto.getRandomValues);
+async function anahtarTuret(sifre, tuz, tur = SIFRE_TUR) {
+  const ham = await crypto.subtle.importKey('raw', new TextEncoder().encode(sifre), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: tuz, iterations: tur, hash: 'SHA-256' }, ham, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/** Şifrenin doğrulama özeti (yavaş): yalnız varsayılan şifreyi denetlemek için. */
+async function sifreKdfOzet(sifre, tuzB64, tur = SIFRE_TUR) {
+  const tuz = b64Coz(tuzB64);
+  if (kriptoVar()) {
+    const ham = await crypto.subtle.importKey('raw', new TextEncoder().encode(sifre), 'PBKDF2', false, ['deriveBits']);
+    return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: tuz, iterations: tur, hash: 'SHA-256' }, ham, 256));
+  }
+  return b64(pbkdf2Js(new TextEncoder().encode(sifre), tuz, tur));
+}
+/** Web Crypto olmayan (güvenli olmayan bağlantı) tarayıcılar için PBKDF2-HMAC-SHA256, tek blok. */
+function pbkdf2Js(sifre, tuz, tur) {
+  let k = sifre; if (k.length > 64) k = sha256(k);
+  const ip = new Uint8Array(64), op = new Uint8Array(64);
+  for (let i = 0; i < 64; i++) { ip[i] = (k[i] || 0) ^ 0x36; op[i] = (k[i] || 0) ^ 0x5c; }
+  const hmac = m => { const a = new Uint8Array(64 + m.length); a.set(ip); a.set(m, 64); const b = new Uint8Array(96); b.set(op); b.set(sha256(a), 64); return sha256(b); };
+  const ilk = new Uint8Array(tuz.length + 4); ilk.set(tuz); ilk[tuz.length + 3] = 1;
+  let u = hmac(ilk); const t = u.slice();
+  for (let i = 1; i < tur; i++) { u = hmac(u); for (let j = 0; j < 32; j++) t[j] ^= u[j]; }
+  return t;
+}
+async function sifrele(metin, key = VK.key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(metin));
+  return { sifreli: 1, iv: b64(iv), ct: b64(ct) };
+}
+async function sifreCoz(x, key = VK.key) {
+  const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Coz(x.iv) }, key, b64Coz(x.ct));
+  return new TextDecoder().decode(d);
+}
+/** Şifreyle yeni anahtar kurar (ilk girişte ya da şifre değişince). Bütün tablolar bir sonraki kayıtta yeniden şifrelenir. */
+async function sifrelemeKur(sifre) {
+  if (!kriptoVar()) return false;
+  const tuz = crypto.getRandomValues(new Uint8Array(16));
+  const key = await anahtarTuret(sifre, tuz);
+  KDF = { tuz: b64(tuz), tur: SIFRE_TUR, dog: await sifrele('kkt-dogru', key) };
+  VK = { key };
+  await kvYaz('kdf', KDF);
+  for (const k of Object.keys(tabloOzet)) tabloOzet[k] = '!';   // hepsi yeniden (şifreli) yazılsın; artık olmayanlar silinsin
+  return true;
+}
+/** Kilit ekranındaki şifreyi denetler. Doğruysa anahtarı açar; eski (şifresiz) kayıtları ilk girişte şifrelemeye geçirir. */
+async function sifreKontrol(sifre) {
+  if (KDF) {
+    try {
+      const key = await anahtarTuret(sifre, b64Coz(KDF.tuz), KDF.tur || SIFRE_TUR);
+      if (await sifreCoz(KDF.dog, key) !== 'kkt-dogru') return false;
+      VK = { key }; return true;
+    } catch (e) { return false; }
+  }
+  // Henüz şifreleme yok: eski kayıtlı şifre (hızlı özet) ya da varsayılan şifre
+  const dogru = S.sifre ? sifreOzet(sifre) === S.sifre : await sifreKdfOzet(sifre, VARSAYILAN_SIFRE_KDF.tuz) === VARSAYILAN_SIFRE_KDF.ozet;
+  if (!dogru) return false;
+  if (await sifrelemeKur(sifre)) delete S.sifre;   // hızlı özet artık saklanmaz
+  return true;
+}
+/** Şifre girildikten sonra şifreli tabloları açar. */
+async function veriAc(ham) {
+  const v = {};
+  for (const [ad, x] of Object.entries(ham || {})) {
+    if (!sifreliMi(x)) { v[ad] = x; continue; }
+    if (!VK) continue;
+    try { const json = await sifreCoz(x); v[ad] = JSON.parse(json); tabloOzet[ad] = metinOzeti([json]); }
+    catch (e) { delete tabloOzet[ad]; console.warn('Şifreli tablo açılamadı', ad); }   // açılamayan tablo silinmez, olduğu gibi kalır
+  }
+  return v;
+}
 // Veritabanı: tarayıcının kendi veritabanı (IndexedDB). Her bilgi türü ayrı bir TABLODA durur
 // (öğrenciler, sınıflar, sınavlar, sonuçlar, kazanımlar, konular…). Kaydederken yalnızca DEĞİŞEN tablolar yazılır.
 const TABLO = 'tablolar';
@@ -2956,7 +3040,7 @@ async function yukle() {
     });
     if (Object.keys(tablolar).length) {
       const v = {};
-      for (const [ad, json] of Object.entries(tablolar)) { try { v[ad] = JSON.parse(json); tabloOzet[ad] = metinOzeti([json]); } catch (e) { console.warn('Tablo okunamadı', ad); } }
+      for (const [ad, json] of Object.entries(tablolar)) { if (sifreliMi(json)) { v[ad] = json; tabloOzet[ad] = '?'; continue; } try { v[ad] = JSON.parse(json); tabloOzet[ad] = metinOzeti([json]); } catch (e) { console.warn('Tablo okunamadı', ad); } }
       return v;
     }
     // Eski kayıt (tek parça): bir kez okunur, ilk kayıtta tablolara bölünür
@@ -2969,7 +3053,7 @@ async function yukle() {
   } catch (e) { console.warn('IndexedDB okunamadı', e); }
   try {
     const ls = localStorage.getItem(DB_NAME);
-    if (ls) return JSON.parse(ls);
+    if (ls) { const x = JSON.parse(ls); return x && x.sifreliLs ? { tum: x.sifreliLs } : x; }
   } catch (e) { /* yok say */ }
   return null;
 }
@@ -2985,10 +3069,11 @@ async function kaydetHemen() {
     const db = await idbAc();
     const yazilacak = [];
     for (const ad of Object.keys(S)) {
+      if (!veriHazir && !DUZ_TABLOLAR.has(ad)) continue;   // şifre girilmeden yalnız ayar / cihaz kaydı yazılır
       const json = JSON.stringify(S[ad] ?? null), oz = metinOzeti([json]);
-      if (tabloOzet[ad] !== oz) yazilacak.push([ad, json, oz]);
+      if (tabloOzet[ad] !== oz) yazilacak.push([ad, VK && !DUZ_TABLOLAR.has(ad) ? await sifrele(json) : json, oz]);
     }
-    const silinecek = Object.keys(tabloOzet).filter(ad => !(ad in S));
+    const silinecek = veriHazir ? Object.keys(tabloOzet).filter(ad => !(ad in S)) : [];
     if (!yazilacak.length && !silinecek.length) return;
     await new Promise((res, rej) => {
       const tx = db.transaction([TABLO, STORE], 'readwrite');
@@ -3001,8 +3086,9 @@ async function kaydetHemen() {
     });
     yazilacak.forEach(([ad, , oz]) => { tabloOzet[ad] = oz; });
     silinecek.forEach(ad => { delete tabloOzet[ad]; });
+    if (VK) try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }   // eski şifresiz yedek kopya kalmasın
   } catch (e) {
-    try { localStorage.setItem(DB_NAME, JSON.stringify(S)); }
+    try { if (!veriHazir) return; localStorage.setItem(DB_NAME, VK ? JSON.stringify({ sifreliLs: await sifrele(JSON.stringify(S)) }) : JSON.stringify(S)); }
     catch (e2) { toast('Veriler kaydedilemedi! Lütfen yedek alın.', 5000); }
   }
 }
@@ -4243,6 +4329,7 @@ function pdfKutuphanesi() {
   const ekle = (src, kod) => new Promise((res, rej) => {
     const s = document.createElement('script');
     if (kod != null) { s.textContent = kod; document.head.appendChild(s); res(); return; }
+    if (PDFJS_SRI[src]) { s.integrity = PDFJS_SRI[src]; s.crossOrigin = 'anonymous'; }   // internetten gelen dosya değiştirilmişse çalıştırılmaz
     s.src = src; s.onload = res; s.onerror = () => rej(new Error('PDF okuyucu yüklenemedi'));
     document.head.appendChild(s);
   });
@@ -4253,7 +4340,7 @@ function pdfKutuphanesi() {
     if (gw && gl) { isci = gw.textContent; await ekle(null, gl.textContent); }   // tek dosya sürüm: program içinde
     else {
       const kok = ARTIFACT ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/' : 'vendor/';
-      try { const r = await fetch(kok + 'pdf.worker.min.js'); if (r.ok) isci = await r.text(); } catch (e) { /* dosyadan açılınca fetch olmaz */ }
+      try { const u = kok + 'pdf.worker.min.js'; const r = await fetch(u, PDFJS_SRI[u] ? { integrity: PDFJS_SRI[u] } : {}); if (r.ok) isci = await r.text(); } catch (e) { /* dosyadan açılınca fetch olmaz */ }
       if (!isci) await ekle(kok + 'pdf.worker.min.js');
       await ekle(kok + 'pdf.min.js');
     }
@@ -4263,6 +4350,11 @@ function pdfKutuphanesi() {
   })().catch(e => { pdfYukleniyor = null; throw e; });
   return pdfYukleniyor;
 }
+/** İnternetten (önizleme sürümü) yüklenen PDF okuyucunun bütünlük özetleri: npm'deki pdfjs-dist 3.11.174 ile aynı dosyalar. */
+const PDFJS_SRI = {
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js': 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js': 'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2',
+};
 const ANAHTAR_SUTUN = new Set(['sira', 'sirano', 'no', 'ogrencino', 'okulno', 'numara', 'soruno', 'soru', 'ogrnumara']);
 const KOD_SUTUN = new Set(['kazanimkodu', 'kod', 'kazanimkod']);
 const pdfOku = file => pdfIle(file, pdfBelgeOku);
@@ -9935,10 +10027,11 @@ function olaylar() {
     if (!f) return;
     try {
       const v = JSON.parse(await f.text());
-      if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
+      const sorun = yedekDenetle(v);
+      if (sorun) { toast(`Yedek yüklenmedi: ${sorun} Mevcut verilerinize dokunulmadı.`, 5000); return; }
       // Yedeklerde cihaz güvenliği yok: her yedek her cihazda yüklenebilir. Yabancı yedekteki
       // cihaz kaydı (varsa) içeri alınmaz; bu cihazın kaydı korunur ki yanlışlıkla veri silinmesin.
-      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre, cihaz = S.cihaz; S = { ...bosDurum(), ...v }; delete S.cihaz; if (cihaz) S.cihaz = cihaz; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
+      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const onceki = S; try { const sifre = S.sifre, cihaz = S.cihaz; S = { ...bosDurum(), ...v }; delete S.cihaz; if (cihaz) S.cihaz = cihaz; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); ciz(); kaydet(); toast('Yedek geri yüklendi.'); } catch (err) { S = onceki; ciz(); toast('Yedek yüklenmedi: içindeki bilgiler programla uyumsuz. Mevcut verilerinize dokunulmadı.', 5000); } });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
   $('#btnTumExcel').onclick = tumExcel;
@@ -11278,7 +11371,35 @@ const azHareket = () => window.matchMedia && matchMedia('(prefers-reduced-motion
 // ---------------------------------------------------------------------------
 // Şifre (açılışta sorulur; Ayarlar'dan değiştirilir). Varsayılan şifre kodda düz yazı olarak durmaz, yalnızca özeti durur.
 // ---------------------------------------------------------------------------
-const VARSAYILAN_SIFRE_OZET = 'd0da77b2a77e308b';
+/** Yedek dosyasını içeri almadan önce denetler. Sorun varsa okunur bir açıklama döner, yoksa ''.
+ *  Amaç: yarım inmiş, elle bozulmuş ya da kötü niyetli bir yedeğin programı açılmaz hale getirmesini önlemek. */
+function yedekDenetle(v) {
+  const duz = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!duz(v)) return 'Dosya bir yedek değil.';
+  if (!Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) return 'Öğrenci ya da kazanım listesi yok.';
+  const AD = { siniflar: 'Sınıflar', gruplar: 'Sınıf grupları', ogrenciler: 'Öğrenciler', kazanimlar: 'Kazanımlar', sinavlar: 'Sınavlar', sonuclar: 'Sonuçlar', planlar: 'Planlar', kaynaklar: 'Excel kaynakları', dersler: 'Dersler', ayarlar: 'Ayarlar', seviyeler: 'Sınıf seviyeleri', kurumlar: 'Kurumlar', kurumTurleri: 'Kurum türleri', konular: 'Konular', kazanimKonu: 'Eşleştirmeler', haftaSablonlar: 'Haftalık şablonlar', haftalik: 'Haftalık programlar', kazanimKonuAd: 'Eşleştirmeler', etutDuzen: 'Etüt düzenlemeleri', etutler: 'Etütler', islenen: 'İşlenen konular', personel: 'Personel', crm: 'Müşteri destek kayıtları', adaylar: 'Aday kayıtları', mssEylem: 'Yönetim eylemleri' };
+  const KAYIT = ['siniflar', 'gruplar', 'ogrenciler', 'kazanimlar', 'sinavlar', 'planlar', 'kaynaklar', 'kurumlar', 'kurumTurleri', 'konular', 'haftaSablonlar', 'etutler', 'personel', 'crm', 'adaylar', 'mssEylem'];
+  const KIMLIKLI = ['siniflar', 'ogrenciler', 'kazanimlar', 'sinavlar', 'konular'];
+  const METIN = ['dersler', 'seviyeler', 'islenen'];
+  const NESNE = ['sonuclar', 'ayarlar', 'kazanimKonu', 'haftalik', 'kazanimKonuAd', 'etutDuzen'];
+  const bozuk = k => `“${AD[k] || k}” bölümü bozuk.`;
+  for (const k of KAYIT) {
+    if (!(k in v) || v[k] == null) continue;
+    if (!Array.isArray(v[k])) return bozuk(k);
+    for (const x of v[k]) {
+      if (!duz(x)) return bozuk(k);
+      if (KIMLIKLI.includes(k) && (typeof x.id !== 'string' && typeof x.id !== 'number')) return bozuk(k);
+    }
+  }
+  for (const k of METIN) {
+    if (!(k in v) || v[k] == null) continue;
+    if (!Array.isArray(v[k]) || v[k].some(x => typeof x !== 'string' && typeof x !== 'number')) return bozuk(k);
+  }
+  for (const k of NESNE) if (k in v && v[k] != null && !duz(v[k])) return bozuk(k);
+  for (const s of v.sinavlar || []) if (s.sorular != null && (!Array.isArray(s.sorular) || s.sorular.some(q => !duz(q)))) return bozuk('sinavlar');
+  for (const x of Object.values(v.sonuclar || {})) if (x != null && (!duz(x) || Object.values(x).some(y => y != null && typeof y !== 'object'))) return bozuk('sonuclar');
+  return '';
+}
 const SIFRE_SURUM = 2;   // varsayılan şifre değişince artar: eski kayıtlı şifre bir kez silinir, yeni varsayılan geçerli olur
 /** Şifre düz yazı olarak değil, özet (hash) olarak saklanır. */
 function sifreOzet(t) {
@@ -11292,28 +11413,35 @@ function sifreOzet(t) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
-function sifreDogruMu(t) { return sifreOzet(t) === (S.sifre || VARSAYILAN_SIFRE_OZET); }
 /** Kilit ekranı: doğru şifre girilince açılır. */
 // Kilit ekranı: açılışta ve "Çıkış"tan sonra görünür; doğru şifre girilince açılır
 let kilitCoz = null;
 function kilitHazirla() {
   const k = $('#kilit'), f = $('#kilitForm'), g = $('#kilitSifre'), h = $('#kilitHata');
-  f.addEventListener('submit', e => {
+  f.addEventListener('submit', async e => {
     e.preventDefault();
-    const engel = cihazEngeli(g.value);   // yanlış cihaz: doğru şifre de kabul edilmez; karga ekranı çıkar
-    if (engel === 'imha') { g.value = ''; return; }
-    if (engel === 'say') { h.hidden = false; g.value = ''; g.focus(); f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); return; }
-    if (sifreDogruMu(g.value)) {
-      g.value = ''; h.hidden = true; k.hidden = true; document.body.classList.remove('kilitli');
-      const c = kilitCoz; kilitCoz = null; if (c) c();
-    } else { h.hidden = false; g.value = ''; g.focus(); f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); }
+    if (f.dataset.bekle) return;
+    f.dataset.bekle = '1'; g.disabled = true;
+    try { await kilitDene(k, f, g, h); } finally { delete f.dataset.bekle; g.disabled = false; if (!k.hidden) g.focus(); }
   });
 }
-function kilitAc() {
+async function kilitDene(k, f, g, h) {
+  {
+    const engel = await cihazEngeli(g.value);   // yanlış cihaz: doğru şifre de kabul edilmez; karga ekranı çıkar
+    if (engel === 'imha') { g.value = ''; return; }
+    if (engel === 'say') { h.hidden = false; g.value = ''; g.focus(); f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); return; }
+    if (await sifreKontrol(g.value)) {
+      g.value = ''; h.hidden = true;
+      const c = kilitCoz; kilitCoz = null; if (c) await c();   // bilgiler açılır, sonra ekran kalkar
+      k.hidden = true; document.body.classList.remove('kilitli');
+    } else { h.hidden = false; g.value = ''; f.classList.remove('salla'); void f.offsetWidth; f.classList.add('salla'); }
+  }
+}
+function kilitAc(acilinca) {
   return new Promise(coz => {
     const k = $('#kilit');
     if (!k) return coz();
-    kilitCoz = coz;
+    kilitCoz = async () => { if (acilinca) await acilinca(); coz(); };
     k.hidden = false; document.body.classList.add('kilitli');
     $('#kilitSifre').focus();
   });
@@ -11369,13 +11497,14 @@ function girisSonrasi() {
 function sifreOlaylari() {
   const m = $('#sifreMesaj');
   const yaz = (iyi, t) => { m.hidden = false; m.className = 'sifre-mesaj ' + (iyi ? 'iyi' : 'kotu'); m.textContent = (iyi ? '✓ ' : '✕ ') + t; };
-  $('#sifreForm').addEventListener('submit', e => {
+  $('#sifreForm').addEventListener('submit', async e => {
     e.preventDefault();
     const eski = $('#sifreEski').value, yeni = $('#sifreYeni').value, tekrar = $('#sifreTekrar').value;
-    if (!sifreDogruMu(eski)) return yaz(false, 'Şu anki şifre yanlış.');
+    if (!(await sifreKontrol(eski))) return yaz(false, 'Şu anki şifre yanlış.');
     if (yeni.length < 4) return yaz(false, 'Yeni şifre en az 4 karakter olmalı.');
     if (yeni !== tekrar) return yaz(false, 'Yeni şifreler birbiriyle aynı değil.');
-    S.sifre = sifreOzet(yeni); kaydetHemen();
+    if (await sifrelemeKur(yeni)) delete S.sifre; else S.sifre = sifreOzet(yeni);   // bütün bilgiler yeni şifreyle yeniden şifrelenir
+    await kaydetHemen();
     $('#sifreForm').reset();
     yaz(true, 'Şifre değiştirildi. Program bir dahaki açılışta yeni şifreyi soracak.');
   });
@@ -15120,7 +15249,8 @@ function cihazSifirla() { delete S.cihaz; kaydetHemen(); cihazAyarCiz(); }
 async function cihazImha() {
   try { localStorage.setItem(IMHA_LS, '1'); } catch (e) { /* yok say */ }
   await kvYaz('imha', '1');
-  S = bosDurum(); S.cihaz = { imha: true };
+  await kvYaz('kdf', null); KDF = null; VK = null;
+  S = bosDurum(); S.cihaz = { imha: true }; veriHazir = true;
   await kaydetHemen();
   try { localStorage.removeItem(DB_NAME); } catch (e) { /* yok say */ }
   try { sessionStorage.clear(); } catch (e) { /* yok say */ }
@@ -15157,9 +15287,9 @@ function kargaGoster() {
   document.body.appendChild(d);
 }
 /** Kilit ekranında yanlış cihaz denetimi. 'imha' → karga ekranı birazdan gelir; 'say' → yanlış denemeyi say; '' → engel yok. */
-function cihazEngeli(sifre) {
+async function cihazEngeli(sifre) {
   if (!cihazYanlisMi()) return '';
-  if (sifreDogruMu(sifre)) { cihazImha(); return 'imha'; }   // doğru şifre de olsa, yanlış cihazsa hemen karga + imha
+  if (await sifreKontrol(sifre)) { VK = null; cihazImha(); return 'imha'; }   // doğru şifre de olsa, yanlış cihazsa hemen karga + imha
   S.cihaz.deneme = (S.cihaz.deneme || 0) + 1;
   if (S.cihaz.deneme >= 3) { cihazImha(); return 'imha'; }   // 3. yanlış denemede karga + imha
   kaydetHemen();
@@ -15192,10 +15322,29 @@ function cihazOlaylari() {
 (async function baslat() {
   if (!ARTIFACT && await imhaEdildiMi()) { S = bosDurum(); kargaGoster(); return; }   // yanlış cihazda kendini silmiş program: CROW karga ekranı
   if (!ARTIFACT) await cihazYukle();
-  const v = await yukle();
-  S = v ? { ...bosDurum(), ...v } : bosDurum();
+  let ham = await yukle() || {};
+  KDF = (await kvOku('kdf')) || null;
+  // Şifre girilene kadar yalnız şifresiz kısımlar (ayarlar, cihaz kaydı, eski şifre özeti) bellekte durur
+  const duz = Object.fromEntries(Object.entries(ham).filter(([, x]) => !sifreliMi(x)));
+  S = { ...bosDurum(), ...(KDF || ham.tum ? Object.fromEntries(Object.entries(duz).filter(([ad]) => DUZ_TABLOLAR.has(ad))) : duz) };
   if (S.sifreSurum !== SIFRE_SURUM) { delete S.sifre; S.sifreSurum = SIFRE_SURUM; kaydet(); }   // yeni varsayılan şifre
   S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(S.ayarlar || {}) };
+  temaUygula();          // şifre ekranı da seçili renk modunda görünür
+  kilitHazirla();
+  await kilitAc(async () => {
+    // Şifre doğru: şifreli tablolar açılır, bütün bilgiler yerine konur
+    let v;
+    if (ham.tum && VK) { try { v = JSON.parse(await sifreCoz(ham.tum)); } catch (e) { v = {}; } }
+    else v = await veriAc(ham);
+    const sifre = S.sifre, cihaz = S.cihaz, sifreSurum = S.sifreSurum, ayarlar = S.ayarlar;
+    S = { ...bosDurum(), ...v };
+    if (sifre && !KDF) S.sifre = sifre; else delete S.sifre;
+    if (cihaz) S.cihaz = cihaz;
+    S.sifreSurum = sifreSurum;
+    S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || ayarlar || {}) };
+    ham = null; veriHazir = true;
+    kaydet();   // ilk girişte eski (şifresiz) kayıtlar şifreli olarak yeniden yazılır
+  });
   cihazGecis();   // kayıtlı ve doğru cihazda: eski biçimli özeti yeni cihaz koduna taşı
   if (!Array.isArray(S.gruplar)) S.gruplar = [];
   S.gruplar = S.gruplar.filter(g => g && g.id && typeof g.ad === 'string')
@@ -15215,9 +15364,7 @@ function cihazOlaylari() {
     Object.entries(S.kazanimKonu).forEach(([id, v]) => { const k = kazanimBul(id); if (k && !(kzAdAnahtari(k) in S.kazanimKonuAd)) S.kazanimKonuAd[kzAdAnahtari(k)] = v; });
     S.kazanimKonu = {}; kaydet();
   }                        // adında TYT / AYT geçen sınavların türü kaydedilir
-  temaUygula();          // şifre ekranı da seçili renk modunda görünür
-  kilitHazirla();
-  await kilitAc();
+  temaUygula();
   olaylar();
   etutOlaylari();
   sifreOlaylari();
