@@ -1584,6 +1584,26 @@ async function indir(blob, ad) {
 const DB_NAME = 'kazanim-takip', STORE = 'kv', KEY = 'state';
 let S = null; // uygulama durumu
 
+// Yedekte olup Üzüm'de karşılığı olan bölümler (Kritik'in Personel, Müşteri destek, Yönetim, cihaz kaydı, sınıf grupları,
+// işlenen konular, yayın listesi ve TYT/AYT konu listeleri Üzüm'de yoktur; bunlar alınmaz).
+const YEDEK_EK_ALANLAR = ['ornek', 'dkEklendi', 'lgsDersDuzeltildi', 'mebKonu2026', 'mebKonuSilindi', 'mebKonuSurum', 'sinavTurleri', 'soruDersK12Uyumlandi', 'animTuru', 'sonAnim'];
+const YKS_KONU_SEVIYELERI = ['TYT', 'AYT Sayısal', 'AYT Sözel', 'AYT Eşit Ağırlık'];
+/** Yedekten yalnız Üzüm'de olan kısmı alır. { veri, atlanan: 'Personel, …' ya da '' } */
+function yedekUzumKismi(v) {
+  const izin = new Set([...Object.keys(bosDurum()), ...YEDEK_EK_ALANLAR]);
+  const AD = { personel: 'Personel', crm: 'Müşteri destek', adaylar: 'Aday kayıtları', mssEylem: 'Yönetim', gruplar: 'Sınıf grupları', islenen: 'İşlenen konular', yayinlar: 'Yayın listesi' };
+  const veri = {}, atla = [];
+  Object.keys(v).forEach(a => { if (izin.has(a)) veri[a] = v[a]; else if (AD[a] && (Array.isArray(v[a]) ? v[a].length : v[a])) atla.push(AD[a]); });
+  // TYT/AYT konu listeleri (Kritik) Üzüm'de yok: konular, sınıf seviyeleri ve eşleştirmelerden çıkarılır
+  const yks = new Set(YKS_KONU_SEVIYELERI);
+  if (Array.isArray(veri.konular) && veri.konular.some(t => t && yks.has(String(t.seviye)))) {
+    veri.konular = veri.konular.filter(t => !(t && yks.has(String(t.seviye))));
+    ['kazanimKonu', 'kazanimKonuAd'].forEach(a => { if (veri[a] && typeof veri[a] === 'object') veri[a] = Object.fromEntries(Object.entries(veri[a]).filter(([, d]) => !yks.has(String(d).split('|')[1]))); });
+    atla.push('TYT/AYT konu listeleri');
+  }
+  if (Array.isArray(veri.seviyeler)) veri.seviyeler = veri.seviyeler.filter(x => !yks.has(String(x)));
+  return { veri, atlanan: atla.join(', ') };
+}
 function bosDurum() {
   return {
     surum: 1,
@@ -7190,7 +7210,8 @@ function olaylar() {
     try {
       const v = JSON.parse(await f.text());
       if (!v || !Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) throw new Error('biçim');
-      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const sifre = S.sifre; S = { ...bosDurum(), ...v }; if (sifre) S.sifre = sifre; else delete S.sifre; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
+      const { veri, atlanan } = yedekUzumKismi(v);   // Kritik yedeği de olur: yalnız Üzüm'de olan bölümler alınır
+      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?' + (atlanan ? ` (Yedekteki ${atlanan} Üzüm'de olmadığı için alınmaz.)` : ''), () => { const sifre = S.sifre; S = { ...bosDurum(), ...veri }; if (sifre) S.sifre = sifre; else delete S.sifre; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(veri.ayarlar || {}) }; kurumlariYukle(); eslesmeDegisti(); kaydet(); ciz(); toast('Yedek geri yüklendi.'); });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
   $('#btnTumExcel').onclick = tumExcel;
