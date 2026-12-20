@@ -21,12 +21,16 @@ Ne değiştirildi? (hazirla.py ve öncesindeki adım)
 - Dosyadan açılan sayfada (file:// ya da tabletteki content://) çalışsın diye ONNX Runtime'ın
   modül dosyası klasik işçiye uyarlandı.
 
-Nasıl kullanılıyor?
-- El Yazısı: yazdıkça her kelimeyi hem PaddleOCR hem kendi ağımız okur; daha emin olan alınır.
-  "Eğitimi sına"da "Yalnız kendi ağımız" seçilirse PaddleOCR'nin yardımı olmadan okunur.
-- Ödev kontrolü: yazılı cevapları PaddleOCR de okur; kendi ağımızdan iyi okursa onun okuması
-  kullanılır (sonuçta 🅿️ işareti).
-- Öğretmen: PaddleOCR'nin emin okuduğu kelimeler, harf sayısına göre ayrılıp kendi ağımıza
-  eğitim örneği olur. Böylece PaddleOCR'nin bilgisi kendi hafif ağımıza aktarılır.
-
-Bu klasör silinirse program yalnız kendi ağıyla (TensorFlow) çalışmaya devam eder.
+Nasıl kullanılıyor? (öğretmen → öğrenci)
+- PaddleOCR "öğretmen"dir: El Yazısı (A4 pencereleri) ve fotoğraflı ödev kontrolünde kelimeleri okur.
+- Okuduğu her kelime için "ders" saklanır: kelimenin resmi + öğretmenin her harf adımındaki
+  olasılıkları (öğretmenin bilgisi). Siz okumayı düzelttiyseniz düzeltme de derse yazılır.
+- "Öğrenci", tamamen bizim (TensorFlow) kelime ağımızdır; PaddleOCR'nin ağırlıklarını içermez.
+  Derslerden öğrenir. Her 5. ders "sınav"dır, eğitimde hiç kullanılmaz; öğrencinin seviyesi
+  = sınavda öğrencinin puanı / öğretmenin puanı.
+- El Yazısı ekranındaki "👩‍🏫 Öğretmen → 🎓 Öğrenci" kartında seviye çubuğu, yazar yazar sonuçlar,
+  "Öğrenciyi eğit" düğmesi ve okuyucu seçimi (Öğretmen / Öğrenci) vardır. Seviye %98'e ve en az
+  30 sınava ulaşınca kart "öğrenci hazır" der: okuyucuyu Öğrenci yapabilirsiniz.
+- Öğrenci hazır olup Öğrenci seçildiğinde bu klasör silinebilir; program kendi sistemiyle çalışır.
+  Klasör yoksa öğrenci (eğitildiyse) okur, o da yoksa eski harf ağımız okur.
+- Dersler yedeğe ("kelimeler") yazılır, yedek geri yüklenince öğrenci yeniden eğitilir.

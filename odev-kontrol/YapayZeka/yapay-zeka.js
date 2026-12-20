@@ -629,6 +629,216 @@
   }
 
   // ---------------------------------------------------------------------------
+  // KELİME AĞI (öğrenci): kelimeyi harflere ayırmadan BÜTÜN okur. Öğretmeni PaddleOCR'dir.
+  // Giriş: 48 piksel yüksekliğinde gri kelime resmi (genişlik 8'in katı). Çıkış: her 8 pikselde bir adım,
+  // her adımda 128 sınıfın (0 = boş, gerisi PaddleOCR'nin Latin harf listesi) olasılığı. PaddleOCR'nin
+  // çıkışıyla aynı biçim: öğrenci her adımda öğretmenin olasılıklarını taklit ederek öğrenir (bilgi damıtma).
+  // PaddleOCR'nin hiçbir parçası (ağırlığı) kullanılmaz; ağ tamamen bizimdir.
+  // ---------------------------------------------------------------------------
+  const KELIME_H = 48;
+  const KELIME_C = 128;
+  function kelimeModeliKur() {
+    const g = tf.input({ shape: [KELIME_H, null, 1], name: "kelime_resmi" });
+    let x = g;
+    for (const [f, h] of [[24, 2], [48, 2], [64, 2]]) {
+      // Toplu normalleştirme (BatchNorm): eğitimi hızlandırır. Okumada kullandığı ortalamalar, özel eğitim
+      // döngüsü güncellemediği için her eğitimin sonunda eğitim kelimelerinden yeniden hesaplanır (kelimeBnAyarla).
+      x = tf.layers.conv2d({ filters: f, kernelSize: 3, padding: "same", activation: "relu" }).apply(x);
+      x = tf.layers.batchNormalization().apply(x);
+      x = tf.layers.maxPooling2d({ poolSize: [h, 2] }).apply(x);
+    }
+    x = tf.layers.conv2d({ filters: 96, kernelSize: 3, padding: "same", activation: "relu" }).apply(x); // 6 x W/8
+    x = tf.layers.maxPooling2d({ poolSize: [6, 1] }).apply(x); // 1 x W/8
+    x = tf.layers.reshape({ targetShape: [-1, 96] }).apply(x); // adımlar
+    for (let i = 0; i < 2; i++) x = tf.layers.conv1d({ filters: 128, kernelSize: 5, padding: "same", activation: "relu" }).apply(x); // komşu adımlar (bağlam)
+    x = tf.layers.dropout({ rate: 0.2 }).apply(x);
+    const y = tf.layers.dense({ units: KELIME_C, activation: "softmax" }).apply(x);
+    return tf.model({ inputs: g, outputs: y, name: "kelime_agi" });
+  }
+  /** Gri resimler (aynı genişlikte) → tensör; mürekkep 1, kâğıt 0. */
+  function kelimeTensor(ornekler, kaydir = false) {
+    const w = ornekler[0].w;
+    const v = new Float32Array(ornekler.length * KELIME_H * w);
+    ornekler.forEach((o, n) => {
+      const dy = kaydir ? Math.round((Math.random() - 0.5) * 4) : 0; // eğitimde küçük dikey kayma
+      const kalin = kaydir ? 0.85 + Math.random() * 0.3 : 1;
+      for (let y = 0; y < KELIME_H; y++) {
+        const sy = y - dy;
+        if (sy < 0 || sy >= KELIME_H) continue;
+        for (let i = 0; i < w; i++) v[(n * KELIME_H + y) * w + i] = Math.min(1, ((255 - o.girdi[sy * w + i]) / 255) * kalin);
+      }
+    });
+    return tf.tensor4d(v, [ornekler.length, KELIME_H, w, 1]);
+  }
+  /** Adım olasılıklarından metin (CTC: tekrarlar ve boşlar atılır) ve eminlik. */
+  function kelimeCoz(p, T, anahtar) {
+    let metin = "", onceki = 0;
+    const ps = [];
+    for (let t = 0; t < T; t++) {
+      let b = 0;
+      for (let k = 1; k < KELIME_C; k++) if (p[t * KELIME_C + k] > p[t * KELIME_C + b]) b = k;
+      if (b && b !== onceki) (metin += anahtar[b] || ""), ps.push(p[t * KELIME_C + b]);
+      else if (b && b === onceki && ps.length) ps[ps.length - 1] = Math.max(ps[ps.length - 1], p[t * KELIME_C + b]);
+      onceki = b;
+    }
+    const guven = ps.length ? 0.5 * Math.min(...ps) + 0.5 * (ps.reduce((a, c) => a + c, 0) / ps.length) : 0;
+    return { metin: metin.normalize("NFKC").trim(), guven };
+  }
+  /** Kelime resimlerini okur: [{girdi, w}] → [{metin, guven}] (aynı genişliktekiler birlikte). */
+  async function kelimeTahmin(model, ornekler, anahtar) {
+    const sonuc = new Array(ornekler.length);
+    const gruplar = new Map();
+    ornekler.forEach((o, i) => (gruplar.get(o.w) || gruplar.set(o.w, []).get(o.w)).push(i));
+    for (const [w, idx] of gruplar)
+      for (let b = 0; b < idx.length; b += 32) {
+        const parca = idx.slice(b, b + 32);
+        const x = kelimeTensor(parca.map((i) => ornekler[i]));
+        const y = model.predict(x);
+        const v = await y.data();
+        x.dispose();
+        y.dispose();
+        const T = w / 8;
+        parca.forEach((i, n) => (sonuc[i] = kelimeCoz(v.subarray(n * T * KELIME_C, (n + 1) * T * KELIME_C), T, anahtar)));
+      }
+    return sonuc;
+  }
+  /** Öğretmenin olasılıkları düzeltilmiş metne zorla hizalanır (Viterbi): her adımın doğru sınıfı.
+      Öğretmen yanlış okuduysa bile hangi adımda hangi harfin yazıldığını onun "gözünden" çıkarır. */
+  function kelimeHizala(ol, T, etiket) {
+    const L = etiket.length, S = 2 * L + 1;
+    const lab = (s) => (s % 2 ? etiket[(s - 1) >> 1] : 0);
+    const lp = (t, c) => Math.log(ol[t * KELIME_C + c] / 255 + 1e-4);
+    let d = new Float64Array(S).fill(-Infinity);
+    const geri = [];
+    d[0] = lp(0, 0);
+    if (S > 1) d[1] = lp(0, lab(1));
+    for (let t = 1; t < T; t++) {
+      const y = new Float64Array(S).fill(-Infinity), g = new Int16Array(S);
+      for (let s = 0; s < S; s++) {
+        let en = d[s], k = s;
+        if (s > 0 && d[s - 1] > en) (en = d[s - 1]), (k = s - 1);
+        if (s > 1 && lab(s) && lab(s) !== lab(s - 2) && d[s - 2] > en) (en = d[s - 2]), (k = s - 2);
+        y[s] = en + lp(t, lab(s));
+        g[s] = k;
+      }
+      geri.push(g);
+      d = y;
+    }
+    let s = S > 1 && d[S - 2] > d[S - 1] ? S - 2 : S - 1;
+    if (!isFinite(d[s])) return null; // kelime bu kadar adıma sığmıyor
+    const yol = new Int16Array(T);
+    for (let t = T - 1; t >= 0; t--) {
+      yol[t] = lab(s);
+      if (t) s = geri[t - 1][s];
+    }
+    return yol;
+  }
+  /** Bir örneğin adım adım hedefi (T x 128). Düzeltilmiş metin varsa ona hizalanmış kesin hedef, yoksa öğretmenin olasılıkları. */
+  function kelimeHedef(o, sozluk) {
+    const T = o.w / 8;
+    const h = new Float32Array(T * KELIME_C);
+    if (o.duzeltme != null) {
+      const etiket = [...o.duzeltme.replace(/\s+/g, "")].map((c) => sozluk.get(c) ?? -1);
+      const yol = etiket.every((c) => c > 0) ? kelimeHizala(o.olasilik, T, etiket) : null;
+      if (yol) {
+        for (let t = 0; t < T; t++) h[t * KELIME_C + yol[t]] = 1;
+        return h;
+      }
+    }
+    for (let t = 0; t < T; t++) {
+      let top = 0;
+      for (let c = 0; c < KELIME_C; c++) top += o.olasilik[t * KELIME_C + c];
+      for (let c = 0; c < KELIME_C; c++) h[t * KELIME_C + c] = o.olasilik[t * KELIME_C + c] / (top || 1);
+    }
+    return h;
+  }
+  /** İki metnin benzerliği (0-1): Türkçe küçük harf, harf düzeyinde düzenleme uzaklığı. */
+  function metinBenzerlik(a, b) {
+    a = String(a || "").toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
+    b = String(b || "").toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
+    if (!a.length && !b.length) return 1;
+    if (!a.length || !b.length) return 0;
+    let o = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const y = [i];
+      for (let j = 1; j <= b.length; j++) y[j] = Math.min(o[j] + 1, y[j - 1] + 1, o[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      o = y;
+    }
+    return Math.max(0, 1 - o[b.length] / Math.max(a.length, b.length));
+  }
+  /** BatchNorm katmanlarının okuma ortalamalarını (moving mean/variance) eğitim kelimelerinden hesaplar. */
+  async function kelimeBnAyarla(model, ornekler) {
+    const bnler = model.layers.filter((l) => l.getClassName() === "BatchNormalization");
+    if (!bnler.length || !ornekler.length) return;
+    const ara = tf.model({ inputs: model.inputs, outputs: bnler.map((l) => l.input) });
+    const top = bnler.map(() => null);
+    let n = 0;
+    const gruplar = new Map();
+    ornekler.slice(0, 400).forEach((o) => (gruplar.get(o.w) || gruplar.set(o.w, []).get(o.w)).push(o));
+    for (const g of gruplar.values())
+      for (let b = 0; b < g.length; b += 16) {
+        const parca = g.slice(b, b + 16);
+        tf.tidy(() => {
+          const x = kelimeTensor(parca);
+          let ys = ara.predict(x);
+          if (!Array.isArray(ys)) ys = [ys];
+          ys.forEach((y, i) => {
+            const { mean, variance } = tf.moments(y, [0, 1, 2]);
+            const m = mean.mul(parca.length), v = variance.add(mean.square()).mul(parca.length); // ağırlıklı toplam: E[x], E[x²]
+            top[i] = top[i] ? [tf.keep(top[i][0].add(m)), tf.keep(top[i][1].add(v))] : [tf.keep(m), tf.keep(v)];
+          });
+        });
+        n += parca.length;
+      }
+    bnler.forEach((l, i) => {
+      const [g, be] = l.getWeights();
+      const mean = top[i][0].div(n), ms = top[i][1].div(n);
+      l.setWeights([g, be, mean, ms.sub(mean.square()).relu()]);
+      top[i].forEach((t) => t.dispose());
+    });
+  }
+  /** Öğrenciyi eğitir. ornekler: [{girdi, w, olasilik (T*128, 0-255), duzeltme?}]. Aynı genişliktekiler aynı yığında. */
+  async function kelimeEgit(model, ornekler, anahtar, { epoch = 8, ogrenmeOrani = 0.002, durdur, ilerleme } = {}) {
+    const sozluk = new Map(anahtar.map((c, i) => [c, i]).filter(([c, i]) => i > 0 && c));
+    const hedefler = ornekler.map((o) => kelimeHedef(o, sozluk));
+    const opt = tf.train.adam(ogrenmeOrani);
+    let son = 0;
+    for (let e = 0; e < epoch; e++) {
+      const gruplar = new Map();
+      ornekler.forEach((o, i) => (gruplar.get(o.w) || gruplar.set(o.w, []).get(o.w)).push(i));
+      const yiginlar = [];
+      for (const [w, idx] of gruplar) {
+        idx.sort(() => Math.random() - 0.5);
+        for (let b = 0; b < idx.length; b += 16) yiginlar.push([w, idx.slice(b, b + 16)]);
+      }
+      yiginlar.sort(() => Math.random() - 0.5);
+      let top = 0;
+      for (const [w, idx] of yiginlar) {
+        if (durdur && durdur()) return { kayip: son, durduruldu: true };
+        const T = w / 8;
+        const hv = new Float32Array(idx.length * T * KELIME_C);
+        idx.forEach((i, n) => hv.set(hedefler[i], n * T * KELIME_C));
+        const x = kelimeTensor(idx.map((i) => ornekler[i]), true);
+        const hedef = tf.tensor3d(hv, [idx.length, T, KELIME_C]);
+        const k = opt.minimize(() => {
+          const p = model.apply(x, { training: true });
+          return tf.neg(tf.mean(tf.sum(tf.mul(hedef, tf.log(tf.add(p, 1e-7))), -1)));
+        }, true);
+        top += (await k.data())[0];
+        k.dispose();
+        x.dispose();
+        hedef.dispose();
+        await new Promise((r) => setTimeout(r, 0)); // işçi bu arada "durdur" mesajını alabilsin
+      }
+      son = top / Math.max(1, yiginlar.length);
+      if (ilerleme) await ilerleme(e + 1, epoch, son);
+    }
+    opt.dispose();
+    await kelimeBnAyarla(model, ornekler);
+    return { kayip: son, durduruldu: false };
+  }
+
+  // ---------------------------------------------------------------------------
   // Kaydetme / yükleme (yedekleme için)
   // ---------------------------------------------------------------------------
   const b64 = {
@@ -665,7 +875,7 @@
   return {
     ISARET_Y, ISARET_X, RAKAM, HARFLER, harfSinifi, sadeKelime,
     isaretKirp, rakamlariBul, harfleriBul, karakterleriAyir, tekParca,
-    isaretModeliKur, rakamModeliKur, harfModeliKur,
+    isaretModeliKur, rakamModeliKur, harfModeliKur, kelimeModeliKur, kelimeTahmin, kelimeEgit, kelimeHizala, metinBenzerlik, KELIME_H, KELIME_C,
     isaretTahmin, rakamTahmin, harfTahmin, sayiOku, kelimeOku, egit, dogruluk, derle, tensor,
     modelPaketle, modelAc, b64,
   };

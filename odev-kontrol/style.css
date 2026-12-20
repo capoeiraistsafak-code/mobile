@@ -490,3 +490,8 @@ body.cizim-aktif .ey-a4 { outline: 3px solid var(--primary); outline-offset: 4px
 .yz-sablon { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 46px; font-size: 12px; }
 .yz-sablon .ey-ornek { width: 42px; height: 42px; }
 .yz-sablon small { color: var(--muted); font-size: 10px; }
+
+/* Öğretmen → öğrenci seviyesi */
+.ogr-seviye { margin: 8px 0; }
+.ogr-cubuk { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.ogr-cubuk span { display: block; height: 100%; background: linear-gradient(90deg, #f0a33a, #2f9e5b); border-radius: 999px; transition: width .4s; }

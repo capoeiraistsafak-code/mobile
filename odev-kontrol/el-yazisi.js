@@ -58,11 +58,12 @@ const EY = {
   deneGecmis: [],
   deneSonuc: [], // canlı okuma: { okunan, guven, satir, kutu }
   tekrar: null, // tekrar yazma etkinliği: { kelime, adet }
-  okuyucu: "birlikte", // "birlikte" (PaddleOCR + kendi ağımız), "kendi" (yalnız TensorFlow ağımız), "paddle"
+  okuyucu: "ogretmen", // "ogretmen": PaddleOCR okur (öğrenci arkada da okur) · "ogrenci": kendi kelime ağımız okur
 };
 try {
   const a = JSON.parse(localStorage.getItem("ok_elyazi") || "{}");
   for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar", "okuyucu"]) if (k in a) EY[k] = a[k];
+  if (!["ogretmen", "ogrenci"].includes(EY.okuyucu)) EY.okuyucu = "ogretmen"; // eski sürümün "birlikte/kendi/paddle" seçimi
   EY.cizgiler = JSON.parse(localStorage.getItem("ok_elyazi_sayfa") || "[]");
 } catch (e) {}
 const eyAyarKaydet = () => {
@@ -577,22 +578,23 @@ async function eyKelimeResmi(k) {
   t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
   return { blob, resim: t.toDataURL("image/png") };
 }
-/** Bir kelime resmini okur. İki okuyucu var:
-    - Kendi ağımız (TensorFlow): harflere ayırıp harf ağı ve rakam ağıyla okur; hangisi daha eminse o.
-    - PaddleOCR: kelimeyi bütün olarak okur (bitişik yazıyı ve noktaları kendisi çözer).
-    "Birlikte" seçiliyse daha emin olanın okuması alınır; PaddleOCR'nin okuması kendi ağımıza öğretmen olur. */
+/** Bir kelime resmini okur. ÖĞRETMEN–ÖĞRENCİ:
+    - Öğretmen (PaddleOCR): kelimeyi bütün olarak okur ve öğrenci için adım adım DERS verir (o.ders).
+    - Öğrenci (kendi kelime ağımız, TensorFlow): aynı resmi okur; eğitildikçe öğretmene yaklaşır.
+    Okuyan "ogretmen" seçiliyse PaddleOCR'nin okuması, "ogrenci" seçiliyse öğrencinin okuması gösterilir.
+    PaddleOCR programda yoksa öğrenci okur; öğrenci de henüz eğitilmediyse eski harf ağı (eyKendiOku). */
 async function eyKelimeOku(blob) {
-  const okuyucu = EY.okuyucu || "birlikte";
-  const [kendi, paddle] = await Promise.all([okuyucu === "paddle" ? null : eyKendiOku(blob), okuyucu === "kendi" || !window.PaddleOkuyucu?.var ? null : eyPaddleOku(blob)]);
-  if (okuyucu === "kendi" || !paddle) return { ...(kendi || { tur: "harf", okunan: "", guven: 0 }), kendi, okuyan: "kendi" };
-  if (okuyucu === "paddle" || !kendi || (paddle.okunan && paddle.guven >= kendi.guven - 0.05)) return { ...paddle, kendi, paddle, okuyan: "paddle" };
-  return { ...kendi, kendi, paddle, okuyan: "kendi" };
+  const ogretmen = window.PaddleOkuyucu?.var ? await eyPaddleOku(blob) : null;
+  const ogrenci = ogrEgitildi() ? await ogrenciOku(ogretmen?.ders || blob) : null;
+  if ((EY.okuyucu === "ogrenci" || !ogretmen) && ogrenci) return { ...ogrenci, okuyan: "ogrenci", ogretmen, ogrenci, ders: ogretmen?.ders || null };
+  if (ogretmen) return { ...ogretmen, okuyan: "ogretmen", ogretmen, ogrenci, ders: ogretmen.ders };
+  return { ...(await eyKendiOku(blob)), okuyan: "kendi" };
 }
 async function eyPaddleOku(blob) {
   try {
-    const r = await PaddleOkuyucu.oku(blob);
+    const r = await PaddleOkuyucu.oku(blob, { ogrenci: true });
     const metin = r.metin.replace(/\s+/g, "");
-    return { tur: /^\d+$/.test(metin) ? "rakam" : "harf", okunan: metin, guven: r.guven };
+    return { tur: /^\d+$/.test(metin) ? "rakam" : "harf", okunan: metin, guven: r.guven, ders: r.ders || null };
   } catch (e) {
     console.warn("PaddleOCR:", e.message);
     return null;
@@ -610,12 +612,41 @@ async function eyKendiOku(blob) {
     return { tur: "harf", okunan: "", guven: 0 };
   }
 }
+/** Okuyan seçimi: öğretmen (PaddleOCR) ya da öğrenci (kendi ağımız; en az bir kez eğitildiyse). */
+function eyOkuyucuDugmeleri() {
+  const ogr = ogrEgitildi();
+  return [["ogretmen", "👩‍🏫 Öğretmen (PaddleOCR)"], ["ogrenci", "🎓 Öğrenci (kendi ağımız)"]]
+    .map(([k, a]) => `<button type="button" class="btn small ${EY.okuyucu === k ? "primary" : ""}" data-okuyucu="${k}" ${k === "ogrenci" && !ogr ? `disabled title="Öğrenci henüz hiç eğitilmedi"` : ""}>${a}</button>`)
+    .join("");
+}
+/** Öğretmen–öğrenci kartı: öğrencinin seviyesi, kişi kişi, eğitim ve kendi sistemine geçiş. */
+function eyOgrKartHtml() {
+  const d = OGR.durum;
+  const n = D.kelimeOrnekleri.size, sinav = list("kelimeOrnekleri", (o) => o.sinav).length;
+  const yuz = (v) => `%${Math.round((v || 0) * 100)}`;
+  const seviye = d?.sinav && ogrEgitildi() ? Math.min(1, d.seviye) : 0;
+  return `<p class="small" style="margin-top:0"><b>👩‍🏫 Öğretmen:</b> PaddleOCR okur ve her kelimede ders verir. <b>🎓 Öğrenci:</b> kendi kelime ağımız (TensorFlow) bu derslerden öğrenir. Öğretmenin seviyesine gelince program tamamen kendi ağına geçebilir.</p>
+    <table><tr><td>Kelime dersi</td><td class="sag"><b>${n}</b> <span class="small muted">(${sinav} tanesi sınav için ayrıldı, öğrenci onlarla eğitilmez)</span></td></tr>
+    <tr><td>Okuyan</td><td class="sag"><b>${EY.okuyucu === "ogrenci" ? "🎓 Öğrenci (kendi ağımız)" : "👩‍🏫 Öğretmen (PaddleOCR)"}</b></td></tr></table>
+    ${d?.sinav && ogrEgitildi() ? `<div class="ogr-seviye"><div class="ogr-cubuk"><span style="width:${Math.round(seviye * 100)}%"></span></div>
+      <p class="small">Öğrenci, sınav kelimelerinde öğretmenin <b>${yuz(d.seviye)}</b> seviyesinde <span class="muted">(öğrenci ${yuz(d.ogrenci)} · öğretmen ${yuz(d.ogretmen)} doğru · ${d.sinav} sınav kelimesi)</span></p></div>
+      ${d.kisiler?.length > 1 ? `<table class="small">${d.kisiler.slice(0, 8).map((k) => `<tr><td>${esc(k.yazar)}</td><td class="sag">${k.n} kelime</td><td class="sag"><b>${yuz(k.seviye)}</b></td></tr>`).join("")}</table>` : ""}`
+      : `<p class="small muted">${n ? `Seviye, öğrenci eğitilince sınav kelimeleriyle ölçülür${sinav ? "" : " (henüz sınav kelimesi yok: her 5 kelimeden biri sınava ayrılır)"}.` : "A4 sayfasına yazıp 🤖 Algıla · Sına · Eğit'e bastıkça öğrenci ders alır."}</p>`}
+    ${d?.hazir && EY.okuyucu !== "ogrenci" ? `<div class="card uyari small" style="margin:8px 0">🎉 Öğrenci öğretmenin seviyesine geldi (${d.sinav} sınav kelimesinde ${yuz(d.seviye)}). Artık kendi ağımızla okuyabilirsiniz.</div>` : ""}
+    <div class="toolbar"><button class="btn small" id="ogrEgit" ${!n || YZ.egitimde ? "disabled" : ""}>🎓 Öğrenciyi şimdi eğit</button>
+      ${EY.okuyucu === "ogrenci" ? `<button class="btn small" data-okuyucu="ogretmen">👩‍🏫 Öğretmene dön</button>` : `<button class="btn small ${d?.hazir ? "primary" : ""}" data-okuyucu="ogrenci" ${ogrEgitildi() ? "" : "disabled"} title="${d?.hazir ? "Öğrenci hazır" : "Öğrenci henüz öğretmenin seviyesinde değil; yine de deneyebilirsiniz"}">🎓 Kendi ağımıza geç</button>`}</div>
+    <p class="small muted">Geçiş için öğrenci en az ${OGR_HAZIR.sinav} sınav kelimesinde öğretmenin %${Math.round(OGR_HAZIR.seviye * 100)}'ine gelmeli. Kişi kişi seviye, hangi yazanda hazır olduğunu gösterir.</p>`;
+}
+const eyOkuyanAd = (o) => ({ ogretmen: "👩‍🏫 Öğretmen (PaddleOCR)", ogrenci: "🎓 Öğrenci (kendi ağımız)", kendi: "🧠 Harf ağımız" })[o.okuyan] || "YZ";
+/** Gösterilmeyen okuyucunun ne okuduğu (öğretmen gösteriliyorsa öğrencininki ve tersi). */
+const eyDigerOkuma = (o) =>
+  o.okuyan === "ogretmen" && o.ogrenci ? ` · 🎓 öğrenci: ${o.ogrenci.okunan || "–"}` : o.okuyan === "ogrenci" && o.ogretmen ? ` · 👩‍🏫 öğretmen: ${o.ogretmen.okunan || "–"}` : "";
 // ---------- Eğitimi sına: yazdıkça anında dijitale dönüştürür ----------
 // Aynı kelime yeniden okunmaz (kalem darbeleri değişmediyse); böylece yazdıkça hızlı güncellenir.
 const eyOkunmus = new Map();
 const eyKimlik = new WeakMap();
 let eySayac = 0;
-const eyAnahtar = (cizgiler) => cizgiler.map((c) => eyKimlik.get(c) ?? (eyKimlik.set(c, ++eySayac), eySayac)).sort((a, b) => a - b).join(",") + "|" + eyKagitRengi() + "|" + (EY.okuyucu || "birlikte");
+const eyAnahtar = (cizgiler) => cizgiler.map((c) => eyKimlik.get(c) ?? (eyKimlik.set(c, ++eySayac), eySayac)).sort((a, b) => a - b).join(",") + "|" + eyKagitRengi() + "|" + EY.okuyucu + "|" + (YZ.bilgi?.surum || 0);
 let eyDeneZaman = 0;
 let eyDeneNo = 0;
 function eyDeneOkuZamanla() {
@@ -642,7 +673,7 @@ async function eyDeneOku() {
   for (const g of gruplar) {
     const { o } = await eyOnbellekliOku(g);
     if (no !== eyDeneNo) return; // bu arada yeni yazı geldi; yeni okuma sürüyor
-    sonuc.push({ okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, kendi: o.kendi, satir: g.satir, kutu: g.kutu });
+    sonuc.push({ okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, ogretmen: o.ogretmen, ogrenci: o.ogrenci, satir: g.satir, kutu: g.kutu });
   }
   EY.deneSonuc = sonuc;
   eyDeneCiz();
@@ -660,7 +691,7 @@ function eyDeneMetinHtml() {
   for (const o of EY.deneSonuc) (satirlar[o.satir - 1] ||= []).push(o);
   return satirlar
     .filter(Boolean)
-    .map((s) => `<div>${s.map((o) => `<span class="${o.guven < 0.6 ? "ey-emin-degil" : ""}" title="${o.okuyan === "paddle" ? "PaddleOCR" : "Kendi ağımız"} · eminlik %${Math.round(o.guven * 100)}${o.okuyan === "paddle" && o.kendi ? ` · kendi ağımız: ${esc(o.kendi.okunan || "–")}` : ""}">${esc(o.okunan || "?")}</span>`).join(" ")}</div>`)
+    .map((s) => `<div>${s.map((o) => `<span class="${o.guven < 0.6 ? "ey-emin-degil" : ""}" title="${eyOkuyanAd(o)} · eminlik %${Math.round(o.guven * 100)}${eyDigerOkuma(o)}">${esc(o.okunan || "?")}</span>`).join(" ")}</div>`)
     .join("");
 }
 function eyDeneBilgiHtml() {
@@ -688,7 +719,7 @@ async function eyA4Oku() {
     const { a, o } = await eyOnbellekliOku(g);
     if (no !== eyA4No) return false;
     const e = eski.get(a);
-    yeni.push({ ...g, anahtar: a, blob: o.blob, resim: o.resim, okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, kendi: o.kendi, metin: e?.duzeltildi ? e.metin : o.okunan, duzeltildi: !!e?.duzeltildi, sonuc: e?.sonuc?.hata ? e.sonuc : null });
+    yeni.push({ ...g, anahtar: a, blob: o.blob, resim: o.resim, okunan: o.okunan, guven: o.guven, tur: o.tur, okuyan: o.okuyan, ogretmen: o.ogretmen, ogrenci: o.ogrenci, ders: o.ders, metin: e?.duzeltildi ? e.metin : o.okunan, duzeltildi: !!e?.duzeltildi, sonuc: e?.sonuc?.hata ? e.sonuc : null });
   }
   EY.kelimeler = yeni;
   eyTekrarKontrol();
@@ -779,7 +810,17 @@ async function eyOtomatik() {
       ozet.xs.push(...parcalar.map((p, i) => [p.x, hedef[i]]));
       k.sonuc = { kaydedildi: true };
     }
-    if (!hepsi.length) {
+    // Öğrenci (kelime ağı) için ders: kelime BÜTÜN olarak öğrenilir; harflere ayrılamayan kelime de öğrenciye ders olur.
+    const dersli = EY.kelimeler.filter((k) => eyKabul(k) && k.ders && (k.sonuc?.kaydedildi || k.sonuc?.hata));
+    for (const k of dersli)
+      if (k.sonuc?.hata) {
+        k.sonuc = { kaydedildi: true };
+        ozet.hatali--;
+        ozet.kelime++;
+      }
+    // Düzeltilmediyse öğretmenin (PaddleOCR) okuması esastır; öğretmen düzelttiyse o.
+    const kelimeSay = await ogrOrnekKaydet(dersli.map((k) => ({ ders: k.ders, duzeltme: k.duzeltildi ? k.metin.trim() : null, ...kim, kaynak: "kalem" })));
+    if (!hepsi.length && !kelimeSay) {
       toast(ozet.hatali ? "Bazı kelimelerde sorun var; kırmızı kutulara bakın." : "Yapay zekâ hiçbir kelimeden emin değil. Turuncu kutulara doğrusunu yazın.");
       return;
     }
@@ -792,7 +833,7 @@ async function eyOtomatik() {
         const t = await isci("tahmin", { tur, xs: o.map((x) => x.x) });
         t.forEach((v, i) => (dogru += (tur === "harf" ? v.sinif : v.rakam) === o[i].y ? 1 : 0));
       }
-      return dogru / hepsi.length;
+      return hepsi.length ? dogru / hepsi.length : null;
     };
     const once = await olc();
     // 3) Yerleştir: veriler veritabanına (kişinin adıyla); öğrenilen yazı sayfadan kalkar
@@ -806,14 +847,16 @@ async function eyOtomatik() {
     // 4) Eğit ve aynı yazıyla yeniden sına
     adim("4/4 Eğitiliyor…");
     let egitildi = false;
-    if (YZ.hazir && !YZ.egitimde) {
+    if (YZ.hazir && !YZ.egitimde && hepsi.length) {
       await yzEgit("kalem");
       egitildi = true;
     }
+    // Öğrenci öğretmenin dersleriyle eğitilir ve seviyesi ölçülür
+    const ogr = kelimeSay && YZ.hazir && !YZ.egitimde ? await ogrEgit("kalem") : null;
     eyOkunmus.clear(); // yapay zekâ değişti: kalan yazı yeniden okunur
     const sonra = egitildi ? await olc() : null;
-    EY.sonOgretim = { ...ozet, ornek: hepsi.length, yazar: kim.yazar, once, sonra, egitildi, xs: ozet.xs.slice(0, 120) };
-    toast(`${ozet.kelime} kelime · ${hepsi.length} örnek öğrenildi (${kim.yazar}).`);
+    EY.sonOgretim = { ...ozet, ornek: hepsi.length, yazar: kim.yazar, once, sonra, egitildi, xs: ozet.xs.slice(0, 120), kelimeSay, ogr: ogr ? { once: ogr.once, sonra: ogr.sonra, kabul: ogr.kabul } : null, seviye: OGR.durum };
+    toast(`${ozet.kelime} kelime · ${hepsi.length} harf örneği · ${kelimeSay} kelime dersi öğrenildi (${kim.yazar}).`);
   } catch (e) {
     console.error(e);
     sonucKarti(false, "Otomatik öğrenme yapılamadı", [e.message]);
@@ -848,7 +891,7 @@ async function eyFotoOku(dosya, sayi, dogrusu) {
   try {
     const temiz = (m) => (sayi ? m.replace(/\D/g, "") : YapayZeka.sadeKelime(m));
     // PaddleOCR kelimeyi bütün olarak okur; doğrusu yazılmadıysa ve PaddleOCR eminse onun okuması doğru kabul edilebilir.
-    const paddle = window.PaddleOkuyucu?.var && EY.okuyucu !== "kendi" ? await eyPaddleOku(dosya) : null;
+    const paddle = window.PaddleOkuyucu?.var ? await eyPaddleOku(dosya) : null;
     const paddleHedef = !dogrusu && paddle && paddle.guven >= 0.8 ? temiz(paddle.okunan) : "";
     const hedef = dogrusu ? temiz(dogrusu) : paddleHedef;
     let parcalar = await resimParcalari(dosya, sayi, hedef ? hedef.length : sayi ? undefined : 0);
@@ -952,7 +995,7 @@ function eyTaramaHtml() {
       .map(
         (k, i) => `<div class="ey-kelime ${k.sonuc?.hata ? "hata" : ""}">
           <span class="ey-kno">${i + 1}</span><img src="${k.resim}" alt="${i + 1}. kelime">
-          <label><small>${k.okuyan === "paddle" ? "PaddleOCR" : "YZ"} okudu: <b>${esc(k.okunan || "–")}</b> ${eyRozet(k)}${k.okuyan === "paddle" && k.kendi ? ` <span class="muted" title="Kendi ağımızın (TensorFlow) okuması; eğitildikçe PaddleOCR'ye yaklaşır">· 🧠 kendi ağımız: ${esc(k.kendi.okunan || "–")}</span>` : ""}</small><input type="text" data-ek="${i}" value="${esc(k.metin)}" placeholder="Ne yazıyor?" autocomplete="off" spellcheck="false"></label>
+          <label><small>${eyOkuyanAd(k)} okudu: <b>${esc(k.okunan || "–")}</b> ${eyRozet(k)}<span class="muted">${esc(eyDigerOkuma(k))}</span></small><input type="text" data-ek="${i}" value="${esc(k.metin)}" placeholder="Ne yazıyor?" autocomplete="off" spellcheck="false"></label>
           <span class="ey-kbirlestir">${i > 0 ? `<button type="button" class="btn small" data-eybirlestir="${i}" title="Bu parçayı bir önceki kelimeyle birleştir (ör. ü'nün noktaları ayrı görünüyorsa)">🔗 Öncekiyle birleştir</button>` : ""}${k.cizgiler.some((c) => c.g) ? `<button type="button" class="btn small" data-eyayir="${i}" title="Elle birleştirmeyi geri al">✂️ Ayır</button>` : ""}</span>
           ${k.sonuc?.hata ? `<div class="ey-khata">⚠ ${esc(k.sonuc.hata)}</div>` : ""}</div>`
       )
@@ -1021,8 +1064,8 @@ EKRAN.elyazi = (el) => {
       <div class="card ey-dijital"><div class="ey-dijital-bas"><h2>🔤 Dijital yazı</h2><span class="small muted" id="eyDeneBilgi">${eyDeneBilgiHtml()}</span>
         <span class="ey-dijital-dugmeler"><button class="btn small" id="eyDeneKopya">📋 Kopyala</button></span></div>
         ${window.PaddleOkuyucu?.var ? `<div class="ey-okuyucu" role="group" aria-label="Okuyucu"><span class="small muted">Okuyan:</span>
-          ${[["birlikte", "🤝 Birlikte (en iyisi)"], ["kendi", "🧠 Yalnız kendi ağımız"], ["paddle", "🅿️ Yalnız PaddleOCR"]].map(([k, a]) => `<button type="button" class="btn small ${(EY.okuyucu || "birlikte") === k ? "primary" : ""}" data-okuyucu="${k}">${a}</button>`).join("")}</div>
-        <p class="small muted" style="margin:0 0 6px">Eğitimin işe yarayıp yaramadığını görmek için <b>Yalnız kendi ağımız</b>ı seçin: PaddleOCR'nin yardımı olmadan, yalnız sizin eğittiğiniz ağ okur.</p>` : ""}
+          ${eyOkuyucuDugmeleri()}</div>
+        <p class="small muted" style="margin:0 0 6px">Öğrencinin ne kadar öğrendiğini görmek için <b>🎓 Öğrenci</b>yi seçin: PaddleOCR'nin yardımı olmadan, yalnız kendi ağımız okur.</p>` : ""}
         <div id="eyDeneMetin" class="ey-dijital-metin" aria-live="polite">${eyDeneMetinHtml()}</div>
         <p class="small muted" style="margin:0">Altı turuncu çizili kelimelerden yapay zekâ emin değil. Yanlış okuduğu yazıyı ✍️ Eğitim ekranında öğretin.</p></div>
     </div>` : `    <div class="ey-calisma">
@@ -1032,13 +1075,15 @@ EKRAN.elyazi = (el) => {
         <div class="toolbar ey-alt"><span class="small muted" id="eyDurum"></span></div>
       </div>
       <div>
+        <div class="card" id="eyOgrKart"><h2>👩‍🏫 Öğretmen → 🎓 Öğrenci</h2>${eyOgrKartHtml()}</div>
         <div class="card"><h2>🔁 Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
         <div class="card"><h2>👁️ Yapay zekânın algıladığı</h2><div id="eyTarama">${eyTaramaHtml()}</div>
           ${so ? `<div class="ey-sonuc ok"><b>🤖 Son otomatik öğrenme (${esc(so.yazar)})</b>
             <ol class="ey-adim-sonuc"><li><b>Algıladı:</b> ${so.algilanan} kelime</li>
               <li><b>Sınadı:</b> ${so.emin} kelimeden emindi${so.duzeltilen ? `, ${so.duzeltilen} kelimeyi siz düzelttiniz` : ""}${so.atlanan ? `, ${so.atlanan} kelime emin olmadığı için atlandı` : ""}${so.hatali ? `, ${so.hatali} kelimede sorun var` : ""}</li>
               <li><b>Yerleştirdi:</b> ${so.ornek} harf/rakam veritabanına eklendi</li>
-              <li><b>Eğitildi:</b> ${so.egitildi ? `bu yazıyı okuma başarısı %${Math.round(so.once * 100)} → <b>%${Math.round(so.sonra * 100)}</b>` : "o sırada başka bir eğitim sürüyordu; veriler bir sonraki eğitimde kullanılacak"}</li></ol>
+              <li><b>Eğitildi:</b> ${so.egitildi ? `bu yazıyı okuma başarısı %${Math.round(so.once * 100)} → <b>%${Math.round(so.sonra * 100)}</b>` : so.ornek ? "o sırada başka bir eğitim sürüyordu; veriler bir sonraki eğitimde kullanılacak" : "harf örneği çıkmadı"}</li>
+              ${so.kelimeSay ? `<li><b>🎓 Öğrenci:</b> ${so.kelimeSay} kelime öğretmenden ders aldı${so.seviye?.sinav ? ` · öğretmenin <b>%${Math.round(so.seviye.seviye * 100)}</b> seviyesinde` : ""}</li>` : ""}</ol>
             <div class="ey-parcalar">${so.xs.map(([x, e]) => `<span class="ey-parca">${kucukResim(x)}<b>${esc(e)}</b></span>`).join("")}</div></div>` : ""}</div>
         <div class="card"><h2>🧠 Eğitim</h2>
           <p class="small" style="margin-top:0">Kalemle toplanan: <b>${kalem.filter((o) => o.tur === "harf").length}</b> harf, <b>${kalem.filter((o) => o.tur === "rakam").length}</b> rakam · ${kisiler.length} kişi.</p>
@@ -1079,7 +1124,17 @@ EKRAN.elyazi = (el) => {
     eyOkunmus.clear(); // eğitimden sonra yapay zekâ değişmiş olabilir: yazı yeniden okunur
     if (EY.deneCizgiler.length) eyDeneOku();
   }
-  el.querySelectorAll("[data-okuyucu]").forEach((b) => (b.onclick = () => ((EY.okuyucu = b.dataset.okuyucu), eyAyarKaydet(), ciz())));
+  el.querySelectorAll("[data-okuyucu]").forEach((b) => (b.onclick = () => ((EY.okuyucu = b.dataset.okuyucu), eyAyarKaydet(), eyOkunmus.clear(), ciz(), EY.cizgiler.length && eyA4OkuZamanla())));
+  el.querySelector("#ogrEgit")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    e.target.innerHTML = `<span class="spinner"></span> Öğrenci öğreniyor…`;
+    const r = await ogrEgit("elle");
+    const d = OGR.durum;
+    if (r) sonucKarti(true, "Öğrenci eğitildi", [r.kabul ? "Öğrencinin yeni hâli kabul edildi" : "Yeni hâl sınavda eskisinden iyi değildi; eski hâl korundu", ...(d?.sinav ? [`Öğretmenin %${Math.round(d.seviye * 100)} seviyesinde (${d.sinav} sınav kelimesi)`] : [])]);
+    else toast("Şu an eğitilemedi (başka bir eğitim sürüyor ya da ders yok).");
+    eyOkunmus.clear();
+    ciz();
+  });
   el.querySelectorAll("[data-eysekme]").forEach((b) => (b.onclick = () => ((EY.sekme = b.dataset.eysekme), eyAyarKaydet(), ciz())));
   el.querySelector("#eyDeneKopya")?.addEventListener("click", async () => {
     const satirlar = [];
@@ -1165,7 +1220,8 @@ EKRAN.elyazi = (el) => {
     const d = EY.deneme;
     if (!kim) return sonucKarti(false, "Önce yazan kişiyi seçin");
     await DB.putCok("yzOrnekler", d.parcalar.map((p, k) => ({ tur: d.tur, x: p.x, y: d.tur === "rakam" ? +d.hedef[k] : YapayZeka.harfSinifi(d.hedef[k]), etiket: d.hedef[k], kaynak: "kalem", ...kim, kagit: "foto", tarih: simdi() })));
-    toast(`${d.parcalar.length} örnek kaydedildi (${kim.yazar}).`);
+    const ks = d.paddle?.ders && d.hedef ? await ogrOrnekKaydet([{ ders: d.paddle.ders, duzeltme: d.hedefPaddle ? null : d.hedef, ...kim, kaynak: "foto" }]) : 0;
+    toast(`${d.parcalar.length} örnek${ks ? " ve 1 kelime dersi" : ""} kaydedildi (${kim.yazar}).`);
     EY.deneme = null;
     ciz();
   });

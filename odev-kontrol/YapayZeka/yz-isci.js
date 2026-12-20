@@ -157,6 +157,9 @@ function YZ_ISCI() {
       const yeni = { isaret: await Y.modelAc(k.isaret), rakam: await Y.modelAc(k.rakam) };
       const h = k.harf || BAS.harf;
       yeni.harf = h ? await Y.modelAc(h) : null;
+      // Öğrenci (kelime ağı): kayıtlı değilse boş (hiç eğitilmemiş) ağ; öğretmenden öğrendikçe gelişir
+      const kel = kayit?.kelime || BAS.kelime;
+      yeni.kelime = kel ? await Y.modelAc(kel) : Y.kelimeModeliKur();
       for (const t of Object.keys(yeni)) {
         const e = M[t];
         M[t] = yeni[t];
@@ -184,7 +187,48 @@ function YZ_ISCI() {
         return out;
       }),
     tahmin: ({ tur, xs }) => kullan(() => (tur === "harf" ? Y.harfTahmin(M.harf, xs) : tur === "rakam" ? Y.rakamTahmin(M.rakam, xs) : Y.isaretTahmin(M.isaret, xs))),
-    paketle: () => kullan(async () => ({ isaret: await Y.modelPaketle(M.isaret), rakam: await Y.modelPaketle(M.rakam), harf: M.harf ? await Y.modelPaketle(M.harf) : null })),
+    paketle: () => kullan(async () => ({ isaret: await Y.modelPaketle(M.isaret), rakam: await Y.modelPaketle(M.rakam), harf: M.harf ? await Y.modelPaketle(M.harf) : null, kelime: M.kelime ? await Y.modelPaketle(M.kelime) : null })),
+    /** Öğrenci (kelime ağı) okur: xs [{girdi, w}] → [{metin, guven}] */
+    kelimeOku: ({ xs, anahtar }) => kullan(() => Y.kelimeTahmin(M.kelime, xs, anahtar)),
+    /** Öğrenciyi öğretmenin dersleriyle eğitir. Sınav kelimelerinde eskisinden kötüyse kabul edilmez.
+        Puan: okuduğunun doğru metne benzerliği (0-1) ortalaması. */
+    kelimeEgit: ({ egitim, sinama, anahtar, epoch, mod }) =>
+      kullan(async () => {
+        durdur = false;
+        const puan = async (m) => {
+          if (!sinama.length) return null;
+          const t = await Y.kelimeTahmin(m, sinama, anahtar);
+          return t.reduce((a, v, i) => a + Y.metinBenzerlik(v.metin, sinama[i].hedef), 0) / sinama.length;
+        };
+        const eski = M.kelime;
+        const once = await puan(eski);
+        const yeni = await Y.modelAc(await Y.modelPaketle(eski));
+        const r = await Y.kelimeEgit(yeni, egitim, anahtar, {
+          epoch,
+          durdur: mod === "bosta" ? () => durdur : null,
+          ilerleme: (e, n, k) => olay({ tip: "ilerleme", tur: "kelime", mod: mod || "elle", epoch: e, toplam: n, kayip: k }),
+        });
+        if (r.durduruldu) {
+          yeni.dispose();
+          return { durduruldu: true };
+        }
+        const sonra = await puan(yeni);
+        // Öğrenci henüz işe yarar değilken (sınavda %30 altı) yeni hâl hep kabul edilir: yoksa öğrenme her seferinde sıfırlanır.
+        const kabul = once == null || sonra == null || once < 0.3 || sonra >= once - 0.01;
+        if (kabul) {
+          M.kelime = yeni;
+          at(eski);
+        } else yeni.dispose();
+        return { once, sonra, kabul, kayip: r.kayip };
+      }),
+    /** Öğrenciyi sıfırlar (hiç eğitilmemiş ağ). */
+    kelimeSifirla: () =>
+      kullan(async () => {
+        const e = M.kelime;
+        M.kelime = Y.kelimeModeliKur();
+        at(e);
+        return true;
+      }),
     /** Bir ağı eğitir. mod "elle": öğretmen düzeltmeleri + bütün tekrar örnekleri; mod "bosta": küçük, durdurulabilir eğitim.
         Yeni hâl sınamada eskisinden kötüyse kabul edilmez, eski ağ kalır. */
     egit: ({ tur, egitim, sinama, mod, epoch, ogrenmeOrani }) =>

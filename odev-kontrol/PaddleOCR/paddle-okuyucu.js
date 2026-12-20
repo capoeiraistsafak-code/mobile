@@ -59,7 +59,13 @@ self.onmessage = async (e) => {
         } else if (b && b === onceki && harfler.length) harfler[harfler.length - 1].p = Math.max(harfler[harfler.length - 1].p, y.data[t * C + b]);
         onceki = b;
       }
-      return self.postMessage({ id, sonuc: { metin, harfler } });
+      // Öğrenci için öğretmenin dersi: her zaman adımında 128 harfin olasılığı (0-255'e sıkıştırılmış)
+      let olasilik = null;
+      if (veri.ogrenci) {
+        olasilik = new Uint8Array(T * C);
+        for (let i = 0; i < T * C; i++) olasilik[i] = Math.round(y.data[i] * 255);
+      }
+      return self.postMessage({ id, sonuc: { metin, harfler, T, olasilik } }, olasilik ? [olasilik.buffer] : []);
     }
   } catch (er) {
     self.postMessage({ id, hata: String(er && er.message || er) });
@@ -112,71 +118,28 @@ self.onmessage = async (e) => {
     return durum.yukleniyor;
   }
 
-  const tuval = (w, h) => (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h }));
-  /** Mürekkebin kutusunu bulur: arka plan aydınlığı tahmin edilir, ondan belirgin koyu pikseller yazıdır. */
-  function kirp(kaynak) {
-    const W = kaynak.width;
-    const H = kaynak.height;
-    if (!W || !H) return null;
-    const o = Math.min(1, 400 / Math.max(W, H));
-    const w = Math.max(1, Math.round(W * o));
-    const h = Math.max(1, Math.round(H * o));
-    const x = tuval(w, h).getContext("2d", { willReadFrequently: true });
-    x.drawImage(kaynak, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h).data;
-    const L = new Float32Array(w * h);
-    const hist = new Uint32Array(256);
-    for (let i = 0; i < w * h; i++) {
-      L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-      hist[L[i] | 0]++;
-    }
-    // arka plan: aydınlığın %70'lik dilimi (kâğıt çoğunluktadır)
-    let say = 0;
-    let bg = 255;
-    for (let v = 0; v < 256; v++) if ((say += hist[v]) >= w * h * 0.7) { bg = v; break; }
-    const esik = bg * 0.72;
-    const sat = new Uint32Array(h);
-    const sut = new Uint32Array(w);
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (L[y * w + i] < esik) (sat[y]++, sut[i]++);
-    // kenardaki gölge şeritleri yazı sayılmasın: %3 kenar payı atlanır, çok seyrek satır/sütun gürültüdür
-    const m = Math.round(Math.min(w, h) * 0.03);
-    const ilk = (a, n, az) => { for (let i = m; i < n - m; i++) if (a[i] > az) return i; return -1; };
-    const son = (a, n, az) => { for (let i = n - 1 - m; i >= m; i--) if (a[i] > az) return i; return -1; };
-    const y0 = ilk(sat, h, 0);
-    if (y0 < 0) return { x: 0, y: 0, w: W, h: H };
-    const y1 = son(sat, h, 0);
-    const x0 = ilk(sut, w, 0);
-    const x1 = son(sut, w, 0);
-    const p = Math.round((y1 - y0 + 1) * 0.12);
-    const bx0 = Math.max(0, x0 - p), by0 = Math.max(0, y0 - p), bx1 = Math.min(w - 1, x1 + p), by1 = Math.min(h - 1, y1 + p);
-    return { x: bx0 / o, y: by0 / o, w: (bx1 - bx0 + 1) / o, h: (by1 - by0 + 1) / o };
-  }
   /** Bir kelime resmini (canvas, ImageBitmap, img ya da Blob) okur.
       Döner: { metin, guven (0-1, harflerin en düşüğü ile ortalamanın karışımı), harfler: [{h, p, h2, p2, t}] } */
-  async function oku(kaynak, { kenar = 4 } = {}) {
+  async function oku(kaynak, { kenar = 4, ogrenci = false } = {}) {
     await kur();
-    if (kaynak instanceof Blob || (typeof ImageData !== "undefined" && kaynak instanceof ImageData)) kaynak = await createImageBitmap(kaynak);
-    // Yazının olduğu yer kırpılır (fotoğraftaki boş kâğıt ve gölgeler okumayı bozar).
-    const k = kirp(kaynak);
-    if (!k) return { metin: "", guven: 0, harfler: [] };
-    const sw = k.w;
-    const sh = k.h;
-    const H = 48;
-    const w = Math.max(16, Math.min(1600, Math.round((sw / sh) * (H - 2 * kenar)) + 2 * kenar));
-    const c = tuval(w, H);
-    const x = c.getContext("2d", { willReadFrequently: true });
-    x.fillStyle = "#fff";
-    x.fillRect(0, 0, w, H);
-    x.drawImage(kaynak, k.x, k.y, k.w, k.h, kenar, kenar, w - 2 * kenar, H - 2 * kenar);
-    const d = x.getImageData(0, 0, w, H).data;
-    const n = w * H;
-    const t = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) t[k * n + i] = d[i * 4 + k] / 127.5 - 1;
-    const r = await gonder("oku", { w, h: H, x: t }, [t.buffer]);
+    const hz = await window.KelimeResmi.hazirla(kaynak, { kenar, ogrenci });
+    if (!hz) return { metin: "", guven: 0, harfler: [] };
+    const { w, rgb: t, girdi, kw } = hz;
+    const H = window.KelimeResmi.H;
+    const r = await gonder("oku", { w, h: H, x: t, ogrenci }, [t.buffer]);
     durum.okunan++;
     const ps = r.harfler.map((h) => h.p);
     const guven = ps.length ? 0.5 * Math.min(...ps) + 0.5 * (ps.reduce((a, b) => a + b, 0) / ps.length) : 0;
-    return { metin: r.metin.normalize("NFKC").trim(), guven, harfler: r.harfler };
+    const sonuc = { metin: r.metin.normalize("NFKC").trim(), guven, harfler: r.harfler };
+    if (ogrenci) {
+      // boş kısmın dersi: "boşluk" (CTC boş sınıfı, 0) kesin
+      const C = r.olasilik.length / r.T, T = kw / 8;
+      const olasilik = new Uint8Array(T * C);
+      olasilik.set(r.olasilik.subarray(0, Math.min(r.T, T) * C));
+      for (let t = r.T; t < T; t++) olasilik[t * C] = 255;
+      Object.assign(sonuc, { ders: { girdi, w: kw, T, olasilik, ham: r.metin } });
+    }
+    return sonuc;
   }
   /** İki yazının benzerliği (0-1): Türkçe küçük harfe çevirip harf düzeyinde düzenleme uzaklığı. */
   function benzerlik(a, b) {
@@ -191,5 +154,5 @@ self.onmessage = async (e) => {
     }
     return Math.max(0, 1 - o[b.length] / Math.max(a.length, b.length));
   }
-  window.PaddleOkuyucu = { benzerlik, var: !!V, durum, kur, oku, surum: V ? V.surum : null };
+  window.PaddleOkuyucu = { benzerlik, var: !!(V && window.KelimeResmi), durum, kur, oku, anahtar: V ? V.anahtar : [], surum: V ? V.surum : null };
 })();

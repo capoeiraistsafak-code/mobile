@@ -98,6 +98,7 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
 **Veri derleme:** Eğitim örnekleri çok çoğalınca (20.000'i geçince) yapay zekâ eğitimden önce veriyi kendisi derler. Elle de yapılabilir: **Yapay Zekâ** ve **El Yazısı** sayfalarında **🗜️ Verileri derle** kartı var.
 - **🗜️ Verileri derle:** birebir aynı örnekler teke iner. Neredeyse aynı olanlar (ör. aynı kişinin 100 "i"sinden sonucu değiştirmeyen fazlalar) çıkarılır; her harfte en az 30 örnek kalır. Bir harf için 400 örneği geçince en farklı yazılar tutulur. Öğretmenin ve kalemin örnekleri önceliklidir. Ardından her harf ve rakam için kalan tutarlı örneklerden bir **🧩 şablon** (o harfin tipik şekli) oluşturulur ve kartta gösterilir. Şablona aykırı örnekler şablona katılmaz.
 - **🧭 Tutarlılık derle:** bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Üç ölçüt birlikte kullanılır: harfin şablonu, en benzer 7 örnek (komşular) ve yapay zekânın kendi görüşü. Yapay zekâ kayıtlı harfi doğruluyorsa örneğe dokunulmaz. Bulunanlar önce resimleriyle gösterilir; işareti kaldırılanlar kalır, **✓ Seçilenleri çıkar** ile çıkarılır. Çıkarılanlar saklanır: **↩️ Çıkarılanları geri al** hepsini geri getirir.
+- **🤖 Otomatik:** tutarlılık derlemeyi kendisi yapar: yalnız çok emin olduklarını seçip çıkarır (yapay zekâ başka harf diyor ve %98'den emin, komşular ya da şablon da aynı şeyi söylüyor; öğretmenden gelen örneklere dokunmaz). Emin olmadıklarını bırakır. Çıkarılanlar ↩️ ile geri alınabilir.
 - Şık (işaret) örneklerinde yalnız birebir aynı olanlar çıkarılır: kutu çerçevesi her resimde aynı olduğundan piksel benzerliği orada ayırt edici değil. Hesap `YapayZeka/derleme.js` dosyasındadır.
 
 Derlemeden önce yedek almak isterseniz **Eğitimi yedekle**yi kullanın.
@@ -277,3 +278,10 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 ## Fikrî mülkiyet
 
 © 2026 Şafak Ulusoy. Tüm hakları saklıdır. Bu programın fikrî mülkiyet hakkı vardır; izinsiz kopyalanması, çoğaltılması, değiştirilmesi ve dağıtılması yasaktır. Ayrıntılar: `LICENSE.txt`.
+
+## 👩‍🏫 Öğretmen → 🎓 Öğrenci (PaddleOCR'den kendi sisteme geçiş)
+
+- **Öğretmen = PaddleOCR:** El Yazısı A4 pencerelerinde ve fotoğraflı kontrolde kelimeleri okur. Her okuma bir "ders" olarak saklanır (kelime resmi + öğretmenin harf harf olasılıkları; düzeltme yaptıysanız düzeltme).
+- **Öğrenci = bizim TensorFlow kelime ağımız:** PaddleOCR'nin ağırlıklarını içermez, derslerden öğrenir (bilgi damıtma). Kalemle yazma bittikten sonra ve "Öğrenciyi eğit" ile eğitilir.
+- **Seviye:** Her 5. ders sınavdır, eğitimde kullanılmaz. Seviye = öğrencinin sınav puanı ÷ öğretmenin puanı. Kart yazar yazar da gösterir.
+- **Geçiş:** Seviye %98 ve en az 30 sınav olunca "öğrenci hazır" yazar; okuyucu düğmesinden **Öğrenci** seçilir. Ondan sonra PaddleOCR klasörü silinse de program çalışır.

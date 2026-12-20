@@ -165,7 +165,9 @@
    *  1) şablon: örnek kendi sınıfının şablonuna aykırı ya da başka bir sınıfın şablonuna daha yakın;
    *  2) komşular: en benzer K örneğin çoğu (7'de en az 5) tek bir başka sınıftan
    *     ya da sinir ağı (ag: Map örnek → { sinif, p }) %95'ten emin başka harf diyor.
-   *  Ağ %95'ten emin başka harf diyorsa şablon ölçütü aranmaz; ağ kayıtlı harfi doğruluyorsa örneğe dokunulmaz. */
+   *  Ağ %95'ten emin başka harf diyorsa şablon ölçütü aranmaz; ağ kayıtlı harfi doğruluyorsa örneğe dokunulmaz.
+   *  kesin: true → otomatik çıkarılabilir (ağ %98+ emin ve komşular ya da şablon aynı harfi gösteriyor;
+   *  öğretmen düzeltmesi değil). Ağ yoksa hiçbir aday kesin sayılmaz. */
   function tutarsizlar(ornekler, { K = 7, ag = null } = {}) {
     const gruplar = grupla((ornekler || []).filter((o) => o.tur === "harf" || o.tur === "rakam"));
     const sab = sablonlar(null, gruplar);
@@ -184,30 +186,38 @@
           const b = benzerlik(g.vs[i], t.v);
           if (b > diger) (diger = b), (benzedigi = t.y);
         }
+        // en benzer K komşu (kendisi hariç) ve aralarında en çok hangi başka harf var
+        const komsular = () => {
+          const enler = [];
+          for (const p of hepsi[g.tur]) {
+            if (p.v === g.vs[i]) continue;
+            const b = benzerlik(g.vs[i], p.v);
+            if (enler.length < K) enler.push([b, p.y]), enler.sort((x, y) => y[0] - x[0]);
+            else if (b > enler[K - 1][0]) (enler[K - 1] = [b, p.y]), enler.sort((x, y) => y[0] - x[0]);
+          }
+          const say = new Map();
+          for (const e of enler) if (e[1] !== g.y) say.set(e[1], (say.get(e[1]) || 0) + 1);
+          const [cok, adet] = [...say].sort((x, y) => y[1] - x[1])[0] || [null, 0];
+          return { cok, adet };
+        };
         const t = ag && ag.get(o); // sinir ağının bu resim için dediği: { sinif, p }
         const agKarsi = t && t.sinif !== g.y; // ağ başka harf diyor
         if (t && !agKarsi) return; // ağ kayıtlı harfi doğruluyor: dokunma
         // Ağ çok emin başka harf diyor: ağ binlerce örnekten öğrendiği için ("i" ile "f" gibi) piksel
         // şablonunun ayıramadığını ayırır.
         if (agKarsi && t.p >= 0.95) {
-          adaylar.push({ o, benzedigi: t.sinif, kendi, diger, puan: 1 + t.p + diger - kendi });
+          const k = komsular();
+          // KESİN (otomatik çıkarılabilir): ağ %98+ emin VE komşular ya da şablon da aynı harfi gösteriyor.
+          // Öğretmenin elle düzelttiği örnek hiçbir zaman kesin sayılmaz (önemli veri; yalnız elle çıkarılır).
+          const kesin = o.kaynak !== "ogretmen" && t.p >= 0.98 && ((k.cok === t.sinif && k.adet >= 4) || (benzedigi === t.sinif && diger > kendi));
+          adaylar.push({ o, benzedigi: t.sinif, kendi, diger, p: t.p, komsu: k, kesin, puan: 1 + t.p + diger - kendi + (kesin ? 1 : 0) });
           return;
         }
         if (!(kendi < s.ortanca - 2 * s.sapma || diger > kendi - 0.02)) return; // şablona uyuyor
-        // en benzer K komşu (kendisi hariç)
-        const enler = [];
-        for (const p of hepsi[g.tur]) {
-          if (p.v === g.vs[i]) continue;
-          const b = benzerlik(g.vs[i], p.v);
-          if (enler.length < K) enler.push([b, p.y]), enler.sort((x, y) => y[0] - x[0]);
-          else if (b > enler[K - 1][0]) (enler[K - 1] = [b, p.y]), enler.sort((x, y) => y[0] - x[0]);
-        }
-        const say = new Map();
-        for (const e of enler) if (e[1] !== g.y) say.set(e[1], (say.get(e[1]) || 0) + 1);
-        const [cok, adet] = [...say].sort((x, y) => y[1] - x[1])[0] || [null, 0];
+        const { cok, adet } = komsular();
         if (adet < Math.ceil(K * 0.7)) return; // komşuların çoğu (7'de 5) tek bir başka harften
         if (agKarsi && t.sinif !== cok && t.p < 0.6) return; // ağ ile komşular başka başka şey diyor
-        adaylar.push({ o, benzedigi: cok, kendi, diger, puan: diger - kendi + (s.ortanca - kendi) });
+        adaylar.push({ o, benzedigi: cok, kendi, diger, p: t ? t.p : null, komsu: { cok, adet }, kesin: false, puan: diger - kendi + (s.ortanca - kendi) });
       });
       adaylar.sort((p, q) => q.puan - p.puan);
       sonuc.push(...adaylar.slice(0, Math.max(1, Math.floor(g.ornekler.length * AYAR.enCokAtilanOran))));
