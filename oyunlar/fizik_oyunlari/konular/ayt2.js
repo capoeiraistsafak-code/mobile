@@ -22,7 +22,7 @@
     data: [['g', '10 m/s²'], ['Hava direnci', 'yok']],
     S0: () => ({ v0: 50, th: 37, tt: 0, kos: 0, mod: 'egik', h0: 0, iz: [] }),
     kur(g) {
-      const namlu = FZ.topArabasi(g, TOP5); const masa = kutu(g, 2.4, 1, 1.4, 0x92400e, -9.1, 0.5, 0); masa.visible = false;
+      const namlu = FZ.topArabasi(g, TOP5); const masa = FZ.kaleBurcu(g, 2.4, 1.4); masa.position.x = -9.1; masa.visible = false;   // yatay atış: taş kale burcu
       const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
       const iz = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xb45309 })); g.add(iz);
       // atış efekti: namlu ağzında alev + barut dumanı
@@ -40,7 +40,7 @@
       // top yalnız gerçek top atışında: serbest bırakmada (v0 = 0) cisim masa kenarından bırakılır, düşey atışta (θ ≥ 80°) top yerden yukarı atılır
       const topYok = S.v0 < 1e-6 || (!yatay && S.th >= 80);
       const taban = topYok ? (yatay ? S.h0 * K5 : 0) : yatay ? Math.max(0.02, S.h0 * K5 + R5 - 0.8 * TOP5) : 0;
-      o.masa.visible = yatay; o.masa.scale.y = taban; o.masa.position.y = taban / 2;
+      o.masa.visible = yatay; o.masa.boy(taban);
       o.namlu.position.set(0, taban, 0); o.namlu.aci(th); const ag = o.namlu.agiz(); o.namlu.position.x += -8 - ag.x;
       // gülle atıştan önce namlunun İÇİNDE durur; atılınca namlu ekseni boyunca ilerleyip ağızdan çıkar (ilk hız namlu doğrultusunda)
       o.namlu.visible = !topYok; const P0 = topYok ? V3(-8, taban + R5, 0) : o.namlu.nokta(0.45), U = V3(Math.cos(th), Math.sin(th), 0), agz = o.namlu.agiz();
@@ -111,7 +111,7 @@
       kutu(g, 7, 0.2, 1.4, 0x94a3b8, 4.5, 0, 0); kutu(g, 0.3, 1.4, 1.4, 0x64748b, 7.9, 0.7, 0);
       const yay = new THREE.Group(); yay.position.set(7.75, 0.5, 0); g.add(yay);
       { const pts = []; for (let i = 0; i <= 200; i++) { const a = i / 200 * 8 * Math.PI * 2; pts.push(V3(-1.5 * i / 200, Math.sin(a) * 0.25, Math.cos(a) * 0.25)); } yay.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, 0.04, 6, false), 0x22c55e, { edge: false })); }
-      const blok = kutu(g, 0.7, 0.6, 0.7, 0xef4444, 0, 0, 0);
+      const blok = FZ.takoz(g, 0.7, 0.6, 0.7, 0xd6a66a, 0, 0, 0, 0);
       kart('a6t', '', '#F5C400'); etiket('a6v', 'v', '#16a34a');
       return { L, H, aci, yay, blok, ov: ok(0x22c55e, 'a6v') };
     },

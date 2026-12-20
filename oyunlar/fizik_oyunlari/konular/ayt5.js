@@ -136,7 +136,7 @@
       kutu(g, 0.3, 1.6, 1.2, 0x64748b, -4, 0.8, 0);
       const yay = new THREE.Group(); yay.position.set(-3.85, 0.5, 0); g.add(yay);
       { const pts = []; for (let i = 0; i <= 240; i++) { const a = i / 240 * 12 * Math.PI * 2; pts.push(V3(i / 240, Math.sin(a) * 0.22, Math.cos(a) * 0.22)); } yay.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.035, 6, false), 0x22c55e, { edge: false })); }
-      const blok = kutu(g, 0.8, 0.8, 0.8, 0xef4444, 0, 0.45, 0);
+      const blok = FZ.takoz(g, 0.8, 0.8, 0.8, 0xd6a66a, 0, 0.45, 0, 0);
       const den = FZ.cizgi(g, 0x334155); FZ.setLine(den, [V3(0, 0.05, 0.8), V3(0, 1.6, 0.8)]);
       const izl = FZ.cizgi(g, 0x2563eb); izl.material.dashSize = 100; izl.material.gapSize = 0;
       etiket('h19v', 'v', '#16a34a'); etiket('h19a', 'a', '#7c3aed'); kart('h19t', '', '#F5C400'); etiket('h19o', 'denge', '#334155');

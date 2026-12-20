@@ -125,7 +125,7 @@
     kur(g) {
       kutu(g, 7, 0.3, 2, 0x92400e, -1, 2.85, 0); for (const x of [-4.2, 2.2]) kutu(g, 0.25, 2.7, 0.25, 0x78350f, x, 1.35, 0.7);
       const mak = silindir(g, 0.3, 0.3, 0.2, 0x64748b, 2.6, 3.3, 0); mak.rotation.x = Math.PI / 2;
-      const A = kutu(g, 1, 0.8, 0.8, 0x3b82f6, 0, 3.4, 0), B = kutu(g, 0.6, 0.6, 0.6, 0xef4444, 2.9, 1.8, 0);
+      const A = FZ.takoz(g, 1, 0.8, 0.8, 0xd6a66a, 0, 3.4, 0, 1), B = new THREE.Group(); g.add(B); FZ.agirlik(B, 0xef4444, 0.6, 0.25).position.y = -0.3;   // masada ahşap takoz, sarkan kancalı kütle
       const ip1 = silindir(g, 0.02, 0.02, 1, 0x111827, 0, 3.4, 0, { edge: false }), ip2 = silindir(g, 0.02, 0.02, 1, 0x111827, 2.9, 2.5, 0, { edge: false }); ip1.rotation.z = Math.PI / 2;
       etiket('n3a', 'a', '#9333ea'); etiket('n3T', 'T', '#7c3aed'); etiket('n3G', 'm<sub>B</sub>g', '#dc2626'); etiket('n3f', 'f<sub>s</sub>', '#ea580c'); etiket('n3T2', 'T', '#7c3aed'); kart('n3t', '', '#F5C400');
       return { A, B, ip1, ip2, oa: ok(0xa855f7, 'n3a'), oT: ok(0x8b5cf6, 'n3T'), oG: ok(0xef4444, 'n3G'), of: ok(0xf97316, 'n3f'), oT2: ok(0x8b5cf6, 'n3T2') };

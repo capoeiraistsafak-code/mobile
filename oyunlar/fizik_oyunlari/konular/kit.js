@@ -511,6 +511,48 @@
       ser(cw * 0.95, ch * 0.95, B * 0.4, RK[(n++ * 7 + i) % RK.length], -L * 0.3 + i * cw * 1.02 + L * 0.04, H + 0.02 + ch / 2 + k * ch, (j - 0.5) * B * 0.42);
     a.userData.boy = { L, B, H, su }; return a; };
 
+  // ---------- Ahşap takoz (laboratuvar sürtünme takozu gibi): kenarları yuvarlatılmış, ahşap damarlı, boyalı (renk tonu), bir yüzünde
+  // ip/dinamometre kancası. Merkezi orijinde; kutu() gibi tek Mesh döndürür (position/scale/rotation aynı kullanılır). kanca: +1 → +x yüzü, −1 → −x yüzü, 0 → yok
+  FZ.ahsapDoku = (() => { let tx = null; return () => { if (tx) return tx; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
+    c.fillStyle = '#efe2cc'; c.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 22; i++) { const y0 = i * 6 + (i * 37 % 5); c.strokeStyle = `rgba(120,80,40,${0.10 + (i % 4) * 0.05})`; c.lineWidth = 1 + (i % 3);
+      c.beginPath(); for (let x = 0; x <= 128; x += 8) { const y = y0 + Math.sin(x / 20 + i) * 2.2; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+    tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return tx; }; })();
+  FZ.takoz = (g, w, h, d, renk = 0xd6a66a, x = 0, y = 0, z = 0, kanca = 1) => {
+    const r = Math.min(w, h, d) * 0.08, sh = new THREE.Shape(), W = w / 2 - r, H = h / 2 - r;
+    sh.moveTo(-W, -h / 2); sh.lineTo(W, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -H); sh.lineTo(w / 2, H); sh.quadraticCurveTo(w / 2, h / 2, W, h / 2);
+    sh.lineTo(-W, h / 2); sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, H); sh.lineTo(-w / 2, -H); sh.quadraticCurveTo(-w / 2, -h / 2, -W, -h / 2);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: 0, bevelSegments: 2, curveSegments: 4 }); geo.translate(0, 0, -(d - 2 * r) / 2);
+    const tx = FZ.ahsapDoku(); geo.attributes.uv && geo.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 0.9; });
+    const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: renk, map: tx, shininess: 25 })); m.castShadow = true; m.receiveShadow = true; m.position.set(x, y, z); g.add(m);
+    if (kanca) { const MT = new THREE.MeshPhongMaterial({ color: 0x9ca3af, shininess: 90 });
+      const v = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), MT); v.rotation.z = Math.PI / 2; v.position.set(kanca * (w / 2 + 0.03), 0, 0); m.add(v);
+      const hk = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12), MT); hk.rotation.y = Math.PI / 2; hk.rotation.x = Math.PI / 2; hk.position.set(kanca * (w / 2 + 0.085), 0, 0); m.add(hk); }
+    return m; };
+
+  // ---------- Taş kale burcu (kale surlarındaki top mevzisi gibi): kesme taş örgü dokusu, üstte mazgallı siper (ön ortası açık:
+  // top/cisim oradan atılır), üst kenarda taş korniş. a.boy(h): burcun yüksekliğini ayarlar (taban y = 0, üst yüzey y = h)
+  FZ.kaleBurcu = (g, w = 2.4, d = 1.4) => { const a = new THREE.Group(); g.add(a);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
+    c.fillStyle = '#6b6258'; c.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 4; r++) for (let k = -1; k < 4; k++) { const x = k * 40 + (r % 2) * 20, t = 150 + ((r * 7 + k * 13) % 5) * 12;
+      c.fillStyle = `rgb(${t},${t - 8},${t - 22})`; c.fillRect(x + 2, r * 32 + 2, 36, 28);
+      c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x + 2, r * 32 + 26, 36, 4); }
+    const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace || tx.colorSpace;
+    const MT = new THREE.MeshLambertMaterial({ map: tx });
+    const gv = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), MT); gv.castShadow = gv.receiveShadow = true; a.add(gv);
+    const ust = new THREE.Group(); a.add(ust); const TM = new THREE.MeshLambertMaterial({ color: 0x8a8076 });
+    const kor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.08, d + 0.12), TM); kor.position.y = -0.04; kor.castShadow = true; ust.add(kor);
+    const tx2 = tx.clone(); tx2.repeat.set(0.35, 0.37); tx2.needsUpdate = true; const MD = new THREE.MeshLambertMaterial({ map: tx2 });
+    const mz = (x, z, sx, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.22, sz), MD); m.position.set(x, 0.11, z); m.castShadow = true; ust.add(m); };
+    const t = 0.14;   // siper kalınlığı; ön (+x) kenarda yalnız köşe dişleri (ortası açık), arka ve yanlarda diş–boşluk sırası
+    [-1, 1].forEach(sz => { mz(w / 2 - t / 2, sz * (d / 2 - 0.15), t, 0.3); mz(-w / 2 + t / 2, sz * (d / 2 - 0.15), t, 0.3); });
+    mz(-w / 2 + t / 2, 0, t, 0.3);
+    for (let i = 0; i < 4; i++) [-1, 1].forEach(sz => mz(-w / 2 + 0.25 + i * (w - 0.5) / 3, sz * (d / 2 - t / 2), 0.3, t));
+    a.boy = h => { h = Math.max(0.02, h); gv.scale.y = h; gv.position.y = h / 2; ust.position.y = h;
+      tx.repeat.set(w / 0.9, h / 0.6); tx.needsUpdate = false; };
+    a.boy(1); return a; };
+
   // ---------- Kürekli ahşap kayık (gerçek kayık fotoğraflarındaki gibi): kıçta düz ayna (transom), sivri ve yükselen baş,
   // bindirme (klinker) kaplama çizgileri, ahşap küpeşte, 3 oturak (thwart), ıskarmozlar, iki kürek ve oturan kürekçi.
   // Kürekçi kıça bakar (gerçekte kürekçi gidiş yönüne sırtını döner). Ölçüler 3,6 m'lik kayığa göre; burun +x, orijin omurga altı.

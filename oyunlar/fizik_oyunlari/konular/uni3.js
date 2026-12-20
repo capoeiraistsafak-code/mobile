@@ -196,9 +196,23 @@
     data: [['Atom', 'gümüş (tek dış elektron)'], ['Alan', 'düzgün olmayan (gradyanlı)']],
     S0: () => ({ mod: 'kuant', say: 0, zam: 0, kos: 0, n: 2 }),
     kur(g) {
-      kutu(g, 1, 1, 1, 0x7c2d12, -5.5, 0.9, 0);
-      const N = FZ.mesh(new THREE.CylinderGeometry(0.1, 0.6, 1, 4), 0xef4444); N.position.set(-0.5, 2.1, 0); N.rotation.y = Math.PI / 4; g.add(N);
-      kutu(g, 2.5, 0.4, 1.2, 0x3b82f6, -0.5, -0.05, 0); kutu(g, 2.5, 0.4, 1.2, 0xef4444, -0.5, 2.55, 0);
+      // Fırın (gerçek düzenekteki gibi): ısıtıcı bobin sarılı paslanmaz silindir, ön kapakta küçük çıkış deliği, ayaklı
+      const met = new THREE.MeshPhongMaterial({ color: 0xb8bec6, shininess: 80 }), bak = new THREE.MeshPhongMaterial({ color: 0xb45309, shininess: 60 });
+      const fr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 24), met); fr.rotation.z = Math.PI / 2; fr.position.set(-5.5, 0.9, 0); fr.castShadow = true; g.add(fr);
+      for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 6, 24), bak); b.rotation.y = Math.PI / 2; b.position.set(-5.9 + i * 0.2, 0.9, 0); g.add(b); }
+      const kp = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 24), new THREE.MeshPhongMaterial({ color: 0x6b7280, shininess: 60 })); kp.rotation.z = Math.PI / 2; kp.position.set(-4.93, 0.9, 0); g.add(kp);
+      const dl = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: 0xfb923c })); dl.rotation.y = Math.PI / 2; dl.position.set(-4.895, 0.9, 0); g.add(dl);   // kızgın çıkış deliği
+      [-5.85, -5.15].forEach(x => silindir(g, 0.05, 0.05, 0.45, 0x475569, x, 0.22, 0, { edge: false }));
+      // Yarıklar (demeti inceltir): ortasında dar yarık bulunan iki levha
+      [-4.2, -3.2].forEach(x => { [1, -1].forEach(sy => kutu(g, 0.04, 0.5, 0.9, 0x374151, x, 0.9 + sy * 0.34, 0, { edge: false })); });
+      // Mıknatıs: üst kutup N bıçak ağzı (kırmızı), alt kutup S oluklu (mavi) — alan düzgün değildir (gradyanlı); arkada demir boyunduruk ve bakır sargılar
+      const prz = (pts, renk) => { const sh = new THREE.Shape(); pts.forEach(([z, y], i) => i ? sh.lineTo(z, y) : sh.moveTo(z, y)); sh.closePath();
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2.5, bevelEnabled: false }), new THREE.MeshPhongMaterial({ color: renk, shininess: 50 }));
+        m.rotation.y = Math.PI / 2; m.position.x = -1.75; m.castShadow = true; g.add(m); return m; };
+      prz([[-0.6, 2.75], [0.6, 2.75], [0.6, 2.2], [0.07, 1.6], [-0.07, 1.6], [-0.6, 2.2]], 0xdc2626);
+      prz([[-0.6, -0.25], [0.6, -0.25], [0.6, 0.2], [0.24, 0.2], [0.13, 0.06], [-0.13, 0.06], [-0.24, 0.2], [-0.6, 0.2]], 0x1d4ed8);
+      kutu(g, 2.5, 3.0, 0.3, 0x52525b, -0.5, 1.25, -0.75, { edge: false });
+      [0.45, 2.05].forEach(y => kutu(g, 2.2, 0.42, 0.42, 0xb45309, -0.5, y, -0.75, { edge: false }));
       const perde = kutu(g, 0.1, 3, 2, 0xf8fafc, 5, 0.9, 0);
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(1500 * 3), 3)); geo.setDrawRange(0, 0);
       const nk = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xdc2626, size: 0.07 })); nk.frustumCulled = false; g.add(nk);

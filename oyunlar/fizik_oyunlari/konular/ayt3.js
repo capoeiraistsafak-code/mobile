@@ -24,7 +24,7 @@
       kutu(g, 10, 0.2, 0.6, 0x64748b, 0, 5.2, 0);
       const ip = FZ.cizgi(g, 0x111827); const kol = new THREE.Group(); g.add(kol);
       kutu(kol, 8.2, 0.14, 0.4, 0xf59e0b, 0, 0, 0); for (let i = 0; i <= 8; i++) kutu(kol, 0.03, 0.18, 0.42, 0x111827, i - 4, 0, 0, { edge: false });
-      const b = [0xef4444, 0x3b82f6, 0x22c55e].map(c => kutu(kol, 0.5, 0.5, 0.5, c, 0, -0.35, 0));
+      const b = [0xef4444, 0x1d4ed8, 0x22c55e].map(c => { const w = new THREE.Group(); kol.add(w); FZ.agirlik(w, c, 0.5, 0.2).position.y = -0.25; return w; });   // kancalı laboratuvar kütleleri (merkezi orijinde)
       const km = FZ.mesh(new THREE.ConeGeometry(0.18, 0.4, 16), 0x9333ea); km.rotation.x = Math.PI; kol.add(km);
       etiket('k9m', 'KM', '#9333ea'); kart('k9t', '', '#F5C400'); ['k9a', 'k9b', 'k9c'].forEach((id, i) => kart(id, '', ['#ef4444', '#3b82f6', '#22c55e'][i]));
       return { ip, kol, b, km };
@@ -76,7 +76,7 @@
       kutu(g, 7, 0.25, 1, 0x64748b, 0, 6.6, 0);
       const sab = silindir(g, 0.5, 0.5, 0.2, 0x94a3b8, 1, 6, 0); sab.rotation.x = Math.PI / 2;
       const har = silindir(g, 0.5, 0.5, 0.2, 0xcbd5e1, 0, 3, 0); har.rotation.x = Math.PI / 2;
-      const yuk = kutu(g, 0.9, 0.9, 0.9, 0xef4444, 0, 2, 0), el = top(g, 0.1, 0xf1c27d, 1.5, 3, 0, { edge: false });
+      const yuk = new THREE.Group(); g.add(yuk); FZ.agirlik(yuk, 0x9ca3af, 0.9, 0.36).position.y = -0.45; const el = top(g, 0.1, 0xf1c27d, 1.5, 3, 0, { edge: false });
       kutu(g, 1.2, 1, 1.2, 0x78716c, 2.3, 0.5, 0);   // iskele
       const isci = FZ.insan(g, 0x0ea5e9, 1.5); isci.position.set(2.3, 1, 0); isci.rotation.y = Math.PI;   // ipi çeken kişi
       const ip = [FZ.cizgi(g, 0x111827), FZ.cizgi(g, 0x111827), FZ.cizgi(g, 0x111827), FZ.cizgi(g, 0x111827)];
