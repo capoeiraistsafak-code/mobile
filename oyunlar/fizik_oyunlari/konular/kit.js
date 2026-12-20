@@ -511,6 +511,73 @@
       ser(cw * 0.95, ch * 0.95, B * 0.4, RK[(n++ * 7 + i) % RK.length], -L * 0.3 + i * cw * 1.02 + L * 0.04, H + 0.02 + ch / 2 + k * ch, (j - 0.5) * B * 0.42);
     a.userData.boy = { L, B, H, su }; return a; };
 
+  // ---------- Kürekli ahşap kayık (gerçek kayık fotoğraflarındaki gibi): kıçta düz ayna (transom), sivri ve yükselen baş,
+  // bindirme (klinker) kaplama çizgileri, ahşap küpeşte, 3 oturak (thwart), ıskarmozlar, iki kürek ve oturan kürekçi.
+  // Kürekçi kıça bakar (gerçekte kürekçi gidiş yönüne sırtını döner). Ölçüler 3,6 m'lik kayığa göre; burun +x, orijin omurga altı.
+  // a.cek(faz): kürek çekme hareketi (faz 0–1 arası bir çekiş), a.userData.boy = { L, B, H, su }
+  FZ.kayik = (g, L = 1.2, ops = {}) => { const a = new THREE.Group(); g.add(a); const o = new THREE.Group(); o.scale.setScalar(L / 3.6); a.add(o);
+    const L0 = 3.6, B0 = 1.3, H0 = 0.5, SU = 0.2, NS = 26, NJ = 18;
+    const w = u => Math.max(0, B0 / 2 * (1 - Math.pow((u - 0.4) / (u > 0.4 ? 0.6 : 0.76), 2)));
+    const ust = u => H0 + 0.24 * Math.pow(u, 3) + 0.06 * Math.pow(1 - u, 2);
+    const alt = u => 0.4 * Math.pow(Math.max(0, (u - 0.62) / 0.38), 2) + 0.14 * Math.pow(Math.max(0, 1 - u / 0.25), 2);
+    const nok = (u, t) => { const th = t * Math.PI / 2, x = -L0 / 2 + u * L0, b = alt(u), h = ust(u);   // t: −1 sol küpeşte … 0 omurga … 1 sağ küpeşte
+      const z = w(u) * Math.sign(th) * Math.pow(Math.abs(Math.sin(th)), 0.75), y = b + (h - b) * (1 - Math.pow(Math.cos(th), 1.6));
+      return new THREE.Vector3(x, y, z); };
+    const pos = [], col = [], idx = [], C = new THREE.Color();
+    for (let i = 0; i <= NS; i++) for (let j = 0; j <= NJ; j++) { const u = i / NS, p = nok(u, -1 + 2 * j / NJ); pos.push(p.x, p.y, p.z);
+      C.setHex(p.y > ust(u) - 0.1 ? (ops.serit ?? 0x1d4ed8) : p.y < SU ? 0x9a3412 : (ops.renk ?? 0xf8fafc)); col.push(C.r, C.g, C.b); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NJ; j++) { const k = i * (NJ + 1) + j, n = k + NJ + 1; idx.push(k, n, k + 1, k + 1, n, n + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const dis = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, side: THREE.FrontSide })); dis.castShadow = true; o.add(dis);
+    const ic = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xc8915a, shininess: 20, side: THREE.BackSide })); o.add(ic);
+    const AH = new THREE.MeshPhongMaterial({ color: 0x7c4a1e, shininess: 40 }), AA = new THREE.MeshPhongMaterial({ color: 0xb7834f, shininess: 25 });
+    const boru = (pts, r, mat) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, r, 6, false), mat); o.add(m); return m; };
+    [-1, 1].forEach(t => boru([...Array(NS + 1)].map((_, i) => nok(i / NS, t)), 0.035, AH));                 // küpeşte
+    boru([...Array(NS + 1)].map((_, i) => nok(i / NS, 0).add(new THREE.Vector3(0, -0.015, 0))), 0.03, AH);  // omurga
+    const ciz = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.55 });            // bindirme kaplama çizgileri
+    [-0.82, -0.62, -0.42, 0.42, 0.62, 0.82].forEach(t => { const pts = [...Array(NS + 1)].map((_, i) => nok(i / NS, t).multiply(new THREE.Vector3(1, 1, 1.012)));
+      o.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ciz)); });
+    { const sh = new THREE.Shape(); for (let j = 0; j <= NJ; j++) { const p = nok(0, -1 + 2 * j / NJ); j ? sh.lineTo(p.z, p.y) : sh.moveTo(p.z, p.y); }   // kıç aynası
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshPhongMaterial({ color: 0xa16207, side: THREE.DoubleSide })); m.rotation.y = Math.PI / 2; m.position.x = -L0 / 2 + 0.005; o.add(m); }
+    const otur = u => { const x = -L0 / 2 + u * L0, y = ust(u) - 0.2, wd = w(u) * 2 * 0.86;                    // oturak (thwart)
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, wd), AA); m.position.set(x, y, 0); m.castShadow = true; o.add(m); return m; };
+    otur(0.16); const orta = otur(0.5); otur(0.78);
+    { const m = new THREE.Mesh(new THREE.BoxGeometry(L0 * 0.5, 0.02, 0.42), AA); m.position.set(-0.15, 0.12, 0); o.add(m); }   // döşeme tahtası
+    // ıskarmoz ve kürekler: oturağın biraz kıç tarafında; kürek boyu ≈ 2,2 m, sapın 0,65 m'si içeride
+    const iu = 0.43, ix = -L0 / 2 + iu * L0, iy = ust(iu) + 0.05, iz = w(iu) + 0.01, MET = new THREE.MeshPhongMaterial({ color: 0x9ca3af, shininess: 90 });
+    const kurek = [-1, 1].map(sz => { const pv = new THREE.Group(); pv.position.set(ix, iy, sz * iz); o.add(pv);
+      const is = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), MET); is.rotation.y = Math.PI / 2; pv.add(is);
+      const k = new THREE.Group(); pv.add(k); const KR = new THREE.MeshPhongMaterial({ color: 0xd6a66a, shininess: 30 });
+      const sap = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.2, 8), KR); sap.rotation.x = Math.PI / 2; sap.position.z = sz * (1.1 - 0.65); k.add(sap);
+      const kp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.14, 8), new THREE.MeshPhongMaterial({ color: 0x3f2a14 })); kp.rotation.x = Math.PI / 2; kp.position.z = -sz * 0.6; k.add(kp);   // el tutamağı
+      const pa = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.02, 0.55), KR); pa.position.z = sz * 1.3; k.add(pa);   // pala
+      return { pv, k, sz }; });
+    // oturan kürekçi (kıça, −x yönüne bakar); can yeleği turuncu-kırmızı
+    const T = new THREE.Group(); T.position.set(orta.position.x, orta.position.y + 0.02, 0); o.add(T);
+    const MP = (geo, c) => new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: c, shininess: 30 })), TEN = 0xf1c27d;
+    [-1, 1].forEach(sz => { const u = MP(new THREE.CylinderGeometry(0.075, 0.07, 0.45, 8), 0x1f3a6b); u.rotation.z = Math.PI / 2; u.position.set(-0.22, 0.06, sz * 0.11); T.add(u);
+      const b = MP(new THREE.CylinderGeometry(0.06, 0.055, 0.28, 8), 0x1f3a6b); b.position.set(-0.44, -0.07, sz * 0.11); T.add(b);
+      const ay = MP(new THREE.BoxGeometry(0.24, 0.07, 0.1), 0x111827); ay.position.set(-0.5, -0.22, sz * 0.11); T.add(ay); });
+    const gov = new THREE.Group(); T.add(gov); gov.position.y = 0.05;
+    const yel = MP(new THREE.CylinderGeometry(0.2, 0.19, 0.55, 10), 0xea580c); yel.position.y = 0.3; gov.add(yel);
+    const bas = MP(new THREE.SphereGeometry(0.13, 12, 10), TEN); bas.position.set(0, 0.72, 0); gov.add(bas);
+    const sac = MP(new THREE.SphereGeometry(0.137, 12, 8, 0, Math.PI * 2, 0, 1.25), 0x2b1d12); sac.position.set(0.012, 0.73, 0); gov.add(sac);
+    const kol = [-1, 1].map(sz => { const m = MP(new THREE.CylinderGeometry(0.045, 0.04, 1, 7), 0xea580c); gov.add(m); return m; });
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z), Y1 = v3(0, 1, 0);
+    a.cek = (faz = 0) => { const f = ((faz % 1) + 1) % 1, cekis = f < 0.55, p = cekis ? f / 0.55 : (f - 0.55) / 0.45;
+      const yaw = cekis ? -0.55 + 1.1 * p : 0.55 - 1.1 * p;      // pala: çekişte suyun içinde baştan kıça süpürülür, suyu geri iter → kayık ileri (başa doğru) gider
+      const kalk = cekis ? 0 : Math.sin(p * Math.PI) * 0.18 + 0.12;   // dönüşte pala sudan kalkar
+      kurek.forEach(({ k, sz }) => { k.rotation.set(0, 0, 0); k.rotateY(-sz * yaw); k.rotateX(sz * (0.32 - kalk)); });
+      gov.rotation.z = -yaw * 0.45;                                  // kürekçi çekişte geriye (başa) yaslanır
+      o.updateMatrixWorld(true);
+      kurek.forEach(({ k, sz }, i) => { const el = k.localToWorld(v3(0, 0, -sz * 0.6)), om = gov.localToWorld(v3(0, 0.55, sz * 0.2));
+        const E = o.worldToLocal(el.clone()), O = o.worldToLocal(om.clone()), Ti = T.position;
+        const pE = E.clone().sub(Ti), pO = O.clone().sub(Ti); const gi = gov.worldToLocal(el.clone()), go = gov.worldToLocal(om.clone());
+        const d = gi.clone().sub(go); kol[i].scale.y = d.length(); kol[i].position.copy(go).add(gi).multiplyScalar(0.5); kol[i].quaternion.setFromUnitVectors(Y1, d.normalize()); }); };
+    a.cek(0.3);
+    a.userData.boy = { L, B: B0 * L / L0, H: H0 * L / L0, su: SU * L / L0 }; return a; };
+
   // ---------- Su sineği (Gerris): ince uzun koyu gövde; kısa ön bacaklar, uzun orta ve arka bacaklar yana açılır ve
   // su yüzeyine iner; ayak uçları yüzeyi bastırıp küçük çukurlar yapar (yüzey gerilimi). Grup orijini = su yüzeyi ----------
   FZ.suSinegi = (g, s = 1) => { const a = new THREE.Group(); g.add(a); const M = new THREE.MeshPhongMaterial({ color: 0x3b2a1a, shininess: 50 });

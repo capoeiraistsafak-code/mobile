@@ -70,11 +70,7 @@
       kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, 3.75); kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, -3.75);
       const cizg = []; for (let i = 0; i < 14; i++) cizg.push(kutu(g, 0.8, 0.02, 0.06, 0x93c5fd, -7 + i * 1.1, 0.08, -2.2 + (i % 5) * 1.1, { edge: false, cast: false }));
       const kayik = new THREE.Group(); g.add(kayik);
-      { kutu(kayik, 0.5, 0.22, 0.8, 0xb45309, 0, 0.16, 0.05); kutu(kayik, 0.42, 0.05, 0.72, 0xfde68a, 0, 0.26, 0.05, { edge: false });   // gövde ve içi (−z: burun)
-        const burun = FZ.mesh(new THREE.ConeGeometry(0.25, 0.4, 4), 0xb45309); burun.rotation.set(-Math.PI / 2, Math.PI / 4, 0); burun.scale.set(1, 1, 0.9); burun.position.set(0, 0.16, -0.55); kayik.add(burun);
-        kutu(kayik, 0.5, 0.04, 0.12, 0x78350f, 0, 0.3, 0.15, { edge: false });                       // oturak
-        FZ.silindir(kayik, 0.09, 0.11, 0.26, 0xdc2626, 0, 0.45, 0.15); FZ.top(kayik, 0.08, 0xf5c09a, 0, 0.66, 0.15, { edge: false });   // kürekçi (can yeleği kırmızı)
-        const kurek = FZ.silindir(kayik, 0.02, 0.02, 1.1, 0x92400e, 0, 0.42, 0.1, { edge: false }); kurek.rotation.z = Math.PI / 2; }
+      { const k = FZ.kayik(kayik, 1.3); k.rotation.y = Math.PI / 2; k.position.y = 0.06 - k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı)
       const iz = FZ.cizgi(g, 0xfacc15);
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
       return { cizg, kayik, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
@@ -82,7 +78,7 @@
     tick(S, dt, o) {
       const olc = 6 / S.gen;                                                   // 1 m → olc birim
       o.cizg.forEach(c => { c.position.x += S.va * olc * dt * 3; if (c.position.x > 8) c.position.x -= 16; });
-      if (S.kos) { S.tt += dt * 3; if (S.tt >= S.gen / S.vk) { S.tt = S.gen / S.vk; S.kos = 0; } }
+      if (S.kos) { S.tt += dt * 3; if (S.tt >= S.gen / S.vk) { S.tt = S.gen / S.vk; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = -5 + S.va * S.tt * olc, z = 3 - S.vk * S.tt * olc; o.kayik.position.set(x, 0, z);
       FZ.setLine(o.iz, [V3(-5, 0.1, 3), V3(x, 0.1, z)]);
       const b = V3(x, 0.5, z), K = 0.25;

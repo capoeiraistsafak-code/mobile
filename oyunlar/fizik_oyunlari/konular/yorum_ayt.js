@@ -101,7 +101,7 @@
           const su = new THREE.Mesh(new THREE.BoxGeometry(1, .04, 1), new THREE.MeshPhongMaterial({ color: 0x2f7fc1, shininess: 90 })); su.position.y = .02; t.add(su);
           const ky = [0, 1].map(() => kutu(t, 1, .14, .4, 0x4d8b3a, 0, .07, 0, { edge: false }));
           const dal = []; for (let j = 0; j < 10; j++) { const m = kutu(t, .22, .012, .02, 0xbfdbfe, 0, .045, 0, { edge: false }); dal.push(m); }
-          const kay = FZ.gemi(t, 1.1); const yol = FZ.cizgi(t, 0xfacc15), bas = silindir(t, .06, .06, .05, 0xfacc15, 0, .06, 0, { edge: false }), var_ = silindir(t, .08, .08, .05, 0xef4444, 0, .06, 0, { edge: false });
+          const kay = FZ.kayik(t, 1.1); kay.children[0].position.y = .04 - YS - kay.userData.boy.su; const yol = FZ.cizgi(t, 0xfacc15), bas = silindir(t, .06, .06, .05, 0xfacc15, 0, .06, 0, { edge: false }), var_ = silindir(t, .08, .08, .05, 0xef4444, 0, .06, 0, { edge: false });
           o.S.push({ t, su, ky, dal, kay, yol, bas, var_, ok_: ok(0x16a34a, 'AYT2k' + i), oa: ok(0x2563eb, 'AYT2a' + i), ov: ok(0x7c3aed, 'AYT2v' + i) });
           [['k', '#16a34a'], ['a', '#2563eb'], ['v', '#7c3aed'], ['x', '#b91c1c']].forEach(([q, c]) => etiket('AYT2' + q + i, '', c)); }
         return o; },
@@ -110,7 +110,7 @@
           n.t.position.set(X, 0, 0); n.su.scale.set(uz, 1, W); n.ky.forEach((k, j) => { k.scale.set(uz, 1, 1); k.position.z = (j ? -1 : 1) * (W / 2 + .2); });
           n.dal.forEach((m, j) => { const u = ((S.t * v.vs * .06 + j * .37) % 1 + 1) % 1; m.visible = v.vs > 0; m.position.set(-uz / 2 + .15 + u * (uz - .3), .045, (((j * .61) % 1) - .5) * W * .85); });
           const A = V3(x0, YS, W / 2), B = V3(x0 + H.x * s, YS, -W / 2); FZ.setLine(n.yol, [A, B]); n.bas.position.set(A.x, .06, A.z); n.var_.position.set(B.x, .06, B.z); n.var_.visible = S.goster;
-          const u = (S.t * .18) % 1, P = A.clone().lerp(B, u); n.kay.position.copy(P); n.kay.rotation.y = v.th * RAD;
+          const u = (S.t * .18) % 1, P = A.clone().lerp(B, u); n.kay.position.copy(P); n.kay.rotation.y = v.th * RAD; n.kay.cek(S.t * .8);
           const Pw = P.clone().add(n.t.position); Pw.y = .35; const hk = V3(Math.cos(v.th * RAD), 0, -Math.sin(v.th * RAD));
           YP.ok(S, n.ok_, Pw, hk, kv * v.vk); YP.ok(S, n.oa, Pw, V3(1, 0, 0), kv * v.vs); YP.ok(S, n.ov, Pw, V3(H.vx, 0, -H.vy), kv * H.v);
           if (!S._kisa) YP.tag(S, 'AYT2k' + i, et(S, 'v<sub>k</sub>', `${fs(v.vk)} m/s`), Pw.clone().addScaledVector(hk, kv * v.vk), -10, -16);
