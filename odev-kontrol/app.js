@@ -231,10 +231,39 @@ function indir(blob, ad) {
 // ---------------------------------------------------------------------------
 // Excel okuma ve sütun tanıma
 // ---------------------------------------------------------------------------
+// Güvenlik: Excel dosyası ayrı bir işçide (Worker) açılır. Kütüphanedeki bilinen açıklar
+// (CVE-2023-30533: nesne kirletme, CVE-2024-22363: çok uzun süren okuma) yalnız o işçiyi etkiler;
+// işçi her dosyadan sonra kapatılır, 60 saniyede bitmezse durdurulur. Geriye yalnız düz metin tablolar döner.
+const EXCEL_ISCI = `onmessage = (e) => {
+  try {
+    const wb = XLSX.read(e.data, { type: "array" });
+    const sayfalar = wb.SheetNames.map((n) => ({ ad: String(n), satirlar: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false }) }));
+    postMessage({ sayfalar: JSON.stringify(sayfalar) });
+  } catch (h) { postMessage({ hata: String(h && h.message || h) }); }
+};`;
 async function excelOku(file) {
-  if (!window.XLSX) throw new Error("Excel okuma kütüphanesi yüklenemedi (vendor klasörü eksik olabilir).");
-  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-  return wb.SheetNames.map((n) => ({ ad: n, satirlar: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false }) }));
+  if (!window.XLSX_KAYNAK) throw new Error("Excel okuma kütüphanesi yüklenemedi (vendor klasörü eksik olabilir).");
+  const veri = await file.arrayBuffer();
+  const adres = URL.createObjectURL(new Blob([window.XLSX_KAYNAK, "\n", EXCEL_ISCI], { type: "text/javascript" }));
+  const isci = new Worker(adres);
+  try {
+    const sonuc = await new Promise((tamam, red) => {
+      const sure = setTimeout(() => red(new Error("Excel dosyası 60 saniyede okunamadı; dosya bozuk olabilir.")), 60000);
+      isci.onmessage = (e) => (clearTimeout(sure), tamam(e.data));
+      isci.onerror = (e) => (clearTimeout(sure), red(new Error(e.message || "Excel dosyası okunamadı.")));
+      isci.postMessage(veri, [veri]);
+    });
+    if (sonuc.hata) throw new Error(sonuc.hata);
+    // Düz tabloya çevir: her hücre metin, sayfa adları metin (başka hiçbir nesne geçmez).
+    const ham = JSON.parse(sonuc.sayfalar);
+    return (Array.isArray(ham) ? ham : []).map((sy) => ({
+      ad: String(sy?.ad ?? ""),
+      satirlar: (Array.isArray(sy?.satirlar) ? sy.satirlar : []).map((r) => (Array.isArray(r) ? r.map((h) => (h == null ? "" : typeof h === "object" ? "" : String(h))) : [])),
+    }));
+  } finally {
+    isci.terminate();
+    URL.revokeObjectURL(adres);
+  }
 }
 
 /** Başlık satırını bulur ve istenen sütunların yerini döner. esler: {alan: [olası başlıklar]} */
@@ -4045,21 +4074,48 @@ async function yedekAl() {
   }
   indir(new Blob([JSON.stringify(veri)], { type: "application/json" }), `OdevKontrol_Yedek_${new Date().toISOString().slice(0, 10)}.json`);
 }
+/** Yedekteki gömülü resmi (data: adresi) dosyaya çevirir. İnternet ya da başka adres kabul edilmez. */
+function yedekResmi(adres) {
+  const m = /^data:([\w.+\/-]*)(;base64)?,(.*)$/s.exec(String(adres));
+  if (!m) throw new Error("Yedekte geçersiz bir resim var (yalnız dosyanın içindeki resimler kabul edilir).");
+  const metin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+  const b = new Uint8Array(metin.length);
+  for (let i = 0; i < metin.length; i++) b[i] = metin.charCodeAt(i);
+  return new Blob([b], { type: m[1] || "application/octet-stream" });
+}
 async function yedektenYukle(dosya) {
-  const veri = JSON.parse(await dosya.text());
-  if (veri.program !== "odev-kontrol") throw new Error("Bu dosya bir Ödev Kontrol yedeği değil.");
-  await DB.clearAll();
-  for (const s of STORES) {
-    const kayitlar = [];
-    for (const o0 of veri[s] || []) {
-      const o = JSON.parse(JSON.stringify(o0), (k, v) => (v && typeof v === "object" && v.$u8 != null ? YapayZeka.b64.oku(v.$u8) : v));
-      for (const k of Object.keys(o)) if (o[k]?.$blob) o[k] = await (await fetch(o[k].$blob)).blob();
-      kayitlar.push(o);
-    }
-    await DB.putCok(s, kayitlar);
+  let veri;
+  try {
+    veri = JSON.parse(await dosya.text());
+  } catch {
+    throw new Error("Yedek dosyası okunamadı (bozuk ya da JSON değil).");
   }
+  if (!veri || typeof veri !== "object" || veri.program !== "odev-kontrol") throw new Error("Bu dosya bir Ödev Kontrol yedeği değil.");
+  // 1) Önce bütün dosya kontrol edilip hazırlanır; bir sorun çıkarsa mevcut verilere hiç dokunulmaz.
+  const hazir = {};
+  for (const s of STORES) {
+    if (veri[s] != null && !Array.isArray(veri[s])) throw new Error(`Yedekte "${VT_AD[s] || s}" bölümü bozuk.`);
+    hazir[s] = [];
+    for (const o0 of veri[s] || []) {
+      if (!o0 || typeof o0 !== "object" || Array.isArray(o0)) throw new Error(`Yedekte "${VT_AD[s] || s}" bölümünde bozuk bir kayıt var.`);
+      const o = JSON.parse(JSON.stringify(o0), (k, v) => (k === "__proto__" ? undefined : v && typeof v === "object" && v.$u8 != null ? YapayZeka.b64.oku(v.$u8) : v));
+      for (const k of Object.keys(o)) if (o[k]?.$blob) o[k] = yedekResmi(o[k].$blob);
+      hazir[s].push(o);
+    }
+  }
+  if (veri.ayarlar != null && (typeof veri.ayarlar !== "object" || Array.isArray(veri.ayarlar))) throw new Error("Yedekteki ayarlar bozuk.");
+  // 2) Her şey hazır: şimdi eski veriler silinip yenileri yazılır.
+  await DB.clearAll();
+  for (const s of STORES) await DB.putCok(s, hazir[s]);
   if (veri.yzModel) await DB.req("kv", "readwrite", (st) => st.put(veri.yzModel, "yzModel"));
-  A = { ...VARSAYILAN_AYARLAR, ...(veri.ayarlar || {}) };
+  // Ayarlar: yalnız düz değerler (metin, sayı, evet/hayır) alınır; bilinen ayarlar kendi türünde olmalı.
+  const ay = veri.ayarlar || {};
+  A = { ...VARSAYILAN_AYARLAR };
+  for (const [k, v] of Object.entries(ay)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype" || !["string", "number", "boolean"].includes(typeof v)) continue;
+    if (k in VARSAYILAN_AYARLAR && typeof v !== typeof VARSAYILAN_AYARLAR[k]) continue;
+    A[k] = v;
+  }
   await DB.saveAyarlar();
   temaUygula();
   await yzYukle();
