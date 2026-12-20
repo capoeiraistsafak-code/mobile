@@ -6462,9 +6462,9 @@ function cizVerilenEtutler() {
   const alan = $('#verilenEtutler');
   if (!alan) return;
   etutKayitBirlestir();
-  const l = siraUygula('verilenEtut', (S.etutler || []).slice());
+  const tum = S.etutler || [], l = siraUygula('verilenEtut', verilenListe());
   if (l.length > 1) siralaYerlestir('verilenEtut', alan); else alan.previousElementSibling?.matches?.('.sirala-yer') && alan.previousElementSibling.remove();
-  alan.innerHTML = !l.length ? '<p class="muted">Henüz etüt verilmedi. Etüt listesindeki bir konu kutusunda “Etüt ver”e bas.</p>'
+  alan.innerHTML = !l.length ? (tum.length ? '<p class="muted">Seçili ayarlarla verilmiş etüt yok.</p>' : '<p class="muted">Henüz etüt verilmedi. Etüt listesindeki bir konu kutusunda “Etüt ver”e bas.</p>')
     : `<div class="toolbar"><button class="btn small" id="btnVerilenExcel">Excel'e aktar</button></div>
       <div class="etut-izgara">${l.map(v => `<div class="etut-konu verilen">
         <div class="etut-baslik"><b>${esc(v.konu)}</b><span class="muted small">${esc(v.ders)} · ${tarihTr(v.tarih)} · ${v.ogrenciler.length} öğrenci</span></div>
@@ -6493,6 +6493,11 @@ function etutKayitBirlestir() {
   });
   if (degisti) { S.etutler = [...bir.values()]; kaydet(); }
 }
+/** Verilen etütlerden yalnız seçili ayarlarla (sınav, ders, en az yanlış, işlenen konu, sınıf…) bulunan etüt listesinde yer alanlar. */
+function verilenListe() {
+  const var_ = new Set(etutHesapla().liste.map(e => `${norm(e.t.ders)}|${norm(etutKonuYazi(e.t))}`));
+  return (S.etutler || []).filter(v => var_.has(`${norm(v.ders)}|${norm(v.konu)}`));
+}
 function etutVer(key) {
   const e = etutHesapla().liste.find(x => x.key === key);
   if (!e || !e.ogrenciler.length) return;
@@ -6514,7 +6519,7 @@ function verilenYazdir(v) {
 }
 function verilenExcel() {
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((S.etutler || []).flatMap(v => v.ogrenciler.map(ogrenciBul).filter(Boolean).map(o => ({
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(verilenListe().flatMap(v => v.ogrenciler.map(ogrenciBul).filter(Boolean).map(o => ({
     'Tarih': tarihTr(v.tarih), 'Ders': v.ders, 'Konu': v.konu, 'Öğrenci No': o.no, 'Adı Soyadı': adSoyad(o), 'Sınıfı': sinifAdi(sinifBul(o.sinifId), true),
   })))), 'Verilen Etütler');
   excelIndir(wb, `Verilen_Etutler_${bugun()}.xlsx`);
