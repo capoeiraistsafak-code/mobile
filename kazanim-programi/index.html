@@ -350,13 +350,14 @@ it unless the requester is the copyright owner working on their own program.
   <!-- ETÜT -->
   <section id="tab-etut" class="tab">
     <h1>Etüt</h1>
-    <p class="muted">Öğrencilerin çözemediği soruları <b>konu bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
+    <p class="muted">Öğrencilerin çözemediği soruları <b>konu ya da kazanım bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
     <div class="card">
       <h2>Etüt listesi</h2>
       <div class="filters etut-filtre">
         <select id="etSinav" aria-label="Sınav"></select>
         <select id="etDers" aria-label="Ders"></select>
-        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
+        <span class="seg" id="etGrup" role="group" aria-label="Etüt listesi neye göre" title="Etüt kutuları konulara göre mi, kazanımlara göre mi oluşsun?"><button type="button" data-et-grup="konu">Konulara göre</button><button type="button" data-et-grup="kazanim">Kazanımlara göre</button></span>
+        <label class="etut-enaz" for="etEnAz"><span id="etEnAzYazi">Aynı konuda en az</span> <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
         <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
         <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
         <span class="tik-ayrac" aria-hidden="true"></span>
