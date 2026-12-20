@@ -997,6 +997,7 @@ const M1 = {
       o: ['18 m/s²', '12 m/s²', '3 m/s²', '36 m/s²', '9 m/s²'], f: ['r1a', 'r1f'],
       s: [`Merkezcil ivme: <span class="fm">a = ${F('v<sup>2</sup>', 'r')}</span>`, `a = ${F('6<sup>2</sup>', '2')} = ${F('36', '2')}`, `a = <em>18 m/s²</em> ✓`, `Kuvvet (<span class="r">F</span>) ve ivme (<span class="p">a</span>) → <em>MERKEZE</em>`],
       after: S => { S.at = 'a = 18 m/s²'; board('Merkezcil ivme', 'a = 18 m/s²'); } } },
+    { sub: 'Sırada ipi kesmek var. Kesmeden önce tahmin edelim.', go: '▶︎ Devam' },
     { q: { t: `İp koparsa roket hangi yolu izler?`,
       f: ['r1v'], o: ['Teğet boyunca düz gider', 'Merkeze doğru düşer', 'Merkezden dışarı doğru kaçar', 'Çember çizmeye devam eder'],
       s: [`İp kopunca merkezcil kuvvet (<span class="r">F</span>, ip gerilmesi) biter.`, `Yatayda kuvvet yoksa cisim hızını korur (eylemsizlik).`, `Hız (<span class="g">v</span>) TEĞET → roket <em>DÜZ</em> gider ✓`] } },
@@ -1334,16 +1335,12 @@ const M4 = {
       o: ['90 m/s²', '9 m/s²', '30 m/s²', '3 m/s²', '180 m/s²'], f: ['t4a', 't4v', 't4r'],
       s: [`Merkezcil ivme: a = ${F('v<sup>2</sup>', 'r')} = ${F('30<sup>2</sup>', '10')} = ${F('900', '10')}`, `a = <em>90 m/s²</em> (yukarı, merkeze) ✓`, `<span class="o">N</span> − <span class="r">mg</span> = m · a → <span class="o">N</span> > <span class="r">mg</span>: kendini <em>AĞIR</em> hissedersin`],
       after: S => { S.alab = 'a = 90 m/s²'; board('Dipte merkezcil ivme', 'a = 90 m/s²'); } } },
-    { q: { t: `Dipte trenin <b>açısal ivmesi (α)</b> kaç rad/s²?`,
-      o: ['0', '3 rad/s²', '9 rad/s²', '1 rad/s²'], lab: 'α = ?', f: ['t4n', 't4g', 't4m'],
-      s: [`Dipte <span class="r">mg</span> ve <span class="o">N</span> dikey: ikisi de merkez doğrultusunda`, `Teğet yönde kuvvet yok → teğetsel ivme a<sub>t</sub> = 0`, `Açısal ivme: <span class="fm">α = ${F('a<sub>t</sub>', 'r')} = <em>0</em> ✓</span>`, `O an hız ne artar ne azalır`],
-      after: () => board('Dipte açısal ivme', 'α = 0') } },
     { sub: 'Tren döngüye girecek ve çeyrek turda (yan noktada) duracak.', go: '▶︎ Treni sür' },
     { do: S => M4.go(S, 'side', ROLL.sSide), sub: 'Tren döngüde yükseliyor…', until: S => !S.run },
     { sub: 'Döngünün yan noktası. Tren durduruldu.', wait: 0.8 },
     { q: { t: `Tren döngünün yan noktasında (çeyrek tur). Trenin <b>açısal ivmesi (α)</b> kaç rad/s²?`,
       o: ['1 rad/s²', '10 rad/s²', '0', '100 rad/s²'], lab: 'α = ?', f: ['t4at', 't4g', 't4m'],
-      s: [`Yan noktada <span class="r">mg</span> tamamen TEĞET (aşağı)`, `Teğetsel ivme: a<sub>t</sub> = g = 10 m/s²`, `α = ${F('a<sub>t</sub>', 'r')} = ${F('10', '10')} = <em>1 rad/s²</em> ✓`, `a<sub>t</sub> hıza ters → tren <em>YAVAŞLIYOR</em>`],
+      s: [`Yan noktada <span class="r">mg</span> tamamen TEĞET (aşağı)`, `Teğetsel ivme: a<sub>t</sub> = g = 10 m/s²`, `α = ${F('a<sub>t</sub>', 'r')} = ${F('10', '10')} = <em>1 rad/s²</em> ✓`, `a<sub>t</sub> hıza ters → tren <em>YAVAŞLIYOR</em>`, `Karşılaştır: dipte <span class="r">mg</span> ve <span class="o">N</span> merkez doğrultusundaydı, teğet kuvvet yoktu → orada α = 0`],
       after: S => { S.atlab = 'a<sub>t</sub> = g'; board('Yanda açısal ivme', 'α = 1 rad/s²'); } } },
     { sub: 'Tren döngünün tepesine (yarım tur) kadar gidecek.', go: '▶︎ Treni sür' },
     { do: S => { S.vlab = 'v'; S.alab = 'a = ?'; M4.go(S, 'top', ROLL.sTop); }, sub: 'Tren tepeye çıkıyor…', until: S => !S.run },
@@ -5631,8 +5628,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['§1. YOL · ω ile', `ω = ${SQ(F('k', 'm'))} = ${SQ('100')} = 10 rad/s → v<sub>max</sub> = A ω = 0,1 · 10 = <em>1 m/s</em> ✓`, '§2. YOL · enerji', `${F('1', '2')} k A² = ${F('1', '2')} m v² → 200 · 0,01 = 2 v² → <em>v = 1 m/s</em> ✓`], n: ['En büyük hız denge konumundadır.'] } },
     { q: { t: 'Bloğun en büyük ivmesi kaç m/s²\'dir?', o: ['10 m/s²', '1 m/s²', '100 m/s²', '0'], f: ['h19a'],
       s: ['§1. YOL', 'a<sub>max</sub> = A ω² = 0,1 · 100 = <em>10 m/s²</em> ✓', '§2. YOL', `a<sub>max</sub> = ${F('k A', 'm')} = ${F('200 · 0,1', '2')} = <em>10 m/s²</em> ✓`], n: ['En büyük ivme uç noktalarda, hızın sıfır olduğu yerdedir.'] } },
-    { q: { t: 'Uzunluğu 2,5 m olan basit sarkacın periyodu kaç s\'dir? (g = 10 m/s², π = 3)', o: ['3 s', '1,5 s', '6 s', '0,5 s', '9 s'],
-      s: [`${FM(`T = 2π ${SQ(F('L', 'g'))}`)} = 2 · 3 · ${SQ(F('2,5', '10'))} = 6 · 0,5 = <em>3 s</em> ✓`], n: ['Sarkacın periyodu kütleye bağlı değildir.'] } },
   ] });
   konuEkle('AYT', 'Basit Harmonik Hareket', { dersler: [d19], gorevler: [g19] });
 })();
@@ -5697,16 +5692,12 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { k: { tur: 'dikkat', b: 'Kırınım', m: ['Dalga, aralık genişliği dalga boyuna yakın olduğunda belirgin şekilde bükülür (kırınım).', 'Düzenek suya konursa λ küçülür → saçaklar sıklaşır. Frekans ortam değiştirince değişmez.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('v = λ f')} · katar: nλ · düğüm: (n − ${F('1', '2')})λ · ${FM(`Δx = ${F('λ L', 'd')}`)}`] } },
   ] });
-  const g20 = gorev(s20, { yk: 'AYT20-g1', no: 1, icon: '🌊', name: 'Dalga leğeni', task: 'Girişim deseninde yol farkı, dalga hızı ve saçak aralığını bulun.', steps: [
+  const g20 = gorev(s20, { yk: 'AYT20-g1', no: 1, icon: '🌊', name: 'Dalga leğeni', task: 'Girişim deseninde yol farkını ve dalga hızını bulun.', steps: [
     { sub: 'İki kaynak aynı fazda dalga üretiyor.', go: '▶︎ Başlat' },
     { q: { t: 'P, K₁\'den 12 cm ve K₂\'den 18 cm uzaktadır; λ = 4 cm. P hangi çizgi üzerindedir?', o: ['2. düğüm çizgisi', '1. katar çizgisi', 'Merkez katar çizgisi', '3. düğüm çizgisi'], f: ['w20t', 'w20p'],
       s: ['Yol farkı = 18 − 12 = 6 cm', `${F('6', '4')} = 1,5 λ = (2 − ${F('1', '2')}) λ → <em>2. düğüm çizgisi</em> ✓`], n: ['Tam sayı × λ → katar, buçuklu × λ → düğüm.'] } },
     { q: { t: 'Kaynakların frekansı 5 Hz ise dalgaların hızı kaç cm/s\'dir?', o: ['20 cm/s', '0,8 cm/s', '1,25 cm/s', '9 cm/s', '40 cm/s'],
       s: [`${FM('v = λ f')} = 4 · 5 = <em>20 cm/s</em> ✓`], n: ['Dalga hızını ortam belirler; frekansı kaynak belirler.'] } },
-    { q: { t: 'Çift yarık deneyinde λ = 500 nm, L = 1,5 m, d = 0,25 mm. Saçak aralığı kaç mm\'dir?', o: ['3 mm', '0,3 mm', '30 mm', '1,5 mm', '6 mm'],
-      s: [`${FM(`Δx = ${F('λ L', 'd')}`)} = ${F('5 · 10<sup>−7</sup> · 1,5', '2,5 · 10<sup>−4</sup>')} = 3 · 10<sup>−3</sup> m = <em>3 mm</em> ✓`], n: ['Birimleri metreye çevirmeyi unutmayın.'] } },
-    { q: { t: 'Aynı deney kırılma indisi 4/3 olan suda yapılırsa saçak aralığı kaç mm olur?', o: ['2,25 mm', '3 mm', '4 mm', '1,5 mm', '4,5 mm'],
-      s: [`Suda λ' = ${F('λ', 'n')} = λ · ${F('3', '4')}`, `Δx' = 3 · ${F('3', '4')} = <em>2,25 mm</em> ✓`], n: ['Işığın frekansı değişmez, hızı ve dalga boyu n kat azalır.'] } },
   ] });
   konuEkle('AYT', 'Dalga Mekaniği', { dersler: [d20], gorevler: [g20] });
 
@@ -7117,8 +7108,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Isı her zaman sıcaklığı yüksek olandan düşük olana akar: <em>bilyeden suya</em>.', 'Akış sıcaklıklar eşitlenince durur ✓'], n: ['TUZAK: ısının iç enerjisi büyük olandan aktığını düşünmek.'] } },
     { q: { t: 'Güneş altında özdeş siyah ve beyaz tişörtler bekletiliyor.<br>I. Koyu renkli yüzey ışınları daha çok soğurur.<br>II. Güneş\'in ısısı Dünya\'ya iletimle gelir.<br>III. Açık renkli yüzey ışınları daha çok yansıtır.<br>Hangileri doğrudur?', o: ['I ve III', 'Yalnız I', 'I ve II', 'I, II ve III', 'II ve III'],
       s: ['I ve III doğru.', 'Uzay boşluktur: Güneş\'in ısısı <em>ışımayla</em> gelir (II yanlış). <em>I ve III</em> ✓'], n: ['TUZAK: Güneş ısısının iletimle geldiğini sanmak.'] } },
-    { q: { t: 'Ortasında dairesel delik bulunan metal levha ısıtılıyor.<br>I. Levha her yönde genleşir.<br>II. Delik küçülür.<br>III. Delikten bilye daha kolay geçer.<br>Hangileri doğrudur?', o: ['I ve III', 'Yalnız I', 'I ve II', 'II ve III', 'I, II ve III'],
-      s: ['Levha her yönde genleşir; delik de levha gibi <em>büyür</em>.', 'Delik büyüdüğü için bilye daha kolay geçer. <em>I ve III</em> ✓'], n: ['TUZAK: ısınınca deliğin küçüldüğünü düşünmek. Delik, levhanın "eksik parçası" gibi o da genleşir.'] } },
     { do: S => { S.T = 4; }, q: { t: 'Su 0 °C\'den 4 °C\'ye kadar ısıtılıyor.<br>I. Hacmi artar.<br>II. Özkütlesi artar.<br>III. Kütlesi değişmez.<br>Hangileri doğrudur?', o: ['II ve III', 'Yalnız III', 'I ve III', 'I, II ve III', 'I ve II'], f: ['e5T'],
       s: ['0–4 °C arasında su ısınınca <em>büzülür</em>: hacim azalır (I yanlış).', 'Kütle sabit, hacim azalır → özkütle artar (II); kütle değişmez (III). <em>II ve III</em> ✓'], n: ['TUZAK: ısınan her maddenin genleştiğini sanmak. Bu yüzden göllerin dibi 4 °C\'de kalır.'] } },
   ] });
@@ -7511,8 +7500,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: [`d<sub>X</sub> = ${F('30', '10')} = 3 g/cm³ · d<sub>Y</sub> = ${F('20', '20')} = 1 g/cm³`, 'Oran = <em>3</em> ✓'], n: ['Grafikte eğimi büyük olan doğru, özkütlesi büyük olan maddedir.'] } },
     { q: { t: 'Özkütleleri 1 g/cm³ ve 0,8 g/cm³ olan iki sıvıdan <b>eşit hacim</b> karıştırılıyor. Karışımın özkütlesi kaç g/cm³\'tür?', o: ['0,9', '0,8', '1,8', '0,89', '0,45'],
       s: [`Eşit hacim: d<sub>k</sub> = ${F('1 + 0,8', '2')} = <em>0,9 g/cm³</em> ✓`], n: ['Hacimlerin korunduğu kabul edilir.'] } },
-    { q: { t: 'Özkütleleri 2 g/cm³ ve 3 g/cm³ olan iki sıvıdan <b>eşit kütle</b> karıştırılıyor. Karışımın özkütlesi kaç g/cm³\'tür?', o: ['2,4', '2,5', '2,6', '5', '4,8'],
-      s: [`Eşit kütle: d<sub>k</sub> = ${F('2 · 2 · 3', '2 + 3')} = ${F('12', '5')} = <em>2,4 g/cm³</em> ✓`], n: ['Eşit kütlede karışım, özkütlesi küçük olana daha yakındır (onun hacmi büyüktür).'] } },
   ] });
   FZ.konuEk('TYT', 'Madde ve Özellikleri', { dersler: [dOz], gorevler: [gOz] });
 
@@ -9090,8 +9077,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Aynı madde, aynı ΔT: oran korunur → geçemez.', 'Yalnız halka ısınırsa iç çapı büyür → <em>geçer</em> ✓'], n: ['Yalnız küreyi soğutmak da işe yarar.'] } },
     { do: S => { S.kos = 1; }, q: { t: 'Ortasında delik bulunan metal levha ısıtılıyor. Levhanın dış yarıçapı r<sub>1</sub>, delik yarıçapı r<sub>2</sub> ve levha kalınlığı x nasıl değişir?', o: ['Üçü de artar', 'r<sub>1</sub> artar, r<sub>2</sub> azalır, x artar', 'r<sub>1</sub> artar, r<sub>2</sub> ve x değişmez', 'Üçü de değişmez'], f: ['k2b'],
       s: ['Isınan cisim her boyutunda genleşir; delik de büyür.', '<em>Üçü de artar</em> ✓'], n: ['Deliğin küçüldüğünü sanmak en sık yapılan yanlıştır.'] } },
-    { q: { t: '2 m uzunluğundaki metal çubuğun sıcaklığı 50 °C artırılınca çubuk 1 mm uzuyor. Aynı metalden 4 m\'lik çubuğun sıcaklığı 100 °C artırılırsa kaç mm uzar?', o: ['4', '2', '1', '8', '16'],
-      s: [`${FM('ΔL = L<sub>0</sub> · λ · ΔT')} · aynı metal → λ aynı`, 'Boy 2 katı, ΔT 2 katı → ΔL = 1 · 2 · 2 = <em>4 mm</em> ✓'], n: ['Uzama, ilk boy ve sıcaklık değişimiyle doğru orantılıdır.'] } },
     { q: { t: 'Aynı maddeden yapılmış K (L, ΔT), L (2L, ΔT/2), M (L/2, 4ΔT) çubuklarının uzama miktarları arasındaki ilişki nedir?', o: ['ΔL<sub>M</sub> > ΔL<sub>K</sub> = ΔL<sub>L</sub>', 'ΔL<sub>K</sub> = ΔL<sub>L</sub> = ΔL<sub>M</sub>', 'ΔL<sub>L</sub> > ΔL<sub>K</sub> > ΔL<sub>M</sub>', 'ΔL<sub>K</sub> > ΔL<sub>L</sub> > ΔL<sub>M</sub>'],
       s: ['ΔL ∝ L<sub>0</sub> · ΔT: K → 1, L → 2 · ½ = 1, M → ½ · 4 = 2', '<em>ΔL<sub>M</sub> > ΔL<sub>K</sub> = ΔL<sub>L</sub></em> ✓'], n: ['Aynı madde → λ aynı; yalnız L<sub>0</sub> · ΔT çarpımına bak.'] } },
     { q: { t: 'Boyları eşit X ve Y çubukları eşit ısıtılınca X\'in uzaması Y\'ninkinin 2 katı oluyor. Bu iki metalden yapılan bimetal şerit ısıtılırsa nasıl bükülür?', o: ['Y tarafına (X dış yayda)', 'X tarafına (Y dış yayda)', 'Bükülmez', 'Önce X sonra Y tarafına'],
@@ -9259,10 +9244,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => md(S, 'karisim', { d1: 1, d2: 0.8, v1: 1, v2: 1, kar: 1 }), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
     { q: { t: 'Bir demir çubuk ikiye kesiliyor. Parçalardan birinin özkütlesi için hangisi doğrudur?', o: ['Değişmez', 'Yarıya iner', 'İki katına çıkar', 'Kütleye bağlı olarak artar'],
       s: ['Kütle ve hacim birlikte yarıya iner → <em>d değişmez</em> ✓'], n: ['TUZAK: kütle azaldı diye özkütle de azalır sanmak.'] } },
-    { q: { t: 'Özkütleleri 1 ve 3 g/cm³ olan sıvılardan 100\'er gram karıştırılırsa karışımın özkütlesi kaç g/cm³ olur?', o: ['1,5', '2', '4', '1', '3'], f: ['k3c'],
-      s: ['Eşit kütle: 2 · 1 · 3 / (1 + 3) = <em>1,5</em> ✓'], n: ['TUZAK: eşit kütlede de ortalama (2) almak; ortalama yalnız eşit hacimde geçerli.'] } },
-    { q: { t: 'Bir cismin bütün boyutları 2 katına çıkarılırsa dayanıklılığı ne olur?', o: ['Yarıya iner', 'İki katına çıkar', 'Değişmez', 'Dört katına çıkar', 'Dörtte birine iner'],
-      s: ['Kesit 4, hacim 8 katı → 4/8 = <em>½</em> ✓'], n: ['TUZAK: büyük cisim daha sağlamdır sanmak.'] } },
     { q: { t: 'Cam boruda suyun yükselmesinin nedeni hangisidir?', o: ['Su–cam adezyonunun su–su kohezyonundan büyük olması', 'Kohezyonun adezyondan büyük olması', 'Açık hava basıncı', 'Suyun özkütlesinin küçük olması'],
       s: ['Kılcallıkta su yükselir çünkü <em>adezyon > kohezyon</em> ✓'], n: ['TUZAK: adezyon ile kohezyonu karıştırmak.'] } },
   ] });
@@ -9395,10 +9376,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['t = 60 / (10 + 5) = 4 s', 'x = 10 · 4 = <em>40 m</em> ✓'], n: ['Konum–zaman grafiklerinin kesiştiği nokta.'] } },
     { do: S => yolK(S, 0, 0, 4, 0, 10, 0, 5), q: { t: 'Durgun K aracı 4 m/s² ivmeyle kalkarken yanından L aracı 10 m/s sabit hızla geçiyor. K, L\'ye kaçıncı saniyede yetişir?', o: ['5', '2,5', '10', '4', '15'],
       s: ['2t² = 10t → <em>t = 5 s</em> ✓'], n: ['Yetiştiği anda K\'nin hızı 20 m/s, L\'ninkinin 2 katıdır.'] } },
-    { q: { t: 'Konum–zaman grafiği yatay doğru olan bir araç için hangisi doğrudur?', o: ['Durmaktadır', 'Sabit hızla gitmektedir', 'Düzgün hızlanmaktadır', 'Geri dönmektedir'],
-      s: ['Eğim = hız = 0 → <em>duruyor</em> ✓'], n: ['Hız–zaman grafiğinde yatay doğru ise sabit hız demektir. Eksenlere dikkat!'] } },
-    { q: { t: 'Bir koşucu doğuya 40 m, sonra batıya 10 m koşmayı 10 s\'de tamamlıyor. Ortalama sürati ve ortalama hızının büyüklüğü kaç m/s\'dir?', o: ['5 ve 3', '3 ve 5', '5 ve 5', '4 ve 3'],
-      s: ['Yol 50 m → sürat 5 m/s', 'Yer değiştirme 30 m (doğu) → hız <em>3 m/s</em> ✓'], n: ['Sürat ≥ hızın büyüklüğü.'] } },
     { q: { t: 'Hız–zaman grafiği (0, 0) noktasından (4 s, 20 m/s) noktasına giden doğru olan aracın 0–4 s aralığındaki yer değiştirmesi kaç m\'dir?', o: ['40', '80', '20', '5', '120'],
       s: ['v–t grafiğinin altındaki alan: ½ · 4 · 20 = <em>40 m</em> ✓', 'İvme = eğim = 5 m/s².'], n: ['v–t alan = yer değiştirme; v–t eğim = ivme.'] } },
     { q: { t: 'Paralel raylarda aynı yöne giden 200 m uzunluğundaki X treni 25 m/s, 100 m uzunluğundaki Y treni 15 m/s hızla gidiyor. X, Y\'yi arkadan yakaladığı andan tamamen geçene kadar kaç s geçer?', o: ['30', '20', '10', '7,5', '60'],
@@ -9414,12 +9391,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['30 > 20 → kayar; f<sub>k</sub> = 0,3 · 50 = 15 N', 'a = (30 − 15) / 5 = <em>3 m/s²</em> ✓'], n: ['Kayan cisme kinetik sürtünme etki eder.'] } },
     { q: { t: 'Aynı koli sırasıyla tahta, beton ve buz zeminde aynı hızla kayarken sürtünme kuvvetleri f<sub>T</sub>, f<sub>B</sub>, f<sub>Z</sub>. Sürtünme katsayıları beton > tahta > buz ise ilişki nedir?', o: ['f<sub>B</sub> > f<sub>T</sub> > f<sub>Z</sub>', 'f<sub>T</sub> = f<sub>B</sub> = f<sub>Z</sub>', 'f<sub>Z</sub> > f<sub>T</sub> > f<sub>B</sub>', 'f<sub>T</sub> > f<sub>B</sub> > f<sub>Z</sub>'],
       s: ['f<sub>k</sub> = μ<sub>k</sub> N; N aynı (mg).', 'μ büyükse f büyük → <em>f<sub>B</sub> > f<sub>T</sub> > f<sub>Z</sub></em> ✓'], n: ['Kinetik sürtünme hıza ve yüzey alanına bağlı değildir.'] } },
-    { q: { t: 'Kuvvet–ivme grafiğinde K\'nin doğrusu 4 N\'da 2 m/s², L\'ninki 4 N\'da 1 m/s² gösteriyor. m<sub>K</sub>/m<sub>L</sub> oranı kaçtır?', o: [F('1', '2'), '2', '1', '4'],
-      s: ['m = F / a: m<sub>K</sub> = 2 kg, m<sub>L</sub> = 4 kg', `${F('m<sub>K</sub>', 'm<sub>L</sub>')} = <em>${F('1', '2')}</em> ✓`], n: ['F–a grafiğinin eğimi kütledir; a–F grafiğinde eğim 1/m.'] } },
     { q: { t: 'Sürtünmesiz masadaki 3 kg\'lık cisim, makaradan geçen iple 2 kg\'lık asılı cisme bağlı. Sistemin ivmesi kaç m/s²\'dir?', o: ['4', '2', '10', '6,7', '8'],
       s: ['Sistemi hareket ettiren asılı cismin ağırlığı: 20 N', 'a = 20 / (3 + 2) = <em>4 m/s²</em> ✓', 'İp gerilmesi T = 3 · 4 = 12 N (asılı cismin ağırlığından küçük).'], n: ['İp gerilmesi asılı cismin ağırlığına eşit değildir; sistem ivmeliyse daha küçüktür.'] } },
-    { q: { t: 'Masa üzerinde duran kitap için;<br>I. Kitabın ağırlığı ile masanın kitaba tepkisi etki–tepki çiftidir.<br>II. Kitabın masaya uyguladığı kuvvet ile masanın kitaba uyguladığı kuvvet etki–tepki çiftidir.<br>III. Kitaba etki eden net kuvvet sıfırdır.<br>yargılarından hangileri doğrudur?', o: ['II ve III', 'Yalnız I', 'I ve III', 'I, II ve III', 'I ve II'],
-      s: ['I yanlış: ikisi de kitaba etki eder (denge çifti).', 'II doğru (farklı cisimler) · III doğru → <em>II ve III</em> ✓'], n: ['Ağırlığın tepkisi kitabın Dünya\'yı çekmesidir.'] } },
   ] });
   const g3 = gorev(sHk, { yk: 'TYT4-g3', no: 3, icon: '🎢', name: 'Soru sistemi: enerji, iş, güç', task: 'Ek–Ep oranları, enerji korunumu, sürtünmeyle ısı, enerji–konum grafiği, iş ve güç, verim.', data: [['g', '10 m/s²']], steps: [
     { do: S => rayK(S, 0), sub: 'Raylı yol.', go: '▶︎ Başlat' },
@@ -9433,36 +9406,24 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Kayıp = mg(2 − 1,5) / mg · 2 = 0,5 / 2', '<em>%25</em> ✓'], n: ['Kaybolan enerji ısıya ve sese dönüşür.'] } },
     { q: { t: '600 N ağırlığındaki Ahmet 3 m yüksekliğindeki merdiveni 4 s\'de, Mehmet (600 N) aynı merdiveni 6 s\'de çıkıyor. Hangisi doğrudur?', o: ['İşleri eşit, Ahmet\'in gücü büyük', 'Ahmet daha çok iş yapar', 'Güçleri eşit', 'Mehmet\'in gücü büyük'],
       s: ['W = mgh = 1800 J ikisinde de.', 'P = W/t → Ahmet 450 W, Mehmet 300 W ✓'], n: ['İş süreye bağlı değildir; güç süreye bağlıdır.'] } },
-    { q: { t: 'Gücü 500 W olan bir motor 40 kg\'lık yükü 10 s\'de 10 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
-      s: ['Yararlı iş = m g h = 40 · 10 · 10 = 4000 J', 'Harcanan = P · t = 500 · 10 = 5000 J', `Verim = ${F('4000', '5000')} · 100 = <em>%80</em> ✓`], n: ['Verim her zaman %100\'den küçüktür.'] } },
   ] });
 
   // ======================= TUZAK SORULAR (her konunun en sonunda) =======================
   const t1 = gorev(sHk, { yk: 'TYT3-g7', no: 7, tuzak: true, icon: '🪤', name: 'Tuzak sorular · hareket ve kuvvet', task: 'Sınavda en çok yapılan hareket ve Newton yanlışları.', data: [['g', '10 m/s²']], steps: [
     { do: S => kutuK(S, 0, 5, 0.4, 0.3), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
-    { q: { t: 'Sabit hızla düz yolda giden bir arabaya etki eden net kuvvet için hangisi doğrudur?', o: ['Sıfırdır', 'Hareket yönündedir', 'Harekete zıttır', 'Hızla orantılıdır'],
-      s: ['Sabit hız → ivme 0 → F<sub>net</sub> = <em>0</em> ✓ (motorun itişi ile sürtünme–hava direnci dengede)'], n: ['TUZAK: "Hareket varsa hareket yönünde net kuvvet vardır" düşüncesi.'] } },
     { q: { t: 'Yukarı atılan top en tepe noktasındayken (hava direnci yok) için hangisi doğrudur?', o: ['Hızı sıfır, ivmesi g (aşağı)', 'Hızı ve ivmesi sıfır', 'Hızı sıfır, net kuvvet sıfır', 'İvmesi yukarı yönlü'],
       s: ['Tepede an hız sıfır; ağırlık hâlâ etki eder → a = g, <em>aşağı</em> ✓'], n: ['TUZAK: "Durduysa ivmesi de sıfırdır" sanmak.'] } },
-    { do: S => { kutuK(S, 10, 5, 0.4, 0.3); S.xk = 3.5; }, q: { t: 'μ<sub>s</sub> = 0,4 olan zeminde duran 5 kg\'lık kutuya 10 N yatay kuvvet uygulanıyor. Sürtünme kuvveti kaç N\'dur?', o: ['10', '20', '15', '0', '5'], f: ['k4f'],
-      s: ['20 N\'a kadar kaymaz; sürtünme uygulanan kuvvete eşit: <em>10 N</em> ✓'], n: ['TUZAK: μN = 20 N yazmak.'] } },
     { q: { t: 'Atın arabayı çektiği kuvvet ile arabanın atı çektiği kuvvet eşit ve zıt olduğuna göre sistem nasıl hareket eder?', o: ['Atın ayaklarına yerden gelen sürtünme kuvveti sistemi hızlandırır', 'Kuvvetler birbirini götürdüğü için hareket edemez', 'At daha büyük kuvvet uyguladığı için', 'Araba atı ittiği için'],
       s: ['Etki–tepki kuvvetleri farklı cisimlere etki eder; birbirini götürmez.', 'Sisteme dışarıdan etki eden net kuvvet yerin sürtünmesidir ✓'], n: ['TUZAK: etki–tepkiyi aynı cisme uygulamak.'] } },
-    { q: { t: 'Bir araç 1 saat 60 km/h, sonraki 1 saat 100 km/h hızla aynı yönde gidiyor. Ortalama hızı kaç km/h\'tir?', o: ['80', '75', '160', '70', '40'],
-      s: ['Yol 160 km, süre 2 h → <em>80 km/h</em> ✓'], n: ['Burada süreler eşit olduğu için ortalama doğru çıkar; yollar eşit olsaydı (60 ve 100 km/h ile eşit yollar) ortalama 75 km/h olurdu.'] } },
     { q: { t: 'Asansörde duran 50 kg\'lık kişi için asansör sabit hızla yukarı çıkarken tabanın kişiye tepkisi kaç N\'dur?', o: ['500', '550', '450', '0', '1000'],
       s: ['Sabit hız → ivme 0 → N = mg = <em>500 N</em> ✓'], n: ['TUZAK: "Yukarı çıkıyorsa ağır basar" demek. Yalnız ivmelenirken değişir.'] } },
   ] });
   const t2 = gorev(sHk, { yk: 'TYT4-g4', no: 4, tuzak: true, icon: '🪤', name: 'Tuzak sorular · enerji', task: 'İş, enerji ve güç konusunda en sık yapılan yanlışlar.', data: [['g', '10 m/s²']], steps: [
     { do: S => rayK(S, 0), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
-    { q: { t: 'Elinde 10 kg\'lık çantayla 20 m yatay yolda sabit hızla yürüyen kişinin çantayı taşıyan kuvvetinin yaptığı iş kaç J\'dür?', o: ['0', '2000', '200', '100', '1'],
-      s: ['Kuvvet yukarı, yer değiştirme yatay (90°) → <em>iş 0</em> ✓'], n: ['TUZAK: yorulmayı iş sanmak.'] } },
     { q: { t: 'Aynı yükseklikten sürtünmesiz farklı eğimli iki rampadan bırakılan özdeş cisimlerin tabandaki hızları için hangisi doğrudur?', o: ['Eşittir', 'Dik rampada büyüktür', 'Uzun rampada büyüktür', 'Kütleye bağlıdır'],
       s: ['mgh = ½mv² → v = √(2gh), yalnız h\'ye bağlı → <em>eşit</em> ✓ (süreler farklı)'], n: ['TUZAK: dik rampada daha hızlı varır sanmak; daha kısa sürede varır ama aynı hızla.'] } },
     { q: { t: 'Hızı 2 katına çıkan cismin kinetik enerjisi kaç katına çıkar?', o: ['4', '2', '8', '√2'],
       s: ['E<sub>k</sub> ∝ v² → <em>4 katı</em> ✓'], n: ['TUZAK: doğru orantı sanmak.'] } },
-    { q: { t: 'Sürtünmeli yolda yavaşlayıp duran bir cismin enerjisi için hangisi doğrudur?', o: ['Kinetik enerji ısıya dönüşür; toplam enerji korunur', 'Enerji yok olur', 'Kinetik enerji potansiyele dönüşür', 'Mekanik enerji korunur'],
-      s: ['Sürtünmenin işi kinetik enerjiyi ısıya çevirir. Enerji yok olmaz ✓'], n: ['TUZAK: "Enerji kayboldu" demek; mekanik enerji azalır, toplam enerji korunur.'] } },
     { q: { t: 'Güç birimi olan watt hangisine eşittir?', o: ['J/s', 'J · s', 'N · m', 'kWh'],
       s: ['P = W / t → <em>J/s</em> ✓', 'kWh ve N·m (J) enerji birimidir.'], n: ['TUZAK: kWh\'yi güç birimi sanmak.'] } },
   ] });
@@ -9513,12 +9474,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Toplam +6q; 1 : 2 paylaşım', 'Küçük: <em>+2q</em>, büyük: +4q ✓'], n: ['Toplamı işaretiyle al, sonra yarıçap oranında böl.'] } },
     { do: S => dk(S, 6, -2), q: { t: 'Özdeş +6q ve −2q yüklü küreler d uzaklıkta F kuvvetiyle çekiliyor. Dokundurulup aynı yerlere konunca aralarındaki kuvvet kaç F olur?', o: [`${F('1', '3')} (itme)`, `${F('1', '3')} (çekme)`, 'F (itme)', `${F('4', '3')} (itme)`], f: ['e6F'],
       s: ['Önce: k · 6q · 2q / d² = 12kq²/d² = F', 'Sonra: +2q, +2q → 4kq²/d² = <em>F/3, itme</em> ✓'], n: ['Yük işaretleri aynı olunca kuvvet itmeye döner.'] } },
-    { q: { t: 'İki noktasal yük arasındaki uzaklık 3 katına çıkarılır ve yüklerden biri 2 katına çıkarılırsa kuvvet kaç F olur?', o: [F('2', '9'), F('2', '3'), '6', F('1', '9')],
-      s: [`F' = F · ${F('2', '3<sup>2</sup>')} = <em>${F('2', '9')} F</em> ✓`], n: ['F ∝ q₁q₂/d².'] } },
     { q: { t: 'Eşkenar üçgenin köşelerinde +q, +q ve −q yükleri var. −q yüküne etki eden bileşke kuvvetin yönü hakkında ne söylenebilir?', o: ['Diğer iki yükün orta noktasına doğrudur', 'Diğer iki yükün orta noktasından uzağa doğrudur', 'Sıfırdır', 'Yüklerden birine doğrudur'],
       s: ['Her iki +q yükü −q\'yu eşit kuvvetle kendine çeker.', 'Bileşke, iki kuvvetin açıortayında: iki +q\'nun <em>orta noktasına doğru</em> ✓'], n: ['Eşit büyüklükteki iki vektörün bileşkesi açıortay üzerindedir.'] } },
-    { q: { t: '(+) yüklü elektroskoba (−) yüklü çubuk dokundurulup uzaklaştırılıyor. Çubuğun yükü elektroskobunkinden büyükse yapraklar son durumda nasıldır?', o: ['(−) yükle açıktır', '(+) yükle daha çok açıktır', 'Kapalıdır', 'Önce kapanır sonra (+) ile açılır'],
-      s: ['Dokunmada toplam yük paylaşılır; çubuğun (−) yükü büyük → toplam (−).', 'Yapraklar <em>(−) yükle açık</em> ✓ (geçerken bir an kapanır)'], n: ['Dokunma ile elektriklenmede cisimler aynı işaretle yüklenir.'] } },
     { q: { t: '+q yükünden d uzaklıkta elektrik alan E\'dir. 2d uzaklıkta +4q yükünün oluşturduğu alan kaç E olur?', o: ['1', '2', '4', F('1', '2')],
       s: [`E' = k · 4q / (2d)² = kq/d² = <em>E</em> ✓`], n: ['E ∝ q/d²; yük 4 katı, uzaklık 2 katı → değişmez.'] } },
   ] });
@@ -9526,8 +9483,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { do: S => dk(S, 4, 2), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
     { q: { t: '+4q ve +2q yüklü iki küre arasındaki kuvvetler için hangisi doğrudur?', o: ['İki küreye etki eden kuvvetler eşittir', '+4q küresine daha büyük kuvvet etki eder', '+2q küresine daha büyük kuvvet etki eder', 'Kuvvetler yüklerle orantılı paylaşılır'], f: ['e6F', 'e6F2'],
       s: ['Etki–tepki: kuvvetler <em>eşit ve zıt</em> ✓'], n: ['TUZAK: yükü büyük olanın daha çok itildiğini sanmak.'] } },
-    { q: { t: 'Nötr bir cisim yüklü bir çubuğa çekiliyorsa çubuğun yükü hakkında ne söylenebilir?', o: ['Çubuk (+) ya da (−) olabilir', 'Çubuk kesinlikle (+)\'dır', 'Çubuk kesinlikle (−)\'dir', 'Çubuk nötrdür'],
-      s: ['Nötr cisim kutuplanır ve her yüklü cisme çekilir ✓'], n: ['TUZAK: çekilme gördüğünde "zıt yüklü" demek. Kesin bilgi yalnız itmeden çıkar.'] } },
     { q: { t: 'Cam çubuk ipeğe sürtülünce cam (+) yüklenir. Bunun nedeni hangisidir?', o: ['Camdan ipeğe elektron geçmesi', 'İpekten cama proton geçmesi', 'Camda proton oluşması', 'İpekten cama elektron geçmesi'],
       s: ['Katılarda hareket eden <em>elektrondur</em>: cam elektron kaybeder ✓'], n: ['TUZAK: proton aktarımı sanmak.'] } },
     { q: { t: 'Elektrik alan çizgileri için hangisi yanlıştır?', o: ['Birbirini keserler', '(+) yükten çıkarlar', 'Sık oldukları yerde alan büyüktür', '(−) yüke girerler'],
@@ -9646,8 +9601,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['Paralel kol eklemek akıma yeni yol açar → R<sub>eş</sub> <em>azalır</em> ✓'], n: ['TUZAK: direnç eklenince hep artar sanmak (yalnız seride artar).'] } },
     { q: { t: 'Voltmetre devreye yanlışlıkla seri bağlanırsa ne olur?', o: ['Devreden neredeyse akım geçmez', 'Lambalar daha parlak yanar', 'Ampermetre gibi çalışır', 'Sigorta atar'],
       s: ['Voltmetrenin direnci çok büyüktür → akım çok küçülür ✓'], n: ['TUZAK: ölçü aletlerinin yerini karıştırmak. Ampermetre paralel bağlanırsa kısa devre olur.'] } },
-    { q: { t: '220 V için yapılmış 60 W ve 100 W lambalar seri bağlanırsa hangisi daha parlak yanar?', o: ['60 W', '100 W', 'Eşit', 'İkisi de yanmaz'],
-      s: ['R = V²/P → 60 W lambanın direnci büyük', 'Seride akım aynı, P = I²R → <em>60 W</em> daha parlak ✓'], n: ['TUZAK: etiketteki gücü büyük olanın her zaman parlak yandığını sanmak.'] } },
     { do: S => Object.assign(S, { mod: 'mikn', it: 0, ayr: 0.6 }), q: { t: 'Pusula iğnesinin N ucu Dünya\'nın coğrafi kuzeyini gösterir. Buna göre Dünya\'nın coğrafi kuzeyinde hangi manyetik kutup vardır?', o: ['Manyetik güney (S) kutbu', 'Manyetik kuzey (N) kutbu', 'Kutup yoktur', 'Hem N hem S'],
       s: ['N ucu kendisini çeken zıt kutba yönelir → coğrafi kuzeyde manyetik <em>S</em> kutbu vardır ✓'], n: ['TUZAK: coğrafi ve manyetik kutupları aynı sanmak.'] } },
   ] });
@@ -12228,7 +12181,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 //   2. SORU  : sahne donmuş hâldeyken soru sorulur.
 //   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
 //   4. BİTİR : sahne bitince "Soruyu bitir ✓" çıkar; öğretmen basmadan ASLA sonraki adıma geçilmez (bütün sorularda).
-// Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne baştan oynatılır (TEKRAR).
+// Aynı noktada ardışık sorular (en fazla 3) sahne DONMUŞKEN art arda sorulur; sahne baştan oynatılmaz.
+// Sahne yalnız o noktanın SON sorusu çözülünce ilerler (serüven: dur → en fazla 3 soru → ilerle → sonraki nokta).
 //
 // Soru isterse ayarlayabilir:  q.hikaye = { sure: s }  (öncesinde kaç saniye oynasın; 0: hikâye yok)
 //                              q.durT  = s              (aynı anlam, kısa yazım)
@@ -12278,9 +12232,9 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     // ---------- 1. ÖNCE: hikâye ----------
     soruOncesi(st, sor) {
       const M = GAME.M, q = st.q; this.iptal();
-      if (st.do) this.snap = this._kopya(M.S);                                   // olayın başı
-      else if (this.sonAdimQ && this.snap) this._geriYukle(M.S, this.snap);      // aynı olaya yeni soru: sahne baştan
+      const ayniNokta = this.sonAdimQ && !st.do;                                  // aynı noktada sonraki soru: sahne donmuş kalır, baştan OYNATILMAZ
       this.sonAdimQ = true;
+      if (ayniNokta) { this._dur(true); return sor(); }
       const sure = q.hikaye && q.hikaye.sure != null ? q.hikaye.sure : q.durT != null ? q.durT : this.ayar.hikayeSure;
       if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this._dur(false); return sor(); }
       this.faz = 'once'; this._sor = sor; this._dur(false); this._paneller(true); this.kamSifirla();
@@ -12327,6 +12281,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         this._devam = () => { GAME.i += olay.n; devam(); };
         this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olay'); this.kamSifirla(); this._dur(false);
         return this._olayOynat(olay); }
+      const sonraki = M.steps[GAME.i + 1];
+      if (sonraki && sonraki.q && !sonraki.do && !sonraki.p) { this._dur(true); return this._bitirGoster(); }   // bu noktada soru bitmedi: sahne ilerlemez
       this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
       try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
       this._dur(false);
@@ -12385,6 +12341,21 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   }
 
   FZ.AKIS = window.AKIS = new AkisMotoru();
+
+  // ---------- EN FAZLA 3 SORU: aynı noktada (araya sahne değişimi girmeden) 3'ten fazla soru varsa araya "Sonraki aşama" adımı girer ----------
+  FZ.AKIS.ENFAZLA = 3;
+  FZ.AKIS.bol = function () {
+    if (typeof HAZIR === 'undefined') return;
+    const gor = new Set();
+    for (const h of Object.values(HAZIR)) for (const M of (h.gorevler || [])) { if (!M || !M.steps || gor.has(M.steps)) continue; gor.add(M.steps);
+      const L = M.steps, yeni = []; let n = 0;
+      for (const st of L) {
+        if (st.q && st.q.t && !st.p) { if (st.do) n = 0; if (n >= FZ.AKIS.ENFAZLA) { yeni.push({ sub: 'Bu noktadaki sorular bitti. Sonraki aşamaya geçiyoruz.', go: '▶︎ Sonraki aşama', _bol: 1 }); n = 0; } n++; }
+        else if (st.do || st.until || st.wait || st.go || st.p) n = 0;
+        yeni.push(st); }
+      if (yeni.length !== L.length) { L.length = 0; yeni.forEach(x => L.push(x)); } }
+  };
+  window.addEventListener('load', () => { try { FZ.AKIS.bol(); } catch (e) { console.error(e); } });
 })();
 </script>
 <script>/*

@@ -123,10 +123,6 @@
       s: ['t = 60 / (10 + 5) = 4 s', 'x = 10 · 4 = <em>40 m</em> ✓'], n: ['Konum–zaman grafiklerinin kesiştiği nokta.'] } },
     { do: S => yolK(S, 0, 0, 4, 0, 10, 0, 5), q: { t: 'Durgun K aracı 4 m/s² ivmeyle kalkarken yanından L aracı 10 m/s sabit hızla geçiyor. K, L\'ye kaçıncı saniyede yetişir?', o: ['5', '2,5', '10', '4', '15'],
       s: ['2t² = 10t → <em>t = 5 s</em> ✓'], n: ['Yetiştiği anda K\'nin hızı 20 m/s, L\'ninkinin 2 katıdır.'] } },
-    { q: { t: 'Konum–zaman grafiği yatay doğru olan bir araç için hangisi doğrudur?', o: ['Durmaktadır', 'Sabit hızla gitmektedir', 'Düzgün hızlanmaktadır', 'Geri dönmektedir'],
-      s: ['Eğim = hız = 0 → <em>duruyor</em> ✓'], n: ['Hız–zaman grafiğinde yatay doğru ise sabit hız demektir. Eksenlere dikkat!'] } },
-    { q: { t: 'Bir koşucu doğuya 40 m, sonra batıya 10 m koşmayı 10 s\'de tamamlıyor. Ortalama sürati ve ortalama hızının büyüklüğü kaç m/s\'dir?', o: ['5 ve 3', '3 ve 5', '5 ve 5', '4 ve 3'],
-      s: ['Yol 50 m → sürat 5 m/s', 'Yer değiştirme 30 m (doğu) → hız <em>3 m/s</em> ✓'], n: ['Sürat ≥ hızın büyüklüğü.'] } },
     { q: { t: 'Hız–zaman grafiği (0, 0) noktasından (4 s, 20 m/s) noktasına giden doğru olan aracın 0–4 s aralığındaki yer değiştirmesi kaç m\'dir?', o: ['40', '80', '20', '5', '120'],
       s: ['v–t grafiğinin altındaki alan: ½ · 4 · 20 = <em>40 m</em> ✓', 'İvme = eğim = 5 m/s².'], n: ['v–t alan = yer değiştirme; v–t eğim = ivme.'] } },
     { q: { t: 'Paralel raylarda aynı yöne giden 200 m uzunluğundaki X treni 25 m/s, 100 m uzunluğundaki Y treni 15 m/s hızla gidiyor. X, Y\'yi arkadan yakaladığı andan tamamen geçene kadar kaç s geçer?', o: ['30', '20', '10', '7,5', '60'],
@@ -142,12 +138,8 @@
       s: ['30 > 20 → kayar; f<sub>k</sub> = 0,3 · 50 = 15 N', 'a = (30 − 15) / 5 = <em>3 m/s²</em> ✓'], n: ['Kayan cisme kinetik sürtünme etki eder.'] } },
     { q: { t: 'Aynı koli sırasıyla tahta, beton ve buz zeminde aynı hızla kayarken sürtünme kuvvetleri f<sub>T</sub>, f<sub>B</sub>, f<sub>Z</sub>. Sürtünme katsayıları beton > tahta > buz ise ilişki nedir?', o: ['f<sub>B</sub> > f<sub>T</sub> > f<sub>Z</sub>', 'f<sub>T</sub> = f<sub>B</sub> = f<sub>Z</sub>', 'f<sub>Z</sub> > f<sub>T</sub> > f<sub>B</sub>', 'f<sub>T</sub> > f<sub>B</sub> > f<sub>Z</sub>'],
       s: ['f<sub>k</sub> = μ<sub>k</sub> N; N aynı (mg).', 'μ büyükse f büyük → <em>f<sub>B</sub> > f<sub>T</sub> > f<sub>Z</sub></em> ✓'], n: ['Kinetik sürtünme hıza ve yüzey alanına bağlı değildir.'] } },
-    { q: { t: 'Kuvvet–ivme grafiğinde K\'nin doğrusu 4 N\'da 2 m/s², L\'ninki 4 N\'da 1 m/s² gösteriyor. m<sub>K</sub>/m<sub>L</sub> oranı kaçtır?', o: [F('1', '2'), '2', '1', '4'],
-      s: ['m = F / a: m<sub>K</sub> = 2 kg, m<sub>L</sub> = 4 kg', `${F('m<sub>K</sub>', 'm<sub>L</sub>')} = <em>${F('1', '2')}</em> ✓`], n: ['F–a grafiğinin eğimi kütledir; a–F grafiğinde eğim 1/m.'] } },
     { q: { t: 'Sürtünmesiz masadaki 3 kg\'lık cisim, makaradan geçen iple 2 kg\'lık asılı cisme bağlı. Sistemin ivmesi kaç m/s²\'dir?', o: ['4', '2', '10', '6,7', '8'],
       s: ['Sistemi hareket ettiren asılı cismin ağırlığı: 20 N', 'a = 20 / (3 + 2) = <em>4 m/s²</em> ✓', 'İp gerilmesi T = 3 · 4 = 12 N (asılı cismin ağırlığından küçük).'], n: ['İp gerilmesi asılı cismin ağırlığına eşit değildir; sistem ivmeliyse daha küçüktür.'] } },
-    { q: { t: 'Masa üzerinde duran kitap için;<br>I. Kitabın ağırlığı ile masanın kitaba tepkisi etki–tepki çiftidir.<br>II. Kitabın masaya uyguladığı kuvvet ile masanın kitaba uyguladığı kuvvet etki–tepki çiftidir.<br>III. Kitaba etki eden net kuvvet sıfırdır.<br>yargılarından hangileri doğrudur?', o: ['II ve III', 'Yalnız I', 'I ve III', 'I, II ve III', 'I ve II'],
-      s: ['I yanlış: ikisi de kitaba etki eder (denge çifti).', 'II doğru (farklı cisimler) · III doğru → <em>II ve III</em> ✓'], n: ['Ağırlığın tepkisi kitabın Dünya\'yı çekmesidir.'] } },
   ] });
   const g3 = gorev(sHk, { yk: 'TYT4-g3', no: 3, icon: '🎢', name: 'Soru sistemi: enerji, iş, güç', task: 'Ek–Ep oranları, enerji korunumu, sürtünmeyle ısı, enerji–konum grafiği, iş ve güç, verim.', data: [['g', '10 m/s²']], steps: [
     { do: S => rayK(S, 0), sub: 'Raylı yol.', go: '▶︎ Başlat' },
@@ -161,36 +153,24 @@
       s: ['Kayıp = mg(2 − 1,5) / mg · 2 = 0,5 / 2', '<em>%25</em> ✓'], n: ['Kaybolan enerji ısıya ve sese dönüşür.'] } },
     { q: { t: '600 N ağırlığındaki Ahmet 3 m yüksekliğindeki merdiveni 4 s\'de, Mehmet (600 N) aynı merdiveni 6 s\'de çıkıyor. Hangisi doğrudur?', o: ['İşleri eşit, Ahmet\'in gücü büyük', 'Ahmet daha çok iş yapar', 'Güçleri eşit', 'Mehmet\'in gücü büyük'],
       s: ['W = mgh = 1800 J ikisinde de.', 'P = W/t → Ahmet 450 W, Mehmet 300 W ✓'], n: ['İş süreye bağlı değildir; güç süreye bağlıdır.'] } },
-    { q: { t: 'Gücü 500 W olan bir motor 40 kg\'lık yükü 10 s\'de 10 m yükseltiyor. Motorun verimi yüzde kaçtır?', o: ['80', '100', '40', '60', '160'],
-      s: ['Yararlı iş = m g h = 40 · 10 · 10 = 4000 J', 'Harcanan = P · t = 500 · 10 = 5000 J', `Verim = ${F('4000', '5000')} · 100 = <em>%80</em> ✓`], n: ['Verim her zaman %100\'den küçüktür.'] } },
   ] });
 
   // ======================= TUZAK SORULAR (her konunun en sonunda) =======================
   const t1 = gorev(sHk, { yk: 'TYT3-g7', no: 7, tuzak: true, icon: '🪤', name: 'Tuzak sorular · hareket ve kuvvet', task: 'Sınavda en çok yapılan hareket ve Newton yanlışları.', data: [['g', '10 m/s²']], steps: [
     { do: S => kutuK(S, 0, 5, 0.4, 0.3), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
-    { q: { t: 'Sabit hızla düz yolda giden bir arabaya etki eden net kuvvet için hangisi doğrudur?', o: ['Sıfırdır', 'Hareket yönündedir', 'Harekete zıttır', 'Hızla orantılıdır'],
-      s: ['Sabit hız → ivme 0 → F<sub>net</sub> = <em>0</em> ✓ (motorun itişi ile sürtünme–hava direnci dengede)'], n: ['TUZAK: "Hareket varsa hareket yönünde net kuvvet vardır" düşüncesi.'] } },
     { q: { t: 'Yukarı atılan top en tepe noktasındayken (hava direnci yok) için hangisi doğrudur?', o: ['Hızı sıfır, ivmesi g (aşağı)', 'Hızı ve ivmesi sıfır', 'Hızı sıfır, net kuvvet sıfır', 'İvmesi yukarı yönlü'],
       s: ['Tepede an hız sıfır; ağırlık hâlâ etki eder → a = g, <em>aşağı</em> ✓'], n: ['TUZAK: "Durduysa ivmesi de sıfırdır" sanmak.'] } },
-    { do: S => { kutuK(S, 10, 5, 0.4, 0.3); S.xk = 3.5; }, q: { t: 'μ<sub>s</sub> = 0,4 olan zeminde duran 5 kg\'lık kutuya 10 N yatay kuvvet uygulanıyor. Sürtünme kuvveti kaç N\'dur?', o: ['10', '20', '15', '0', '5'], f: ['k4f'],
-      s: ['20 N\'a kadar kaymaz; sürtünme uygulanan kuvvete eşit: <em>10 N</em> ✓'], n: ['TUZAK: μN = 20 N yazmak.'] } },
     { q: { t: 'Atın arabayı çektiği kuvvet ile arabanın atı çektiği kuvvet eşit ve zıt olduğuna göre sistem nasıl hareket eder?', o: ['Atın ayaklarına yerden gelen sürtünme kuvveti sistemi hızlandırır', 'Kuvvetler birbirini götürdüğü için hareket edemez', 'At daha büyük kuvvet uyguladığı için', 'Araba atı ittiği için'],
       s: ['Etki–tepki kuvvetleri farklı cisimlere etki eder; birbirini götürmez.', 'Sisteme dışarıdan etki eden net kuvvet yerin sürtünmesidir ✓'], n: ['TUZAK: etki–tepkiyi aynı cisme uygulamak.'] } },
-    { q: { t: 'Bir araç 1 saat 60 km/h, sonraki 1 saat 100 km/h hızla aynı yönde gidiyor. Ortalama hızı kaç km/h\'tir?', o: ['80', '75', '160', '70', '40'],
-      s: ['Yol 160 km, süre 2 h → <em>80 km/h</em> ✓'], n: ['Burada süreler eşit olduğu için ortalama doğru çıkar; yollar eşit olsaydı (60 ve 100 km/h ile eşit yollar) ortalama 75 km/h olurdu.'] } },
     { q: { t: 'Asansörde duran 50 kg\'lık kişi için asansör sabit hızla yukarı çıkarken tabanın kişiye tepkisi kaç N\'dur?', o: ['500', '550', '450', '0', '1000'],
       s: ['Sabit hız → ivme 0 → N = mg = <em>500 N</em> ✓'], n: ['TUZAK: "Yukarı çıkıyorsa ağır basar" demek. Yalnız ivmelenirken değişir.'] } },
   ] });
   const t2 = gorev(sHk, { yk: 'TYT4-g4', no: 4, tuzak: true, icon: '🪤', name: 'Tuzak sorular · enerji', task: 'İş, enerji ve güç konusunda en sık yapılan yanlışlar.', data: [['g', '10 m/s²']], steps: [
     { do: S => rayK(S, 0), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
-    { q: { t: 'Elinde 10 kg\'lık çantayla 20 m yatay yolda sabit hızla yürüyen kişinin çantayı taşıyan kuvvetinin yaptığı iş kaç J\'dür?', o: ['0', '2000', '200', '100', '1'],
-      s: ['Kuvvet yukarı, yer değiştirme yatay (90°) → <em>iş 0</em> ✓'], n: ['TUZAK: yorulmayı iş sanmak.'] } },
     { q: { t: 'Aynı yükseklikten sürtünmesiz farklı eğimli iki rampadan bırakılan özdeş cisimlerin tabandaki hızları için hangisi doğrudur?', o: ['Eşittir', 'Dik rampada büyüktür', 'Uzun rampada büyüktür', 'Kütleye bağlıdır'],
       s: ['mgh = ½mv² → v = √(2gh), yalnız h\'ye bağlı → <em>eşit</em> ✓ (süreler farklı)'], n: ['TUZAK: dik rampada daha hızlı varır sanmak; daha kısa sürede varır ama aynı hızla.'] } },
     { q: { t: 'Hızı 2 katına çıkan cismin kinetik enerjisi kaç katına çıkar?', o: ['4', '2', '8', '√2'],
       s: ['E<sub>k</sub> ∝ v² → <em>4 katı</em> ✓'], n: ['TUZAK: doğru orantı sanmak.'] } },
-    { q: { t: 'Sürtünmeli yolda yavaşlayıp duran bir cismin enerjisi için hangisi doğrudur?', o: ['Kinetik enerji ısıya dönüşür; toplam enerji korunur', 'Enerji yok olur', 'Kinetik enerji potansiyele dönüşür', 'Mekanik enerji korunur'],
-      s: ['Sürtünmenin işi kinetik enerjiyi ısıya çevirir. Enerji yok olmaz ✓'], n: ['TUZAK: "Enerji kayboldu" demek; mekanik enerji azalır, toplam enerji korunur.'] } },
     { q: { t: 'Güç birimi olan watt hangisine eşittir?', o: ['J/s', 'J · s', 'N · m', 'kWh'],
       s: ['P = W / t → <em>J/s</em> ✓', 'kWh ve N·m (J) enerji birimidir.'], n: ['TUZAK: kWh\'yi güç birimi sanmak.'] } },
   ] });

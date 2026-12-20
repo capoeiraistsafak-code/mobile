@@ -178,4 +178,19 @@
   }
 
   FZ.AKIS = window.AKIS = new AkisMotoru();
+
+  // ---------- EN FAZLA 3 SORU: aynı noktada (araya sahne değişimi girmeden) 3'ten fazla soru varsa araya "Sonraki aşama" adımı girer ----------
+  FZ.AKIS.ENFAZLA = 3;
+  FZ.AKIS.bol = function () {
+    if (typeof HAZIR === 'undefined') return;
+    const gor = new Set();
+    for (const h of Object.values(HAZIR)) for (const M of (h.gorevler || [])) { if (!M || !M.steps || gor.has(M.steps)) continue; gor.add(M.steps);
+      const L = M.steps, yeni = []; let n = 0;
+      for (const st of L) {
+        if (st.q && st.q.t && !st.p) { if (st.do) n = 0; if (n >= FZ.AKIS.ENFAZLA) { yeni.push({ sub: 'Bu noktadaki sorular bitti. Sonraki aşamaya geçiyoruz.', go: '▶︎ Sonraki aşama', _bol: 1 }); n = 0; } n++; }
+        else if (st.do || st.until || st.wait || st.go || st.p) n = 0;
+        yeni.push(st); }
+      if (yeni.length !== L.length) { L.length = 0; yeni.forEach(x => L.push(x)); } }
+  };
+  window.addEventListener('load', () => { try { FZ.AKIS.bol(); } catch (e) { console.error(e); } });
 })();

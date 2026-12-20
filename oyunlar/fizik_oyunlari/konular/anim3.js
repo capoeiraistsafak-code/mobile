@@ -113,8 +113,6 @@
       s: [`d<sub>X</sub> = ${F('30', '10')} = 3 g/cm³ · d<sub>Y</sub> = ${F('20', '20')} = 1 g/cm³`, 'Oran = <em>3</em> ✓'], n: ['Grafikte eğimi büyük olan doğru, özkütlesi büyük olan maddedir.'] } },
     { q: { t: 'Özkütleleri 1 g/cm³ ve 0,8 g/cm³ olan iki sıvıdan <b>eşit hacim</b> karıştırılıyor. Karışımın özkütlesi kaç g/cm³\'tür?', o: ['0,9', '0,8', '1,8', '0,89', '0,45'],
       s: [`Eşit hacim: d<sub>k</sub> = ${F('1 + 0,8', '2')} = <em>0,9 g/cm³</em> ✓`], n: ['Hacimlerin korunduğu kabul edilir.'] } },
-    { q: { t: 'Özkütleleri 2 g/cm³ ve 3 g/cm³ olan iki sıvıdan <b>eşit kütle</b> karıştırılıyor. Karışımın özkütlesi kaç g/cm³\'tür?', o: ['2,4', '2,5', '2,6', '5', '4,8'],
-      s: [`Eşit kütle: d<sub>k</sub> = ${F('2 · 2 · 3', '2 + 3')} = ${F('12', '5')} = <em>2,4 g/cm³</em> ✓`], n: ['Eşit kütlede karışım, özkütlesi küçük olana daha yakındır (onun hacmi büyüktür).'] } },
   ] });
   FZ.konuEk('TYT', 'Madde ve Özellikleri', { dersler: [dOz], gorevler: [gOz] });
 

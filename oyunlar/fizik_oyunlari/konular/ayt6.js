@@ -58,16 +58,12 @@
     { k: { tur: 'dikkat', b: 'Kırınım', m: ['Dalga, aralık genişliği dalga boyuna yakın olduğunda belirgin şekilde bükülür (kırınım).', 'Düzenek suya konursa λ küçülür → saçaklar sıklaşır. Frekans ortam değiştirince değişmez.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('v = λ f')} · katar: nλ · düğüm: (n − ${F('1', '2')})λ · ${FM(`Δx = ${F('λ L', 'd')}`)}`] } },
   ] });
-  const g20 = gorev(s20, { yk: 'AYT20-g1', no: 1, icon: '🌊', name: 'Dalga leğeni', task: 'Girişim deseninde yol farkı, dalga hızı ve saçak aralığını bulun.', steps: [
+  const g20 = gorev(s20, { yk: 'AYT20-g1', no: 1, icon: '🌊', name: 'Dalga leğeni', task: 'Girişim deseninde yol farkını ve dalga hızını bulun.', steps: [
     { sub: 'İki kaynak aynı fazda dalga üretiyor.', go: '▶︎ Başlat' },
     { q: { t: 'P, K₁\'den 12 cm ve K₂\'den 18 cm uzaktadır; λ = 4 cm. P hangi çizgi üzerindedir?', o: ['2. düğüm çizgisi', '1. katar çizgisi', 'Merkez katar çizgisi', '3. düğüm çizgisi'], f: ['w20t', 'w20p'],
       s: ['Yol farkı = 18 − 12 = 6 cm', `${F('6', '4')} = 1,5 λ = (2 − ${F('1', '2')}) λ → <em>2. düğüm çizgisi</em> ✓`], n: ['Tam sayı × λ → katar, buçuklu × λ → düğüm.'] } },
     { q: { t: 'Kaynakların frekansı 5 Hz ise dalgaların hızı kaç cm/s\'dir?', o: ['20 cm/s', '0,8 cm/s', '1,25 cm/s', '9 cm/s', '40 cm/s'],
       s: [`${FM('v = λ f')} = 4 · 5 = <em>20 cm/s</em> ✓`], n: ['Dalga hızını ortam belirler; frekansı kaynak belirler.'] } },
-    { q: { t: 'Çift yarık deneyinde λ = 500 nm, L = 1,5 m, d = 0,25 mm. Saçak aralığı kaç mm\'dir?', o: ['3 mm', '0,3 mm', '30 mm', '1,5 mm', '6 mm'],
-      s: [`${FM(`Δx = ${F('λ L', 'd')}`)} = ${F('5 · 10<sup>−7</sup> · 1,5', '2,5 · 10<sup>−4</sup>')} = 3 · 10<sup>−3</sup> m = <em>3 mm</em> ✓`], n: ['Birimleri metreye çevirmeyi unutmayın.'] } },
-    { q: { t: 'Aynı deney kırılma indisi 4/3 olan suda yapılırsa saçak aralığı kaç mm olur?', o: ['2,25 mm', '3 mm', '4 mm', '1,5 mm', '4,5 mm'],
-      s: [`Suda λ' = ${F('λ', 'n')} = λ · ${F('3', '4')}`, `Δx' = 3 · ${F('3', '4')} = <em>2,25 mm</em> ✓`], n: ['Işığın frekansı değişmez, hızı ve dalga boyu n kat azalır.'] } },
   ] });
   konuEkle('AYT', 'Dalga Mekaniği', { dersler: [d20], gorevler: [g20] });
 

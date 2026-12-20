@@ -124,8 +124,6 @@
       s: ['Isı her zaman sıcaklığı yüksek olandan düşük olana akar: <em>bilyeden suya</em>.', 'Akış sıcaklıklar eşitlenince durur ✓'], n: ['TUZAK: ısının iç enerjisi büyük olandan aktığını düşünmek.'] } },
     { q: { t: 'Güneş altında özdeş siyah ve beyaz tişörtler bekletiliyor.<br>I. Koyu renkli yüzey ışınları daha çok soğurur.<br>II. Güneş\'in ısısı Dünya\'ya iletimle gelir.<br>III. Açık renkli yüzey ışınları daha çok yansıtır.<br>Hangileri doğrudur?', o: ['I ve III', 'Yalnız I', 'I ve II', 'I, II ve III', 'II ve III'],
       s: ['I ve III doğru.', 'Uzay boşluktur: Güneş\'in ısısı <em>ışımayla</em> gelir (II yanlış). <em>I ve III</em> ✓'], n: ['TUZAK: Güneş ısısının iletimle geldiğini sanmak.'] } },
-    { q: { t: 'Ortasında dairesel delik bulunan metal levha ısıtılıyor.<br>I. Levha her yönde genleşir.<br>II. Delik küçülür.<br>III. Delikten bilye daha kolay geçer.<br>Hangileri doğrudur?', o: ['I ve III', 'Yalnız I', 'I ve II', 'II ve III', 'I, II ve III'],
-      s: ['Levha her yönde genleşir; delik de levha gibi <em>büyür</em>.', 'Delik büyüdüğü için bilye daha kolay geçer. <em>I ve III</em> ✓'], n: ['TUZAK: ısınınca deliğin küçüldüğünü düşünmek. Delik, levhanın "eksik parçası" gibi o da genleşir.'] } },
     { do: S => { S.T = 4; }, q: { t: 'Su 0 °C\'den 4 °C\'ye kadar ısıtılıyor.<br>I. Hacmi artar.<br>II. Özkütlesi artar.<br>III. Kütlesi değişmez.<br>Hangileri doğrudur?', o: ['II ve III', 'Yalnız III', 'I ve III', 'I, II ve III', 'I ve II'], f: ['e5T'],
       s: ['0–4 °C arasında su ısınınca <em>büzülür</em>: hacim azalır (I yanlış).', 'Kütle sabit, hacim azalır → özkütle artar (II); kütle değişmez (III). <em>II ve III</em> ✓'], n: ['TUZAK: ısınan her maddenin genleştiğini sanmak. Bu yüzden göllerin dibi 4 °C\'de kalır.'] } },
   ] });

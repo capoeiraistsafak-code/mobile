@@ -176,8 +176,6 @@
       s: ['§1. YOL · ω ile', `ω = ${SQ(F('k', 'm'))} = ${SQ('100')} = 10 rad/s → v<sub>max</sub> = A ω = 0,1 · 10 = <em>1 m/s</em> ✓`, '§2. YOL · enerji', `${F('1', '2')} k A² = ${F('1', '2')} m v² → 200 · 0,01 = 2 v² → <em>v = 1 m/s</em> ✓`], n: ['En büyük hız denge konumundadır.'] } },
     { q: { t: 'Bloğun en büyük ivmesi kaç m/s²\'dir?', o: ['10 m/s²', '1 m/s²', '100 m/s²', '0'], f: ['h19a'],
       s: ['§1. YOL', 'a<sub>max</sub> = A ω² = 0,1 · 100 = <em>10 m/s²</em> ✓', '§2. YOL', `a<sub>max</sub> = ${F('k A', 'm')} = ${F('200 · 0,1', '2')} = <em>10 m/s²</em> ✓`], n: ['En büyük ivme uç noktalarda, hızın sıfır olduğu yerdedir.'] } },
-    { q: { t: 'Uzunluğu 2,5 m olan basit sarkacın periyodu kaç s\'dir? (g = 10 m/s², π = 3)', o: ['3 s', '1,5 s', '6 s', '0,5 s', '9 s'],
-      s: [`${FM(`T = 2π ${SQ(F('L', 'g'))}`)} = 2 · 3 · ${SQ(F('2,5', '10'))} = 6 · 0,5 = <em>3 s</em> ✓`], n: ['Sarkacın periyodu kütleye bağlı değildir.'] } },
   ] });
   konuEkle('AYT', 'Basit Harmonik Hareket', { dersler: [d19], gorevler: [g19] });
 })();

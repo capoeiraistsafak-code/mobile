@@ -152,10 +152,6 @@
     { do: S => md(S, 'karisim', { d1: 1, d2: 0.8, v1: 1, v2: 1, kar: 1 }), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
     { q: { t: 'Bir demir çubuk ikiye kesiliyor. Parçalardan birinin özkütlesi için hangisi doğrudur?', o: ['Değişmez', 'Yarıya iner', 'İki katına çıkar', 'Kütleye bağlı olarak artar'],
       s: ['Kütle ve hacim birlikte yarıya iner → <em>d değişmez</em> ✓'], n: ['TUZAK: kütle azaldı diye özkütle de azalır sanmak.'] } },
-    { q: { t: 'Özkütleleri 1 ve 3 g/cm³ olan sıvılardan 100\'er gram karıştırılırsa karışımın özkütlesi kaç g/cm³ olur?', o: ['1,5', '2', '4', '1', '3'], f: ['k3c'],
-      s: ['Eşit kütle: 2 · 1 · 3 / (1 + 3) = <em>1,5</em> ✓'], n: ['TUZAK: eşit kütlede de ortalama (2) almak; ortalama yalnız eşit hacimde geçerli.'] } },
-    { q: { t: 'Bir cismin bütün boyutları 2 katına çıkarılırsa dayanıklılığı ne olur?', o: ['Yarıya iner', 'İki katına çıkar', 'Değişmez', 'Dört katına çıkar', 'Dörtte birine iner'],
-      s: ['Kesit 4, hacim 8 katı → 4/8 = <em>½</em> ✓'], n: ['TUZAK: büyük cisim daha sağlamdır sanmak.'] } },
     { q: { t: 'Cam boruda suyun yükselmesinin nedeni hangisidir?', o: ['Su–cam adezyonunun su–su kohezyonundan büyük olması', 'Kohezyonun adezyondan büyük olması', 'Açık hava basıncı', 'Suyun özkütlesinin küçük olması'],
       s: ['Kılcallıkta su yükselir çünkü <em>adezyon > kohezyon</em> ✓'], n: ['TUZAK: adezyon ile kohezyonu karıştırmak.'] } },
   ] });
