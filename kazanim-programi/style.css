@@ -1881,3 +1881,6 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 
 /* Rapor sonundaki dönem tablosu: dönemin sınavları */
 .rapor .donem-sinav { display: block; margin-top: 2px; font-size: 10px; font-weight: 400; color: var(--r-soluk, #5d6b82); line-height: 1.35; }
+
+/* Etüt kutusu başlığının türü: Kazanım / Konu */
+.etut-tur { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }

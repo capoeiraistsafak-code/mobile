@@ -3720,12 +3720,12 @@ const SIRALA = {
   etut: {
     ad: 'Etüt konuları', ciz: () => cizEtutListe(), varsayilan: [{ k: 'ders', y: 1 }, { k: 'seviye', y: 1 }, { k: 'sira', y: 1 }],
     olcut: {
-      sira: { ad: 'Müfredat sırasına göre', tip: 'sayi', al: e => e.t.sira ?? 0 },
+      sira: { get ad() { return etutKz() ? 'Kazanım sırasına göre' : 'Müfredat sırasına göre'; }, tip: 'sayi', al: e => e.t.sira ?? 0 },
       ders: { ad: 'Derse göre', tip: 'metin', al: e => e.t.ders },
       ogrenci: { ad: 'Öğrenci sayısına göre', tip: 'sayi', al: e => e.ogrenciler.length },
-      konu: { ad: 'Konu / kazanım adına göre', tip: 'metin', al: e => e.t.ad },
+      konu: { get ad() { return etutKz() ? 'Kazanım adına göre' : 'Konu adına göre'; }, tip: 'metin', al: e => e.t.ad },
       seviye: { ad: 'Sınıfa göre', tip: 'sinif', al: e => String(e.t.seviye || '') },
-      unite: { ad: 'Üniteye (kazanımda konuya) göre', tip: 'metin', al: e => e.t.unite },
+      unite: { get ad() { return etutKz() ? 'Konuya göre' : 'Üniteye göre'; }, tip: 'metin', al: e => e.t.unite },
     },
   },
   verilenEtut: {
@@ -5720,9 +5720,9 @@ const etutBirim = (f = etutF()) => etutKz(f) ? 'kazanım' : 'konu';
 /** Kazanıma göre etüt kutusunun başlığı; kazanımı olmayan soru kendi konusunda kalır. */
 function etutKazanimKonusu(s, q, kt) {
   const k = q.kazanimId ? kazanimBul(q.kazanimId) : null;
-  if (!k) return kt && { ...kt, t: { ...kt.t, sira: (kt.t.sira ?? 100000) * 10000 } };   // kazanımı olmayan soru kendi konusunda, aynı sırada
+  if (!k) return kt && { ...kt, t: { ...kt.t, sira: 1e9 + (kt.t.sira ?? 100000), kazanimsiz: true } };   // kazanımı yazılmamış soru kendi konusunda, listenin sonunda
   const konu = kt && !kt.t.sanal ? kt.t : null;
-  const sira = (kt?.t.sira ?? 100000) * 10000 + Math.max(0, S.kazanimlar.indexOf(k));
+  const sira = Math.max(0, S.kazanimlar.indexOf(k));   // kazanım listesindeki sıra (kod sırası)
   const t = { ders: soruDers(q), seviye: k.seviye || kt?.t.seviye || '', unite: konu?.ad || kt?.t.ad || k.konu || '', ad: kzKisaAd(k), sira, kazanim: true, konu };
   return { t, key: `${t.ders}|kz|${t.seviye}|${t.ad}` };
 }
@@ -6372,7 +6372,7 @@ function cizEtutListe() {
       <button class="btn" id="btnEtutExcel">Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">Yazdır</button>'}</div>` : `<p><span class="chip green">Etüt gereken ${etutBirim()} yok</span></p>`}
     ${[...new Set(sonuc.liste.map(e => e.t.ders))].map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
-          <div class="etut-baslik"><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? 'Konu: ' : '') + esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci${sonuc.islenen && sonuc.islenmemis ? (etutIslendi(e.t) ? ' <span class="chip green">İşlendi</span>' : ' <span class="chip">İşlenmedi</span>') : ''}</span></div>
+          <div class="etut-baslik"><span class="etut-tur">${e.t.kazanim ? 'Kazanım' : etutKz() ? 'Konu · kazanımı yazılmamış' : 'Konu'}</span><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? 'Konu: ' : '') + esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci${sonuc.islenen && sonuc.islenmemis ? (etutIslendi(e.t) ? ' <span class="chip green">İşlendi</span>' : ' <span class="chip">İşlenmedi</span>') : ''}</span></div>
           <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
           <ol class="etut-ogr" data-eksik="${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? 1 : 0}">${(kisa && !etutAcik.has(e.key) ? e.ogrenciler.slice(0, ETUT_KISA) : e.ogrenciler).map(x => etutOgrLi(e, x)).join('')}</ol>
           ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
