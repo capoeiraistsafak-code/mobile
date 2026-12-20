@@ -5724,7 +5724,7 @@ function etutKazanimKonusu(s, q, kt) {
   const konu = kt && !kt.t.sanal ? kt.t : null;
   const sira = Math.max(0, S.kazanimlar.indexOf(k));   // kazanım listesindeki sıra (kod sırası)
   const t = { ders: soruDers(q), seviye: k.seviye || kt?.t.seviye || '', unite: konu?.ad || kt?.t.ad || k.konu || '', ad: kzKisaAd(k), sira, kazanim: true, konu };
-  return { t, key: `${t.ders}|kz|${t.seviye}|${t.ad}` };
+  return { t, key: `${norm(t.ders)}|kz|${norm(t.ad)}` };
 }
 function etutUygula() {
   if (!/^son:\d+$/.test(filtre.etSinav || '') && !sinavBul(filtre.etSinav)) filtre.etSinav = 'son:' + analizSinavSayisi();
@@ -5743,6 +5743,8 @@ function etutSinavlari(f = etutF()) {
 /** Etüde girmek için aynı konuda gereken en az yanlış/boş sayısı (en fazla sınav sayısı kadar seçilebilir). */
 function etutEnAz(nSinav, f = etutF()) { return Math.min(Math.max(1, parseInt(f.enAz, 10) || 1), Math.max(1, nSinav)); }
 /** Öğrenci × konu sayımları (sınav, sınıf ve ders seçimine göre). Veri değişmedikçe yeniden hesaplanmaz. */
+/** Etüt kutusunun anahtarı: aynı ders ve aynı ad (konu ya da kazanım) farklı sınıf listelerinden gelse de tek kutu olur. */
+const etutKutuAnahtari = kt => kt.t.kazanim ? kt.key : (([d, , ...ad]) => `${d}|*|${ad.join('|')}`)(kt.key.split('|'));
 function etutTabanHesapla(f) {
   const anahtar = JSON.stringify([f.sinav, f.siniflar, f.ders, f.turler, f.tipler, f.grup]);   // veri değişirse sekmeye girişte / Sırala'da sıfırlanır
   const tipler = new Set(f.tipler || tumTipler());
@@ -5784,9 +5786,16 @@ function etutTabanHesapla(f) {
           eslesmeyen.get(key).n++;
           continue;
         }
-        const key = t.key;
+        const key = etutKutuAnahtari(t);
         let e = konular.get(key);
-        if (!e) { e = { t: t.t, ogr: new Map() }; konular.set(key, e); }
+        if (!e) { e = { t: { ...t.t, seviyeler: [], uyeler: [] }, ogr: new Map(), anahtarlar: new Set() }; konular.set(key, e); }
+        if (!e.anahtarlar.has(t.key)) {   // birleşen her liste (ör. 9. sınıf ve TYT) bir kez eklenir
+          e.anahtarlar.add(t.key);
+          if (t.t.seviye && !e.t.seviyeler.includes(String(t.t.seviye))) e.t.seviyeler.push(String(t.t.seviye));
+          const uye = t.t.kazanim ? t.t.konu : t.t;
+          if (uye && !e.t.uyeler.includes(uye)) e.t.uyeler.push(uye);
+          if ((t.t.sira ?? 1e12) < (e.t.sira ?? 1e12)) e.t.sira = t.t.sira;
+        }
         let x = e.ogr.get(oid);
         if (!x) { x = { o, y: 0, b: 0, detay: [] }; e.ogr.set(oid, x); }
         if (d === 'Y') x.y++; else x.b++;
@@ -5794,10 +5803,12 @@ function etutTabanHesapla(f) {
       }
     }
   }
+  konular.forEach(e => { e.t.seviyeler.sort(esSevCmp); e.t.seviye = e.t.seviyeler[0] || e.t.seviye || ''; });
   etutTaban = { anahtar, sinavlar, konular, eslesmeyen: [...eslesmeyen.values()].sort((a, b) => cmpTr(a.ders, b.ders) || b.n - a.n) };
   return etutTaban;
 }
-const etutIslendi = t => konuIslendiMi(t.kazanim ? t.konu : t);
+const etutSevYazi = t => (t.seviyeler?.length ? t.seviyeler : [t.seviye].filter(Boolean)).map(seviyeAdi).join(', ');
+const etutIslendi = t => t.uyeler?.length ? t.uyeler.some(konuIslendiMi) : konuIslendiMi(t.kazanim ? t.konu : t);
 function etutHesapla() {
   const f = etutF();
   const taban = etutTabanHesapla(f);
@@ -5807,14 +5818,18 @@ function etutHesapla() {
   const konular = new Map(taban.konular);
   // Elle eklenen öğrencilerin konuları da listede olsun
   Object.entries(S.etutDuzen || {}).forEach(([key, dz]) => {
-    if (konular.has(key) || !(dz.ekle || []).length) return;
-    const [d] = key.split('|');
-    if (f.ders && !dersSecimUyar(d, f.ders)) return;
-    if (dz.t) konular.set(key, { t: dz.t, ogr: new Map() });
+    if (!(dz.ekle || []).length || !dz.t || !!dz.t.kazanim !== etutKz(f)) return;   // yalnız seçili moddaki (konu / kazanım) kutular
+    const kanon = dz.t.kazanim ? `${norm(dz.t.ders)}|kz|${norm(dz.t.ad)}` : etutKutuAnahtari({ t: dz.t, key });
+    const d = konular.get(kanon);
+    if (d) { if (!d.anahtarlar?.has(key)) konular.set(kanon, { ...d, anahtarlar: new Set([...(d.anahtarlar || []), key]) }); return; }   // eski anahtarla kaydedilmiş: birleşik kutuya
+    const [dd] = key.split('|');
+    if (f.ders && !dersSecimUyar(dd, f.ders)) return;
+    konular.set(kanon, { t: dz.t, ogr: new Map(), anahtarlar: new Set([key]) });
   });
   const sira = new Map(S.ogrenciler.slice().sort((a, b) => sinifSirala(sinifBul(a.sinifId) || {}, sinifBul(b.sinifId) || {}) || cmpTr(adSoyad(a), adSoyad(b))).map((o, i) => [o.id, i]));
   const liste = [...konular.entries()].map(([key, e]) => {
-    const dz = (S.etutDuzen || {})[key] || {};
+    const dzl = [key, ...(e.anahtarlar || [])].map(k => (S.etutDuzen || {})[k]).filter(Boolean);
+    const dz = { cikar: [...new Set(dzl.flatMap(d => d.cikar || []))], ekle: [...new Set(dzl.flatMap(d => d.ekle || []))] };
     const cikar = new Set(dz.cikar || []);
     const ogr = [...e.ogr.values()].filter(x => say(x) > 0 && say(x) >= enAz && !cikar.has(x.o.id));
     (dz.ekle || []).forEach(id => { const o = ogrenciBul(id); if (o && !ogr.some(x => x.o.id === id) && (set.size ? set.has(o.sinifId) : (f.tipler || tumTipler()).includes(kurumTipi(sinifBul(o.sinifId)?.kurum)))) ogr.push({ o, y: 0, b: 0, detay: [], elle: true }); });
@@ -6372,7 +6387,7 @@ function cizEtutListe() {
       <button class="btn" id="btnEtutExcel">Etüt listesini Excel'e aktar</button>${ARTIFACT ? '' : '<button class="btn" id="btnEtutYazdir">Yazdır</button>'}</div>` : `<p><span class="chip green">Etüt gereken ${etutBirim()} yok</span></p>`}
     ${[...new Set(sonuc.liste.map(e => e.t.ders))].map(d => `<div class="group-title">${esc(d)}</div>
         <div class="etut-izgara">${sonuc.liste.filter(e => e.t.ders === d).map(e => `<div class="etut-konu">
-          <div class="etut-baslik"><span class="etut-tur">${e.t.kazanim ? 'Kazanım' : etutKz() ? 'Konu · kazanımı yazılmamış' : 'Konu'}</span><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${e.t.seviye ? esc(seviyeAdi(e.t.seviye)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? 'Konu: ' : '') + esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci${sonuc.islenen && sonuc.islenmemis ? (etutIslendi(e.t) ? ' <span class="chip green">İşlendi</span>' : ' <span class="chip">İşlenmedi</span>') : ''}</span></div>
+          <div class="etut-baslik"><span class="etut-tur">${e.t.kazanim ? 'Kazanım' : etutKz() ? 'Konu · kazanımı yazılmamış' : 'Konu'}</span><button type="button" class="etut-ayrinti-ac" data-etut-ayrinti="${esc(e.key)}" title="Ayrıntılı bak ve yazdır"><b>${esc(e.t.ad)}</b></button><span class="muted small">${etutSevYazi(e.t) ? esc(etutSevYazi(e.t)) + ' · ' : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? 'Konu: ' : '') + esc(e.t.unite) + ' · ' : ''}${e.ogrenciler.length} öğrenci${sonuc.islenen && sonuc.islenmemis ? (etutIslendi(e.t) ? ' <span class="chip green">İşlendi</span>' : ' <span class="chip">İşlenmedi</span>') : ''}</span></div>
           <div class="etut-liste${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? ' kisa' : ''}" data-etut-liste="${esc(e.key)}">
           <ol class="etut-ogr" data-eksik="${kisa && e.ogrenciler.length > ETUT_KISA && !etutAcik.has(e.key) ? 1 : 0}">${(kisa && !etutAcik.has(e.key) ? e.ogrenciler.slice(0, ETUT_KISA) : e.ogrenciler).map(x => etutOgrLi(e, x)).join('')}</ol>
           ${kisa && e.ogrenciler.length > ETUT_KISA ? `<button type="button" class="etut-ok" data-etut-ok="${esc(e.key)}" aria-expanded="${etutAcik.has(e.key)}">${etutOkYazi(e.key, e.ogrenciler.length)}</button>` : ''}
@@ -6512,7 +6527,7 @@ function etutAyrintiVeri(key) {
 function etutAyrintiHtml(v, yazdirma = false) {
   const { e } = v;
   const bilgi = (ad, deger) => `<div><span class="muted small">${ad}</span><b>${esc(deger)}</b></div>`;
-  return `<div class="etut-ay-ust">${bilgi('Ders', e.t.ders)}${e.t.seviye ? bilgi('Sınıf seviyesi', seviyeAdi(e.t.seviye)) : ''}${e.t.unite && e.t.unite !== e.t.ad ? bilgi(e.t.kazanim ? 'Konu' : 'Ünite / Tema', e.t.unite) : ''}${bilgi(e.t.kazanim ? 'Kazanım' : 'Konu', e.t.ad)}${bilgi('Öğrenci', String(e.ogrenciler.length))}</div>
+  return `<div class="etut-ay-ust">${bilgi('Ders', e.t.ders)}${etutSevYazi(e.t) ? bilgi('Sınıf seviyesi', etutSevYazi(e.t)) : ''}${e.t.unite && e.t.unite !== e.t.ad ? bilgi(e.t.kazanim ? 'Konu' : 'Ünite / Tema', e.t.unite) : ''}${bilgi(e.t.kazanim ? 'Kazanım' : 'Konu', e.t.ad)}${bilgi('Öğrenci', String(e.ogrenciler.length))}</div>
     <p class="small"><b>Değerlendirilen sınav${v.sinavlar.length > 1 ? 'lar' : ''}:</b> ${v.sinavlar.map(s => esc(s.ad) + (s.tarih ? ` (${tarihTr(s.tarih)})` : '')).join(', ') || '—'} · Listeye giriş: aynı ${e.t.kazanim ? 'kazanımda' : 'konuda'} en az ${v.enAz} yanlış/boş</p>
     ${v.kazanimlar.length && !e.t.kazanim ? `<h3>Bu konuda yanlış yapılan kazanımlar</h3><ul class="etut-ay-kz">${v.kazanimlar.map(([ad, n]) => `<li>${esc(ad)} <span class="muted small">(${n} yanlış/boş)</span></li>`).join('')}</ul>` : ''}
     <h3>Öğrenciler</h3>
@@ -6550,7 +6565,7 @@ function etutAyrintiExcel(key) {
   renkliExcelIndir([{
     ad: 'Etüt', renk: dersRengi(e.t.ders), baslik: `ETÜT LİSTESİ – ${trUpper(e.t.ders)}: ${e.t.ad}`,
     aciklama: [
-      `Ders: ${e.t.ders}${e.t.seviye ? ' · Sınıf seviyesi: ' + seviyeAdi(e.t.seviye) : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? ' · Konu: ' : ' · Ünite: ') + e.t.unite : ''} · ${e.t.kazanim ? 'Kazanım' : 'Konu'}: ${e.t.ad}`,
+      `Ders: ${e.t.ders}${etutSevYazi(e.t) ? ' · Sınıf seviyesi: ' + etutSevYazi(e.t) : ''}${e.t.unite && e.t.unite !== e.t.ad ? (e.t.kazanim ? ' · Konu: ' : ' · Ünite: ') + e.t.unite : ''} · ${e.t.kazanim ? 'Kazanım' : 'Konu'}: ${e.t.ad}`,
       `Değerlendirilen sınavlar: ${v.sinavlar.map(s => s.ad + (s.tarih ? ' (' + tarihTr(s.tarih) + ')' : '')).join(', ')} · Listeye giriş: aynı ${e.t.kazanim ? 'kazanımda' : 'konuda'} en az ${v.enAz} yanlış/boş`,
       ...(v.kazanimlar.length && !e.t.kazanim ? [`Yanlış yapılan kazanımlar: ${v.kazanimlar.map(([ad]) => ad).join(' · ')}`] : []),
     ],
@@ -6564,7 +6579,7 @@ function etutExcel() {
   const { liste, sinavlar } = etutHesapla();
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(liste.map(e => ({
-    'Ders': e.t.ders, 'Sınıf': seviyeAdi(e.t.seviye), ...(e.t.kazanim ? { 'Konu': e.t.unite || '', 'Kazanım': e.t.ad } : { 'Ünite': e.t.unite || '', 'Konu': e.t.ad }), 'Öğrenci sayısı': e.ogrenciler.length,
+    'Ders': e.t.ders, 'Sınıf': etutSevYazi(e.t), ...(e.t.kazanim ? { 'Konu': e.t.unite || '', 'Kazanım': e.t.ad } : { 'Ünite': e.t.unite || '', 'Konu': e.t.ad }), 'Öğrenci sayısı': e.ogrenciler.length,
     'Öğrenciler': e.ogrenciler.map(x => `${adSoyad(x.o)} (${sinifAdi(sinifBul(x.o.sinifId), true)})`).join(', '),
   }))), 'Etüt Listesi');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(liste.flatMap(e => e.ogrenciler.map(x => ({
