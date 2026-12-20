@@ -18,7 +18,8 @@
 //   2. SORU  : sahne donmuş hâldeyken soru sorulur.
 //   3. SONRA : cevaptan sonra sahne kaldığı yerden DEVAM eder (olay tamamlanır).  [Sahneyi geç ⏭]
 //   4. BİTİR : sahne bitince "Soruyu bitir ✓" çıkar; öğretmen basmadan ASLA sonraki adıma geçilmez (bütün sorularda).
-// Aynı olay üzerine ardışık birden çok soru varsa her soru için sahne baştan oynatılır (TEKRAR).
+// Aynı noktada ardışık sorular (en fazla 3) sahne DONMUŞKEN art arda sorulur; sahne baştan oynatılmaz.
+// Sahne yalnız o noktanın SON sorusu çözülünce ilerler (serüven: dur → en fazla 3 soru → ilerle → sonraki nokta).
 //
 // Soru isterse ayarlayabilir:  q.hikaye = { sure: s }  (öncesinde kaç saniye oynasın; 0: hikâye yok)
 //                              q.durT  = s              (aynı anlam, kısa yazım)
@@ -68,9 +69,9 @@
     // ---------- 1. ÖNCE: hikâye ----------
     soruOncesi(st, sor) {
       const M = GAME.M, q = st.q; this.iptal();
-      if (st.do) this.snap = this._kopya(M.S);                                   // olayın başı
-      else if (this.sonAdimQ && this.snap) this._geriYukle(M.S, this.snap);      // aynı olaya yeni soru: sahne baştan
+      const ayniNokta = this.sonAdimQ && !st.do;                                  // aynı noktada sonraki soru: sahne donmuş kalır, baştan OYNATILMAZ
       this.sonAdimQ = true;
+      if (ayniNokta) { this._dur(true); return sor(); }
       const sure = q.hikaye && q.hikaye.sure != null ? q.hikaye.sure : q.durT != null ? q.durT : this.ayar.hikayeSure;
       if (!this._acik() || !this.ayar.hikaye || M.ders || GAME.gez || !sure) { this._dur(false); return sor(); }
       this.faz = 'once'; this._sor = sor; this._dur(false); this._paneller(true); this.kamSifirla();
@@ -117,6 +118,8 @@
         this._devam = () => { GAME.i += olay.n; devam(); };
         this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olay'); this.kamSifirla(); this._dur(false);
         return this._olayOynat(olay); }
+      const sonraki = M.steps[GAME.i + 1];
+      if (sonraki && sonraki.q && !sonraki.do && !sonraki.p) { this._dur(true); return this._bitirGoster(); }   // bu noktada soru bitmedi: sahne ilerlemez
       this.faz = 'sonra'; this._paneller(true); this._goster(true, false, '🎬 Olayın devamı'); this.kamSifirla();
       try { if (q.canlandir) { const r = q.canlandir(M.S, M); if (typeof r === 'number') q._sure = r; } else if (q.goster) q.goster(M.S, M); } catch (e) { console.error(e); }
       this._dur(false);
