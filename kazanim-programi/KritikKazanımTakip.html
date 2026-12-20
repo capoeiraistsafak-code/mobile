@@ -650,6 +650,7 @@ dialog.genis { width: min(1180px, calc(100vw - 24px)); }
 .sinav-giren-kirilim { font-weight: 600; font-size: 12.5px; opacity: .85; }
 .in-bant { font-weight: 800; color: var(--primary); background: var(--primary-soft); border-radius: 8px; padding: 6px 12px; margin: 14px 0 8px; font-size: 13.5px; }
 .in-bant:first-child { margin-top: 2px; }
+.in-liste .in-bant { grid-column: 1 / -1; }   /* sınıf başlığı satırın tamamını kaplar; konular sağından değil altından devam eder */
 .in-arac { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
 .in-arac .btn.ok-btn { border-color: var(--g-up); color: var(--g-up-ink); }
 .in-arac .btn.sil-btn { border-color: var(--bad-line, var(--line-strong)); color: var(--bad-ink); }
