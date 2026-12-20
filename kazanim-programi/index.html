@@ -83,6 +83,7 @@ it unless the requester is the copyright owner working on their own program.
     <button data-tab="eslestirme"><span aria-hidden="true">🔗</span> Eşleştirme</button>
     <button data-tab="etut"><span aria-hidden="true">📌</span> Etüt</button>
     <button data-tab="ayar"><span aria-hidden="true">⚙️</span> Ayarlar</button>
+    <button type="button" id="btnAra" class="ara-btn" title="Hızlı arama: öğrenci, sınıf, sınav ya da sayfa (Ctrl + K)"><span aria-hidden="true">🔎</span> Ara</button>
     <button type="button" id="btnCikis" class="cikis-btn" title="Şifre ekranına dön"><span aria-hidden="true">🚪</span> Çıkış</button>
   </nav>
 </header>
@@ -97,11 +98,13 @@ it unless the requester is the copyright owner working on their own program.
       </div>
       <div>
         <h1>Merhaba! Ben Üzüm <svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg></h1>
-        <p>Öğrencilerin hangi konuda eksiği olduğunu birlikte bulalım. Aşağıdaki 4 adımı sırayla yapman yeterli.</p>
+        <p id="panelHeroYazi">Öğrencilerin hangi konuda eksiği olduğunu birlikte bulalım. Aşağıdaki 4 adımı sırayla yapman yeterli.</p>
         <button class="btn fun ogretici-btn" id="btnOgretici"><svg class="pati-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.3-1.9-6.3-4.6 0-2.9 3-5.6 6.3-5.6s6.3 2.7 6.3 5.6c0 2.7-2.7 4.6-6.3 4.6z"/><ellipse cx="4.6" cy="10.4" rx="2.3" ry="2.9" transform="rotate(-18 4.6 10.4)"/><ellipse cx="9.2" cy="5.6" rx="2.4" ry="3" transform="rotate(-6 9.2 5.6)"/><ellipse cx="14.8" cy="5.6" rx="2.4" ry="3" transform="rotate(6 14.8 5.6)"/><ellipse cx="19.4" cy="10.4" rx="2.3" ry="2.9" transform="rotate(18 19.4 10.4)"/></svg> Üzüm, bana bu programı kullanmayı öğretir misin?</button>
       </div>
     </div>
     <div id="panelOrnek"></div>
+    <div id="panelBugun"></div>
+    <details class="kurulum" id="panelKurulum" open><summary>👣 Başlangıç adımları <span class="muted small">öğrenci, kazanım, sınav ve sonuç yükleme</span></summary>
     <div class="adimlar">
       <div class="adim">
         <div class="adim-no">1</div>
@@ -140,6 +143,7 @@ it unless the requester is the copyright owner working on their own program.
         </div>
       </div>
     </div>
+    </details>
     <div class="stats" id="panelStats"></div>
     <div class="card" id="panelSon"></div>
   </section>
@@ -156,6 +160,7 @@ it unless the requester is the copyright owner working on their own program.
       </label>
       <button class="btn" data-ornek="ogrenci">📄 Örnek Excel</button>
       <button class="btn" id="btnYeniSinif">➕ Sınıf</button>
+      <button class="btn" id="btnYeniGrup">➕ Grup</button>
       <button class="btn" id="btnYeniOgrenci">➕ Öğrenci</button>
     </div>
     <p class="muted small birak-ipucu">İpucu: Excel dosyasını bu sayfanın üzerine sürükleyip bırakabilirsin.</p>
@@ -168,8 +173,9 @@ it unless the requester is the copyright owner working on their own program.
     </div>
     <div class="grid2">
       <div class="card">
-        <h2>Sınıflar</h2>
+        <div class="kaynak-baslik"><h2>Sınıflar</h2><button type="button" class="btn small" id="btnGrupYap">+ Grup oluştur</button></div>
         <div id="sinifListe"></div>
+        <div id="grupBolum"></div>
       </div>
       <div class="card">
         <h2>Öğrenciler <span class="muted" id="ogrSayi"></span></h2>
@@ -253,6 +259,8 @@ it unless the requester is the copyright owner working on their own program.
       <select id="anSinif" aria-label="Sınıf"></select>
       <select id="anOgrenci" aria-label="Öğrenci"></select>
       <select id="oaDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
+      <span class="tik-ayrac" aria-hidden="true"></span>
+      <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Öğrenci analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
       <span class="sinav-tur" data-tip-yer></span>
       <span class="sinav-tur" data-tur-yer></span>
     </div>
@@ -268,6 +276,8 @@ it unless the requester is the copyright owner working on their own program.
       <select id="saSinav" aria-label="Sınav"></select>
       <select id="saSinif" aria-label="Sınıf"></select>
       <select id="saDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
+      <span class="tik-ayrac" aria-hidden="true"></span>
+      <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Sınıf analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
       <span class="sinav-tur" data-tip-yer></span>
     </div>
     <div id="sinifAnalizAlan"></div>
@@ -278,36 +288,68 @@ it unless the requester is the copyright owner working on their own program.
     <h1><span aria-hidden="true">🔗</span> Kazanım – Konu Eşleştirme</h1>
     <p class="muted">Kazanımları MEB kitaplarındaki konulara bağlar. Eşleştirme bir kez yapılır ve kaydedilir; kazanım ya da konu listesi değişince kendiliğinden yenilenir. Etüt sekmesi bu eşleştirmeyi kullanır.</p>
     <div class="card">
-      <h2>📚 Konu listeleri (MEB kitaplarına göre)</h2>
+      <h2>📚 Konu listeleri (MEB ve TYT/AYT)</h2>
       <p class="muted small">Program <b>MEB 2026–2027</b> konu listesiyle gelir: MEB'in 2026–2027 yıllık planlarındaki ünite ve konu başlıkları, kazanım kodlarıyla birlikte. Kazanımlar bu konulara kendiliğinden bağlanır ve etütler <b>konu başlığı altında</b> yazılır. Seneye yeni yılın listesini Excel'den yükleyip eskisini silebilirsin; aynı ders ve sınıfı yeniden yüklersen eski liste yenisiyle değişir.</p>
       <div class="toolbar">
         <label class="btn primary" id="btnKonuYukle">📥 Excel'den konu listesi yükle
           <input type="file" id="konuDosya" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
         </label>
-        <button class="btn" data-ornek="konu">📄 Örnek Excel</button>
+        <button class="btn" id="btnOrnekKonuMeb" title="MEB konularının (5–12. sınıf) düzenlenebilir örnek Excel'i">📄 MEB örnek Excel</button>
+        <button class="btn" id="btnOrnekKonuYks" title="TYT/AYT konularının düzenlenebilir örnek Excel'i">📄 TYT/AYT örnek Excel</button>
         <button class="btn" id="btnMebKonu">📚 MEB 2026–2027 listesini yükle</button>
-        <button class="btn" id="btnKonuExcel">📤 Konu listelerini Excel'e aktar</button>
+        <button class="btn" id="btnYksKonu">TYT/AYT konu listelerini yükle</button>
+        <button class="btn" id="btnKonuIkiSistem" title="Konu listelerini yalnız MEB ve TYT/AYT olacak şekilde sıfırlar">Yalnız MEB + TYT/AYT bırak</button>
         <button class="btn danger" id="btnKonuHepsiSil">🗑️ Tüm listeleri sil</button>
+      </div>
+      <div class="toolbar konu-disa">
+        <span class="muted small" style="align-self:center">Öğretmene liste (işlenen/işlenmeyen):</span>
+        <span class="sis-toggle konu-sis-toggle" id="konuSistem" role="group" aria-label="Hangi sisteme göre aktarılsın" title="Hangi sisteme göre Excel/PDF oluşturulsun?">
+          <button type="button" class="sis-sec aktif" data-konu-sis="">Tümü</button>
+          <button type="button" class="sis-sec" data-konu-sis="meb">MEB</button>
+          <button type="button" class="sis-sec" data-konu-sis="yks">TYT/AYT</button>
+        </span>
+        <button class="btn" id="btnKonuExcel">📤 Excel'e aktar</button>
+        <button class="btn" id="btnKonuPdf">PDF yap</button>
+        <details class="konu-sev-detay"><summary class="btn">Liste seç ▾</summary>
+          <div class="konu-sev-kutu"><div class="konu-sev-araclar"><button type="button" class="link-btn" data-sev-tumu="1">Tümü</button> · <button type="button" class="link-btn" data-sev-tumu="0">Hiçbiri</button></div><div id="konuSevSec" class="konu-sev"></div></div>
+        </details>
+        <label class="tur-tik" title="İşaretliyken her ders ve sınıf ayrı bir dosya olur (bir klasör seçersiniz); işaretsizken tek dosya."><input type="checkbox" id="konuAyri"> Ders/sınıf ayrı ayrı</label>
+        <label class="tur-tik" title="İşaretliyken İşlendi sütununda Evet/Hayır açılır listesi olur; işaretsizken İşlendi boş kalır (öğretmen 1 yazar)."><input type="checkbox" id="konuIslendiListe"> İşlendi: Evet/Hayır</label>
+        <label class="tur-tik" title="İşaretlerseniz her konunun yanına eşleştiği kazanımlar da yazılır; konu hücresi birleştirilip ortalanır."><input type="checkbox" id="konuKazanimYaz"> Kazanımları yaz</label>
       </div>
       <div id="konuListeleri"></div>
     </div>
-    <div class="card">
-      <h2>🔗 Kazanım – konu eşleştirmesi</h2>
+    <details class="card kart-katlanir" id="islenenKart" open>
+      <summary class="kart-ozet"><h2>İşlenen konular (bugüne kadar işledikleriniz)</h2></summary>
+      <p class="muted small">Ders ve sınıf/alan (MEB sınıfları ya da TYT · AYT) seçin; altta konular kutucuk kutucuk çıkar. Bir konuya <b>dokununca seçilir</b> (tekrar dokununca seçim kalkar). Seçtiklerinizi üstteki çubuktan topluca <b>✓ İşlendi yap</b>, <b>İşlenmedi yap</b> ya da <b>🗑 Sil</b> yapabilirsiniz; her kutunun köşesindeki <b>×</b> o konuyu tek tek siler. Üstten <b>+ Konu ekle</b> ile yeni konu ekler, <b>Öğretim yılını</b> da buradan güncellersiniz (mevzuat değişince seneye yeni listeyi yükleyip aynı panelden düzenleyebilirsiniz). Böylece etüt, ödev, soru çözümü ve grafiklerde konuları <b>işlenen / işlenmemiş</b> diye süzebilirsiniz. İsterseniz aynı işaretleri Excel'de de yapabilirsiniz: yukarıdaki <b>“Konu listelerini Excel'e aktar”</b> ile indirip <b>İşlendi</b> sütununa çarpı (✓, x, evet) koyun, sonra <b>“Excel'den konu listesi yükle”</b> ile geri yükleyin.</p>
+      <div class="filters">
+        <select id="inDers" aria-label="İşlenen konular: ders" title="Ders"></select>
+        <select id="inSinif" aria-label="İşlenen konular: sınıf" title="Sınıf"></select>
+        <span class="sis-toggle" id="inSistem" role="group" aria-label="Hangi sistemin konuları gösterilsin" title="Listede hangi sistemin konuları görünsün?"><button type="button" class="sis-sec" data-in-sis="">Tümü</button><button type="button" class="sis-sec" data-in-sis="meb">MEB</button><button type="button" class="sis-sec" data-in-sis="yks">TYT/AYT</button></span>
+      </div>
+      <div id="inSistemBilgi"></div>
+      <p id="inOzet" class="muted small"></p>
+      <div id="inAraclar"></div>
+      <div id="islenenListe"></div>
+    </details>
+    <details class="card kart-katlanir" open>
+      <summary class="kart-ozet"><h2>🔗 Kazanım – konu eşleştirmesi</h2></summary>
       <p class="muted small">Program her kazanımı kendiliğinden en uygun konuya bağlar. Yanlış ya da eşleşmeyen varsa ders seçip listeden konusunu değiştir.</p>
       <p id="esOzet"></p>
       <div class="filters"><select id="esSinif" aria-label="Sınıf" title="Hangi sınıfın kazanımları"></select><select id="esDers" aria-label="Ders" title="Ders"></select><select id="esSira" aria-label="Sıralama" title="Sıralama"></select><button type="button" class="btn small" id="btnKonuDuzenle">✏️ Bu dersin konularını ekle / sil</button></div>
       <p id="esSecimOzet" class="muted small"></p>
       <div id="esTablo"></div>
-    </div>
+    </details>
     <div class="card" id="esRaporKart">
       <h2>📝 Eşleştirme raporu (öğretmene göndermek için)</h2>
-      <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen “Doğru konu” sütununu doldurup geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>
+      <p class="muted small">Kazanımların hangi konuya bağlandığını liste hâlinde çıkarır. Eşleşenlerin yanında konusu yazar; eşleşmeyenlerin yanı boş kutu olarak kalır. Raporu Excel ya da kâğıt olarak öğretmene ver; öğretmen <b>“Eşleştiği konu”</b> sütununu düzeltip (yanlışsa değiştirerek, boşsa doldurarak) geri gönderince <b>“Doldurulmuş raporu yükle”</b> ile konular programa kendiliğinden girilir.</p>
       <div class="filters">
         <label class="tur-tik"><input type="checkbox" id="esrEslesen"> Eşleşenler</label>
         <label class="tur-tik"><input type="checkbox" id="esrEslesmeyen"> Eşleşmeyenler</label>
         <select id="esrSinif" aria-label="Rapor: sınıf" title="Rapor: sınıf"></select>
         <select id="esrDers" aria-label="Rapor: ders" title="Rapor: ders"></select>
         <select id="esrSira" aria-label="Rapor: sıralama" title="Rapor: sıralama"></select>
+        <label class="tur-tik" title="Her ders ve sınıf için ayrı bir Excel dosyası oluşturur ve seçtiğiniz klasöre kaydeder"><input type="checkbox" id="esrAyri"> Dosyaları ders/sınıf ayrı Excel yap</label>
       </div>
       <p id="esrOzet"></p>
       <div class="toolbar">
@@ -322,15 +364,18 @@ it unless the requester is the copyright owner working on their own program.
   <!-- ETÜT -->
   <section id="tab-etut" class="tab">
     <h1><span aria-hidden="true">📌</span> Etüt</h1>
-    <p class="muted">Öğrencilerin çözemediği soruları <b>konu bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
+    <p class="muted">Öğrencilerin çözemediği soruları <b>konu ya da kazanım bazında</b> toplar ve etüt listesi hazırlar. Kazanımların hangi konuya bağlı olduğu “Eşleştirme” sekmesinden ayarlanır.</p>
     <div class="card">
       <h2>📝 Etüt listesi</h2>
       <div class="filters etut-filtre">
         <select id="etSinav" aria-label="Sınav"></select>
         <select id="etDers" aria-label="Ders"></select>
-        <label class="etut-enaz" for="etEnAz">Aynı konuda en az <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
+        <span class="seg" id="etGrup" role="group" aria-label="Etüt listesi neye göre" title="Etüt kutuları konulara göre mi, kazanımlara göre mi oluşsun?"><button type="button" data-et-grup="konu">Konulara göre</button><button type="button" data-et-grup="kazanim">Kazanımlara göre</button></span>
+        <label class="etut-enaz" for="etEnAz"><span id="etEnAzYazi">Aynı konuda en az</span> <select id="etEnAz" aria-label="En az yanlış sayısı"></select> soru</label>
         <label class="tur-tik"><input type="checkbox" id="etYanlis"> Yanlış yapanlar</label>
         <label class="tur-tik"><input type="checkbox" id="etBos"> Boş bırakanlar</label>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg" id="etIslenme" role="group" aria-label="Konular" title="Etüt listesi hangi konulardan hazırlansın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-et-islenme="tum">Tüm konular</button><button type="button" data-et-islenme="islenmis">İşlenmiş konular</button><button type="button" data-et-islenme="islenmemis">İşlenmemiş konular</button></span>
         <button type="button" class="btn primary" id="btnEtutSirala">🔃 Etütleri sırala</button>
       </div>
       <div class="sinav-tur" data-tur-yer></div>
@@ -341,7 +386,7 @@ it unless the requester is the copyright owner working on their own program.
     </div>
     <div class="card">
       <h2>📌 Verilen etütler</h2>
-      <p class="muted small">“Etüt ver”e bastığın konular burada tarihiyle saklanır.</p>
+      <p class="muted small">“Etüt ver”e bastığın konular burada tarihiyle saklanır. Yalnız yukarıdaki ayarlarla etüt listesinde çıkan konuların etütleri gösterilir.</p>
       <div id="verilenEtutler"></div>
     </div>
   </section>
@@ -357,6 +402,12 @@ it unless the requester is the copyright owner working on their own program.
         <span>🌙 Koyu mod</span>
       </label>
       <p class="muted small">Kapalıyken açık renkler (pudra ve şeftali), açıkken koyu renkler (mor) kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
+      <label class="toggle" for="aSiyahBeyaz" style="margin-top:14px">
+        <input type="checkbox" id="aSiyahBeyaz" role="switch">
+        <span class="toggle-bar" aria-hidden="true"></span>
+        <span>🖨️ Siyah-beyaz yazıcı</span>
+      </label>
+      <p class="muted small">Açıkken bütün listeler ve çıktılar gri tonlarda hazırlanır; siyah-beyaz yazıcıda renkler birbirine karışmaz.</p>
     </div>
     <div class="card">
       <h2>💾 Yedekleme</h2>
