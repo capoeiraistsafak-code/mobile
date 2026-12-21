@@ -32,7 +32,7 @@
       const kay = new THREE.Group(); kay.position.set(-5.75, 1, 0); g.add(kay); const lazer = FZ.lazerCihazi(kay, undefined, 1), tabanca = FZ.elektronTabancasi(kay); tabanca.visible = false;
       kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, -1.5); kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, 1.5); kutu(g, 0.15, 2, 0.3, 0x475569, 0, 1, 0);
       const perde = kutu(g, 0.12, 2.4, 9.5, 0xf8fafc, 6, 1.2, 0);
-      const isin = FZ.mesh(new THREE.BoxGeometry(5, 0.05, 0.5), 0xef4444, { edge: false, op: 0.35 }); isin.position.set(-2.6, 1, 0); g.add(isin);
+      const isin = FZ.mesh(new THREE.BoxGeometry(4.68, 0.05, 0.5), 0xef4444, { edge: false, op: 0.35 }); isin.position.set(-2.44, 1, 0); g.add(isin);   // lazer namlusundan (x = −4,78) yarığa (x = −0,1)
       const egri = duz(g, 0x111827), nk = noktalar(g, 0xdc2626, 3000, 0.08), dedektor = FZ.dedektor(g, 0.6); dedektor.position.set(0.6, 2.55, 0.55); dedektor.rotation.set(0, -0.7, -0.5);
       const bantlar = []; for (let i = 0; i < 160; i++) { const m = FZ.mesh(new THREE.BoxGeometry(0.04, 2.2, 9.5 / 160), 0xffffff, { edge: false, cast: false }); m.position.set(5.92, 1.2, -4.75 + (i + 0.5) * 9.5 / 160); g.add(m); bantlar.push(m); }
       kart('y1t', '', '#F5C400'); etiket('y1d', 'd', '#334155'); kart('y1k', 'Kaynak', '#1f2937'); kart('y1o', 'Dedektör: hangi yarık?', '#d97706');

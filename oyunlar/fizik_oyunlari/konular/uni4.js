@@ -126,6 +126,7 @@
     S0: () => ({ pompa: 0, atom: Array.from({ length: NA }, (_, i) => ({ x: -3.2 + (i % 12) * 0.58, z: -0.4 + Math.floor(i / 12) * 0.4, u: 0 })), fo: [], cikan: 0 }),
     kur(g) {
       const tup = FZ.mesh(new THREE.CylinderGeometry(0.75, 0.75, 7.4, 28, 1, true), 0xe0f2fe, { op: 0.25, edge: false, side: THREE.DoubleSide }); tup.rotation.z = Math.PI / 2; tup.position.set(0, 1.2, 0); g.add(tup);
+      [-2.6, 2.6].forEach(x => { const ay = FZ.kaide(g, 0.45); ay.position.set(x, 0.45, 0); const kel = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.04, 6, 24, Math.PI), FZ.metal(0x1f2937)); kel.rotation.set(0, Math.PI / 2, Math.PI); kel.position.set(x, 1.2, 0); g.add(kel); });   // tüp iki kelepçeli ayak üstünde
       kutu(g, 0.15, 1.8, 1.8, 0x94a3b8, -3.9, 1.2, 0); kutu(g, 0.15, 1.8, 1.8, 0xcbd5e1, 3.9, 1.2, 0, { op: 0.6 });
       const am = []; for (let i = 0; i < NA; i++) am.push(top(g, 0.1, 0x94a3b8, 0, 1.2, 0, { edge: false }));
       const fm = []; for (let i = 0; i < 80; i++) fm.push(top(g, 0.06, 0xef4444, 0, -5, 0, { edge: false }));

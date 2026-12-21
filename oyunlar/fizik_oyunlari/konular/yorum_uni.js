@@ -196,7 +196,7 @@
       ciz(o, L, Hs, S, ad) { const D = YP.diz(L.map(() => PW / 2 + .1), .5);
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], LZ = .4 + v.L * .8, rk = dalgaRengi(v.l);
           n.t.position.set(X, 0, 0); n.pd.position.set(0, .85, -LZ);
-          n.isn.material.color.copy(rk); n.isn.scale.y = .85; n.isn.position.set(0, .45, .62);
+          n.isn.material.color.copy(rk); n.isn.scale.y = .86; n.isn.position.set(0, .45, .43);   // namlu z = 1,2 − 0,97 · 0,35 ≈ 0,86 → yarık z = 0
           n.yel.material.color.copy(rk); n.yel.scale.set(PW * .55, LZ, .5); n.yel.position.set(0, .65, -LZ / 2);
           const ah = `${v.l}|${H.dy}`; if (n.ah !== ah) { n.ah = ah; const d = n.img.data, a = v.d / 5;   // yarık genişliği d ÷ 5 (zarf)
             for (let x = 0; x < NX; x++) { const y = ((x + .5) / NX - .5) * 2 * YM, ph = Math.PI * y / H.dy, be = Math.PI * y * (a / v.d) / H.dy, s = Math.abs(be) < 1e-6 ? 1 : Math.sin(be) / be, I = Math.cos(ph) ** 2 * s * s;

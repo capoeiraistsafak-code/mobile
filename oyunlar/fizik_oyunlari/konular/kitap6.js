@@ -38,7 +38,7 @@
       T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35);
       // kırılma: iki ortam
       T.ust = kutu(g, 8, 2.2, 1.2, 0xe0f2fe, 0, Y0 + 1.1, -0.65, { op: 0.12, edge: false }); T.alt = kutu(g, 8, 2.2, 1.2, 0x3b82f6, 0, Y0 - 1.1, -0.65, { op: 0.35, edge: false });
-      T.lazer = FZ.lazerCihazi(g); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
+      T.lazer = FZ.lazerCihazi(g, undefined, 0); T.lazer.scale.setScalar(0.55); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
       // prizma
       T.prizma = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 3), new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.5, shininess: 120, side: THREE.DoubleSide })); T.prizma.position.set(0, Y0, 0); T.prizma.rotation.x = Math.PI / 2; g.add(T.prizma);   // üçgen cam prizma
       // renkli ışık altında cisim
@@ -96,7 +96,9 @@
       } else if (S.mod === 'kirilma') {
         T.ust.visible = T.alt.visible = true; T.lazer.visible = true; T.lazAyak.visible = true;
         const i = S.i * Math.PI / 180, O = V3(0, Y0, 0), A = O.clone().add(V3(-Math.sin(i), Math.cos(i), 0).multiplyScalar(2.1));
-        T.lazer.position.copy(A); T.lazAyak.position.set(A.x, A.y - 0.05, 0); T.lazAyak.boy(A.y - 0.05);   // ayak zemine (y = 0) iner T.lazer.rotation.z = -Math.PI / 2 + Math.atan2(O.y - A.y, O.x - A.x) + Math.PI / 2;
+        const yon = O.clone().sub(A).normalize(), sc = T.lazer.scale.x, Gm = A.clone().addScaledVector(yon, -0.97 * sc);   // namlu (yerel x = 0,97) A'da, gövde ışının gerisinde
+        T.lazer.position.copy(Gm); T.lazer.rotation.z = Math.atan2(yon.y, yon.x);   // lazerin +x ekseni ışın doğrultusunda
+        T.lazAyak.position.set(Gm.x, Gm.y - 0.3 * sc, 0); T.lazAyak.boy(Gm.y - 0.3 * sc);   // ayak arkadan kolla gövdeye uzanır, tabanı zeminde (y = 0)
         L(T.ray[0], A, O); L(T.normal, V3(0, Y0 + 2, 0), V3(0, Y0 - 2, 0));
         const sr = S.n1 * Math.sin(i) / S.n2;
         if (!S.cevap) {} else if (sr <= 1) { const r = Math.asin(sr); L(T.ray[1], O, O.clone().add(V3(Math.sin(r), -Math.cos(r), 0).multiplyScalar(2.1))); tag('opB', `kırılma açısı ${Math.round(r * 180 / Math.PI)}°`, V3(1.3, Y0 - 1.4, 0)); }

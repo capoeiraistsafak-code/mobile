@@ -116,7 +116,8 @@
     K(a, 0.5, 0.02, 0.26, 0xfacc15, 0.2, 0.3, 0, { edge: false });                    // uyarı etiketi
     K(a, 0.08, 0.021, 0.08, 0x111827, 0.2, 0.31, 0, { edge: false });
     parla(FZ.top(a, 0.04, 0xef4444, -0.6, 0.3, 0.12, { edge: false }), 0xef4444, 1);    // güç ışığı
-    K(a, 0.18, 0.32, 0.18, 0x6b7280, -0.4, -0.45, 0); K(a, 0.18, 0.32, 0.18, 0x6b7280, 0.4, -0.45, 0); K(a, 1.2, 0.06, 0.6, 0x4b5563, 0, -0.62, 0); // ayaklar
+    const ky = [K(a, 0.18, 0.32, 0.18, 0x6b7280, -0.4, -0.45, 0), K(a, 0.18, 0.32, 0.18, 0x6b7280, 0.4, -0.45, 0), K(a, 1.2, 0.06, 0.6, 0x4b5563, 0, -0.62, 0)]; // masa üstü ayakları
+    if (ayak || ayak === 0) ky.forEach(m => m.visible = false);   // laboratuvar ayağına takılı ya da elde tutulan lazerde masa ayakları yok
     return a; };
   // Elektron tabancası: cam tüp, ısıtılan katot (turuncu), hızlandırıcı halkalar; +x yönüne atar
   FZ.elektronTabancasi = (g) => { const a = new THREE.Group(); g.add(a); const S = FZ.silindir, K = FZ.kutu;
@@ -712,4 +713,14 @@
         seg(f(k), f(d), 0.008 * s); seg(f(d), f(u), 0.006 * s);
         if (i) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.05 * s, 16), cukur); c.rotation.x = -Math.PI / 2; c.position.copy(f(u)).setY(0.003); a.add(c); } }));   // ayak altındaki çukur
     return a; };
+})();
+
+// ---------- CİSİM TÜRÜ ETİKETİ ----------
+// Kit cisimleri kendi türünü userData.kit içinde taşır: sahnelerde boyut oranı denetimi (gerçek boylarla karşılaştırma) bunu kullanır.
+(function () {
+  ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
+    'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide']
+    .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
+      FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();
