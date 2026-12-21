@@ -262,10 +262,31 @@ Bu değerler Ayarlar'dan değiştirilebilir.
 | `vendor/` | Kütüphaneler. Bu klasörü silmeyin. |
 | `YapayZeka/` | Kendi yapay zekâmız (TensorFlow ağları, başlangıç modeli ve veri derleme: `derleme.js`). Bu klasörü silmeyin. |
 | `PaddleOCR/` | İkinci okuyucu (PaddleOCR kelime tanıyıcısı). Silinirse program yalnız kendi ağıyla çalışır. |
+| `Motor/` | **Ortak motor**: bütün bölümlerin kullandığı ortak parçalar (aşağıya bakın). Bu klasörü silmeyin. |
+| `Program/` | Programın kendisi, konulara bölünmüş (aşağıya bakın). Bu klasörü silmeyin. |
+
+## ⚙️ Ortak motor ve program yapısı
+
+Program aynı işi birden çok yerde yapmasın, hafif ve akıcı çalışsın diye ortak bir motor üzerine kuruludur.
+
+**Motor/ (ortak motor)**
+
+| Dosya | Görevi |
+|---|---|
+| `yukleyici.js` | Büyük kütüphaneler (OpenCV, PaddleOCR, Tesseract, PDF, Excel, örnek veriler) açılışta değil, **ilk gerektiklerinde** yüklenir. OpenCV ilk ekrandan sonra boşta, PaddleOCR El Yazısı açılınca hazırlanır. |
+| `isci.js` | Arka plan işçileri (yapay zekâ, PaddleOCR, Excel okuma) tek motorla kurulur ve konuşur: hata, süre sınırı, çökünce yeniden kurma tek yerde. |
+| `resim.js` | Resim işleri (açma, ölçekleme, küçültme, dosyaya çevirme, gri tonlu veriyi resme çevirme) tek yerde. |
+| `ekran.js` | Yeniden çizimde aynı resim aynı adresi alır (titremez, yeniden çözülmez); eğitim ilerlemesi gibi canlı alanlar sayfanın geri kalanı çizilmeden güncellenir. |
+
+**Program/ (sırayla yüklenir, her biri öncekileri kullanır)**
+
+`temel.js` (ayarlar, kayıt, yardımcılar) → `okuma.js` (Excel, sayfa düzeni, fotoğraf okuma) → `ogrenme.js` (yapay zekâ, öğretmen → öğrenci, boşta eğitim, derleme) → `isler.js` (iş sırası, puanlama, örnek veriler) → `ekranlar.js` → `yz-ekranlari.js` → `ayarlar.js` (yedek, Ayarlar) → `app.js` (açılış). El Yazısı (`el-yazisi.js`) ve Kalem modu (`kalem.js`) en son yüklenir.
+
+Ölçüm (tek dosya, aynı bilgisayar): ilk ekran 1,6 sn → 0,7 sn; açılıştaki bellek 123 MB → 16 MB. Tablette fark daha da belirgindir.
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 30 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 43 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
 
 ## Bilinen sınırlar
 

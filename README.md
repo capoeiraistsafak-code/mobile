@@ -5,7 +5,7 @@
 
 ## Geliştirme
 
-Programın kendisi `odev-kontrol/` klasöründedir (`index.html`, `style.css`, `app.js`, `vendor/`). Aşağıdakiler yalnızca geliştirme içindir ve Node.js gerektirir:
+Programın kendisi `odev-kontrol/` klasöründedir (`index.html`, `style.css`, `app.js`, `Program/`, `Motor/`, `vendor/`). Aşağıdakiler yalnızca geliştirme içindir ve Node.js gerektirir:
 
 ```bash
 npm install
