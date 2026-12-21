@@ -563,20 +563,13 @@ async function eyKelimeResmi(k) {
   const pay = Math.max(26, h * 0.45);
   const W = Math.ceil(b.x1 - b.x0 + 2 * pay);
   const H = Math.ceil(Math.max(h + 2 * pay, 110));
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  const c = Resim.tuval(W, H);
   const x = c.getContext("2d");
   eyKagitCiz(x, W, H);
   x.translate(pay - b.x0, (H - h) / 2 - b.y0);
   for (const z of k.cizgiler) eyCizgiCiz(x, z);
-  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  const o = Math.min(1, 46 / H);
-  const t = document.createElement("canvas");
-  t.width = Math.max(1, Math.round(W * o));
-  t.height = Math.max(1, Math.round(H * o));
-  t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
-  return { blob, resim: t.toDataURL("image/png") };
+  const blob = await Resim.blob(c, "image/png");
+  return { blob, resim: Resim.olcekle(c, { enUzun: (46 / H) * Math.max(W, H) }).toDataURL("image/png") };
 }
 /** Bir kelime resmini okur. ÖĞRETMEN–ÖĞRENCİ:
     - Öğretmen (PaddleOCR): kelimeyi bütün olarak okur ve öğrenci için adım adım DERS verir (o.ders).

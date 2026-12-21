@@ -13,7 +13,7 @@
    klasörü programdan çıkarılsa bile öğrenci (kendi ağımız) kelime resimlerini aynı biçimde hazırlamaya devam eder. */
 (function () {
   "use strict";
-  const tuval = (w, h) => (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h }));
+  const tuval = (w, h) => window.Resim.tuval(w, h, { hafif: true }); // ortak resim motoru (Motor/resim.js)
   /** Mürekkebin kutusunu bulur: arka plan aydınlığı tahmin edilir, ondan belirgin koyu pikseller yazıdır. */
   function kirp(kaynak) {
     const W = kaynak.width;
@@ -58,7 +58,8 @@
   /** Kelime resmini hazırlar. Döner: { rgb (PaddleOCR girişi, 3 x 48 x w, -1..1), w, girdi (öğrenci girişi: gri, 48 x kw), kw }
       ogrenci: true → yazı genişliği 8'in katı, en çok 512 (her 8 piksel bir adım); girdi sağı boş kovaya yerleşir. */
   async function hazirla(kaynak, { kenar = 4, ogrenci = false, rgb = true } = {}) {
-    if (kaynak instanceof Blob || (typeof ImageData !== "undefined" && kaynak instanceof ImageData)) kaynak = await createImageBitmap(kaynak);
+    if (kaynak instanceof Blob) kaynak = await window.Resim.ac(kaynak);
+    else if (typeof ImageData !== "undefined" && kaynak instanceof ImageData) kaynak = await createImageBitmap(kaynak);
     // Yazının olduğu yer kırpılır (fotoğraftaki boş kâğıt ve gölgeler okumayı bozar).
     const k = kirp(kaynak);
     if (!k) return null;

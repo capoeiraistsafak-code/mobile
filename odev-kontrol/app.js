@@ -778,15 +778,10 @@ function scope(fn) {
 }
 
 async function griMat(blob, { width, maxSide }) {
-  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-  const s = width ? width / bmp.width : Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s);
-  c.height = Math.round(bmp.height * s);
-  const g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(bmp, 0, 0, c.width, c.height);
+  const bmp = await Resim.ac(blob);
+  const c = Resim.olcekle(bmp, { genislik: width, enUzun: maxSide, okunacak: true });
   bmp.close?.();
-  const rgba = cv.matFromImageData(g.getImageData(0, 0, c.width, c.height));
+  const rgba = cv.matFromImageData(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height));
   const gray = new cv.Mat();
   cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
   rgba.delete();
@@ -804,30 +799,15 @@ function duzle(gray, keep) {
   return out;
 }
 function matTuval(mat) {
-  const c = document.createElement("canvas");
+  const c = Resim.tuval(1, 1);
   cv.imshow(c, mat);
   return c;
 }
-const tuvalBlob = (c, type, q) => new Promise((r) => c.toBlob(r, type, q));
-
-async function fotoKucult(blob, maxSide = 2400) {
-  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-  const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s);
-  c.height = Math.round(bmp.height * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close?.();
-  return tuvalBlob(c, "image/jpeg", 0.88);
-}
+const tuvalBlob = Resim.blob;
+const fotoKucult = (blob, maxSide = 2400) => Resim.kucult(blob, maxSide);
 
 async function kelimeler(tuval) {
-  const big = document.createElement("canvas");
-  big.width = Math.round(tuval.width * OCR_SCALE);
-  big.height = Math.round(tuval.height * OCR_SCALE);
-  const g = big.getContext("2d");
-  g.imageSmoothingQuality = "high";
-  g.drawImage(tuval, 0, 0, big.width, big.height);
+  const big = Resim.olcekle(tuval, { oran: OCR_SCALE, kalite: "high" });
   const r = await (await ocrMotoru()).recognize(big, {}, { blocks: true });
   const k = 1 / OCR_SCALE;
   const out = [];
@@ -1855,12 +1835,8 @@ function egitimDuzeni(s) {
 }
 
 function egitimSayfasiCiz(s) {
-  const c = document.createElement("canvas");
-  c.width = PAGE_WIDTH;
-  c.height = ES_H;
+  const c = Resim.tuval(PAGE_WIDTH, ES_H, { zemin: "#fff" });
   const g = c.getContext("2d");
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, c.width, c.height);
   // Köşelerde her sayfaya özgü desenler: fotoğraf bu sayfaya bunlarla oturtulur.
   let tohum = [...s.kod].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 2147483647, 7);
   const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
@@ -1997,12 +1973,8 @@ async function pdfSayfalari(dosya) {
       const sayfa = await pdf.getPage(i);
       const v0 = sayfa.getViewport({ scale: 1 });
       const vp = sayfa.getViewport({ scale: 2000 / Math.max(v0.width, v0.height) });
-      const c = document.createElement("canvas");
-      c.width = Math.round(vp.width);
-      c.height = Math.round(vp.height);
+      const c = Resim.tuval(vp.width, vp.height, { zemin: "#fff" });
       const g = c.getContext("2d");
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, c.width, c.height);
       await sayfa.render({ canvasContext: g, viewport: vp }).promise;
       out.push(await tuvalBlob(c, "image/png"));
       sayfa.cleanup();
@@ -2126,19 +2098,7 @@ async function bekleyenEkle(i) {
 }
 
 /** 28x28 örnek görüntüsünü (beyaz mürekkep) kâğıt gibi gösterir. */
-function ornekResmi(x) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 28;
-  const g = c.getContext("2d");
-  const im = g.createImageData(28, 28);
-  for (let i = 0; i < 784; i++) {
-    const v = 255 - x[i];
-    im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v;
-    im.data[i * 4 + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-  return c.toDataURL();
-}
+const ornekResmi = (x) => Resim.gridenAdres(x, 28, 28);
 
 function dosyaEgitimKarti() {
   const kaynaklar = new Map();
@@ -3450,22 +3410,8 @@ const yzeIsaretli = (v, b = 2) => (v >= 0 ? "+" : "") + yzeSayi(v, b);
 const yzeSirala = (n, deger) => [...Array(n).keys()].sort((a, b) => deger(b) - deger(a));
 
 /** Gri tonlu görüntüyü (0-255) resim adresine çevirir. ters: mürekkep koyu görünsün. */
-function yzeResim(veri, h, w, ters) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-  const img = ctx.createImageData(w, h);
-  for (let i = 0; i < h * w; i++) {
-    const v = veri[i];
-    if (ters) {
-      const g = 255 - v;
-      img.data.set([g, g, g, 255], i * 4);
-    } else img.data.set([Math.min(255, v * 1.1), Math.round(v * 0.62), Math.round(v * 0.28), 255], i * 4); // ısı haritası
-  }
-  ctx.putImageData(img, 0, 0);
-  return c.toDataURL();
-}
+const yzeIsi = (v) => [Math.min(255, v * 1.1), Math.round(v * 0.62), Math.round(v * 0.28)]; // ısı haritası
+const yzeResim = (veri, h, w, ters) => Resim.gridenAdres(veri, w, h, ters ? null : yzeIsi);
 
 /** Bu ağ için örnekler: öğretmen/dosya örnekleri + başlangıç modelinin tekrar örnekleri. */
 function yzeOrnekHavuzu(tur) {
