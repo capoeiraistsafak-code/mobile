@@ -234,37 +234,27 @@ function indir(blob, ad) {
 // Güvenlik: Excel dosyası ayrı bir işçide (Worker) açılır. Kütüphanedeki bilinen açıklar
 // (CVE-2023-30533: nesne kirletme, CVE-2024-22363: çok uzun süren okuma) yalnız o işçiyi etkiler;
 // işçi her dosyadan sonra kapatılır, 60 saniyede bitmezse durdurulur. Geriye yalnız düz metin tablolar döner.
-const EXCEL_ISCI = `onmessage = (e) => {
-  try {
-    const wb = XLSX.read(e.data, { type: "array" });
-    const sayfalar = wb.SheetNames.map((n) => ({ ad: String(n), satirlar: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false }) }));
-    postMessage({ sayfalar: JSON.stringify(sayfalar) });
-  } catch (h) { postMessage({ hata: String(h && h.message || h) }); }
-};`;
+const EXCEL_ISCI = `self.isciKur({
+  oku: (veri) => {
+    const wb = XLSX.read(veri, { type: "array" });
+    return JSON.stringify(wb.SheetNames.map((n) => ({ ad: String(n), satirlar: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false }) })));
+  },
+});`;
 async function excelOku(file) {
   await Kutuphane.yukle("excel").catch(() => {});
   if (!window.XLSX_KAYNAK) throw new Error("Excel okuma kütüphanesi yüklenemedi (vendor klasörü eksik olabilir).");
   const veri = await file.arrayBuffer();
-  const adres = URL.createObjectURL(new Blob([window.XLSX_KAYNAK, "\n", EXCEL_ISCI], { type: "text/javascript" }));
-  const isci = new Worker(adres);
-  try {
-    const sonuc = await new Promise((tamam, red) => {
-      const sure = setTimeout(() => red(new Error("Excel dosyası 60 saniyede okunamadı; dosya bozuk olabilir.")), 60000);
-      isci.onmessage = (e) => (clearTimeout(sure), tamam(e.data));
-      isci.onerror = (e) => (clearTimeout(sure), red(new Error(e.message || "Excel dosyası okunamadı.")));
-      isci.postMessage(veri, [veri]);
+  // Ortak işçi motoru: tek işlik işçi kurulur, okur, kapanır (60 sn sınırı).
+  const metin = await IsciMotoru.tekSefer({ ad: "Excel okuyucu", kod: [window.XLSX_KAYNAK, "\n", EXCEL_ISCI], tip: "oku", veri, aktar: [veri], sure: 60000 })
+    .catch((e) => {
+      throw new Error(/saniyede bitmedi/.test(e.message) ? "Excel dosyası 60 saniyede okunamadı; dosya bozuk olabilir." : e.message);
     });
-    if (sonuc.hata) throw new Error(sonuc.hata);
-    // Düz tabloya çevir: her hücre metin, sayfa adları metin (başka hiçbir nesne geçmez).
-    const ham = JSON.parse(sonuc.sayfalar);
-    return (Array.isArray(ham) ? ham : []).map((sy) => ({
-      ad: String(sy?.ad ?? ""),
-      satirlar: (Array.isArray(sy?.satirlar) ? sy.satirlar : []).map((r) => (Array.isArray(r) ? r.map((h) => (h == null ? "" : typeof h === "object" ? "" : String(h))) : [])),
-    }));
-  } finally {
-    isci.terminate();
-    URL.revokeObjectURL(adres);
-  }
+  // Düz tabloya çevir: her hücre metin, sayfa adları metin (başka hiçbir nesne geçmez).
+  const ham = JSON.parse(metin);
+  return (Array.isArray(ham) ? ham : []).map((sy) => ({
+    ad: String(sy?.ad ?? ""),
+    satirlar: (Array.isArray(sy?.satirlar) ? sy.satirlar : []).map((r) => (Array.isArray(r) ? r.map((h) => (h == null ? "" : typeof h === "object" ? "" : String(h))) : [])),
+  }));
 }
 
 /** Başlık satırını bulur ve istenen sütunların yerini döner. esler: {alan: [olası başlıklar]} */

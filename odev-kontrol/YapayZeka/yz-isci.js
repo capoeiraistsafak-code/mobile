@@ -307,66 +307,26 @@ function YZ_ISCI() {
       return true;
     },
   };
-  self.onmessage = async (e) => {
-    const { id, tip, veri } = e.data;
-    if (tip === "durdur") {
-      durdur = true; // eğitim bir sonraki adımda durur
-      return;
-    }
-    try {
-      postMessage({ id, sonuc: await ISLER[tip](veri || {}) });
-    } catch (err) {
-      postMessage({ id, hata: String(err?.message || err) });
-    }
-  };
+  // Ortak işçi motoru (Motor/isci.js): mesajlaşma, hata ve aktarım orada.
+  self.isciKur(ISLER, { ozel: { durdur: () => (durdur = true) } }); // "durdur": eğitim bir sonraki adımda durur
 }
 
 /** ANA SAYFA TARAFI: işçiyi kurar ve onunla konuşur. */
 window.YZIsci = (() => {
-  let isci = null;
-  let adres = null;
-  let sayac = 0;
-  const bekleyen = new Map();
-  const dinleyiciler = new Set();
-  function kur() {
-    if (!adres) {
+  const kodVar = !!(window.TF_KAYNAK && window.YapayZekaFabrika);
+  const isci = window.IsciMotoru.yeni({
+    ad: "Yapay zekâ işçisi",
+    kod: () => {
       if (!window.TF_KAYNAK || !window.YapayZekaFabrika) throw new Error("Yapay zekâ dosyaları eksik (vendor/tf-kaynak.js ya da YapayZeka/yapay-zeka.js).");
-      const kod = `${window.TF_KAYNAK}\n;self.YapayZeka = (${window.YapayZekaFabrika.toString()})(self.tf);\n;(${YZ_ISCI.toString()})();\n`;
-      adres = URL.createObjectURL(new Blob([kod], { type: "text/javascript" }));
+      const parcalar = [window.TF_KAYNAK, `\n;self.YapayZeka = (${window.YapayZekaFabrika.toString()})(self.tf);\n;(${YZ_ISCI.toString()})();\n`];
       window.TF_KAYNAK = null; // ~1,5 MB metin artık gerekmez: bellek boşalsın
-    }
-    isci = new Worker(adres);
-    isci.onmessage = (e) => {
-      const d = e.data;
-      if (d.olay) {
-        for (const f of dinleyiciler) f(d.olay);
-        return;
-      }
-      const b = bekleyen.get(d.id);
-      if (!b) return;
-      bekleyen.delete(d.id);
-      if (d.hata) b.rej(new Error(d.hata));
-      else b.res(d.sonuc);
-    };
-    isci.onerror = (e) => {
-      for (const b of bekleyen.values()) b.rej(new Error(e.message || "Yapay zekâ işçisi durdu."));
-      bekleyen.clear();
-    };
-  }
+      return parcalar;
+    },
+  });
   return {
-    var: () => !!(adres || (window.TF_KAYNAK && window.YapayZekaFabrika)),
-    cagir(tip, veri) {
-      if (!isci) kur();
-      return new Promise((res, rej) => {
-        const id = ++sayac;
-        bekleyen.set(id, { res, rej });
-        isci.postMessage({ id, tip, veri });
-      });
-    },
-    durdur: () => isci && isci.postMessage({ tip: "durdur" }),
-    dinle(f) {
-      dinleyiciler.add(f);
-      return () => dinleyiciler.delete(f);
-    },
+    var: () => kodVar,
+    cagir: (tip, veri) => isci.cagir(tip, veri),
+    durdur: () => isci.gonder("durdur"),
+    dinle: (f) => isci.dinle(f),
   };
 })();

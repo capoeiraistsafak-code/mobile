@@ -26,26 +26,20 @@
   let ANAHTAR = ["", " ", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", "_", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "°", "²", "Ç", "Ö", "×", "Ü", "â", "ç", "ö", "û", "ü", "ğ", "ı", "Ş", "ş", "—", "’", "“", "”", "…", "{", "}", "\\", "|", "@", "^", "÷", "·", "±", "≠", "≤", "≥", "∞", "√", "€", "³", "π", "₺", "–", " "];
   let SURUM = "PP-OCRv5_mobile_rec latin-128";
   const durum = { hazir: false, hata: null, yukleniyor: null, sure: 0, okunan: 0 };
-  let isci = null;
-  let sira = 0;
-  const bekleyen = new Map();
 
   // İşçinin kodu: ONNX Runtime (paddle-veri.js içinden) + okuma.
   const ISCI_KODU = `
-self.addEventListener("unhandledrejection", (e) => self.postMessage({ id: 0, hata: "işçi: " + (e.reason && e.reason.message || e.reason) }));
 let oturum = null, anahtar = [];
-self.onmessage = async (e) => {
-  const { id, tur, veri } = e.data;
-  try {
-    if (tur === "kur") {
+self.isciKur({
+    kur: async (veri) => {
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.proxy = false;
       ort.env.wasm.wasmBinary = veri.wasm;
       anahtar = veri.anahtar;
       oturum = await ort.InferenceSession.create(new Uint8Array(veri.model), { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
-      return self.postMessage({ id, sonuc: true });
-    }
-    if (tur === "oku") {
+      return true;
+    },
+    oku: async (veri) => {
       const { w, h, x } = veri;
       const c = await oturum.run({ [oturum.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, h, w]) });
       const y = c[oturum.outputNames[0]];
@@ -70,12 +64,9 @@ self.onmessage = async (e) => {
         olasilik = new Uint8Array(T * C);
         for (let i = 0; i < T * C; i++) olasilik[i] = Math.round(y.data[i] * 255);
       }
-      return self.postMessage({ id, sonuc: { metin, harfler, T, olasilik } }, olasilik ? [olasilik.buffer] : []);
-    }
-  } catch (er) {
-    self.postMessage({ id, hata: String(er && er.message || er) });
-  }
-};`;
+      return self.aktarla({ metin, harfler, T, olasilik }, olasilik ? [olasilik.buffer] : []);
+    },
+});`;
 
   async function gzAc(b64) {
     const bin = atob(b64);
@@ -84,13 +75,9 @@ self.onmessage = async (e) => {
     if (typeof DecompressionStream === "undefined") throw new Error("Bu tarayıcı PaddleOCR'yi açamıyor (DecompressionStream yok).");
     return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   }
-  function gonder(tur, veri, aktar) {
-    return new Promise((res, rej) => {
-      const id = ++sira;
-      bekleyen.set(id, { res, rej });
-      isci.postMessage({ id, tur, veri }, aktar || []);
-    });
-  }
+  // Ortak işçi motoru (Motor/isci.js): kurulum, mesajlaşma ve hatalar orada.
+  const isci = window.IsciMotoru.yeni({ ad: "PaddleOCR", kod: () => [V.ort, "\n", ISCI_KODU] });
+  const gonder = (tip, veri, aktar) => isci.cagir(tip, veri, aktar);
   /** İlk kullanımda bir kez kurulur (yaklaşık 1 sn). */
   function kur() {
     if (durum.yukleniyor) return durum.yukleniyor;
@@ -104,19 +91,6 @@ self.onmessage = async (e) => {
       ANAHTAR = V.anahtar;
       SURUM = V.surum;
       const t0 = performance.now();
-      const adres = URL.createObjectURL(new Blob([V.ort, "\n", ISCI_KODU], { type: "text/javascript" }));
-      isci = new Worker(adres); // klasik işçi: dosyadan (file://) açılan sayfada modül işçisi açılmıyor
-      isci.onmessage = (e) => {
-        const b = bekleyen.get(e.data.id);
-        if (!b) return e.data.hata && console.warn("PaddleOCR:", e.data.hata);
-        bekleyen.delete(e.data.id);
-        e.data.hata ? b.rej(new Error(e.data.hata)) : b.res(e.data.sonuc);
-      };
-      isci.onerror = (e) => {
-        durum.hata = e.message || "PaddleOCR işçisi açılamadı";
-        for (const b of bekleyen.values()) b.rej(new Error(durum.hata));
-        bekleyen.clear();
-      };
       const [wasm, model] = await Promise.all([gzAc(V.wasm), gzAc(V.model)]);
       await gonder("kur", { wasm, model, anahtar: V.anahtar }, [wasm, model]);
       // Model işçiye geçti: sayfadaki büyük metne artık gerek yok.
@@ -173,7 +147,8 @@ self.onmessage = async (e) => {
   window.PaddleOkuyucu = {
     benzerlik, durum, kur, oku,
     get var() {
-      return !durum.yok && !!window.KelimeResmi && !!window.Kutuphane?.var("paddle");
+      // İşçi kurulduktan sonra çöktüyse (model verisi bellekten bırakıldığı için) bu oturumda kullanılmaz.
+      return !durum.yok && !(durum.hazir && !isci.kurulu) && !!window.KelimeResmi && !!window.Kutuphane?.var("paddle");
     },
     get anahtar() {
       return this.var ? ANAHTAR : [];
