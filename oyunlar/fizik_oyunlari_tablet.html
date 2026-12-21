@@ -2947,7 +2947,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     geo.setAttribute('color', new THREE.BufferAttribute(RENK, 4));
     const su = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x04263f, specular: 0x8fb8dd, shininess: 80, normalMap: dalgacikN, normalScale: new THREE.Vector2(0.25, 0.25), envMap: gok, combine: THREE.MixOperation, reflectivity: 0.1 }));
     su.rotation.x = -Math.PI / 2; su.receiveShadow = true; su.userData.dekor = true; g.add(su);
-    const kopuk = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: kopukTx, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); kopuk.rotation.x = -Math.PI / 2; kopuk.userData.dekor = true; su.add(kopuk); kopuk.rotation.x = 0;   // aynı yüzey: köpük ayrı cisim değil
+    [su.material].forEach(m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilWriteMask: 0 }));   // kayığın su girmez maskesinin olduğu yerde su çizilmez
+    const kopuk = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: kopukTx, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); kopuk.rotation.x = -Math.PI / 2; kopuk.userData.dekor = true; Object.assign(kopuk.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilWriteMask: 0 }); su.add(kopuk); kopuk.rotation.x = 0;   // aynı yüzey: köpük ayrı cisim değil
     const D = []; let mx = 0, mz = 0, sonV = 0;
     const dogur = (d, t0 = 0) => { d.t = t0; d.T = 4 + rnd() * 2; const hx = d.i % 4, hz = Math.floor(d.i / 4) % 3, ox = mx + ((hx + rnd()) / 4 - 0.5) * AX, oz = mz + ((hz + rnd()) / 3 - 0.5) * AZ; d.x0 = ox - sonV * d.T / 2; d.z = Math.max(-SZ / 2 + 1.2 * bo, Math.min(SZ / 2 - 1.2 * bo, oz)); d.EN = (1.6 + rnd()) * bo; d.Hh = (0.2 + rnd() * 0.08) * bo; d.L = (0.9 + rnd() * 0.3) * bo; d.faz = rnd() * 6.28; };   // x0: ömrünün ortasında kamera (merkez) hizasına gelir
     for (let i = 0; i < sayi; i++) { const d = { i }; dogur(d, rnd()); D.push(d); }   // homojen dağılım: alan 4 × 3 hücreye bölünür, her dalga kendi hücresinin içinde rastgele bir noktada doğar (ömrünün ortasında oradadır); ömürler farklı uzunlukta ve farklı zamanda başlar, peş peşe çıkmaz
@@ -3362,6 +3363,14 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         const pE = E.clone().sub(Ti), pO = O.clone().sub(Ti); const gi = gov.worldToLocal(el.clone()), go = gov.worldToLocal(om.clone());
         const d = gi.clone().sub(go); kol[i].scale.y = d.length(); kol[i].position.copy(go).add(gi).multiplyScalar(0.5); kol[i].quaternion.setFromUnitVectors(Y1, d.normalize()); }); };
     a.cek(0.3);
+    // SU GİRMEZ MASKESİ: gövdenin su çizgisindeki kesiti; görünmez, yalnız şablon tamponuna (stencil) 1 yazar. Akan su bu bölgede çizilmez → kayığın içinde su görünmez.
+    { const sag = [], sol = [];
+      for (let i = 0; i <= NS; i++) { const u = i / NS; if (alt(u) >= SU) continue; let lo = 0, hi = 1;   // bu kesitte gövdenin su çizgisini (y = SU) yarılayarak bul
+        for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (nok(u, m).y < SU) lo = m; else hi = m; }
+        const p = nok(u, lo); sag.push([p.x, Math.abs(p.z)]); }
+      if (sag.length > 2) { const sh = new THREE.Shape(); sag.forEach(([x, z], k) => k ? sh.lineTo(x, z) : sh.moveTo(x, z)); sag.slice().reverse().forEach(([x, z]) => sh.lineTo(x, -z));
+        const mk = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+        mk.rotation.x = Math.PI / 2; mk.position.y = SU + 0.005; mk.renderOrder = -10; mk.userData.dekor = mk.userData.golgesiz = true; o.add(mk); } }
     a.userData.boy = { L, B: B0 * L / L0, H: H0 * L / L0, su: SU * L / L0 }; return a; };
 
   // ---------- Su sineği (Gerris): ince uzun koyu gövde; kısa ön bacaklar, uzun orta ve arka bacaklar yana açılır ve
