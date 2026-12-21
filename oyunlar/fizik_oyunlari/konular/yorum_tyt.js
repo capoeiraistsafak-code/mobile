@@ -367,61 +367,96 @@
         return { w: LIP + 2.4, cx: -.4, h: 2 + 1.5 * (n - 1), cy: .9 + .75 * (n - 1) }; } }); }
 
   // =====================================================================
-  // 10) OPTİK — çukur ayna: görüntünün yeri, boyu, türü
+  // 10) OPTİK — küresel aynalar ve mercekler: görüntünün yeri, boyu, türü
   // =====================================================================
   { const s = 0.05;   // 1 cm = 0,05 birim
-    const gor = v => { if (Math.abs(v.d - v.f) < 1e-9) return { sonsuz: 1, di: Infinity, m: Infinity }; const di = v.d * v.f / (v.d - v.f); return { sonsuz: 0, di, m: -di / v.d }; };
-    FZ.yorumKonu({ sinav: 'TYT', konu: 'Optik', kod: 'TYT10', icon: '🕯️', baslik: 'Çukur aynada görüntü',
-      gorev: 'Mumun aynaya uzaklığını, aynanın odak uzaklığını ve mumun boyunu değiştir; görüntünün yerini, boyunu ve türünü gözle.',
-      v0: { d: 40, f: 15, h: 6 }, uzak: 1.25,
+    const AD = { cukur: 'Çukur ayna', tumsek: 'Tümsek ayna', ince: 'İnce kenarlı mercek', kalin: 'Kalın kenarlı mercek' };
+    const aynaMi = v => v.tur === 'cukur' || v.tur === 'tumsek', topla = v => v.tur === 'cukur' || v.tur === 'ince';
+    const yon = v => aynaMi(v) ? 'aynanın' : 'merceğin';
+    // işaretli odak: toplayan (çukur ayna, ince kenarlı mercek) +f, dağıtan (tümsek ayna, kalın kenarlı mercek) −f
+    const gor = v => { const fe = topla(v) ? v.f : -v.f; if (Math.abs(v.d - fe) < 1e-9) return { sonsuz: 1, di: Infinity, m: Infinity }; const di = v.d * fe / (v.d - fe); return { sonsuz: 0, di, m: -di / v.d }; };
+    const yerAd = (v, gercek) => aynaMi(v) ? (gercek ? 'aynanın önünde' : 'aynanın arkasında') : (gercek ? 'merceğin arkasında' : 'cisimle aynı tarafta');
+    FZ.yorumKonu({ sinav: 'TYT', konu: 'Optik', kod: 'TYT10', icon: '🕯️', baslik: 'Ayna ve mercekte görüntü',
+      gorev: 'Ayna ya da mercek türünü seç; mumun uzaklığını, odak uzaklığını ve mumun boyunu değiştir; görüntünün yerini, boyunu ve türünü gözle.',
+      v0: { tur: 'cukur', d: 40, f: 15, h: 6 }, uzak: 1.25,
       ibre: [{ k: 'd', ad: 'Cismin uzaklığı (d)', min: 5, max: 60, adim: 1, yaz: v => `${fs(v)} cm`, tb: 'd (cm)' },
         { k: 'f', ad: 'Odak uzaklığı (f)', min: 8, max: 25, adim: 1, yaz: v => `${fs(v)} cm`, tb: 'f (cm)' },
         { k: 'h', ad: 'Mumun boyu (h)', min: 3, max: 10, adim: 1, yaz: v => `${fs(v)} cm`, tb: 'h (cm)' }],
+      secim: [{ k: 'tur', ad: 'Tür', secenek: Object.keys(AD).map(k => [k, AD[k]]) }],
       hesap: v => { const r = gor(v); return { di: r.di, m: r.m, hb: Math.abs(r.m) * v.h, sonsuz: r.sonsuz, gercek: !r.sonsuz && r.di > 0 ? 1 : 0, ters: r.m < 0 ? 1 : 0, b: Math.abs(r.m) }; },
-      kartlar: (v, H) => H.sonsuz ? [['Görüntü', 'OLUŞMAZ', 'cisim odakta: yansıyan ışınlar paralel', 'p'], ['Odak (F)', `${fs(v.f)} cm`, ''], ['Merkez (M)', `${fs(2 * v.f)} cm`, 'r = 2f']] :
-        [['Görüntünün yeri', `${fs(Math.abs(H.di), 1)} cm`, H.gercek ? 'aynanın önünde' : 'aynanın arkasında', 'p'], ['Türü', H.gercek ? 'GERÇEK' : 'SANAL', H.gercek ? 'perdede alınabilir' : 'perdede alınamaz'], ['Durumu', H.ters ? 'TERS' : 'DÜZ', ''],
-          ['Görüntü boyu', `${fs(H.hb, 1)} cm`, `büyütme: ${fs(H.b, 2)}`, 'g'], ['Odak (F)', `${fs(v.f)} cm`, ''], ['Merkez (M)', `${fs(2 * v.f)} cm`, 'r = 2f']],
+      kartlar: (v, H) => { const ikinci = aynaMi(v) ? ['Merkez (M)', `${fs(2 * v.f)} cm`, 'r = 2f'] : ['2F', `${fs(2 * v.f)} cm`, 'odak uzaklığının iki katı'];
+        return H.sonsuz ? [['Görüntü', 'OLUŞMAZ', `cisim odakta: ${aynaMi(v) ? 'yansıyan' : 'kırılan'} ışınlar paralel`, 'p'], ['Odak (F)', `${fs(v.f)} cm`, topla(v) ? 'gerçek odak' : 'sanal odak'], ikinci] :
+        [['Görüntünün yeri', `${fs(Math.abs(H.di), 1)} cm`, yerAd(v, H.gercek), 'p'], ['Türü', H.gercek ? 'GERÇEK' : 'SANAL', H.gercek ? 'perdede alınabilir' : 'perdede alınamaz'], ['Durumu', H.ters ? 'TERS' : 'DÜZ', ''],
+          ['Görüntü boyu', `${fs(H.hb, 1)} cm`, `büyütme: ${fs(H.b, 2)}`, 'g'], ['Odak (F)', `${fs(v.f)} cm`, topla(v) ? 'gerçek odak' : 'sanal odak'], ikinci]; },
       izle: [['di', 'görüntü uzaklığı'], ['b', 'görüntü boyu']],
-      bilgiEk: (k, v, H) => H.sonsuz ? 'Cisim odakta: yansıyan ışınlar paralel gider, görüntü oluşmaz.' : !H.gercek ? 'Cisim odak ile ayna arasında: görüntü sanal, düz ve büyük.' : v.d > 2 * v.f ? 'Cisim M\'nin dışında: görüntü F ile M arasında, ters ve küçük.' : Math.abs(v.d - 2 * v.f) < 1e-9 ? 'Cisim M\'de: görüntü M\'de, ters ve eşit boyda.' : 'Cisim F ile M arasında: görüntü M\'nin dışında, ters ve büyük.',
-      form: (v, H) => `${FM_(`${F('1', 'd')} + ${F('1', 'd<sub>g</sub>')} = ${F('1', 'f')}`)} &nbsp; ${FM_(`${F('h<sub>g</sub>', 'h')} = ${F('d<sub>g</sub>', 'd')}`)}<br>${H.sonsuz ? 'd = f → görüntü sonsuzda' : `d<sub>g</sub> = ${F(`${fs(v.d)} · ${fs(v.f)}`, `${fs(v.d)} − ${fs(v.f)}`)} = <b style="color:#4ade80">${fs(H.di, 1)} cm</b>${H.di < 0 ? ' (− : sanal, aynanın arkasında)' : ''}`}`,
-      notlar: ['<b>Özel ışınlar:</b> asal eksene paralel gelen ışın odaktan geçerek yansır; odaktan geçen ışın asal eksene paralel yansır.', 'Yansıyan ışınların kendisi kesişirse görüntü <b>gerçek</b> (ters), uzantıları kesişirse <b>sanal</b> (düz) olur.', 'Cisim odağa yaklaştıkça gerçek görüntü uzaklaşır ve büyür.'],
+      bilgiEk: (k, v, H) => { const a = aynaMi(v), M = a ? 'M' : '2F', A = a ? 'ayna' : 'mercek';
+        if (!topla(v)) return `${AD[v.tur]} ışınları dağıtır: cisim nerede olursa olsun görüntü <b>sanal, düz, küçük</b> ve ${yerAd(v, 0)}.`;
+        return H.sonsuz ? `Cisim odakta: ${a ? 'yansıyan' : 'kırılan'} ışınlar paralel gider, görüntü oluşmaz.` : !H.gercek ? `Cisim odak ile ${A} arasında: görüntü sanal, düz ve büyük.` : v.d > 2 * v.f ? `Cisim ${M}'nin dışında: görüntü F ile ${M} arasında, ters ve küçük.` : Math.abs(v.d - 2 * v.f) < 1e-9 ? `Cisim ${M}'de: görüntü ${M}'de, ters ve eşit boyda.` : `Cisim F ile ${M} arasında: görüntü ${M}'nin dışında, ters ve büyük.`; },
+      form: (v, H) => { const fT = topla(v) ? fs(v.f) : `(−${fs(v.f)})`;
+        return `${FM_(`${F('1', 'd')} + ${F('1', 'd<sub>g</sub>')} = ${F('1', 'f')}`)} &nbsp; ${FM_(`${F('h<sub>g</sub>', 'h')} = ${F('d<sub>g</sub>', 'd')}`)}<br>${topla(v) ? '' : `Dağıtıcıda odak sanaldır: f = −${fs(v.f)} cm alınır.<br>`}${H.sonsuz ? 'd = f → görüntü sonsuzda' : `d<sub>g</sub> = ${F(`${fs(v.d)} · ${fT}`, `${fs(v.d)} − ${fT}`)} = <b style="color:#4ade80">${fs(H.di, 1)} cm</b>${H.di < 0 ? ` (− : sanal, ${yerAd(v, 0)})` : ''}`}`; },
+      notlar: ['<b>Aynada özel ışınlar:</b> asal eksene paralel gelen ışın odaktan geçerek (tümsekte uzantısı odaktan geçecek biçimde) yansır; tepe noktasına gelen ışın eksene göre simetrik yansır.',
+        '<b>Mercekte özel ışınlar:</b> asal eksene paralel gelen ışın kırılınca odaktan geçer (kalın kenarlıda uzantısı öndeki odaktan geçer); merkezden geçen ışın kırılmadan yoluna devam eder.',
+        'Işınların kendisi kesişirse görüntü <b>gerçek</b> (ters), uzantıları kesişirse <b>sanal</b> (düz) olur.',
+        'Aynada gerçek görüntü cismin olduğu tarafta, mercekte merceğin öbür tarafında oluşur.',
+        'Tümsek ayna ve kalın kenarlı mercek gerçek cisimden hep sanal, düz, küçük görüntü verir.'],
       sistemler: [
         { ad: 'Cisim aynaya yaklaşıyor', L: [{ d: 50, f: 15, h: 6 }, { d: 30, f: 15, h: 6 }, { d: 20, f: 15, h: 6 }],
           y: `K: d > 2f → d<sub>g</sub> ≈ 21,4 cm, ters, küçük · L: d = 2f → 30 cm, ters, eşit · M: f < d < 2f → 60 cm, ters, büyük<br>→ <b>Görüntü uzaklıkları ve boyları: M > L > K</b>; üçü de gerçek.`, n: ['Cisim M\'ye gelince görüntü de M\'ye gelir.'] },
         { ad: 'Odak çevresi', L: [{ d: 20, f: 15, h: 5 }, { d: 15, f: 15, h: 5 }, { d: 10, f: 15, h: 5 }],
           y: `K: gerçek, ters, 60 cm önde, 15 cm boy · L: cisim odakta → görüntü oluşmaz · M: d<sub>g</sub> = −30 cm → <b>sanal, düz, 3 kat büyük</b> (aynanın arkasında)`, n: ['Makyaj aynası: yüz odak ile ayna arasında tutulur, düz ve büyük görüntü.'] },
         { ad: 'Farklı aynalar', L: [{ d: 40, f: 10, h: 6 }, { d: 40, f: 20, h: 6 }, { d: 40, f: 25, h: 6 }],
-          y: `K: d<sub>g</sub> ≈ 13,3 cm, boy 2 cm · L: d = 2f → 40 cm, boy 6 cm · M: d<sub>g</sub> ≈ 66,7 cm, boy 10 cm<br>→ <b>f büyüdükçe görüntü uzaklaşır ve büyür</b>; üçü de gerçek ve ters.`, n: ['Aynı uzaklıktaki cisim için odağı büyük aynada görüntü daha büyük.'] }],
-      kur(g) { adKur('TYT10'); const o = { S: [], ayna: {} };
+          y: `K: d<sub>g</sub> ≈ 13,3 cm, boy 2 cm · L: d = 2f → 40 cm, boy 6 cm · M: d<sub>g</sub> ≈ 66,7 cm, boy 10 cm<br>→ <b>f büyüdükçe görüntü uzaklaşır ve büyür</b>; üçü de gerçek ve ters.`, n: ['Aynı uzaklıktaki cisim için odağı büyük aynada görüntü daha büyük.'] },
+        { ad: 'Tümsek ayna', L: [{ tur: 'tumsek', d: 10, f: 15, h: 6 }, { tur: 'tumsek', d: 30, f: 15, h: 6 }, { tur: 'tumsek', d: 60, f: 15, h: 6 }],
+          y: `f = −15 cm alınır. K: d<sub>g</sub> = −6 cm, boy 3,6 cm · L: −10 cm, boy 2 cm · M: −12 cm, boy 1,2 cm<br>→ <b>Üçü de sanal, düz, küçük</b>; cisim uzaklaştıkça görüntü küçülür ve F'ye yaklaşır, F'yi hiç geçmez.`, n: ['Dikiz aynası: görüntü küçük olduğu için geniş bir alan aynaya sığar.'] },
+        { ad: 'İnce kenarlı mercek', L: [{ tur: 'ince', d: 45, f: 15, h: 6 }, { tur: 'ince', d: 30, f: 15, h: 6 }, { tur: 'ince', d: 10, f: 15, h: 4 }],
+          y: `K: d > 2F → d<sub>g</sub> = 22,5 cm (merceğin arkasında), ters, 3 cm · L: d = 2F → 30 cm, ters, eşit boy · M: d < f → d<sub>g</sub> = −30 cm, <b>sanal, düz, 3 kat büyük</b> (cisimle aynı tarafta)<br>→ K fotoğraf makinesi, M büyüteç gibidir.`, n: ['Mercekte gerçek görüntü merceğin öbür tarafında oluşur; aynada ise cismin olduğu tarafta.'] },
+        { ad: 'Toplayan mı dağıtan mı?', L: [{ tur: 'ince', d: 30, f: 15, h: 6 }, { tur: 'kalin', d: 30, f: 15, h: 6 }, { tur: 'tumsek', d: 30, f: 15, h: 6 }],
+          y: `K (ince kenarlı): d<sub>g</sub> = 30 cm, gerçek, ters, 6 cm · L (kalın kenarlı): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm · M (tümsek ayna): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm<br>→ <b>Aynı d ve f ile kalın kenarlı mercek ve tümsek ayna aynı boyda görüntü verir</b>: ikisi de ışığı dağıtır.`, n: ['L\'de görüntü cisimle aynı tarafta (merceğin önünde), M\'de aynanın arkasındadır.'] }],
+      kur(g) { adKur('TYT10'); const o = { S: [] };
+        const camMat = () => new THREE.MeshPhongMaterial({ color: 0xbae6fd, emissive: 0x1e3a5f, transparent: true, opacity: 0.72, shininess: 120, side: THREE.DoubleSide, depthWrite: false });
+        // mercek profilleri (yarı yükseklik 0,75): ince kenarlı ortası kalın, kalın kenarlı kenarı kalın
+        const PR = { ince: [[0, .15], [.42, .11], [.72, .03], [.75, 0], [.72, -.03], [.42, -.11], [0, -.15]], kalin: [[0, .03], [.42, .06], [.72, .12], [.75, .12], [.75, -.12], [.72, -.12], [.42, -.06], [0, -.03]] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55);
-          const aGrup = new THREE.Group(); t.add(aGrup); kutu(t, .14, .6, .14, 0x374151, .25, .3, 0, { edge: false });
+          const aGrup = new THREE.Group(); t.add(aGrup); const ayak = kutu(t, .14, .6, .14, 0x374151, .25, .3, 0, { edge: false });
+          const mercek = {}; Object.keys(PR).forEach(k => { const m = new THREE.Mesh(new THREE.LatheGeometry(PR[k].map(([r, y]) => new THREE.Vector2(r, y)), 32), camMat()); m.rotation.z = Math.PI / 2; m.position.set(0, 1.1, 0); t.add(m); mercek[k] = m; });
           const isin = [0, 1, 2, 3].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b })); t.add(l); return l; });
-          const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
-          o.S.push({ t, eks, mum, gm, aGrup, isin, uz, f: null }); }
+          const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'F2', 'M2', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
+          o.S.push({ t, eks, mum, gm, aGrup, ayak, mercek, isin, uz, k: null }); }
         return o; },
-      ciz(o, L, Hs, S, ad) { const n = L.length, yE = 1.1, DX = YP.diz(L.map(() => 2.4), .9);
-        o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return; const H = Hs[i]; q.t.position.set(DX.xs[i] + 1.55, 0, 0);
-          if (q.f !== v.f) { q.f = v.f; q.aGrup.clear(); const R = 2 * v.f * s, al = Math.asin(Math.min(.95, .75 / R));
-            const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, al), Object.assign(FZ.metal(0xe5e7eb), { side: THREE.DoubleSide })); m.rotation.z = -Math.PI / 2; m.position.set(-R, yE, 0); q.aGrup.add(m); }
-          FZ.setLine(q.eks, [V3(-3.6, yE, 0), V3(.5, yE, 0)]);
-          const sc = .03 * v.h / .04 / 30, hT = v.h * s;   // mumun ölçeği: boyu h
+      ciz(o, L, Hs, S, ad) { const yE = 1.1;
+        // her düzeneğin gerçek kapladığı yer: solda cisim ve 2f, sağda (mercekte) 2f ve gerçek görüntü, (tümsek aynada) arkadaki odak ve görüntü
+        const KAP = L.map((v, i) => { const H = Hs[i], ayna = aynaMi(v), gx = H.sonsuz ? 0 : (ayna ? -H.di : H.di) * s;
+          const sol = Math.max(v.d * s, 2 * v.f * s, gx < 0 && Math.abs(gx) < 6 ? -gx : 0) + .45, sag = ayna ? (v.tur === 'tumsek' ? 2 * v.f * s + .3 : .5) : Math.max(2 * v.f * s, gx > 0 && gx < 6 ? gx : 0) + .45;
+          return { sol, sag }; });
+        const YG = KAP.map(k => (k.sol + k.sag) / 2), DX = YP.diz(YG, .9);
+        o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return;
+          const H = Hs[i], ayna = aynaMi(v), fe = topla(v) ? v.f : -v.f; const kp = KAP[i]; q.t.position.set(DX.xs[i] + (kp.sol - kp.sag) / 2, 0, 0); const W = p => p.clone().add(q.t.position);   // etiketler dünya koordinatında: düzeneğin kaydırması eklenir
+          Object.keys(q.mercek).forEach(k => q.mercek[k].visible = v.tur === k); q.aGrup.visible = ayna;
+          q.ayak.position.set(ayna ? .25 : 0, ayna ? .3 : .17, 0); q.ayak.scale.y = ayna ? 1 : .55;
+          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const R = 2 * v.f * s, al = Math.asin(Math.min(.95, .75 / R)), sg = v.tur === 'cukur' ? 1 : -1;
+            const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, al), Object.assign(FZ.metal(0xe5e7eb), { side: THREE.DoubleSide })); m.rotation.z = -sg * Math.PI / 2; m.position.set(-sg * R, yE, 0); q.aGrup.add(m); }   // çukur: merkez önde (−x), tümsek: merkez arkada (+x)
+          FZ.setLine(q.eks, [V3(-kp.sol, yE, 0), V3(kp.sag, yE, 0)]);
+          const hT = v.h * s;   // mumun ölçeği: boyu h
           q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0);
-          FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, V3(-v.f * s, yE, 0), 1, 0, 26); FZ.setTag('TYT10M' + i, 'M'); FZ.show('TYT10M' + i, V3(-2 * v.f * s, yE, 0), 1, 0, 26);
-          adYaz('TYT10', i, ad[i], et(S, 'd', `${fs(v.d)} cm · f = ${fs(v.f)} cm`), V3(-v.d * s, yE + hT + .3, 0), -40);
-          const ucx = -v.d * s, ucy = yE + hT, Fx = -v.f * s;
+          if (ayna) { const fx = -fe * s; FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(fx, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M' + i, 'M'); FZ.show('TYT10M' + i, W(V3(2 * fx, yE, 0)), 1, 0, 26); }
+          else { FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(-v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10F2' + i, 'F'); FZ.show('TYT10F2' + i, W(V3(v.f * s, yE, 0)), 1, 0, 26);
+            if (!S._kisa) { FZ.setTag('TYT10M' + i, '2F'); FZ.show('TYT10M' + i, W(V3(-2 * v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M2' + i, '2F'); FZ.show('TYT10M2' + i, W(V3(2 * v.f * s, yE, 0)), 1, 0, 26); } }   // 3 düzenekte kalabalık olmasın: yalnız F
+          adYaz('TYT10', i, ad[i], et(S, 'd', `${fs(v.d)} cm · f = ${fs(v.f)} cm`), W(V3(-v.d * s, yE + hT + .3, 0)), -40);
+          const ucx = -v.d * s, ucy = yE + hT, P0 = V3(0, ucy, 0), O = V3(0, yE, 0);
           const set = (l, pts) => { l.geometry.setFromPoints(pts); l.visible = S.goster; };
           q.isin.forEach(l => l.visible = false); q.uz.forEach(l => l.visible = false); q.gm.visible = false;
           if (!S.goster) return;
-          // 1. ışın: eksene paralel → aynada (0, ucy) → odaktan geçer
-          const d1 = V3(Fx, yE, 0).sub(V3(0, ucy, 0)).normalize(), u1 = 4.2;
-          set(q.isin[0], [V3(ucx, ucy, 0), V3(0, ucy, 0), V3(0, ucy, 0).addScaledVector(d1, u1)]);
-          // 2. ışın: odaktan geçerek gelir → eksene paralel yansır (cisim odakla ayna arasındaysa uzantısı odaktan geçer)
-          const d2 = V3(0, 0, 0).subVectors(V3(ucx, ucy, 0), V3(Fx, yE, 0)), yA = Math.abs(d2.x) < 1e-6 ? ucy : yE + d2.y * (0 - Fx) / d2.x;
-          if (!H.sonsuz) set(q.isin[1], [V3(ucx, ucy, 0), V3(0, yA, 0), V3(-3.6, yA, 0)]);
-          else set(q.isin[1], [V3(ucx, ucy, 0), V3(0, yE, 0), V3(0, yE, 0).add(V3(ucx, -hT, 0).normalize().multiplyScalar(4.2))]);   // tepe noktasına gelen ışın eksene göre simetrik yansır (1. ışına paralel)
-          if (!H.sonsuz) { const gx = -H.di * s, gy = yE + H.m * hT; q.gm.visible = Math.abs(gx) < 6; const kk = hT / 1.3, bb = Math.min(H.b, 3); q.gm.scale.set(kk * bb, kk * H.m, kk * bb); q.gm.position.set(gx, yE, 0);
-            if (!H.gercek) { FZ.setLine(q.uz[0], [V3(0, ucy, 0), V3(gx, gy, 0)]); FZ.setLine(q.uz[1], [V3(0, yA, 0), V3(gx, gy, 0)]); }
-            YP.tag(S, 'TYT10g' + i, `${H.gercek ? 'gerçek' : 'sanal'}, ${H.ters ? 'ters' : 'düz'}`, V3(gx, H.ters ? yE - H.b * hT : yE + H.b * hT, 0), 0, H.ters ? 26 : -26); } });
+          const gx = H.sonsuz ? 0 : (ayna ? -H.di : H.di) * s, uzun = ayna ? kp.sol : kp.sag;   // ışınlar düzeneğin kendi alanında kalır
+          const git = (A, d) => A.clone().addScaledVector(d, uzun / Math.max(.2, Math.abs(d.x)));   // ışını x yönünde yeterince uzat
+          // 1. ışın: eksene paralel gelir → (ayna/mercek) toplayıcıda odaktan geçer, dağıtıcıda uzantısı odaktan geçer
+          const Fo = ayna ? V3(-fe * s, yE, 0) : V3(fe * s, yE, 0), d1 = Fo.clone().sub(P0).multiplyScalar(Math.sign(fe)).normalize();
+          set(q.isin[0], [V3(ucx, ucy, 0), P0, git(P0, d1)]);
+          // 2. ışın: aynada tepe noktasına gelip eksene göre simetrik yansır; mercekte merkezden kırılmadan geçer
+          const gel = O.clone().sub(V3(ucx, ucy, 0)).normalize(), d2 = ayna ? V3(-gel.x, gel.y, 0) : gel;
+          set(q.isin[1], [V3(ucx, ucy, 0), O, git(O, d2)]);
+          if (!H.sonsuz) { const gy = yE + H.m * hT; q.gm.visible = Math.abs(gx) < 6; const kk = hT / 1.3, bb = Math.min(H.b, 3); q.gm.scale.set(kk * bb, kk * H.m, kk * bb); q.gm.position.set(gx, yE, 0);
+            if (!H.gercek) { FZ.setLine(q.uz[0], [P0, V3(gx, gy, 0)]); FZ.setLine(q.uz[1], [O, V3(gx, gy, 0)]); }
+            YP.tag(S, 'TYT10g' + i, `${H.gercek ? 'gerçek' : 'sanal'}, ${H.ters ? 'ters' : 'düz'}`, W(V3(gx, H.ters ? yE - H.b * hT : yE + H.b * hT, 0)), 0, H.ters ? 58 : -26); } });
         return { w: DX.w, h: 2.2, cy: 1.1 }; } }); }
 })();

@@ -65,6 +65,7 @@
       hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
+      if (S.uHedef != null) { const fark = S.uHedef - S.u; if (Math.abs(fark) > 1e-4) S.u += Math.sign(fark) * Math.min(Math.abs(fark), dt * 0.9); }   // konu anlatımı: mum kayarak yaklaşır/uzaklaşır
       const mumKoy = (m, x, h, ters) => { m.visible = true; m.position.set(x, ters ? Y0 : Y0 - 0.0, 0); m.scale.set(1, (ters ? -1 : 1) * Math.max(0.05, h), 1); };
       if (S.mod === 'ayna') {                              // düzlem ayna (gerekirse açılı iki ayna)
         T.ayna.visible = true; T.ayna.position.set(0, 0, 0); T.ayna.rotation.y = 0;
@@ -88,15 +89,17 @@
         L(T.ray[0], P, H1); L(T.ray[2], P, V0);                     // gelen ışınlar: eksene paralel ve tepe noktasına/merkeze giden
         if (S.cevap) {
           const sonsuz = Math.abs(u - f) < 1e-3, v = sonsuz ? Infinity : 1 / (1 / f - 1 / u), hi = sonsuz ? 0 : -H * v / u, gx = ayna ? -v : v;
+          const sigmaz = !sonsuz && (Math.abs(v) > 9 || hi < -(Y0 - 0.05) || hi > 3.2);   // görüntü sahneye sığmayacak kadar uzak/büyük
           const d1 = V3(Fx, Y0, 0).sub(H1).normalize(); if (Math.sign(d1.x) !== ileri) d1.multiplyScalar(-1);   // 1. ışın odaktan geçer (ya da uzantısı odaktan)
           L(T.ray[1], H1, H1.clone().add(d1.clone().multiplyScalar(8)));
           const gel = V0.clone().sub(P).normalize(), d2 = ayna ? V3(-gel.x, gel.y, 0) : gel;   // aynada tepe noktasından eksene göre simetrik yansır; mercekte merkezden sapmadan geçer
           L(T.ray[3], V0, V0.clone().add(d2.clone().multiplyScalar(8)));
-          if (!sonsuz) { const gercek = v > 0, G = V3(gx, Y0 + hi, 0); mumKoy(T.gor, gx, Math.abs(hi) / 1.25, hi < 0); T.gor.position.y = Y0;
+          if (sigmaz) tag('opB', 'görüntü çok uzakta ve çok büyük', V3(ayna ? -3 : 3, Y0 + 2.6, 0));
+          else if (!sonsuz) { const gercek = v > 0, G = V3(gx, Y0 + hi, 0); mumKoy(T.gor, gx, Math.abs(hi) / 1.25, hi < 0); T.gor.position.y = Y0;
             if (!gercek) { L(T.sanal[0], H1, G); L(T.sanal[1], V0, G); }
             const boy = Math.abs(hi / H);
             tag('opB', `görüntü: ${gercek ? 'gerçek' : 'sanal'}, ${hi < 0 ? 'ters' : 'düz'}, ${boy > 1.02 ? 'büyük' : boy < 0.98 ? 'küçük' : 'eşit boy'}`, V3(gx, Y0 + hi + (hi < 0 ? -0.5 : 0.5), 0)); }
-          else tag('opB', 'görüntü oluşmaz (yansıyan ışınlar paralel)', V3(-2, Y0 + 2.6, 0)); }
+          else tag('opB', `görüntü oluşmaz (${ayna ? 'yansıyan' : 'kırılan'} ışınlar paralel)`, V3(ayna ? -2 : 2, Y0 + 2.6, 0)); }
       } else if (S.mod === 'kirilma') {
         T.ust.visible = T.alt.visible = true; T.lazer.visible = true;
         const i = S.i * Math.PI / 180, O = V3(0, Y0, 0), A = O.clone().add(V3(-Math.sin(i), Math.cos(i), 0).multiplyScalar(2.1));
@@ -137,7 +140,7 @@
     },
     qp: () => V3(0, 4.2, 0) });
 
-  const M = (S, mod, o) => Object.assign(S, { mod, ilk: 0, cevap: 0, olcu: '' }, o);
+  const M = (S, mod, o) => Object.assign(S, { mod, ilk: 0, cevap: 0, olcu: '', uHedef: null }, o);
   const ALT = { aydin: 'Masanın üstünde lamba.', golge: 'Kaynak, engel (top) ve perde.', ayna: 'Düzlem ayna ve mum.', kure: 'Küresel ayna, asal eksen, F ve M noktaları.', mercek: 'Mercek, asal eksen ve odak noktaları.', kirilma: 'Lazer ışığı iki ortamın sınırına geliyor.', prizma: 'Beyaz ışık cam prizmaya geliyor.', isik: 'Karanlık odada fenerle renkli ışık.' };
   const st = (o, q) => ({ do: S => M(S, o.mod, o), sub: ALT[o.mod], q: Object.assign({ goster: S => { S.cevap = 1; } }, q) });
 
@@ -220,5 +223,48 @@
       s: ['Beyaz cisim bütün renkleri yansıtır; gelen yalnız yeşil olduğu için yansıyan da yeşildir → <em>yeşil</em> ✓'], n: ['TUZAK: "beyaz cisim hep beyaz görünür". Cisim yalnız ÜZERİNE GELEN ışığı yansıtabilir.'] }),
   ] });
 
-  FZ.konuEk('TYT', 'Optik', { gorevler: [gA, gB, gT] });
+  // ======================= KONU ANLATIMI · Küresel aynalar ve mercekler =======================
+  // Sahne birimi: 1 birim = 10 cm (f = 1,5 birim = 15 cm). Görüntü yeri ve boyu ışın hesabından gelir.
+  const cm = x => fs(Math.round(x * 100) / 10);
+  const durum = S => { const ayna = S.mod === 'kure', f = (S.tur === 'cukur' || S.tur === 'ince') ? S.f : -S.f, u = S.u;
+    if (Math.abs(u - f) < 1e-3) return `Cisim <em>F</em> noktasında: ${ayna ? 'yansıyan' : 'kırılan'} ışınlar paralel → <em>görüntü oluşmaz</em>.`;
+    const v = 1 / (1 / f - 1 / u), m = Math.abs(v / u), gercek = v > 0;
+    return `Cisim: <em>${cm(u)} cm</em> · görüntü: <em>${cm(Math.abs(v))} cm</em> ${gercek ? (ayna ? 'aynanın önünde' : 'merceğin arkasında') : (ayna ? 'aynanın arkasında' : 'cisimle aynı tarafta')}<br>` +
+      `Görüntü <em>${gercek ? 'gerçek, ters' : 'sanal, düz'}, ${m > 1.02 ? 'büyük' : m < 0.98 ? 'küçük' : 'eşit boy'}</em>`; };
+  const varis = S => Math.abs(S.u - S.uHedef) < 1e-3;
+  const dAyna = FZ.ders(sOp, { yk: 'TYT10-d2', no: 2, icon: '🥄', name: 'Kaşıkta neden ters görünürüz?', task: 'Çukur ve tümsek ayna: odak, özel ışınlar, görüntünün yeri ve özellikleri.', steps: [
+    { do: S => M(S, 'kure', { tur: 'cukur', f: 1.5, u: 4.5, ho: 0.45 }), k: { tur: 'merak', b: 'Kaşığın iç yüzünde neden baş aşağı görünürüz?', m: ['Kaşığın içi <em>çukur ayna</em>, sırtı <em>tümsek ayna</em> gibi davranır.'], dugme: 'Başlayalım ▶︎' } },
+    { do: S => { S.cevap = 1; }, k: { tur: 'kavram', b: 'Çukur ayna ışığı toplar', f: ['opE', 'opF'], m: ['Yansıtan yüzü kürenin <em>iç</em> yüzüdür. M: eğrilik merkezi, F: odak.', `${FM(`f = ${F('r', '2')}`)} · F, ayna ile M'nin tam ortasındadır.`, 'Özel ışınlar: asal eksene paralel gelen → odaktan geçer · tepe noktasına gelen → eksene göre simetrik yansır · odaktan gelen → paralel döner.'] } },
+    { p: { t: 'Mum, çukur aynanın M noktasının dışında (aynadan 45 cm, f = 15 cm). Görüntü nasıldır?', o: ['Sanal, düz, büyük', 'Gerçek, ters, küçük', 'Gerçek, ters, büyük', 'Görüntü oluşmaz'], d: 1 } },
+    { k: { tur: 'gozlem', sonuc: true, b: 'M\'nin dışında: gerçek, ters, küçük', f: ['opB'], m: ['Yansıyan ışınlar aynanın önünde gerçekten kesişir: görüntü <em>gerçek</em>, perdeye düşürülebilir.', 'Görüntü F ile M arasında, <em>ters ve küçük</em>. Kaşıktaki ters yüzümüz budur.'] } },
+    { do: S => { S.uHedef = 0.9; }, sub: 'Mum aynaya doğru kayıyor; görüntüyü izleyin.', until: varis },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Cisim yaklaşınca görüntü değişir', f: ['opB'], m: ['M\'de: görüntü M\'de, ters, eşit boy. F ile M arasında: M\'nin dışında, ters, büyük.', 'F\'de: ışınlar paralel döner, görüntü oluşmaz (el feneri, far).', 'F ile ayna arasında: <em>sanal, düz, büyük</em>; makyaj aynası.'] } },
+    { x: { b: 'Mumu kaydır', m: ['Mumun aynaya uzaklığını değiştirin; görüntünün yerini ve özelliğini izleyin.'],
+      kay: [{ ad: 'u', etiket: 'Ayna–mum', min: 0.5, max: 6, adim: 0.5, deger: 0.9, birim: '', yaz: v => `${cm(v)} cm`, set: (S, v) => { S.uHedef = null; S.u = v; } }],
+      olc: durum } },
+    { do: S => M(S, 'kure', { tur: 'tumsek', f: 1.5, u: 1.5, ho: 0.45, cevap: 1 }), k: { tur: 'kavram', b: 'Tümsek ayna ışığı dağıtır', f: ['opE', 'opB'], m: ['Yansıtan yüzü kürenin <em>dış</em> yüzüdür. Odak aynanın arkasındadır (sanal odak).', 'Paralel gelen ışın yansıyınca dağılır; <em>uzantısı</em> odaktan geçer.'] } },
+    { do: S => { S.uHedef = 5.5; }, sub: 'Mum tümsek aynadan uzaklaşıyor.', until: varis },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Tümsek ayna: her zaman sanal, düz, küçük', f: ['opB'], m: ['Mum nerede olursa olsun görüntü aynanın arkasında, F ile ayna arasında; uzaklaştıkça küçülür.', 'Görüş alanı geniştir: araç dikiz aynası, market ve yol kavşağı aynası.'] } },
+    { k: { tur: 'dikkat', b: 'Gerçek mi sanal mı?', m: ['Gerçek görüntü ışınların <em>kendisi</em> kesişince oluşur, perdeye düşer. Sanal görüntüde yalnız <em>uzantılar</em> kesişir, perdeye düşmez.', 'Küresel aynada gerçek görüntü hep <em>ters</em>, sanal görüntü hep <em>düz</em>dür.', 'Sık yanlış: "Tümsek aynada görüntü büyük olabilir." Olamaz; tümsek ayna gerçek cisimden hep küçük görüntü verir.'] } },
+    { k: { tur: 'ozet', b: 'Özet', m: [`Çukur ayna toplar, tümsek ayna dağıtır · ${FM(`f = ${F('r', '2')}`)}`, 'Çukur: M dışı → gerçek, ters, küçük · F–ayna arası → sanal, düz, büyük · F\'de → görüntü yok.', 'Tümsek: her zaman sanal, düz, küçük.'] } },
+  ] });
+  const dMercek = FZ.ders(sOp, { yk: 'TYT10-d3', no: 3, icon: '🔍', name: 'Büyüteç kâğıdı nasıl yakar?', task: 'İnce kenarlı (yakınsak) ve kalın kenarlı (ıraksak) mercek: odak, özel ışınlar, görüntü, göz kusurları.', steps: [
+    { do: S => M(S, 'mercek', { tur: 'ince', f: 1.5, u: 4.5, ho: 0.45 }), k: { tur: 'merak', b: 'Büyüteç Güneş ışığını nasıl tek noktaya toplar?', m: ['Büyüteç ortası kalın, kenarı ince bir cam: <em>ince kenarlı mercek</em>.'], dugme: 'Başlayalım ▶︎' } },
+    { do: S => { S.cevap = 1; }, k: { tur: 'kavram', b: 'İnce kenarlı mercek ışığı toplar', f: ['opE', 'opF'], m: ['Işık camdan geçerken iki kez kırılır ve kalın tarafa doğru bükülür: ışınlar toplanır (yakınsak).', 'Özel ışınlar: asal eksene paralel gelen → arkadaki odaktan geçer · merceğin merkezine gelen → <em>kırılmadan</em> geçer · odaktan gelen → paralel çıkar.', 'Odak merceğin iki yanında simetriktir; 2F, odak uzaklığının iki katıdır.'] } },
+    { p: { t: 'Mum, ince kenarlı merceğin 2F noktasının dışında (mercekten 45 cm, f = 15 cm). Görüntü nasıldır?', o: ['Sanal, düz, büyük', 'Gerçek, ters, küçük', 'Gerçek, düz, küçük', 'Görüntü oluşmaz'], d: 1 } },
+    { k: { tur: 'gozlem', sonuc: true, b: '2F\'nin dışında: gerçek, ters, küçük', f: ['opB'], m: ['Kırılan ışınlar merceğin <em>arkasında</em> kesişir: görüntü gerçek, perdeye düşer.', 'Fotoğraf makinesi ve gözümüz böyle çalışır: retinada ters ve küçük görüntü oluşur.'] } },
+    { do: S => { S.uHedef = 0.9; }, sub: 'Mum merceğe doğru kayıyor; görüntüyü izleyin.', until: varis },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Büyüteç: F ile mercek arasında', f: ['opB'], m: ['Mum odağı geçince kırılan ışınlar ayrılır; uzantıları cisim tarafında kesişir.', 'Görüntü <em>sanal, düz, büyük</em>: büyüteçle yazıya böyle bakarız.'] } },
+    { x: { b: 'Mumu kaydır', m: ['Mumun merceğe uzaklığını değiştirin.'],
+      kay: [{ ad: 'u', etiket: 'Mercek–mum', min: 0.5, max: 6, adim: 0.5, deger: 0.9, birim: '', yaz: v => `${cm(v)} cm`, set: (S, v) => { S.uHedef = null; S.u = v; } }],
+      olc: durum } },
+    { do: S => M(S, 'mercek', { tur: 'kalin', f: 1.5, u: 1.5, ho: 0.45, cevap: 1 }), k: { tur: 'kavram', b: 'Kalın kenarlı mercek ışığı dağıtır', f: ['opE', 'opB'], m: ['Kenarı kalın, ortası ince: ışınlar dağılır (ıraksak).', 'Paralel gelen ışın kırılınca dağılır; <em>uzantısı</em> öndeki odaktan geçer.'] } },
+    { do: S => { S.uHedef = 5.5; }, sub: 'Mum kalın kenarlı mercekten uzaklaşıyor.', until: varis },
+    { k: { tur: 'gozlem', sonuc: true, b: 'Kalın kenarlı: her zaman sanal, düz, küçük', f: ['opB'], m: ['Görüntü cisimle aynı tarafta, F ile mercek arasında; mum uzaklaştıkça küçülür.', 'Kapı dürbünü ve miyop gözlüğü bu mercekle yapılır.'] } },
+    { k: { tur: 'kavram', b: 'Göz kusurları', m: ['<em>Miyop</em>: uzağı göremez; görüntü retinanın önüne düşer → kalın kenarlı mercek.', '<em>Hipermetrop</em>: yakını göremez; görüntü retinanın arkasına düşer → ince kenarlı mercek.'] } },
+    { k: { tur: 'dikkat', b: 'Ayna ile merceği karıştırma', m: ['Aynada ışık geri döner: gerçek görüntü cismin <em>önünde</em>. Mercekte ışık geçer: gerçek görüntü merceğin <em>arkasında</em>.', 'Tümsek ayna ile kalın kenarlı mercek ikisi de dağıtır ve aynı tür görüntü verir; ama biri ayna, biri mercektir.', 'Merceğin yarısı kapatılırsa görüntünün yarısı kaybolmaz; görüntü tam ama daha sönük olur.'] } },
+    { k: { tur: 'ozet', b: 'Özet', m: [`İnce kenarlı toplar, kalın kenarlı dağıtır · ${FM(`${F('1', 'f')} = ${F('1', 'u')} + ${F('1', 'v')}`)}`, 'İnce kenarlı: 2F dışı → gerçek, ters, küçük · F–mercek arası → sanal, düz, büyük · F\'de → görüntü yok.', 'Kalın kenarlı: her zaman sanal, düz, küçük · miyop → kalın, hipermetrop → ince.'] } },
+  ] });
+
+  FZ.konuEk('TYT', 'Optik', { dersler: [dAyna, dMercek], gorevler: [gA, gB, gT] });
 })();
