@@ -3076,6 +3076,23 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     for (let i = 0; i < 22; i++) { const y0 = i * 6 + (i * 37 % 5); c.strokeStyle = `rgba(120,80,40,${0.10 + (i % 4) * 0.05})`; c.lineWidth = 1 + (i % 3);
       c.beginPath(); for (let x = 0; x <= 128; x += 8) { const y = y0 + Math.sin(x / 20 + i) * 2.2; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return tx; }; })();
+  // ---------- Ahşap iskele (küçük tekne limanı): kazıklar üstünde tahta döşeme, altta kirişler, önde halat babaları ve suya inen merdiven.
+  // Yerel eksen: ön yüz (su tarafı) z = 0'da, döşeme +z yönünde karaya uzanır; y = 0 su yüzü, döşemenin üstü h'de. en: x genişliği, boy: z derinliği
+  FZ.iskele = (g, en = 1.6, boy = 1.4, h = 0.28) => { const a = new THREE.Group(); g.add(a);
+    const AH = r => new THREE.MeshPhongMaterial({ color: r, map: FZ.ahsapDoku(), shininess: 18 }), KZ = new THREE.MeshPhongMaterial({ color: 0x5b3a1e, shininess: 10 });
+    const t = Math.min(en, boy) * 0.04, n = Math.max(5, Math.round(boy / (t * 4.2)));
+    for (let i = 0; i < n; i++) { const pw = boy / n; const m = new THREE.Mesh(new THREE.BoxGeometry(en, t, pw * 0.88), AH(i % 2 ? 0xc49a6c : 0xb88a5a)); m.position.set(0, h - t / 2, pw * (i + 0.5)); m.castShadow = m.receiveShadow = true; a.add(m); }   // döşeme tahtaları
+    [-1, 1].forEach(sx => { const k = new THREE.Mesh(new THREE.BoxGeometry(t * 1.6, t * 2.2, boy), AH(0x8a5a32)); k.position.set(sx * en * 0.4, h - t * 2.1, boy / 2); a.add(k); });   // kirişler
+    const kr = Math.min(en, boy) * 0.045;
+    [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const L = h + 0.55 + (sz ? 0 : 0.12); const p = new THREE.Mesh(new THREE.CylinderGeometry(kr, kr * 1.1, L, 10), KZ);
+      p.position.set(sx * (en / 2 - kr), h + (sz ? 0 : 0.12) - L / 2, sz ? boy - kr : kr); p.castShadow = true; a.add(p); });   // kazıklar (öndekiler döşemenin biraz üstüne çıkar)
+    const DM = FZ.metal(0x2b2f36);
+    [-1, 1].forEach(sx => { const b = new THREE.Mesh(new THREE.CylinderGeometry(kr * 0.7, kr * 0.8, t * 3, 10), DM); b.position.set(sx * en * 0.22, h + t * 1.5, kr * 3); a.add(b);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(kr * 0.95, kr * 0.95, t * 0.7, 10), DM); c.position.set(sx * en * 0.22, h + t * 3, kr * 3); a.add(c); });   // halat babaları
+    const MR = FZ.celik(), mL = h + 0.12, mw = en * 0.16;
+    [-1, 1].forEach(sx => { const r = new THREE.Mesh(new THREE.CylinderGeometry(t * 0.35, t * 0.35, mL, 6), MR); r.position.set(sx * mw, h - mL / 2 + 0.06, -t * 0.4); a.add(r); });
+    for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(t * 0.3, t * 0.3, mw * 2, 6), MR); r.rotation.z = Math.PI / 2; r.position.set(0, h - 0.04 - i * (h / 3), -t * 0.4); a.add(r); }   // merdiven
+    return a; };
   FZ.takoz = (g, w, h, d, renk = 0xd6a66a, x = 0, y = 0, z = 0, kanca = 1) => {
     const r = Math.min(w, h, d) * 0.08, sh = new THREE.Shape(), W = w / 2 - r, H = h / 2 - r;
     sh.moveTo(-W, -h / 2); sh.lineTo(W, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -H); sh.lineTo(w / 2, H); sh.quadraticCurveTo(w / 2, h / 2, W, h / 2);
@@ -4749,30 +4766,41 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // =====================================================================
   // AYT 2 · BAĞIL HAREKET — akıntılı nehirde kayık
   // =====================================================================
-  const s2 = sahne({ icon: '🚣', cam: [[0, 11, 8], [0, 0, -0.5]], plate: [16, 10, 0, 0],
-    data: [['Nehir genişliği', 'görevde verilir']],
+  // ÖLÇEK (her şey gerçek oranda): su genişliği W = 10 birim; 1 m = olc birim. Kayık KB = 5 m, iskele 2 m eninde, nehre IP = 3 m uzanır,
+  // döşemesi sudan 0,6 m yüksekte; kıyı sudan 0,7 m yüksekte. Kayık tamamen suda: kalkış iskelesinin ucundan varış iskelesinin ucuna
+  // merkezi "gen" metre yol alır → W − 2·IP·olc − KB·olc = gen·olc → olc = W / (gen + 2·IP + KB). Kamera kayığı yakından izler.
+  const NW = 10, KB = 5, IP = 3, KY = 0.7;
+  const s2 = sahne({ icon: '🚣', cam: [[0, 3.6, 7.6], [0, 0, 3.6]], plate: [32, 17, 0, 0],
+    // kamera kayığı izler: kayık hareket ederken (ya da yeni soruda yeri değişince) ona bakar; durunca kamera sabit kalır (false),
+    // böylece akış motoru sahnenin bittiğini anlar
+    takip: (S, o) => { if (!o || !o.kayik) return null; const p = o.kayik.position, yeni = !o._kp || o._kp.distanceToSquared(p) > 1e-8; o._kp = p.clone(); return S.kos || yeni ? p.clone() : false; },
+    data: [['Nehir genişliği', 'görevde verilir'], ['İskele boyu', 'önemsiz']],
     S0: () => ({ vk: 4, va: 3, gen: 60, kos: 0, tt: 0 }),
     kur(g) {
-      kutu(g, 16, 0.05, 6, 0x1d4ed8, 0, 0.03, 0, { op: 0.6, edge: false, cast: false });
-      kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, 3.75); kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, -3.75);
-      const cizg = []; for (let i = 0; i < 14; i++) cizg.push(kutu(g, 0.8, 0.02, 0.06, 0x93c5fd, -7 + i * 1.1, 0.08, -2.2 + (i % 5) * 1.1, { edge: false, cast: false }));
+      kutu(g, 32, 0.05, NW, 0x1d6fb8, 0, 0.03, 0, { op: 0.75, edge: false, cast: false });                       // su
+      const kiyi = [1, -1].map(k => kutu(g, 32, 1, 3, 0x4d8b3a, 0, 0.5, k * (NW / 2 + 1.5)));   // çimenli kıyılar (yüksekliği tick'te gerçek ölçeğe ayarlanır)
+      const cizg = []; for (let i = 0; i < 24; i++) { const m = kutu(g, 0.8, 0.02, 0.06, 0x93c5fd, -15 + i * 1.3, 0.08, -4.2 + (i % 7) * 1.4, { edge: false, cast: false }); m.userData.dekor = true; cizg.push(m); }   // akıntı çizgileri (kamera izlemez)
+      const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
-      { const k = FZ.kayik(kayik, 1.3); k.rotation.y = Math.PI / 2; k.position.y = 0.06 - k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı)
+      { const k = FZ.kayik(kayik, 1); k.rotation.y = Math.PI / 2; k.position.y = -k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı); boy 1 → tick'te gerçek ölçeğe büyütülür
       const iz = FZ.cizgi(g, 0xfacc15);
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
-      return { cizg, kayik, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
+      return { cizg, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
     },
     tick(S, dt, o) {
-      const olc = 6 / S.gen;                                                   // 1 m → olc birim
-      o.cizg.forEach(c => { c.position.x += S.va * olc * dt * 3; if (c.position.x > 8) c.position.x -= 16; });
+      const olc = NW / (S.gen + 2 * IP + KB), L = KB * olc;                              // 1 m → olc birim; kayık boyu L
+      const kay = S.va * (S.gen / S.vk) * olc, x0 = -kay / 2, z0 = NW / 2 - IP * olc - L / 2;   // kayığın kıçı kalkış iskelesinin ucunda   // kayma; yol nehrin ortasına gelsin
+      o.kalkis.scale.setScalar(olc); o.varis.scale.setScalar(olc); o.kalkis.position.set(x0, 0.06, NW / 2 - IP * olc); o.varis.position.set(x0 + kay, 0.06, -NW / 2 + IP * olc); o.kayik.scale.setScalar(L);
+      const kh = 0.06 + KY * olc; o.kiyi.forEach(k => { k.scale.y = kh; k.position.y = kh / 2; });
+      o.cizg.forEach(c => { c.position.x += S.va * olc * dt * 3; if (c.position.x > 16) c.position.x -= 32; });
       if (S.kos) { S.tt += dt * 3; if (S.tt >= S.gen / S.vk) { S.tt = S.gen / S.vk; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
-      const x = -5 + S.va * S.tt * olc, z = 3 - S.vk * S.tt * olc; o.kayik.position.set(x, 0, z);
-      FZ.setLine(o.iz, [V3(-5, 0.1, 3), V3(x, 0.1, z)]);
-      const b = V3(x, 0.5, z), K = 0.25;
+      const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
+      FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
+      const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
       FZ.setArrow(o.oa, b, V3(1, 0, 0), S.va * K); FZ.show('b2a', b.clone().add(V3(S.va * K + 0.6, 0, 0.3)), S.va ? 1 : 0);
       const vy = V3(S.va, 0, -S.vk); FZ.setArrow(o.oy, b.clone().add(V3(0, 0.05, 0)), vy, vy.length() * K); FZ.show('b2y', b.clone().add(vy.clone().multiplyScalar(K)).add(V3(0.6, 0, -0.3)), 1);
-      FZ.setTag('b2t', `t = ${fs(S.tt)} s · kayma = ${fs(S.va * S.tt)} m`); FZ.show('b2t', V3(4, 0.4, 3.9), S.tt > 0 ? 1 : 0);
+      FZ.setTag('b2t', `t = ${fs(S.tt)} s · kayma = ${fs(S.va * S.tt)} m`); FZ.show('b2t', V3(x0 + 3.2, 0.5, NW / 2 + 1.4), S.tt > 0 ? 1 : 0);
     },
     qp: (at, S, o) => o.kayik.position.clone().add(V3(0, 1.5, 0)) });
   const d2 = ders(s2, { yk: 'AYT2-d1', no: 1, icon: '🌊', name: 'Kime göre hareket?', task: 'Bağıl hız, akıntıda karşıya geçme süresi ve kayma miktarı.', steps: [
@@ -4789,12 +4817,12 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { k: { tur: 'ornek', b: 'Çözümlü örnek', m: ['Aynı yolda A 25 m/s, B 15 m/s ile gidiyor.', 'Aynı yönde: A\'ya göre B\'nin hızı 15 − 25 = <em>−10 m/s</em> (A, B\'yi geride kalıyor görür).', 'Zıt yönde: bağıl hız büyüklüğü 25 + 15 = <em>40 m/s</em>.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')} · ${FM(`t = ${F('d', 'v<sub>dik</sub>')}`)} · kayma = v<sub>akıntı</sub> · t`] } },
   ] });
-  const g2 = gorev(s2, { yk: 'AYT2-g1', no: 1, icon: '🛶', name: 'Nehri geç', task: 'Kayığın karşıya geçme süresini, kaymasını ve yere göre hızını bulun.', data: [['Nehir genişliği', '48 m'], ['Kayığın suya göre hızı', '4 m/s (karşıya dik)'], ['Akıntı hızı', '3 m/s']], steps: [
+  const g2 = gorev(s2, { yk: 'AYT2-g1', no: 1, icon: '🛶', name: 'Nehri geç', task: 'Kayığın karşıya geçme süresini, kaymasını ve yere göre hızını bulun.', data: [['Nehir genişliği', '48 m'], ['Kayık, suya göre', '4 m/s (dik)'], ['Akıntı hızı', '3 m/s'], ['İskele boyu', 'önemsiz']], steps: [
     { do: S => { S.gen = 48; }, sub: 'Kayık karşıya dik doğrultuda kürek çekecek.', go: '▶︎ Başlat' },
-    { q: { t: 'Nehir 48 m genişliğinde; kayık suya göre 4 m/s ile karşıya dik gidiyor. Karşıya kaç saniyede geçer?', o: ['12 s', '16 s', '9,6 s', '48 s', '24 s'], f: ['b2k'],
+    { q: { t: 'Nehir 48 m genişliğinde; kayık suya göre 4 m/s ile karşıya dik gidiyor. Karşıya kaç saniyede geçer? (İskelelerin boyu önemsizdir.)', o: ['12 s', '16 s', '9,6 s', '48 s', '24 s'], f: ['b2k'],
       s: [`${FM(`t = ${F('d', 'v<sub>kayık</sub>')}`)} = ${F('48', '4')} = <em>12 s</em> ✓`], n: ['Karşıya geçiş süresi yalnızca kıyıya dik hız bileşenine bağlıdır.'] } },
     { do: S => { S.kos = 1; }, sub: 'Kayık karşıya geçiyor…', until: S => !S.kos },
-    { q: { t: 'Akıntı 3 m/s ise kayık karşı kıyıda başlangıç noktasının kaç m aşağısına varır?', o: ['36 m', '48 m', '12 m', '60 m', '72 m'], f: ['b2t', 'b2a'],
+    { q: { t: 'Akıntı 3 m/s ise kayık karşı kıyıda başlangıç noktasının kaç m aşağısına varır? (İskelelerin boyu önemsizdir.)', o: ['36 m', '48 m', '12 m', '60 m', '72 m'], f: ['b2t', 'b2a'],
       s: [`x = v<sub>akıntı</sub> · t = 3 · 12 = <em>36 m</em> ✓`], n: ['Akıntı kayığı süre boyunca kendi yönünde taşır.'] } },
     { q: { t: 'Kayığın yere göre hızının büyüklüğü kaç m/s\'dir?', o: ['5 m/s', '7 m/s', '1 m/s', '12 m/s', '10 m/s'], f: ['b2y'],
       s: ['§1. YOL · vektörel toplama', `v = ${SQ('4² + 3²')} = <em>5 m/s</em> ✓`, '§2. YOL · yol ÷ süre', `yer değiştirme = ${SQ('48² + 36²')} = 60 m → ${F('60', '12')} = <em>5 m/s</em> ✓`], n: ['Hızlar vektörlerdir: dik hızlar Pisagor ile toplanır.'] } },
@@ -10237,10 +10265,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const ba = (vk_, va, gen) => S => Object.assign(S, { vk: vk_, va, gen, kos: 0, tt: 0 }), bg = S => { S.tt = 0; S.kos = 1; };
   bank('Bağıl Hareket', 'AYT2', '🛶', 'bağıl hareket', 'Nehirde karşıya geçiş, kayma, gözlemciye göre hız, yağmur.', [
     { do: ba(5, 2, 100), sub: 'Nehirde kayık.', go: '▶︎ Başla' },
-    { do: ba(5, 2, 100), q: { t: 'Genişliği 100 m olan nehirde kayık, suya göre 5 m/s hızla burnu karşı kıyıya dik tutularak ilerliyor. Akıntı hızı 2 m/s. Kayık karşıya kaç saniyede geçer?', o: ['20', '50', '14', '25', '40'], goster: bg,
+    { do: ba(5, 2, 100), q: { t: 'Genişliği 100 m olan nehirde kayık, suya göre 5 m/s hızla burnu karşı kıyıya dik tutularak ilerliyor. Akıntı hızı 2 m/s. Kayık karşıya kaç saniyede geçer? (İskelelerin boyu önemsizdir.)', o: ['20', '50', '14', '25', '40'], goster: bg,
       b: ['Karşıya geçiş süresini yalnız kıyıya dik hız bileşeni belirler.', FM(`t = ${F('d', 'v<sub>dik</sub>')}`)],
       s: [`t = ${F('100', '5')} = <em>20 s</em> ✓`], n: ['Akıntı kayığı yalnız kıyı boyunca sürükler; geçiş süresini değiştirmez.'] } },
-    { do: ba(5, 2, 100), q: { t: 'Aynı kayık karşı kıyıya vardığında, hareket ettiği noktanın tam karşısından kaç m uzağa çıkar?', o: ['40', '100', '20', '50', '80'], goster: bg,
+    { do: ba(5, 2, 100), q: { t: 'Aynı kayık karşı kıyıya vardığında, hareket ettiği noktanın tam karşısından kaç m uzağa çıkar? (İskelelerin boyu önemsizdir.)', o: ['40', '100', '20', '50', '80'], goster: bg,
       b: ['Kayma = akıntı hızı × geçiş süresi'],
       s: ['t = 20 s (önceki soru)', 'x = 2 · 20 = <em>40 m</em> ✓'] } },
     { do: ba(8, 6, 80), q: { t: 'Kayığın suya göre hızı 8 m/s (kıyıya dik), akıntı 6 m/s. Kayığın yere göre hızı kaç m/s\'dir?', o: ['10', '14', '2', '48', '20'], goster: bg,
@@ -10254,7 +10282,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       s: ['v = √(6² + 8²) = <em>10 m/s</em> ✓ (eğik, otobüsün hareketine ters yönden geliyormuş gibi)'], n: ['Bu yüzden yağmur, giden aracın ön camına eğik çarpar.'] } },
   ], [
     { do: ba(5, 2, 100), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başla' },
-    { do: ba(5, 4, 100), q: { t: 'Akıntı hızı 2 m/s\'den 4 m/s\'ye çıkarsa (kayık yine kıyıya dik çekiyor) karşıya geçiş süresi ne olur?', o: ['Değişmez', 'Artar', 'Azalır', 'Kayık karşıya geçemez'], goster: bg,
+    { do: ba(5, 4, 100), q: { t: 'Akıntı hızı 2 m/s\'den 4 m/s\'ye çıkarsa (kayık yine kıyıya dik çekiyor) karşıya geçiş süresi ne olur? (İskelelerin boyu önemsizdir.)', o: ['Değişmez', 'Artar', 'Azalır', 'Kayık karşıya geçemez'], goster: bg,
       b: [FM(`t = ${F('d', 'v<sub>dik</sub>')}`)], s: ['Dik bileşen (5 m/s) aynı → <em>süre değişmez</em> ✓; yalnız kayma büyür.'], n: ['TUZAK: akıntı hızlanınca geçişin uzayacağını sanmak.'] } },
     { do: ba(5, 2, 100), q: { t: 'Aynı yönde 25 m/s ve 20 m/s ile giden iki arabadan yavaş olandaki yolcu hızlı arabayı nasıl görür?', o: ['5 m/s ile önde uzaklaşırken', '45 m/s ile', 'Duruyor', '5 m/s ile geri giderken'],
       b: [FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')], s: ['25 − 20 = +5 m/s → <em>5 m/s ile ileri</em> ✓'], n: ['TUZAK: hızları toplamak. Aynı yönde fark alınır.'] } },
@@ -11665,7 +11693,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       [FM('R<sup>2</sup> = A<sup>2</sup> + B<sup>2</sup> + 2AB cos θ')], 'yargılarından hangileri kesinlikle doğrudur?'),
   ]);
   ekle('AYT', 'Bağıl Hareket', [
-    OQ('Kayık suya göre sabit hızla ve burnu karşı kıyıya dik tutularak nehirde ilerliyor. Akıntı hızı artarsa,', [['Karşıya geçiş süresi değişmez.', true, 't = d / v<sub>dik</sub>.'], ['Kayığın yere göre hızının büyüklüğü artar.', true, '√(v<sub>k</sub>² + v<sub>a</sub>²) artar.'], ['Kayığın çıktığı nokta, karşısındaki noktadan akıntı yönünde daha uzak olur.', true, 'x = v<sub>a</sub> · t artar.']],
+    OQ('İskelelerin boyu önemsizdir. Kayık suya göre sabit hızla ve burnu karşı kıyıya dik tutularak nehirde ilerliyor. Akıntı hızı artarsa,', [['Karşıya geçiş süresi değişmez.', true, 't = d / v<sub>dik</sub>.'], ['Kayığın yere göre hızının büyüklüğü artar.', true, '√(v<sub>k</sub>² + v<sub>a</sub>²) artar.'], ['Kayığın çıktığı nokta, karşısındaki noktadan akıntı yönünde daha uzak olur.', true, 'x = v<sub>a</sub> · t artar.']],
       ['Yere göre hız = suya göre hız + akıntı hızı (vektörel).', FM(`t = ${F('d', 'v<sub>dik</sub>')}`)]),
     OQ('Düz yolda aynı yönde K aracı 20 m/s, L aracı 15 m/s hızla gidiyor. Buna göre,', [['K\'deki gözlemci L\'yi 5 m/s ile geriye doğru gidiyor görür.', true, '15 − 20 = −5 m/s.'], ['L\'deki gözlemci K\'yi 5 m/s ile ileri gidiyor görür.', true, '20 − 15 = +5 m/s.'], ['Yerdeki gözlemci K\'yi 35 m/s ile gidiyor görür.', false, 'Yere göre K\'nin hızı 20 m/s.']],
       [FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')]),
@@ -12376,6 +12404,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 //                              q.sure  = s              (sonrasında en fazla kaç saniye)
 //                              q.canlandir(S, M)        (sonrası için özel canlandırma, eski kural)
 // Sahne isterse:               takip: (S, nes) => Vector3 | null   (kameranın izleyeceği nokta)
+// Süs hareketi (akan su çizgileri vb.): nesne.userData.dekor = true → kamera onu izlemez
 // =====================================================================================
 (function () {
   const { V3 } = FZ;
@@ -12530,6 +12559,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
     _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
         const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
+        if (o.userData && o.userData.dekor) return;   // dekor (akan su çizgisi, bulut…): kamera İZLEMEZ, yoksa kamera titrer
         if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
         if (o.isMesh || (o.isGroup && d > 0)) L.push(o);
         if (o.isGroup && d < 2) o.children.forEach(c => ekle(c, d + 1)); };

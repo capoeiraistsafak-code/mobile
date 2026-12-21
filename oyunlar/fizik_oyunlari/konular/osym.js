@@ -102,7 +102,7 @@
       [FM('R<sup>2</sup> = A<sup>2</sup> + B<sup>2</sup> + 2AB cos θ')], 'yargılarından hangileri kesinlikle doğrudur?'),
   ]);
   ekle('AYT', 'Bağıl Hareket', [
-    OQ('Kayık suya göre sabit hızla ve burnu karşı kıyıya dik tutularak nehirde ilerliyor. Akıntı hızı artarsa,', [['Karşıya geçiş süresi değişmez.', true, 't = d / v<sub>dik</sub>.'], ['Kayığın yere göre hızının büyüklüğü artar.', true, '√(v<sub>k</sub>² + v<sub>a</sub>²) artar.'], ['Kayığın çıktığı nokta, karşısındaki noktadan akıntı yönünde daha uzak olur.', true, 'x = v<sub>a</sub> · t artar.']],
+    OQ('İskelelerin boyu önemsizdir. Kayık suya göre sabit hızla ve burnu karşı kıyıya dik tutularak nehirde ilerliyor. Akıntı hızı artarsa,', [['Karşıya geçiş süresi değişmez.', true, 't = d / v<sub>dik</sub>.'], ['Kayığın yere göre hızının büyüklüğü artar.', true, '√(v<sub>k</sub>² + v<sub>a</sub>²) artar.'], ['Kayığın çıktığı nokta, karşısındaki noktadan akıntı yönünde daha uzak olur.', true, 'x = v<sub>a</sub> · t artar.']],
       ['Yere göre hız = suya göre hız + akıntı hızı (vektörel).', FM(`t = ${F('d', 'v<sub>dik</sub>')}`)]),
     OQ('Düz yolda aynı yönde K aracı 20 m/s, L aracı 15 m/s hızla gidiyor. Buna göre,', [['K\'deki gözlemci L\'yi 5 m/s ile geriye doğru gidiyor görür.', true, '15 − 20 = −5 m/s.'], ['L\'deki gözlemci K\'yi 5 m/s ile ileri gidiyor görür.', true, '20 − 15 = +5 m/s.'], ['Yerdeki gözlemci K\'yi 35 m/s ile gidiyor görür.', false, 'Yere göre K\'nin hızı 20 m/s.']],
       [FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')]),

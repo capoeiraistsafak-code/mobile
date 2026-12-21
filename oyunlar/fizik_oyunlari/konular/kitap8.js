@@ -54,10 +54,10 @@
   const ba = (vk_, va, gen) => S => Object.assign(S, { vk: vk_, va, gen, kos: 0, tt: 0 }), bg = S => { S.tt = 0; S.kos = 1; };
   bank('Bağıl Hareket', 'AYT2', '🛶', 'bağıl hareket', 'Nehirde karşıya geçiş, kayma, gözlemciye göre hız, yağmur.', [
     { do: ba(5, 2, 100), sub: 'Nehirde kayık.', go: '▶︎ Başla' },
-    { do: ba(5, 2, 100), q: { t: 'Genişliği 100 m olan nehirde kayık, suya göre 5 m/s hızla burnu karşı kıyıya dik tutularak ilerliyor. Akıntı hızı 2 m/s. Kayık karşıya kaç saniyede geçer?', o: ['20', '50', '14', '25', '40'], goster: bg,
+    { do: ba(5, 2, 100), q: { t: 'Genişliği 100 m olan nehirde kayık, suya göre 5 m/s hızla burnu karşı kıyıya dik tutularak ilerliyor. Akıntı hızı 2 m/s. Kayık karşıya kaç saniyede geçer? (İskelelerin boyu önemsizdir.)', o: ['20', '50', '14', '25', '40'], goster: bg,
       b: ['Karşıya geçiş süresini yalnız kıyıya dik hız bileşeni belirler.', FM(`t = ${F('d', 'v<sub>dik</sub>')}`)],
       s: [`t = ${F('100', '5')} = <em>20 s</em> ✓`], n: ['Akıntı kayığı yalnız kıyı boyunca sürükler; geçiş süresini değiştirmez.'] } },
-    { do: ba(5, 2, 100), q: { t: 'Aynı kayık karşı kıyıya vardığında, hareket ettiği noktanın tam karşısından kaç m uzağa çıkar?', o: ['40', '100', '20', '50', '80'], goster: bg,
+    { do: ba(5, 2, 100), q: { t: 'Aynı kayık karşı kıyıya vardığında, hareket ettiği noktanın tam karşısından kaç m uzağa çıkar? (İskelelerin boyu önemsizdir.)', o: ['40', '100', '20', '50', '80'], goster: bg,
       b: ['Kayma = akıntı hızı × geçiş süresi'],
       s: ['t = 20 s (önceki soru)', 'x = 2 · 20 = <em>40 m</em> ✓'] } },
     { do: ba(8, 6, 80), q: { t: 'Kayığın suya göre hızı 8 m/s (kıyıya dik), akıntı 6 m/s. Kayığın yere göre hızı kaç m/s\'dir?', o: ['10', '14', '2', '48', '20'], goster: bg,
@@ -71,7 +71,7 @@
       s: ['v = √(6² + 8²) = <em>10 m/s</em> ✓ (eğik, otobüsün hareketine ters yönden geliyormuş gibi)'], n: ['Bu yüzden yağmur, giden aracın ön camına eğik çarpar.'] } },
   ], [
     { do: ba(5, 2, 100), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başla' },
-    { do: ba(5, 4, 100), q: { t: 'Akıntı hızı 2 m/s\'den 4 m/s\'ye çıkarsa (kayık yine kıyıya dik çekiyor) karşıya geçiş süresi ne olur?', o: ['Değişmez', 'Artar', 'Azalır', 'Kayık karşıya geçemez'], goster: bg,
+    { do: ba(5, 4, 100), q: { t: 'Akıntı hızı 2 m/s\'den 4 m/s\'ye çıkarsa (kayık yine kıyıya dik çekiyor) karşıya geçiş süresi ne olur? (İskelelerin boyu önemsizdir.)', o: ['Değişmez', 'Artar', 'Azalır', 'Kayık karşıya geçemez'], goster: bg,
       b: [FM(`t = ${F('d', 'v<sub>dik</sub>')}`)], s: ['Dik bileşen (5 m/s) aynı → <em>süre değişmez</em> ✓; yalnız kayma büyür.'], n: ['TUZAK: akıntı hızlanınca geçişin uzayacağını sanmak.'] } },
     { do: ba(5, 2, 100), q: { t: 'Aynı yönde 25 m/s ve 20 m/s ile giden iki arabadan yavaş olandaki yolcu hızlı arabayı nasıl görür?', o: ['5 m/s ile önde uzaklaşırken', '45 m/s ile', 'Duruyor', '5 m/s ile geri giderken'],
       b: [FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')], s: ['25 − 20 = +5 m/s → <em>5 m/s ile ileri</em> ✓'], n: ['TUZAK: hızları toplamak. Aynı yönde fark alınır.'] } },

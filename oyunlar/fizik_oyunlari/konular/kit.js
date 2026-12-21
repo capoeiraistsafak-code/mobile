@@ -525,6 +525,23 @@
     for (let i = 0; i < 22; i++) { const y0 = i * 6 + (i * 37 % 5); c.strokeStyle = `rgba(120,80,40,${0.10 + (i % 4) * 0.05})`; c.lineWidth = 1 + (i % 3);
       c.beginPath(); for (let x = 0; x <= 128; x += 8) { const y = y0 + Math.sin(x / 20 + i) * 2.2; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return tx; }; })();
+  // ---------- Ahşap iskele (küçük tekne limanı): kazıklar üstünde tahta döşeme, altta kirişler, önde halat babaları ve suya inen merdiven.
+  // Yerel eksen: ön yüz (su tarafı) z = 0'da, döşeme +z yönünde karaya uzanır; y = 0 su yüzü, döşemenin üstü h'de. en: x genişliği, boy: z derinliği
+  FZ.iskele = (g, en = 1.6, boy = 1.4, h = 0.28) => { const a = new THREE.Group(); g.add(a);
+    const AH = r => new THREE.MeshPhongMaterial({ color: r, map: FZ.ahsapDoku(), shininess: 18 }), KZ = new THREE.MeshPhongMaterial({ color: 0x5b3a1e, shininess: 10 });
+    const t = Math.min(en, boy) * 0.04, n = Math.max(5, Math.round(boy / (t * 4.2)));
+    for (let i = 0; i < n; i++) { const pw = boy / n; const m = new THREE.Mesh(new THREE.BoxGeometry(en, t, pw * 0.88), AH(i % 2 ? 0xc49a6c : 0xb88a5a)); m.position.set(0, h - t / 2, pw * (i + 0.5)); m.castShadow = m.receiveShadow = true; a.add(m); }   // döşeme tahtaları
+    [-1, 1].forEach(sx => { const k = new THREE.Mesh(new THREE.BoxGeometry(t * 1.6, t * 2.2, boy), AH(0x8a5a32)); k.position.set(sx * en * 0.4, h - t * 2.1, boy / 2); a.add(k); });   // kirişler
+    const kr = Math.min(en, boy) * 0.045;
+    [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const L = h + 0.55 + (sz ? 0 : 0.12); const p = new THREE.Mesh(new THREE.CylinderGeometry(kr, kr * 1.1, L, 10), KZ);
+      p.position.set(sx * (en / 2 - kr), h + (sz ? 0 : 0.12) - L / 2, sz ? boy - kr : kr); p.castShadow = true; a.add(p); });   // kazıklar (öndekiler döşemenin biraz üstüne çıkar)
+    const DM = FZ.metal(0x2b2f36);
+    [-1, 1].forEach(sx => { const b = new THREE.Mesh(new THREE.CylinderGeometry(kr * 0.7, kr * 0.8, t * 3, 10), DM); b.position.set(sx * en * 0.22, h + t * 1.5, kr * 3); a.add(b);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(kr * 0.95, kr * 0.95, t * 0.7, 10), DM); c.position.set(sx * en * 0.22, h + t * 3, kr * 3); a.add(c); });   // halat babaları
+    const MR = FZ.celik(), mL = h + 0.12, mw = en * 0.16;
+    [-1, 1].forEach(sx => { const r = new THREE.Mesh(new THREE.CylinderGeometry(t * 0.35, t * 0.35, mL, 6), MR); r.position.set(sx * mw, h - mL / 2 + 0.06, -t * 0.4); a.add(r); });
+    for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(t * 0.3, t * 0.3, mw * 2, 6), MR); r.rotation.z = Math.PI / 2; r.position.set(0, h - 0.04 - i * (h / 3), -t * 0.4); a.add(r); }   // merdiven
+    return a; };
   FZ.takoz = (g, w, h, d, renk = 0xd6a66a, x = 0, y = 0, z = 0, kanca = 1) => {
     const r = Math.min(w, h, d) * 0.08, sh = new THREE.Shape(), W = w / 2 - r, H = h / 2 - r;
     sh.moveTo(-W, -h / 2); sh.lineTo(W, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -H); sh.lineTo(w / 2, H); sh.quadraticCurveTo(w / 2, h / 2, W, h / 2);

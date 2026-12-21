@@ -28,6 +28,7 @@
 //                              q.sure  = s              (sonrasında en fazla kaç saniye)
 //                              q.canlandir(S, M)        (sonrası için özel canlandırma, eski kural)
 // Sahne isterse:               takip: (S, nes) => Vector3 | null   (kameranın izleyeceği nokta)
+// Süs hareketi (akan su çizgileri vb.): nesne.userData.dekor = true → kamera onu izlemez
 // =====================================================================================
 (function () {
   const { V3 } = FZ;
@@ -182,6 +183,7 @@
       if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
     _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
         const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
+        if (o.userData && o.userData.dekor) return;   // dekor (akan su çizgisi, bulut…): kamera İZLEMEZ, yoksa kamera titrer
         if (m && (m.transparent && (m.opacity ?? 1) < 0.85)) return; if (o.userData && o.userData.golgesiz) return;
         if (o.isMesh || (o.isGroup && d > 0)) L.push(o);
         if (o.isGroup && d < 2) o.children.forEach(c => ekle(c, d + 1)); };

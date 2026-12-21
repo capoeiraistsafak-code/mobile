@@ -62,30 +62,41 @@
   // =====================================================================
   // AYT 2 · BAĞIL HAREKET — akıntılı nehirde kayık
   // =====================================================================
-  const s2 = sahne({ icon: '🚣', cam: [[0, 11, 8], [0, 0, -0.5]], plate: [16, 10, 0, 0],
-    data: [['Nehir genişliği', 'görevde verilir']],
+  // ÖLÇEK (her şey gerçek oranda): su genişliği W = 10 birim; 1 m = olc birim. Kayık KB = 5 m, iskele 2 m eninde, nehre IP = 3 m uzanır,
+  // döşemesi sudan 0,6 m yüksekte; kıyı sudan 0,7 m yüksekte. Kayık tamamen suda: kalkış iskelesinin ucundan varış iskelesinin ucuna
+  // merkezi "gen" metre yol alır → W − 2·IP·olc − KB·olc = gen·olc → olc = W / (gen + 2·IP + KB). Kamera kayığı yakından izler.
+  const NW = 10, KB = 5, IP = 3, KY = 0.7;
+  const s2 = sahne({ icon: '🚣', cam: [[0, 3.6, 7.6], [0, 0, 3.6]], plate: [32, 17, 0, 0],
+    // kamera kayığı izler: kayık hareket ederken (ya da yeni soruda yeri değişince) ona bakar; durunca kamera sabit kalır (false),
+    // böylece akış motoru sahnenin bittiğini anlar
+    takip: (S, o) => { if (!o || !o.kayik) return null; const p = o.kayik.position, yeni = !o._kp || o._kp.distanceToSquared(p) > 1e-8; o._kp = p.clone(); return S.kos || yeni ? p.clone() : false; },
+    data: [['Nehir genişliği', 'görevde verilir'], ['İskele boyu', 'önemsiz']],
     S0: () => ({ vk: 4, va: 3, gen: 60, kos: 0, tt: 0 }),
     kur(g) {
-      kutu(g, 16, 0.05, 6, 0x1d4ed8, 0, 0.03, 0, { op: 0.6, edge: false, cast: false });
-      kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, 3.75); kutu(g, 16, 0.3, 1.5, 0x16a34a, 0, 0.15, -3.75);
-      const cizg = []; for (let i = 0; i < 14; i++) cizg.push(kutu(g, 0.8, 0.02, 0.06, 0x93c5fd, -7 + i * 1.1, 0.08, -2.2 + (i % 5) * 1.1, { edge: false, cast: false }));
+      kutu(g, 32, 0.05, NW, 0x1d6fb8, 0, 0.03, 0, { op: 0.75, edge: false, cast: false });                       // su
+      const kiyi = [1, -1].map(k => kutu(g, 32, 1, 3, 0x4d8b3a, 0, 0.5, k * (NW / 2 + 1.5)));   // çimenli kıyılar (yüksekliği tick'te gerçek ölçeğe ayarlanır)
+      const cizg = []; for (let i = 0; i < 24; i++) { const m = kutu(g, 0.8, 0.02, 0.06, 0x93c5fd, -15 + i * 1.3, 0.08, -4.2 + (i % 7) * 1.4, { edge: false, cast: false }); m.userData.dekor = true; cizg.push(m); }   // akıntı çizgileri (kamera izlemez)
+      const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
-      { const k = FZ.kayik(kayik, 1.3); k.rotation.y = Math.PI / 2; k.position.y = 0.06 - k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı)
+      { const k = FZ.kayik(kayik, 1); k.rotation.y = Math.PI / 2; k.position.y = -k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı); boy 1 → tick'te gerçek ölçeğe büyütülür
       const iz = FZ.cizgi(g, 0xfacc15);
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
-      return { cizg, kayik, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
+      return { cizg, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
     },
     tick(S, dt, o) {
-      const olc = 6 / S.gen;                                                   // 1 m → olc birim
-      o.cizg.forEach(c => { c.position.x += S.va * olc * dt * 3; if (c.position.x > 8) c.position.x -= 16; });
+      const olc = NW / (S.gen + 2 * IP + KB), L = KB * olc;                              // 1 m → olc birim; kayık boyu L
+      const kay = S.va * (S.gen / S.vk) * olc, x0 = -kay / 2, z0 = NW / 2 - IP * olc - L / 2;   // kayığın kıçı kalkış iskelesinin ucunda   // kayma; yol nehrin ortasına gelsin
+      o.kalkis.scale.setScalar(olc); o.varis.scale.setScalar(olc); o.kalkis.position.set(x0, 0.06, NW / 2 - IP * olc); o.varis.position.set(x0 + kay, 0.06, -NW / 2 + IP * olc); o.kayik.scale.setScalar(L);
+      const kh = 0.06 + KY * olc; o.kiyi.forEach(k => { k.scale.y = kh; k.position.y = kh / 2; });
+      o.cizg.forEach(c => { c.position.x += S.va * olc * dt * 3; if (c.position.x > 16) c.position.x -= 32; });
       if (S.kos) { S.tt += dt * 3; if (S.tt >= S.gen / S.vk) { S.tt = S.gen / S.vk; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
-      const x = -5 + S.va * S.tt * olc, z = 3 - S.vk * S.tt * olc; o.kayik.position.set(x, 0, z);
-      FZ.setLine(o.iz, [V3(-5, 0.1, 3), V3(x, 0.1, z)]);
-      const b = V3(x, 0.5, z), K = 0.25;
+      const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
+      FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
+      const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
       FZ.setArrow(o.oa, b, V3(1, 0, 0), S.va * K); FZ.show('b2a', b.clone().add(V3(S.va * K + 0.6, 0, 0.3)), S.va ? 1 : 0);
       const vy = V3(S.va, 0, -S.vk); FZ.setArrow(o.oy, b.clone().add(V3(0, 0.05, 0)), vy, vy.length() * K); FZ.show('b2y', b.clone().add(vy.clone().multiplyScalar(K)).add(V3(0.6, 0, -0.3)), 1);
-      FZ.setTag('b2t', `t = ${fs(S.tt)} s · kayma = ${fs(S.va * S.tt)} m`); FZ.show('b2t', V3(4, 0.4, 3.9), S.tt > 0 ? 1 : 0);
+      FZ.setTag('b2t', `t = ${fs(S.tt)} s · kayma = ${fs(S.va * S.tt)} m`); FZ.show('b2t', V3(x0 + 3.2, 0.5, NW / 2 + 1.4), S.tt > 0 ? 1 : 0);
     },
     qp: (at, S, o) => o.kayik.position.clone().add(V3(0, 1.5, 0)) });
   const d2 = ders(s2, { yk: 'AYT2-d1', no: 1, icon: '🌊', name: 'Kime göre hareket?', task: 'Bağıl hız, akıntıda karşıya geçme süresi ve kayma miktarı.', steps: [
@@ -102,12 +113,12 @@
     { k: { tur: 'ornek', b: 'Çözümlü örnek', m: ['Aynı yolda A 25 m/s, B 15 m/s ile gidiyor.', 'Aynı yönde: A\'ya göre B\'nin hızı 15 − 25 = <em>−10 m/s</em> (A, B\'yi geride kalıyor görür).', 'Zıt yönde: bağıl hız büyüklüğü 25 + 15 = <em>40 m/s</em>.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('v<sub>bağıl</sub> = v<sub>cisim</sub> − v<sub>gözlemci</sub>')} · ${FM(`t = ${F('d', 'v<sub>dik</sub>')}`)} · kayma = v<sub>akıntı</sub> · t`] } },
   ] });
-  const g2 = gorev(s2, { yk: 'AYT2-g1', no: 1, icon: '🛶', name: 'Nehri geç', task: 'Kayığın karşıya geçme süresini, kaymasını ve yere göre hızını bulun.', data: [['Nehir genişliği', '48 m'], ['Kayığın suya göre hızı', '4 m/s (karşıya dik)'], ['Akıntı hızı', '3 m/s']], steps: [
+  const g2 = gorev(s2, { yk: 'AYT2-g1', no: 1, icon: '🛶', name: 'Nehri geç', task: 'Kayığın karşıya geçme süresini, kaymasını ve yere göre hızını bulun.', data: [['Nehir genişliği', '48 m'], ['Kayık, suya göre', '4 m/s (dik)'], ['Akıntı hızı', '3 m/s'], ['İskele boyu', 'önemsiz']], steps: [
     { do: S => { S.gen = 48; }, sub: 'Kayık karşıya dik doğrultuda kürek çekecek.', go: '▶︎ Başlat' },
-    { q: { t: 'Nehir 48 m genişliğinde; kayık suya göre 4 m/s ile karşıya dik gidiyor. Karşıya kaç saniyede geçer?', o: ['12 s', '16 s', '9,6 s', '48 s', '24 s'], f: ['b2k'],
+    { q: { t: 'Nehir 48 m genişliğinde; kayık suya göre 4 m/s ile karşıya dik gidiyor. Karşıya kaç saniyede geçer? (İskelelerin boyu önemsizdir.)', o: ['12 s', '16 s', '9,6 s', '48 s', '24 s'], f: ['b2k'],
       s: [`${FM(`t = ${F('d', 'v<sub>kayık</sub>')}`)} = ${F('48', '4')} = <em>12 s</em> ✓`], n: ['Karşıya geçiş süresi yalnızca kıyıya dik hız bileşenine bağlıdır.'] } },
     { do: S => { S.kos = 1; }, sub: 'Kayık karşıya geçiyor…', until: S => !S.kos },
-    { q: { t: 'Akıntı 3 m/s ise kayık karşı kıyıda başlangıç noktasının kaç m aşağısına varır?', o: ['36 m', '48 m', '12 m', '60 m', '72 m'], f: ['b2t', 'b2a'],
+    { q: { t: 'Akıntı 3 m/s ise kayık karşı kıyıda başlangıç noktasının kaç m aşağısına varır? (İskelelerin boyu önemsizdir.)', o: ['36 m', '48 m', '12 m', '60 m', '72 m'], f: ['b2t', 'b2a'],
       s: [`x = v<sub>akıntı</sub> · t = 3 · 12 = <em>36 m</em> ✓`], n: ['Akıntı kayığı süre boyunca kendi yönünde taşır.'] } },
     { q: { t: 'Kayığın yere göre hızının büyüklüğü kaç m/s\'dir?', o: ['5 m/s', '7 m/s', '1 m/s', '12 m/s', '10 m/s'], f: ['b2y'],
       s: ['§1. YOL · vektörel toplama', `v = ${SQ('4² + 3²')} = <em>5 m/s</em> ✓`, '§2. YOL · yol ÷ süre', `yer değiştirme = ${SQ('48² + 36²')} = 60 m → ${F('60', '12')} = <em>5 m/s</em> ✓`], n: ['Hızlar vektörlerdir: dik hızlar Pisagor ile toplanır.'] } },
