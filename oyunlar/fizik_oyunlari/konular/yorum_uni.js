@@ -189,7 +189,7 @@
           const yr = new THREE.Group(); t.add(yr); yr.position.set(0, .45, 0); [-1, 0, 1].forEach(j => kutu(yr, j ? .3 : .04, .5, .02, 0x111827, j * .19, 0, 0, { edge: false })); [-1, 1].forEach(j => kutu(yr, .03, .25, .03, 0x6b7280, j * .3, -.2, 0, { edge: false }));
           const cv = document.createElement('canvas'); cv.width = NX; cv.height = 4; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
           const pd = new THREE.Group(); t.add(pd); kutu(pd, PW + .1, .95, .04, 0xf8fafc, 0, 0, -.03); const ek = new THREE.Mesh(new THREE.PlaneGeometry(PW, .8), new THREE.MeshBasicMaterial({ map: tx })); ek.position.z = 0; pd.add(ek); kutu(pd, .06, .5, .06, 0x6b7280, 0, -.7, -.03);
-          const isn = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 1, 6), new THREE.MeshBasicMaterial({ color: 0xff0000 })); isn.rotation.x = Math.PI / 2; t.add(isn);
+          const isn = FZ.lazerIsini(t, { r: .012 }); isn.rotation.x = Math.PI / 2;
           const yel = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false })); yel.rotation.x = -Math.PI / 2; yel.rotation.z = Math.PI / 4; t.add(yel);
           o.S.push({ t, pd, cv, tx, ctx: cv.getContext('2d'), isn, yel, img: cv.getContext('2d').createImageData(NX, 4), ah: '' }); [['x', '#a16207']].forEach(([q, c]) => etiket('UNI4' + q + i, '', c)); }
         return o; },

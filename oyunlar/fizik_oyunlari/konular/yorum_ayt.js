@@ -99,9 +99,10 @@
       kur(g) { adKur('AYT2'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const ky = [0, 1].map(() => kutu(t, 1, .14, .4, 0x4d8b3a, 0, .07, 0, { edge: false })); ky.forEach(k => k.material = FZ.kiyiMat(4, .5));   // üstü çim, yanı toprak
-          const agac = FZ.agac(t, .9), cali = FZ.cali(t, .28);   // karşı kıyıda bir ağaç ve bir çalı
+          const agac = FZ.agac(t, .9), cali = FZ.cali(t, .28), agac2 = FZ.agac(t, .8), cali2 = FZ.cali(t, .25);   // iki kıyıda birer ağaç ve çalı (konu anlatımındaki gibi)
+          const isk = [0, 1].map(j => { const a = FZ.iskele(t, .32, .5, .1); a.position.y = .04; if (j) a.rotation.y = Math.PI; return a; });   // kalkış ve varış iskeleleri: döşeme kıyının üst yüzüyle aynı hizada
           const kay = FZ.kayik(t, 1.1); kay.children[0].position.y = .04 - YS - kay.userData.boy.su; const yol = FZ.cizgi(t, 0xff2d2d), bas = silindir(t, .06, .06, .05, 0xfacc15, 0, .06, 0, { edge: false }), var_ = silindir(t, .08, .08, .05, 0xef4444, 0, .06, 0, { edge: false });
-          o.S.push({ t, agac, cali, su: null, suK: '', sonT: null, ky, kay, yol, bas, var_, ok_: ok(0x16a34a, 'AYT2k' + i), oa: ok(0x2563eb, 'AYT2a' + i), ov: ok(0x7c3aed, 'AYT2v' + i) });
+          o.S.push({ t, agac, cali, agac2, cali2, isk, su: null, suK: '', sonT: null, ky, kay, yol, bas, var_, ok_: ok(0x16a34a, 'AYT2k' + i), oa: ok(0x2563eb, 'AYT2a' + i), ov: ok(0x7c3aed, 'AYT2v' + i) });
           [['k', '#16a34a'], ['a', '#2563eb'], ['v', '#7c3aed'], ['x', '#b91c1c']].forEach(([q, c]) => etiket('AYT2' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const gen = L.map((v, i) => Math.max(Math.abs(Hs[i].x) * s / 2 + .9, 1.6)), D = YP.diz(gen, .9), dM = Math.max(...L.map(v => v.d)) * s, kv = 1.15 / Math.max(...Hs.map((H, i) => Math.max(H.v, L[i].vk, L[i].vs)), 1);
@@ -109,8 +110,9 @@
           n.t.position.set(X, 0, 0);
           const suK = uz.toFixed(2) + '|' + W.toFixed(2); if (n.suK !== suK) { n.suK = suK; if (n.su) n.su.yokEt(); n.su = FZ.akanSu(n.t, uz, W, { olc: .35, sayi: 8, ara: .06, alanX: uz, alanZ: W * .85 }); n.su.position.y = .04; }   // gerçekçi akan su (genişlik değişince yeniden kurulur)
           const dtS = n.sonT == null ? 0 : Math.max(0, Math.min(.1, S.t - n.sonT)); n.sonT = S.t; n.su.engeller = [{ x: n.kay.position.x, z: n.kay.position.z, r: .7 }]; n.su.guncelle(dtS, v.vs * .06 * uz, 0, 0);   // dalgalar akıntı hızıyla akıntı yönünde (+x) ilerler; akıntı yoksa dalga yok
-          n.ky.forEach((k, j) => { k.scale.set(uz, 1, 1); k.position.z = (j ? -1 : 1) * (W / 2 + .2); }); n.agac.position.set(-uz * .32, .14, -(W / 2 + .2)); n.cali.position.set(uz * .3, .14, -(W / 2 + .2));
-          const A = V3(x0, YS, W / 2), B = V3(x0 + H.x * s, YS, -W / 2); FZ.setLine(n.yol, [A, B]); n.bas.position.set(A.x, .06, A.z); n.var_.position.set(B.x, .06, B.z); n.var_.visible = S.goster;
+          n.ky.forEach((k, j) => { k.scale.set(uz, 1, 1); k.position.z = (j ? -1 : 1) * (W / 2 + .2); }); n.agac.position.set(-uz * .32, .14, -(W / 2 + .2)); n.cali.position.set(uz * .3, .14, -(W / 2 + .2)); n.agac2.position.set(uz * .42, .14, W / 2 + .25); n.cali2.position.set(-uz * .4, .14, W / 2 + .22);
+          const A0 = V3(x0, YS, W / 2), B0 = V3(x0 + H.x * s, YS, -W / 2), ip = Math.min(.12, W * .08), A = A0.clone().lerp(B0, ip / W), B = B0.clone().lerp(A0, ip / W); FZ.setLine(n.yol, [A, B]);   // kayık iskele ucundan kalkar, karşı iskele ucuna varır (iskeleler kıyıdan ip kadar suya uzanır; yol doğrultusu aynı)
+          n.isk[0].position.set(A.x, .04, A.z); n.isk[1].position.set(B.x, .04, B.z); n.bas.position.set(A.x, .06, A.z); n.var_.position.set(B.x, .06, B.z); n.var_.visible = S.goster;
           const u = (S.t * .18) % 1, P = A.clone().lerp(B, u); n.kay.position.copy(P); n.kay.rotation.y = v.th * RAD; n.kay.cek(S.t * .8);
           const Pw = P.clone().add(n.t.position); Pw.y = .35; const hk = V3(Math.cos(v.th * RAD), 0, -Math.sin(v.th * RAD));
           YP.ok(S, n.ok_, Pw, hk, kv * v.vk); YP.ok(S, n.oa, Pw, V3(1, 0, 0), kv * v.vs); YP.ok(S, n.ov, Pw, V3(H.vx, 0, -H.vy), kv * H.v);

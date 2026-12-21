@@ -417,6 +417,23 @@
     su.yokEt = () => { su.parent && su.parent.remove(su); geo.dispose(); su.material.dispose(); kopuk.material.dispose(); [gok, dalgacikN, kopukTx].forEach(t => t.dispose()); };   // boyut değişince eskisini bellekten sil
     return su; };
 
+  // ---------- LAZER IŞINI (kalem lazeri gibi parlak kırmızı hüzme) ----------
+  // Ortada beyaza yakın parlak çekirdek, çevresinde kırmızı hale (toplamalı karışım, ışıma). Birim boy +y ekseni boyunca,
+  // eski silindir ışınlar gibi scale.y / rotation / position ile kullanılır. isin.material.color ve .opacity ayar tutucudur.
+  // isin.ayarla(A, B): ışını A'dan B'ye uzatır. o: { r (hale yarıçapı), renk }
+  FZ.lazerIsini = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.03, seg = 8;
+    d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
+    const kat = (rr, ek) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 1, seg, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: ek ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide }));
+      m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; d.add(m); return m; };
+    const dis = kat(r * 2.4, true), orta = kat(r, true), cek = kat(r * 0.32, false); cek.renderOrder = 3; orta.renderOrder = 4; dis.renderOrder = 5;
+    const beyaz = new THREE.Color(0xffffff);
+    cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity;   // her karede renk ve parlaklığı ayar tutucudan al
+      cek.material.color.copy(c).lerp(beyaz, 0.6); cek.material.opacity = Math.min(1, op * 1.1);
+      orta.material.color.copy(c); orta.material.opacity = 0.55 * op; dis.material.color.copy(c); dis.material.opacity = 0.16 * op; };
+    d.ayarla = (A, B) => { const v = B.clone().sub(A), L = v.length(); d.position.copy(A).addScaledVector(v, 0.5); d.scale.set(1, Math.max(L, 1e-4), 1);
+      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); return d; };
+    return d; };
+
   // ---------- OPTİK RAY (cetvelli alüminyum ray) ----------
   // Okul optik sıraları gibi: kare kesitli alüminyum çubuk, ön yüzünde cm bölmeli cetvel; sıfır noktası x = 0 (mercek/ayna merkezi).
   // o: { x0, x1 (ray uçları), cm (1 cm kaç birim), gen (genişlik), yuk (yükseklik) }. ray.ust: rayın üst yüzünün yüksekliği; kaideler buraya oturur.
@@ -836,7 +853,7 @@
 (function () {
   ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
     'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
-    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali']
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();

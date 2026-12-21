@@ -25,6 +25,7 @@
       const T = {};
       const isin = (renk, kesik) => { const l = kesik ? FZ.dashLine(renk) : new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 1, 0)]), new THREE.LineBasicMaterial({ color: renk })); l.visible = false; g.add(l); return l; };
       T.ray = [0xfacc15, 0xfacc15, 0xfacc15, 0x22d3ee, 0x22d3ee].map(r => isin(r)); T.sanal = [0, 1, 2].map(() => isin(0x94a3b8, true));
+      T.lz = [0, 1].map(() => { const l = FZ.lazerIsini(g, { r: 0.035 }); l.visible = false; return l; });   // kırılma deneyinde kalem lazeri hüzmesi
       T.eksen = isin(0xe5e7eb, true); T.normal = isin(0xffffff, true);
       T.spekt = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0xa855f7].map(r => isin(r));
       // düzlem ayna + açılı ikinci ayna
@@ -58,9 +59,9 @@
     },
     tick(S, dt, T) {
       const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.cisAyak, T.optRay, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
-      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, ...T.dik, T.eksen, T.normal].forEach(l => l.visible = false);
+      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, ...T.dik, ...T.lz, T.eksen, T.normal].forEach(l => l.visible = false);
       T.ray.forEach((l, k) => l.material.color.setHex(S.mod === 'kirilma' ? 0xff2020 : k < 3 ? 0xfacc15 : 0x22d3ee));   // lazer ışını kırmızı (kırmızı lazer), diğer ışınlar sarı/camgöbeği
-      const L = (l, a, b) => FZ.setLine(l, [a, b]);
+      const L = (l, a, b) => { FZ.setLine(l, [a, b]); const k = T.ray.indexOf(l); if (S.mod === 'kirilma' && k >= 0 && k < 2) { l.visible = false; T.lz[k].ayarla(a, b).visible = true; } };   // kırılmada çizgi yerine parlak lazer hüzmesi
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
       if (S.uHedef != null) { const fark = S.uHedef - S.u; if (Math.abs(fark) > 1e-4) S.u += Math.sign(fark) * Math.min(Math.abs(fark), dt * 0.9); }   // konu anlatımı: mum kayarak yaklaşır/uzaklaşır
       const mumKoy = (m, x, h, ters) => { m.visible = true; m.position.set(x, ters ? Y0 : Y0 - 0.0, 0); m.scale.set(1, (ters ? -1 : 1) * Math.max(0.05, h), 1); };

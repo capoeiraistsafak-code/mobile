@@ -132,7 +132,7 @@
           y: `λ: 405 nm · 1064 nm · 10,6 μm (ikisi kızılötesi)<br>Foton/s: 2,0 · 10¹⁸ · 5,4 · 10¹⁸ · 5,3 · 10¹⁹ → <b>n<sub>M</sub> > n<sub>L</sub> > n<sub>K</sub></b>`, n: ['CO₂ lazeri metal ve tahta kesmede kullanılır.'] }],
       kur(g) { adKur('SEC3'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const lz = FZ.lazerCihazi(t, undefined, .55 / .6); lz.scale.setScalar(.6); lz.position.set(-2, .55, 0);
-          const isn = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1, 10), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: .9 })); isn.rotation.z = Math.PI / 2; t.add(isn);
+          const isn = FZ.lazerIsini(t, { r: .04 }); isn.rotation.z = Math.PI / 2;
           const hed = kutu(t, .08, .9, .7, 0x374151, 2.2, .55, 0); const nk = new THREE.Mesh(new THREE.CircleGeometry(.08, 16), new THREE.MeshBasicMaterial({ color: 0xff0000 })); nk.rotation.y = -Math.PI / 2; nk.position.set(2.15, .55, 0); t.add(nk);
           const fo = []; for (let j = 0; j < 14; j++) { const f = FZ.top(t, .035, 0xffffff, 0, .55, 0, { edge: false }); fo.push(f); }
           o.S.push({ t, isn, nk, fo }); [['E', '#a16207']].forEach(([q, c]) => etiket('SEC3' + q + i, '', c)); }
