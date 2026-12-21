@@ -165,7 +165,7 @@
     const hes = v => { const dy = v.l * 1e-9 * v.L / (v.d * 1e-3) * 1e3; return { dy, th: Math.asin(Math.min(1, v.l * 1e-9 / (v.d * 1e-3))) * 180 / Math.PI, n: Math.floor(YM / dy) * 2 + 1, f: C / (v.l * 1e-9) }; };
     yorumKonu({ sinav: 'UNI', konu: 'Young Çift Yarık Deneyi', kod: 'UNI4', icon: '🔦', baslik: 'Girişim saçakları',
       gorev: 'Lazer ışığının dalga boyunu, yarıklar arası uzaklığı ve perde uzaklığını değiştir; perdedeki aydınlık saçakların arasını gözle.',
-      v0: { l: 600, d: .25, L: 2 }, yukari: .5,
+      v0: { l: 650, d: .25, L: 2 }, yukari: .5,   // açılışta kırmızı lazer (650 nm)
       ibre: [{ k: 'l', ad: 'Dalga boyu (λ)', min: 400, max: 700, adim: 10, yaz: v => `${fs(v)} nm`, tb: 'λ (nm)' }, { k: 'd', ad: 'Yarıklar arası (d)', min: .1, max: 1, adim: .05, yaz: v => `${fs(v, 2)} mm`, tb: 'd (mm)' },
         { k: 'L', ad: 'Perde uzaklığı (L)', min: .5, max: 4, adim: .5, yaz: v => `${fs(v, 1)} m`, tb: 'L (m)' }],
       hesap: hes,

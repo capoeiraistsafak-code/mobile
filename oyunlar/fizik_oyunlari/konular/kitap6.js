@@ -56,6 +56,7 @@
     tick(S, dt, T) {
       const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
       hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
+      T.ray.forEach((l, k) => l.material.color.setHex(S.mod === 'kirilma' ? 0xff2020 : k < 3 ? 0xfacc15 : 0x22d3ee));   // lazer ışını kırmızı (kırmızı lazer), diğer ışınlar sarı/camgöbeği
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
       if (S.uHedef != null) { const fark = S.uHedef - S.u; if (Math.abs(fark) > 1e-4) S.u += Math.sign(fark) * Math.min(Math.abs(fark), dt * 0.9); }   // konu anlatımı: mum kayarak yaklaşır/uzaklaşır
