@@ -100,7 +100,7 @@
   FZ.labArabasi = (g, renk, boy = 1.1) => { const a = new THREE.Group(); g.add(a); const K = FZ.kutu;
     K(a, boy, 0.18, 0.7, renk, 0, 0.24, 0); K(a, boy - 0.1, 0.06, 0.6, 0xe2e8f0, 0, 0.36, 0, { edge: false });
     K(a, boy * 0.45, 0.22, 0.45, 0x64748b, 0, 0.5, 0);                           // üstteki ağırlık
-    const yay = FZ.silindir(a, 0.06, 0.06, 0.16, 0x94a3b8, boy / 2 + 0.08, 0.26, 0, { edge: false }); yay.rotation.z = Math.PI / 2;
+    const yay = FZ.yay(a, 0.05, 5, 0, 0.012); yay.scale.x = 0.16; yay.position.set(boy / 2, 0.26, 0);   // tampon yayı (çelik)
     K(a, 0.04, 0.18, 0.3, 0x1f2937, -boy / 2 - 0.02, 0.26, 0, { edge: false });
     a.tekerler = [[boy / 2 - 0.18, 0.37], [boy / 2 - 0.18, -0.37], [-boy / 2 + 0.18, 0.37], [-boy / 2 + 0.18, -0.37]].map(([x, z]) => teker(a, 0.12, 0.08, x, 0.12, z));
     return a; };
@@ -232,6 +232,10 @@
 
   // ---------- Gerçekçilik: metal, mum, göz, ocak, terazi, ağırlık, fener, gökada, dambıl ----------
   // Parlak metal malzeme (ışık yansıması görünür)
+  // Parlak çelik (yay teli, cıvata, kanca): açık gri, beyaz parlama
+  FZ.celik = () => new THREE.MeshPhongMaterial({ color: 0xcdd3da, specular: 0xffffff, shininess: 160, emissive: 0x16191d });
+  // Bir kutu() mesh'ini ahşap yap (damarlı doku; renk tonu verilebilir: 0xd6a66a doğal çam, 0xa0713f ceviz)
+  FZ.ahsapla = (m, renk = 0xd6a66a) => { m.material = new THREE.MeshPhongMaterial({ color: renk, map: FZ.ahsapDoku(), shininess: 25 }); return m; };
   FZ.metal = (renk = 0xc0c7d1, op) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 90, transparent: !!op, opacity: op || 1, depthWrite: !op });
   FZ.metalTop = (g, r, x, y, z, renk) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), FZ.metal(renk)); m.castShadow = true; m.position.set(x, y, z); g.add(m); return m; };
   // cıva: parlak zift siyahı (görünür olsun diye), metal parlaklığında
@@ -404,6 +408,7 @@
     const hl = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 14), m); hl.position.y = 0.3; a.add(hl);
     a.boy = 0.36 * b; return a; };
   // Kancalı ağırlık (laboratuvar kütlesi): tabanı y = 0, boy ≈ h
+  // Kancalı ağırlık — gerçek renkler: 0xc9a227 pirinç, 0x4b5563 dökme demir, 0xcfd5dc krom
   FZ.agirlik = (g, renk = 0x9ca3af, h = 0.6, r = 0.25) => { const a = new THREE.Group(); g.add(a);
     const gv = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 0.75, 20), FZ.metal(renk)); gv.castShadow = true; ekle(a, gv, 0, h * 0.375, 0);
     for (let i = 1; i < 3; i++) ekle(a, M(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.012, 20), 0x475569), 0, h * 0.25 * i, 0);   // dilim çizgileri
@@ -424,14 +429,16 @@
     const c = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff7d6 })); c.scale.y = 0.6; a.add(c);
     a.disk = d; a.cekirdek = c; return a; };
   // Dambıl: ekseni x
-  FZ.dambil = (g, renk = 0xef4444) => { const a = new THREE.Group(); g.add(a);
-    const b = M(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), 0x9ca3af); b.rotation.x = Math.PI / 2; a.add(b);
+  FZ.dambil = (g, renk = 0x1f2937) => {   // siyah dökme demir plakalar, krom sap
+    const a = new THREE.Group(); g.add(a);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), FZ.celik()); b.rotation.x = Math.PI / 2; a.add(b);
     [-0.15, 0.15].forEach(z => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), FZ.metal(renk)); t.rotation.x = Math.PI / 2; ekle(a, t, 0, 0, z); });
     return a; };
   // Kıvrımlı helezon yay: +x yönünde 1 birim uzunlukta; boyu scale.x ile ayarlanır (sıkışınca sarımlar sıklaşır)
-  FZ.yay = (g, r = 0.2, sarim = 10, renk = 0x9ca3af, kalin = 0.03) => { const a = new THREE.Group(); g.add(a); const pts = [], n = sarim * 24;
+  FZ.yay = (g, r = 0.2, sarim = 10, renk = 0x9ca3af, kalin = 0.03) =>   // yay her zaman parlak çelik telden (renk yok sayılır)
+  { const a = new THREE.Group(); g.add(a); const pts = [], n = sarim * 24;
     for (let i = 0; i <= n; i++) { const u = i / n, t = u * sarim * Math.PI * 2; pts.push(V3(u, Math.sin(t) * r, Math.cos(t) * r)); }
-    a.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, kalin, 6, false), FZ.metal ? FZ.metal(renk) : new THREE.MeshLambertMaterial({ color: renk })));
+    a.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, kalin, 6, false), FZ.celik()));
     return a; };
   // İnsan kolunu dünya koordinatındaki bir noktaya uzat (i: 0 sol, 1 sağ)
   FZ.koluUzat = (ins, i, hedef) => { const k = ins.kollar[i]; ins.updateMatrixWorld(true); const omz = k.getWorldPosition(V3()); const yerel = ins.worldToLocal(hedef.clone()), oml = ins.worldToLocal(omz.clone()), d = yerel.sub(oml);

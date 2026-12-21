@@ -24,7 +24,7 @@
     S0: () => ({ mod: 'kutu', m: 5, F1: 20, F2: 0, mus: 0, muk: 0, x: -2.5, v: 0, kos: 0, tp: 0, m1: 40, m2: 80, Fp: 100, x1: -0.45, x2: 0.45, v1: 0, v2: 0, d1: -2.8, d2: -2.8, dv1: 3, dv2: 3, ma: 1, mb: 2, xa: -3.5, xb: -3.5, ta: 0 }),
     kur(g) {
       const G = {}; ['kutu', 'paten', 'disk', 'araba'].forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
-      const kut = kutu(G.kutu, 1, 1, 1, 0xd97706, 0, 0.5, 0);
+      const kut = FZ.ahsapla(kutu(G.kutu, 1, 1, 1, 0xd97706, 0, 0.5, 0));   // ahşap sandık
       const zemin = kutu(G.kutu, 9, 0.02, 1.6, 0x9ca3af, 0, 0.01, 0, { edge: false });
       const buz = kutu(G.paten, 9, 0.02, 2.4, 0xe0f2fe, 0, 0.01, 0, { edge: false });
       const p1 = insan(G.paten, 0xdc2626, 0.9), p2 = insan(G.paten, 0x2563eb, 1.1);

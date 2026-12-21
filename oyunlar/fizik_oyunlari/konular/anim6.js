@@ -30,16 +30,16 @@
       kutu(G.rampa, 0.15, 0.9, 1, 0x334155, XY + 0.95, 0.45, 0);
       const yay = FZ.yay(G.rampa, 0.18, 9, 0x9ca3af, 0.025); yay.position.set(XY, 0.25, 0); const yaySar = [];   // kıvrımlı helezon yay
       const tabla = kutu(G.rampa, 0.06, 0.36, 0.36, 0x475569, XY, 0.25, 0, { edge: false });   // yayın ucundaki çarpma tablası
-      const blok = kutu(G.rampa, 0.4, 0.4, 0.4, 0xdc2626, 0, 0.2, 0);
+      const blok = FZ.ahsapla(kutu(G.rampa, 0.4, 0.4, 0.4, 0xdc2626, 0, 0.2, 0));
       const bar = ['#16a34a', '#2563eb', '#7c3aed', '#dc2626'].map((c, i) => kutu(G.rampa, 0.32, 1, 0.2, parseInt(c.slice(1), 16), 0.4 + i * 0.5, 2, -0.8, { edge: false }));
       // iş
       kutu(G.is, 9, 0.02, 1.4, 0x94a3b8, 0, 0.01, 0, { edge: false });
-      const ik = kutu(G.is, 0.9, 0.9, 0.9, 0xd97706, -3, 0.45, 0);
+      const ik = FZ.ahsapla(kutu(G.is, 0.9, 0.9, 0.9, 0xd97706, -3, 0.45, 0));
       const oF = ok(0x16a34a, 'enF'), oFx = ok(0x86efac, 'enFx'), oFy = ok(0x86efac, 'enFy'), oX = ok(0x111827, 'enX');
       // güç: vinç
       kutu(G.guc, 0.25, 4, 0.25, 0xf59e0b, 1.6, 2, 0); kutu(G.guc, 1.6, 0.18, 0.25, 0xf59e0b, 0.9, 4, 0); const mak = top(G.guc, 0.14, 0x111827, 0.3, 3.9, 0, { edge: false });
       kutu(G.guc, 0.7, 0.5, 0.6, 0x334155, 1.6, 0.25, 0.5); const ip = FZ.cizgi(G.guc, 0x111827); ip.material.dashSize = 100; ip.material.gapSize = 0;
-      const yuk = kutu(G.guc, 0.7, 0.7, 0.7, 0x0ea5e9, 0.3, 0.35, 0);
+      const yuk = FZ.ahsapla(kutu(G.guc, 0.7, 0.7, 0.7, 0x0ea5e9, 0.3, 0.35, 0), 0xa0713f);   // ceviz tonlu ahşap sandık
       [['enF', 'F', '#16a34a'], ['enFx', 'F·cosθ', '#15803d'], ['enFy', 'F·sinθ', '#15803d'], ['enX', 'x = 4 m', '#111827']].forEach(([id, h, c]) => etiket(id, h, c));
       ['Ek', 'Ep', 'Ee', 'Q'].forEach((n, i) => etiket('enB' + i, n, ['#16a34a', '#2563eb', '#7c3aed', '#dc2626'][i]));
       kart('enT', '', '#F5C400'); etiket('enA', '', '#334155');

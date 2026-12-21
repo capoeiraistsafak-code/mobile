@@ -125,7 +125,7 @@
     kur(g) {
       kutu(g, 7, 0.3, 2, 0x92400e, -1, 2.85, 0); for (const x of [-4.2, 2.2]) kutu(g, 0.25, 2.7, 0.25, 0x78350f, x, 1.35, 0.7);
       const mak = silindir(g, 0.3, 0.3, 0.2, 0x64748b, 2.6, 3.3, 0); mak.rotation.x = Math.PI / 2;
-      const A = FZ.takoz(g, 1, 0.8, 0.8, 0xd6a66a, 0, 3.4, 0, 1), B = new THREE.Group(); g.add(B); FZ.agirlik(B, 0xef4444, 0.6, 0.25).position.y = -0.3;   // masada ahşap takoz, sarkan kancalı kütle
+      const A = FZ.takoz(g, 1, 0.8, 0.8, 0xd6a66a, 0, 3.4, 0, 1), B = new THREE.Group(); g.add(B); FZ.agirlik(B, 0xc9a227, 0.6, 0.25).position.y = -0.3;   // masada ahşap takoz, sarkan kancalı kütle
       const ip1 = silindir(g, 0.02, 0.02, 1, 0x111827, 0, 3.4, 0, { edge: false }), ip2 = silindir(g, 0.02, 0.02, 1, 0x111827, 2.9, 2.5, 0, { edge: false }); ip1.rotation.z = Math.PI / 2;
       etiket('n3a', 'a', '#9333ea'); etiket('n3T', 'T', '#7c3aed'); etiket('n3G', 'm<sub>B</sub>g', '#dc2626'); etiket('n3f', 'f<sub>s</sub>', '#ea580c'); etiket('n3T2', 'T', '#7c3aed'); kart('n3t', '', '#F5C400');
       return { A, B, ip1, ip2, oa: ok(0xa855f7, 'n3a'), oT: ok(0x8b5cf6, 'n3T'), oG: ok(0xef4444, 'n3G'), of: ok(0xf97316, 'n3f'), oT2: ok(0x8b5cf6, 'n3T2') };
@@ -152,7 +152,7 @@
     { sub: 'Sistemi serbest bırakalım.', go: '▶︎ Bırak' },
     { do: S => { S.kos = 1; S.goster = 1; }, sub: 'Bloklar birlikte hızlanıyor…', until: S => !S.kos },
     { k: { tur: 'gozlem', sonuc: true, b: 'Sistemin ivmesi', f: ['n3a', 'n3t', 'n3G'], m: [`Sistemi hareket ettiren tek dış kuvvet m<sub>B</sub>g = 20 N; toplam kütle 5 kg.`, `a = ${F('20', '5')} = <em>4 m/s²</em> · İpteki gerilme: T = m<sub>A</sub> · a = 3 · 4 = 12 N`] } },
-    { x: { b: 'Sarkan kütleyi değiştir', m: ['Kırmızı bloğun kütlesini değiştirin; ivme ve ip gerilmesi nasıl değişiyor?'],
+    { x: { b: 'Sarkan kütleyi değiştir', m: ['Sarkan pirinç kütlenin kütlesini değiştirin; ivme ve ip gerilmesi nasıl değişiyor?'],
       kay: [{ ad: 'mB', etiket: 'm<sub>B</sub>', min: 1, max: 8, adim: 1, deger: 2, birim: 'kg', set: (S, v) => { S.mB = v; } }],
       olc: S => { const a = S._mB * 10 / (3 + S._mB); return `a = ${F(`${S._mB} · 10`, `3 + ${S._mB}`)} = <em>${fs(a)} m/s²</em> · T = <em>${fs(3 * a)} N</em> &lt; m<sub>B</sub>g = ${S._mB * 10} N<br>m<sub>B</sub> çok büyürse a → g\'ye yaklaşır ama g\'yi geçemez.`; } } },
     { do: S => { S.mB = 2; S._mB = 2; }, k: { tur: 'dikkat', b: 'İp gerilmesi sarkan ağırlığa eşit değildir', f: ['n3T', 'n3G'], m: ['Sık yanlış: "İp gerilmesi m<sub>B</sub>g = 20 N\'dur."', 'B aşağı hızlandığı için m<sub>B</sub>g − T = m<sub>B</sub> · a → T = 20 − 8 = 12 N (20 N\'dan küçük).'] } },

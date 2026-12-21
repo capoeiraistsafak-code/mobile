@@ -40,7 +40,7 @@
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const W = LC * S1;
           kutu(t, W + .6, .08, .5, 0x374151, 0, .04, 0); [-1, 1].forEach(sx => kutu(t, .07, 2.9, .07, 0x6b7280, sx * (W / 2 + .2), 1.45, 0, { edge: false })); kutu(t, W + .5, .08, .1, 0x6b7280, 0, 2.9, 0, { edge: false });
           const c = new THREE.Mesh(new THREE.BoxGeometry(W, .08, .12), tah); c.castShadow = true; c.position.y = 1.9; t.add(c);
-          const w1 = FZ.agirlik(t, 0xdc2626, .5, .17), w2 = FZ.agirlik(t, 0x2563eb, .5, .17), ia = ip(t), i1 = ip(t), i2 = ip(t), am = silindir(t, .06, .06, .14, 0xfacc15, 0, 1.9, 0, { edge: false }); am.rotation.x = Math.PI / 2;
+          const w1 = FZ.agirlik(t, 0xc9a227, .5, .17), w2 = FZ.agirlik(t, 0x4b5563, .5, .17), ia = ip(t), i1 = ip(t), i2 = ip(t), am = silindir(t, .06, .06, .14, 0xfacc15, 0, 1.9, 0, { edge: false }); am.rotation.x = Math.PI / 2;
           o.S.push({ t, c, w1, w2, ia, i1, i2, am, oT: ok(0x16a34a, 'AYT9T' + i), oG1: ok(0xdc2626, 'AYT9a' + i), oGr: ok(0xdc2626, 'AYT9c' + i), oG2: ok(0xdc2626, 'AYT9b' + i) });
           [['T', '#15803d'], ['a', '#dc2626'], ['b', '#dc2626'], ['c', '#dc2626'], ['x', '#a16207']].forEach(([q, cc]) => etiket('AYT9' + q + i, '', cc)); }
         return o; },

@@ -29,7 +29,7 @@
         const h1 = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 16), FZ.metal()); h1.position.set(0, 5.98, 0); g.add(h1);
         const h2 = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 16, Math.PI * 1.4), FZ.metal()); h2.position.set(0, 4.88, 0); h2.rotation.z = Math.PI * 0.8; g.add(h2); }
       const ip =silindir(g, 0.02, 0.02, 1, 0x111827, 0, 4, 0, { edge: false });
-      const blok = kutu(g, 0.8, 0.8, 0.8, 0xf59e0b, 0, 3.6, 0);
+      const blok = kutu(g, 0.8, 0.8, 0.8, 0xf59e0b, 0, 3.6, 0); blok.material = FZ.maddeMat('demir');   // demir blok
       for (let i = 0; i <= 4; i++) { kutu(g, 0.3, 0.02, 0.02, 0xffffff, 1.9, 2.4 - i * 0.5, 0, { edge: false }); }
       kart('e8d', '', '#F5C400'); etiket('e8G', 'G', '#dc2626'); etiket('e8k', 'F<sub>k</sub>', '#0891b2'); etiket('e8T', 'T', '#7c3aed');
       return { su, blok, ip, oG: ok(0xef4444, 'e8G'), oK: ok(0x06b6d4, 'e8k'), oT: ok(0x8b5cf6, 'e8T') };

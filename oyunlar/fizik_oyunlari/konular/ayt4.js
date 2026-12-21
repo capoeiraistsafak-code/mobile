@@ -148,8 +148,8 @@
       return { b1, b2, lamba, isik, dalga, nokta, n1: -1, n2: -1 };
     },
     tick(S, dt, o) {
-      const sar = (gr, n, renk) => { while (gr.children.length) gr.remove(gr.children[0]); const k = Math.max(2, Math.min(14, Math.round(n / 80))); for (let i = 0; i < k; i++) { const t = FZ.mesh(new THREE.TorusGeometry(0.42, 0.05, 6, 20), renk, { edge: false }); t.rotation.x = Math.PI / 2; t.position.y = -1.2 + 2.4 * (i + 0.5) / k; gr.add(t); } };
-      if (o.n1 !== S.N1) { sar(o.b1, S.N1, 0xef4444); o.n1 = S.N1; } if (o.n2 !== S.N2) { sar(o.b2, S.N2, 0x3b82f6); o.n2 = S.N2; }
+      const sar = (gr, n, renk) => { while (gr.children.length) gr.remove(gr.children[0]); const k = Math.max(2, Math.min(14, Math.round(n / 80))); for (let i = 0; i < k; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 24), FZ.metal(renk)); t.rotation.x = Math.PI / 2; t.position.y = -1.2 + 2.4 * (i + 0.5) / k; gr.add(t); } };
+      if (o.n1 !== S.N1) { sar(o.b1, S.N1, 0xc77b3a); o.n1 = S.N1; } if (o.n2 !== S.N2) { sar(o.b2, S.N2, 0xa8612b); o.n2 = S.N2; }
       const V2 = S.ac ? S.V1 * S.N2 / S.N1 : 0, ph = S.t * S.f * Math.PI * 2;
       const par = Math.min(1, V2 / 1100); o.lamba.parla(par * (0.6 + 0.4 * Math.abs(Math.sin(ph))));
       o.isik.intensity = par * 3;

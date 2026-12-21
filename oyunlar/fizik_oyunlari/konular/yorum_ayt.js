@@ -388,7 +388,7 @@
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const sh = new THREE.Shape(); sh.moveTo(-.3, 0); sh.lineTo(.3, 0); sh.lineTo(0, HP); sh.closePath(); const ds = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0x475569 })); ds.position.z = -.25; t.add(ds);
           const kl = new THREE.Group(); kl.position.y = HP; t.add(kl); const kk = new THREE.Mesh(new THREE.BoxGeometry(2 * LH, .08, .45), tah); kk.position.y = .04; kk.castShadow = true; kl.add(kk);
-          const w1 = FZ.agirlik(kl, 0xdc2626, .5, .2), w2 = FZ.agirlik(kl, 0x2563eb, .5, .2);
+          const w1 = FZ.agirlik(kl, 0xc9a227, .5, .2), w2 = FZ.agirlik(kl, 0x4b5563, .5, .2);
           o.S.push({ t, kl, w1, w2, oG1: ok(0xdc2626, 'AYT8a' + i), oG2: ok(0xdc2626, 'AYT8b' + i), oN: ok(0x16a34a, 'AYT8n' + i), oY: ok(0x16a34a, 'AYT8y' + i) });
           [['a', '#dc2626'], ['b', '#dc2626'], ['n', '#15803d'], ['y', '#15803d'], ['d', '#334155']].forEach(([q, c]) => etiket('AYT8' + q + i, '', c)); }
         return o; },

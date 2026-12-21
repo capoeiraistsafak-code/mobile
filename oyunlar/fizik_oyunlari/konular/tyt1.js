@@ -23,7 +23,7 @@
     data: [['SI temel büyüklük', '7 tane'], ['Türetilmiş', 'temellerden elde edilir']],
     S0: () => ({ ayir: 0, vek: 0, isik: -1 }),
     kur(g) {
-      const kutular = BL.map((b, i) => { const m = kutu(g, 1.4, 0.8, 0.8, b[4], 0, 0.4, 0); m.userData.ev = V3(-5.25 + i * 1.5, 0.4, 3);
+      const kutular = BL.map((b, i) => { const m = FZ.ahsapla(kutu(g, 1.4, 0.8, 0.8, b[4], 0, 0.4, 0)); m.userData.ev = V3(-5.25 + i * 1.5, 0.4, 3);
         const y = FZ.textSprite(`${b[0]} (${b[1]})`, 1.35, 0.42, '#111827', '#ffffff'); y.position.set(0, 0, 0.41); m.add(y); return m; });
       kutu(g, 6.2, 0.2, 3.2, 0x2563eb, -3.6, 0.1, -1.4); levha(g, 'TEMEL', 2.6, 0.55, '#1e3a8a', '#fff', -3.6, 1.0, -3.1);
       kutu(g, 6.2, 0.2, 3.2, 0x7c3aed, 3.6, 0.1, -1.4); levha(g, 'TÜRETİLMİŞ', 3.4, 0.55, '#4c1d95', '#fff', 3.6, 1.0, -3.1);

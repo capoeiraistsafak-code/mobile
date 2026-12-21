@@ -41,7 +41,7 @@
       T.duvar = kutu(g, 0.4, 4, 2, 0x94a3b8, 2.2, 2, 0);
       T.kitap = new THREE.Group(); g.add(T.kitap); kutu(T.kitap, 0.25, 0.9, 0.65, 0x1d4ed8, 0, 0, 0); kutu(T.kitap, 0.2, 0.85, 0.6, 0xf8fafc, 0.03, 0, 0, { edge: false });   // kapak + sayfalar
       T.masa = new THREE.Group(); g.add(T.masa); kutu(T.masa, 3.4, 0.16, 1.6, 0x92400e, 0, 1.0, 0); [-1.5, 1.5].forEach(x => [-0.65, 0.65].forEach(z => kutu(T.masa, 0.12, 1.0, 0.12, 0x78350f, x, 0.5, z)));
-      T.kutu = kutu(g, 0.9, 0.7, 0.8, 0xb45309, 0, 1.43, 0);
+      T.kutu = FZ.ahsapla(kutu(g, 0.9, 0.7, 0.8, 0xb45309, 0, 1.43, 0));
       T.tavan = kutu(g, 3, 0.15, 1.2, 0x64748b, 0, 4.2, 0); T.ip = FZ.cizgi(g, 0xe5e7eb);
       T.rampa = new THREE.Mesh(new THREE.BoxGeometry(5, 0.2, 1.6), new THREE.MeshLambertMaterial({ color: 0x9ca3af })); g.add(T.rampa);
       T.o = { G: FZ.ok(0x111827, 'kvG'), N: FZ.ok(0x2563eb, 'kvN'), F: FZ.ok(0xef4444, 'kvF'), f: FZ.ok(0x16a34a, 'kvf'), T: FZ.ok(0x7c3aed, 'kvT') };

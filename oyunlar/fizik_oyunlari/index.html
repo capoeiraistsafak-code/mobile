@@ -1064,7 +1064,7 @@ function coaster(s) {
 const wall4 = mesh(new THREE.BoxGeometry(0.4, 1.5, 1.2), 0x64748b); wall4.position.set(R_WALL + 0.2, R_TY + 0.45, -R_Z); G4.add(wall4);
 const springG = new THREE.Group(); springG.position.set(R_WALL, R_TY + 0.3, -R_Z); G4.add(springG);
 { const pts = []; const turns = 7; for (let i = 0; i <= 280; i++) { const a = i / 280 * turns * TAU; pts.push(V3(-R_SPL * i / 280, Math.sin(a) * 0.22, Math.cos(a) * 0.22)); }
-  springG.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.04, 8, false), 0x22c55e, { edge: false })); }
+  springG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.04, 8, false), new THREE.MeshPhongMaterial({ color: 0xcdd3da, specular: 0xffffff, shininess: 160, emissive: 0x16191d }))); }
 const pad4 = mesh(new THREE.BoxGeometry(0.1, 0.6, 0.6), 0x334155); G4.add(pad4); pad4.position.set(R_WALL - R_SPL - 0.05, R_TY + 0.3, -R_Z);
 const hLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(HX0 - 1.1, R_H0, R_Z + 0.7), V3(HX0 - 1.1, R_TY, R_Z + 0.7)]), new THREE.LineDashedMaterial({ color: 0xF5C400, dashSize: 0.2, gapSize: 0.14 }));
 hLine.computeLineDistances(); G4.add(hLine);

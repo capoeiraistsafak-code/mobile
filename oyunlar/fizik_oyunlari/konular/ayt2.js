@@ -110,7 +110,7 @@
       const ramp = FZ.mesh(new THREE.BoxGeometry(Math.hypot(L, H), 0.2, 1.4), 0x94a3b8); ramp.position.set(-5 + L / 2, H / 2, 0); ramp.rotation.z = -aci; g.add(ramp);
       kutu(g, 7, 0.2, 1.4, 0x94a3b8, 4.5, 0, 0); kutu(g, 0.3, 1.4, 1.4, 0x64748b, 7.9, 0.7, 0);
       const yay = new THREE.Group(); yay.position.set(7.75, 0.5, 0); g.add(yay);
-      { const pts = []; for (let i = 0; i <= 200; i++) { const a = i / 200 * 8 * Math.PI * 2; pts.push(V3(-1.5 * i / 200, Math.sin(a) * 0.25, Math.cos(a) * 0.25)); } yay.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, 0.04, 6, false), 0x22c55e, { edge: false })); }
+      { const pts = []; for (let i = 0; i <= 200; i++) { const a = i / 200 * 8 * Math.PI * 2; pts.push(V3(-1.5 * i / 200, Math.sin(a) * 0.25, Math.cos(a) * 0.25)); } yay.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, 0.04, 6, false), FZ.celik())); }
       const blok = FZ.takoz(g, 0.7, 0.6, 0.7, 0xd6a66a, 0, 0, 0, 0);
       kart('a6t', '', '#F5C400'); etiket('a6v', 'v', '#16a34a');
       return { L, H, aci, yay, blok, ov: ok(0x22c55e, 'a6v') };
@@ -220,9 +220,9 @@
     kur(g) {
       const destek = FZ.mesh(new THREE.ConeGeometry(0.5, 1.6, 4), 0x64748b); destek.position.set(0, 0.8, 0); g.add(destek);
       const kol = new THREE.Group(); kol.position.set(0, 1.65, 0); g.add(kol);
-      kutu(kol, 9, 0.18, 0.5, 0xf59e0b, 0, 0, 0); for (let i = -4; i <= 4; i++) kutu(kol, 0.04, 0.2, 0.52, 0x111827, i, 0, 0, { edge: false });
-      const y1 = FZ.agirlik(kol, 0xef4444, 0.75, 0.28), y2 = FZ.agirlik(kol, 0x3b82f6, 0.6, 0.24); y1.position.set(-2, -0.95, 0); y2.position.set(3, -0.8, 0); [[y1, 0.75], [y2, 0.6]].forEach(([y, h]) => silindir(y, 0.012, 0.012, 0.24, 0x111827, 0, h + 0.1, 0, { edge: false }));   // asma ipi   // kancalı laboratuvar kütleleri
-      kart('t8a', '', '#ef4444'); kart('t8b', '', '#3b82f6'); kart('t8t', '', '#F5C400');
+      FZ.ahsapla(kutu(kol, 9, 0.18, 0.5, 0xf59e0b, 0, 0, 0)); for (let i = -4; i <= 4; i++) kutu(kol, 0.04, 0.2, 0.52, 0x111827, i, 0, 0, { edge: false });
+      const y1 = FZ.agirlik(kol, 0xc9a227, 0.75, 0.28), y2 = FZ.agirlik(kol, 0x4b5563, 0.6, 0.24); y1.position.set(-2, -0.95, 0); y2.position.set(3, -0.8, 0); [[y1, 0.75], [y2, 0.6]].forEach(([y, h]) => silindir(y, 0.012, 0.012, 0.24, 0x111827, 0, h + 0.1, 0, { edge: false }));   // asma ipi   // kancalı laboratuvar kütleleri
+      kart('t8a', '', '#a16207'); kart('t8b', '', '#374151'); kart('t8t', '', '#F5C400');
       return { kol, y1, y2 };
     },
     tick(S, dt, o) {
