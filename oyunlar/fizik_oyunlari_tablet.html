@@ -2669,7 +2669,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   FZ.tekerDondur = (a, dx) => { if (a && a.tekerler) a.tekerler.forEach(t => t.rotation.z -= dx / t.r); };
   // Lazer cihazı: +x yönüne ışın verir; ağız (çıkış) yerel x = 0,95
   FZ.lazerCihazi = (g, govde = 0x1f2937, ayak) => { const a = new THREE.Group(); g.add(a); const S = FZ.silindir, K = FZ.kutu;
-    if (ayak) { const bes = K(a, 0.5, 0.08, 0.42, 0x111827, 0, -0.34, 0, { edge: false }); const ay = FZ.kaide(a, ayak - 0.38); ay.position.y = -0.38; a.userData.kaide = ay; }   // V yataklı taşıyıcı + ayak
+    if (ayak) { const bes = K(a, 0.5, 0.08, 0.42, 0x111827, 0, -0.34, 0, { edge: false }); const ay = FZ.kaide(a, ayak - 0.38, { oto: true }); ay.position.y = -0.38; a.userData.kaide = ay; }   // V yataklı taşıyıcı + ayak
     const b = S(a, 0.3, 0.3, 1.6, govde, 0, 0, 0); b.rotation.z = Math.PI / 2;
     const on = S(a, 0.33, 0.33, 0.12, 0x9ca3af, 0.8, 0, 0); on.rotation.z = Math.PI / 2;
     const agiz = S(a, 0.09, 0.09, 0.14, 0x0f172a, 0.9, 0, 0, { edge: false }); agiz.rotation.z = Math.PI / 2;
@@ -2866,7 +2866,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     a.alev = al; return a; };
   // Göz: +x yönüne bakar
   FZ.goz = (g, r = 0.25, ayak) => { const a = new THREE.Group(); g.add(a);
-    if (ayak) { const ay = FZ.kaide(a, ayak - r * 0.9); ay.position.y = -r * 0.9; }   // göz modeli tutucu ayak üstünde
+    if (ayak) { const ay = FZ.kaide(a, ayak - r * 0.9, { oto: true }); ay.position.y = -r * 0.9; }   // göz modeli tutucu ayak üstünde
     ekle(a, M(new THREE.SphereGeometry(r, 18, 14), 0xf8fafc), 0, 0, 0);
     const ir = M(new THREE.CircleGeometry(r * 0.48, 18), 0x2563eb); ir.rotation.y = Math.PI / 2; ekle(a, ir, r * 0.97, 0, 0);
     const bb = M(new THREE.CircleGeometry(r * 0.22, 14), 0x0b0f19); bb.rotation.y = Math.PI / 2; ekle(a, bb, r * 0.99, 0, 0);
@@ -2916,9 +2916,33 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const hal = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.1, 16), siyah); k.add(hal);   // kelepçe halkası
     const vida = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), celik); vida.rotation.x = Math.PI / 2; k.add(vida);
     let kolM = null; if (kol) { kolM = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, kol, 10), celik); kolM.rotation.x = Math.PI / 2; kolM.position.set(0, -0.06, -kol / 2); k.add(kolM); }
-    k.boy = h2 => { const L = Math.max(0.05, h2 - 0.06); cub.scale.y = L; cub.position.set(0, -0.06 - L / 2, -kol); taban.position.set(0, -h2, -kol);
+    k.boy = h2 => { k._h = h2; const L = Math.max(0.05, h2 - 0.06); cub.scale.y = L; cub.position.set(0, -0.06 - L / 2, -kol); taban.position.set(0, -h2, -kol);
       hal.position.set(0, -0.08, -kol); vida.position.set(0, -0.08, -kol + 0.1); return k; };
+    if (o.oto) { const v = new THREE.Vector3(), sc = new THREE.Vector3();   // oto: kaide her karede cismin yüksekliğine göre yere (y = k.yer, varsayılan 0) kadar uzar, cisim havada durmaz
+      const yere = () => { k.getWorldPosition(v); k.getWorldScale(sc); const h2 = (v.y - (k.yer || 0)) / Math.max(1e-3, sc.y); if (h2 > 0.08 && Math.abs(h2 - k._h) > 1e-3) k.boy(h2); };
+      cub.onBeforeRender = yere; td.onBeforeRender = yere; }
     return k.boy(h); };
+
+  // ---------- OPTİK RAY (cetvelli alüminyum ray) ----------
+  // Okul optik sıraları gibi: kare kesitli alüminyum çubuk, ön yüzünde cm bölmeli cetvel; sıfır noktası x = 0 (mercek/ayna merkezi).
+  // o: { x0, x1 (ray uçları), cm (1 cm kaç birim), gen (genişlik), yuk (yükseklik) }. ray.ust: rayın üst yüzünün yüksekliği; kaideler buraya oturur.
+  FZ.optikRay = (g, o = {}) => { const ray = new THREE.Group(); g.add(ray); const gen = o.gen || 0.5, yuk = o.yuk || 0.1; ray.ust = yuk;
+    const alu = new THREE.MeshPhongMaterial({ color: 0xc7ced8, specular: 0xffffff, shininess: 90 });
+    ray.kur = (x0, x1, cmB) => { ray.clear(); const L = x1 - x0, cmS = L / cmB;   // cmS: rayın cm cinsinden boyu
+      const cv = document.createElement('canvas'); cv.width = Math.min(4096, Math.max(512, Math.round(cmS * 24))); cv.height = 128; const c = cv.getContext('2d'), px = cv.width / cmS;
+      c.fillStyle = '#f8fafc'; c.fillRect(0, 0, cv.width, 128); c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.font = 'bold 60px sans-serif';
+      const bas = Math.ceil(x0 / cmB - 1e-6), son = Math.floor(x1 / cmB + 1e-6);
+      for (let k = bas; k <= son; k++) { const X = (k * cmB - x0) / cmB * px, uz = k % 10 === 0 ? 52 : k % 5 === 0 ? 34 : 18;   // her cm küçük, 5 cm orta, 10 cm uzun çizgi
+        c.fillRect(X - (k % 10 === 0 ? 1.5 : 1), 0, k % 10 === 0 ? 3 : 2, uz); if (k % 10 === 0) c.fillText(String(Math.abs(k)), X, 118); }
+      const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
+      const on = new THREE.MeshPhongMaterial({ map: tx, shininess: 30 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(L, yuk, gen), [alu, alu, alu, alu, on, alu]); m.position.set((x0 + x1) / 2, yuk / 2, 0); ray.add(m);   // ön yüz (+z): cetvel
+      [x0 + 0.12, x1 - 0.12].forEach(x => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, gen + 0.12), FZ.metal(0x1f2937)); t.position.set(x, 0.01, 0); ray.add(t); });   // uç ayakları
+      return ray; };
+    if (o.x0 != null) ray.kur(o.x0, o.x1, o.cm || 0.1);
+    return ray; };
+  // Bir cismin içindeki bütün otomatik kaideleri verilen yüzeye (ör. optik rayın üstü) oturtur
+  FZ.kaideYer = (obj, y) => { obj.traverse(c => { if (c.boy && c._h !== undefined) c.yer = y; }); return obj; };
 
   // ---------- MERCEK ve KÜRESEL AYNA (laboratuvar tipi) ----------
   // Asal eksen +x yönündedir; mercek/ayna x = 0 düzleminde, merkezi (0,0,0)'da durur. a: yarı çap (yarı açıklık).
@@ -2928,7 +2952,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   const tutucu = (a, R, ayak) => { const k = new THREE.Group(); const siyah = FZ.metal(0x1f2937);
     const kel = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.035, 8, 40, Math.PI * 0.9), siyah); kel.rotation.y = Math.PI / 2; kel.rotation.x = Math.PI * 1.05; k.add(kel);   // alttan saran yay kelepçe
     [-1, 1].forEach(sg => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.06), siyah); const aci = Math.PI / 2 + sg * Math.PI * 0.45; t.position.set(0, -Math.sin(aci) * (R + 0.03), Math.cos(aci) * (R + 0.03) * -1); k.add(t); });   // kelepçe uçlarındaki tırnaklar
-    if (ayak) { const ay = FZ.kaide(k, ayak - R - 0.06); ay.position.y = -R - 0.06; }
+    if (ayak) { const ay = FZ.kaide(k, ayak - R - 0.06, { oto: true }); ay.position.y = -R - 0.06; }   // tutucu ile ayak tek parça: ayak yere kadar iner
     return k; };
   FZ.mercek = (g, o = {}) => { const tur = o.tur || 'ince', a = o.a || 1, grp = new THREE.Group(); g.add(grp);
     const te = o.kenar != null ? o.kenar : (tur === 'ince' ? 0.04 * a : 0.34 * a), tc = o.orta != null ? o.orta : (tur === 'ince' ? 0.42 * a : 0.06 * a);   // kenar ve orta kalınlığı
@@ -3282,7 +3306,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 (function () {
   ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
     'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
-    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide']
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();
@@ -9915,7 +9939,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 (function () {
   const { V3, sahne, gorev, kart, kutu, top, silindir, THREE } = FZ;
   const fs = x => (+(+x).toFixed(2)).toString().replace('.', ',');
-  const Y0 = 1.6;                                  // asal eksen yüksekliği
+  const Y0 = 1.8;                                  // asal eksen yüksekliği
   const RENK = { k: 0xef4444, y: 0x22c55e, m: 0x3b82f6 };
 
   const sOp = sahne({ icon: '🔦', cam: [[0, 2.8, 12.5], [0, 1.6, 0]], plate: [16, 8, 0, 0],
@@ -9936,7 +9960,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       T.cukur = yer(FZ.kureselAyna(g, { tur: 'cukur', R: 3, a: 1.3, ayak: Y0 })); T.tumsek = yer(FZ.kureselAyna(g, { tur: 'tumsek', R: 3, a: 1.3, ayak: Y0 }));
       T.ince = yer(FZ.mercek(g, { tur: 'ince', a: 1.25, ayak: Y0 })); T.kalin = yer(FZ.mercek(g, { tur: 'kalin', a: 1.25, ayak: Y0 }));
       // cisim ve görüntü: mum (görüntü soluk, gerekirse ters)
-      T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35);
+      T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35); T.cisAyak = FZ.kaide(g, Y0, { oto: true });   // mum eksen hizasında durunca altında yere inen kaide; görüntüde kaide yoktur, yalnız mumun görüntüsü oluşur
+      T.optRay = FZ.optikRay(g, { x0: -7, x1: 7, cm: 0.1, yuk: 0.25, gen: 0.7 });   // cetvelli optik ray: 0 noktası ayna/mercek; kaideler rayın üstüne oturur
+      [T.cukur, T.tumsek, T.ince, T.kalin, T.cisAyak].forEach(o => FZ.kaideYer(o, T.optRay.ust));
+      T.dik = [0xf97316, 0xf97316, 0xa855f7, 0xa855f7].map(r => isin(r, true));   // F, F, M (2F) noktalarından raya inen hiza çizgileri
       // kırılma: iki ortam
       T.ust = kutu(g, 8, 2.2, 1.2, 0xe0f2fe, 0, Y0 + 1.1, -0.65, { op: 0.12, edge: false }); T.alt = kutu(g, 8, 2.2, 1.2, 0x3b82f6, 0, Y0 - 1.1, -0.65, { op: 0.35, edge: false });
       T.lazer = FZ.lazerCihazi(g, undefined, 0); T.lazer.scale.setScalar(0.55); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
@@ -9955,8 +9982,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       return T;
     },
     tick(S, dt, T) {
-      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
-      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
+      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.cisAyak, T.optRay, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
+      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, ...T.dik, T.eksen, T.normal].forEach(l => l.visible = false);
       T.ray.forEach((l, k) => l.material.color.setHex(S.mod === 'kirilma' ? 0xff2020 : k < 3 ? 0xfacc15 : 0x22d3ee));   // lazer ışını kırmızı (kırmızı lazer), diğer ışınlar sarı/camgöbeği
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
@@ -9979,7 +10006,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         if (ayna) { T.F1.position.set(Fx, Y0, 0); T.M1.position.set(2 * Fx, Y0, 0); tag('opE', 'F', V3(Fx, Y0 - 0.45, 0)); tag('opF', 'M', V3(2 * Fx, Y0 - 0.45, 0)); }
         else { T.F2.visible = T.M2.visible = true; T.F1.position.set(-af, Y0, 0); T.F2.position.set(af, Y0, 0); T.M1.position.set(-2 * af, Y0, 0); T.M2.position.set(2 * af, Y0, 0);
           tag('opE', 'F', V3(-af, Y0 - 0.45, 0)); tag('opF', '2F', V3(-2 * af, Y0 - 0.45, 0)); }
-        mumKoy(T.cis, -u, S.ho); T.cis.position.y = Y0; tag('opA', 'cisim', V3(-u, Y0 + H + 0.45, 0));
+        T.optRay.visible = true; [T.F1, T.F2, T.M1, T.M2].forEach((n, j) => { if (n.visible) L(T.dik[j], V3(n.position.x, Y0, 0), V3(n.position.x, T.optRay.ust, 0.36)); });   // noktaların ray cetvelindeki hizası
+        mumKoy(T.cis, -u, S.ho); T.cis.position.y = Y0; T.cisAyak.visible = true; T.cisAyak.position.set(-u, Y0, 0); tag('opA', 'cisim', V3(-u, Y0 + H + 0.45, 0));
         const P = V3(-u, Y0 + H, 0), ileri = ayna ? -1 : 1, H1 = V3(0, Y0 + H, 0), V0 = V3(0, Y0, 0);
         L(T.ray[0], P, H1); L(T.ray[2], P, V0);                     // gelen ışınlar: eksene paralel ve tepe noktasına/merkeze giden
         if (S.cevap) {
@@ -14247,12 +14275,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
           y: `K (ince kenarlı): d<sub>g</sub> = 30 cm, gerçek, ters, 6 cm · L (kalın kenarlı): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm · M (tümsek ayna): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm<br>→ <b>Aynı d ve f ile kalın kenarlı mercek ve tümsek ayna aynı boyda görüntü verir</b>: ikisi de ışığı dağıtır.`, n: ['L\'de görüntü cisimle aynı tarafta (merceğin önünde), M\'de aynanın arkasındadır.'] }],
       kur(g) { adKur('TYT10'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
-          const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55);
+          const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55), mumAyak = FZ.kaide(t, 1.1, { oto: true });   // mumun yere inen kaidesi (görüntüsü çizilmez)
+          const ray = FZ.optikRay(t, { yuk: .16, gen: .6 }), dik = [0xf97316, 0xf97316, 0xa855f7, 0xa855f7].map(r => FZ.cizgi(t, r)); FZ.kaideYer(mumAyak, ray.ust);   // cetvelli optik ray ve F/M hiza çizgileri
           const aGrup = new THREE.Group(); t.add(aGrup);
-          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .45, ayak: 1.1 }); m.position.set(0, 1.1, 0); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
+          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .45, ayak: 1.1 }); m.position.set(0, 1.1, 0); FZ.kaideYer(m, ray.ust); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
           const isin = [0, 1, 2, 3].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b })); t.add(l); return l; });
           const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'F2', 'M2', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
-          o.S.push({ t, eks, mum, gm, aGrup, mercek, isin, uz, k: null }); }
+          o.S.push({ t, eks, mum, gm, mumAyak, ray, dik, rk: null, aGrup, mercek, isin, uz, k: null }); }
         return o; },
       ciz(o, L, Hs, S, ad) { const yE = 1.1;
         // her düzeneğin gerçek kapladığı yer: solda cisim ve 2f, sağda (mercekte) 2f ve gerçek görüntü, (tümsek aynada) arkadaki odak ve görüntü
@@ -14263,10 +14292,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return;
           const H = Hs[i], ayna = aynaMi(v), fe = topla(v) ? v.f : -v.f; const kp = KAP[i]; q.t.position.set(DX.xs[i] + (kp.sol - kp.sag) / 2, 0, 0); const W = p => p.clone().add(q.t.position);   // etiketler dünya koordinatında: düzeneğin kaydırması eklenir
           Object.keys(q.mercek).forEach(k => q.mercek[k].visible = v.tur === k); q.aGrup.visible = ayna;
-          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .45, ayak: yE }); m.position.set(0, yE, 0); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
+          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .45, ayak: yE }); m.position.set(0, yE, 0); FZ.kaideYer(m, q.ray.ust); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
           FZ.setLine(q.eks, [V3(-kp.sol, yE, 0), V3(kp.sag, yE, 0)]);
+          const rk = kp.sol.toFixed(2) + kp.sag.toFixed(2); if (q.rk !== rk) { q.rk = rk; q.ray.kur(-kp.sol, kp.sag, s); }   // ray, düzeneğin kapladığı boyda; 0 noktası ayna/mercek
+          const nk = ayna ? [-fe * s, null, -2 * fe * s, null] : [-v.f * s, v.f * s, -2 * v.f * s, 2 * v.f * s];
+          q.dik.forEach((l, j) => { const x = nk[j]; if (x == null || x < -kp.sol || x > kp.sag) l.visible = false; else FZ.setLine(l, [V3(x, yE, 0), V3(x, q.ray.ust, .31)]); });   // F, M (2F) noktalarının cetveldeki hizası
           const hT = v.h * s;   // mumun ölçeği: boyu h
-          q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0);
+          q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0); q.mumAyak.position.set(-v.d * s, yE - .02, 0);
           if (ayna) { const fx = -fe * s; FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(fx, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M' + i, 'M'); FZ.show('TYT10M' + i, W(V3(2 * fx, yE, 0)), 1, 0, 26); }
           else { FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(-v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10F2' + i, 'F'); FZ.show('TYT10F2' + i, W(V3(v.f * s, yE, 0)), 1, 0, 26);
             if (!S._kisa) { FZ.setTag('TYT10M' + i, '2F'); FZ.show('TYT10M' + i, W(V3(-2 * v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M2' + i, '2F'); FZ.show('TYT10M2' + i, W(V3(2 * v.f * s, yE, 0)), 1, 0, 26); } }   // 3 düzenekte kalabalık olmasın: yalnız F
@@ -15587,7 +15619,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
           y: `Δx: 2,4 · 4,8 · 9,6 mm → <b>Δx<sub>M</sub> > Δx<sub>L</sub> > Δx<sub>K</sub></b><br>Saçakların açısal aralığı (θ) değişmez; perde uzaklaştıkça saçaklar büyür.`, n: ['Perde uzaklığı yalnız ölçeği değiştirir.'] }],
       kur(g) { adKur('UNI4'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); kutu(t, .6, .04, 4.6, 0x475569, 0, .02, -1.2, { edge: false });
-          const lz = FZ.lazerCihazi(t, undefined, (.45 - .04) / .35); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2);
+          const lz = FZ.lazerCihazi(t, undefined, (.45 - .04) / .35); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2); lz.userData.kaide.yer = .04;   // kaide optik rayın üstüne oturur (rayın üst yüzü y = 0,04)
           const yr = new THREE.Group(); t.add(yr); yr.position.set(0, .45, 0); [-1, 0, 1].forEach(j => kutu(yr, j ? .3 : .04, .5, .02, 0x111827, j * .19, 0, 0, { edge: false })); [-1, 1].forEach(j => kutu(yr, .03, .25, .03, 0x6b7280, j * .3, -.2, 0, { edge: false }));
           const cv = document.createElement('canvas'); cv.width = NX; cv.height = 4; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
           const pd = new THREE.Group(); t.add(pd); kutu(pd, PW + .1, .95, .04, 0xf8fafc, 0, 0, -.03); const ek = new THREE.Mesh(new THREE.PlaneGeometry(PW, .8), new THREE.MeshBasicMaterial({ map: tx })); ek.position.z = 0; pd.add(ek); kutu(pd, .06, .5, .06, 0x6b7280, 0, -.7, -.03);

@@ -414,12 +414,13 @@
           y: `K (ince kenarlı): d<sub>g</sub> = 30 cm, gerçek, ters, 6 cm · L (kalın kenarlı): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm · M (tümsek ayna): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm<br>→ <b>Aynı d ve f ile kalın kenarlı mercek ve tümsek ayna aynı boyda görüntü verir</b>: ikisi de ışığı dağıtır.`, n: ['L\'de görüntü cisimle aynı tarafta (merceğin önünde), M\'de aynanın arkasındadır.'] }],
       kur(g) { adKur('TYT10'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
-          const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55);
+          const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55), mumAyak = FZ.kaide(t, 1.1, { oto: true });   // mumun yere inen kaidesi (görüntüsü çizilmez)
+          const ray = FZ.optikRay(t, { yuk: .16, gen: .6 }), dik = [0xf97316, 0xf97316, 0xa855f7, 0xa855f7].map(r => FZ.cizgi(t, r)); FZ.kaideYer(mumAyak, ray.ust);   // cetvelli optik ray ve F/M hiza çizgileri
           const aGrup = new THREE.Group(); t.add(aGrup);
-          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .45, ayak: 1.1 }); m.position.set(0, 1.1, 0); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
+          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .45, ayak: 1.1 }); m.position.set(0, 1.1, 0); FZ.kaideYer(m, ray.ust); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
           const isin = [0, 1, 2, 3].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b })); t.add(l); return l; });
           const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'F2', 'M2', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
-          o.S.push({ t, eks, mum, gm, aGrup, mercek, isin, uz, k: null }); }
+          o.S.push({ t, eks, mum, gm, mumAyak, ray, dik, rk: null, aGrup, mercek, isin, uz, k: null }); }
         return o; },
       ciz(o, L, Hs, S, ad) { const yE = 1.1;
         // her düzeneğin gerçek kapladığı yer: solda cisim ve 2f, sağda (mercekte) 2f ve gerçek görüntü, (tümsek aynada) arkadaki odak ve görüntü
@@ -430,10 +431,13 @@
         o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return;
           const H = Hs[i], ayna = aynaMi(v), fe = topla(v) ? v.f : -v.f; const kp = KAP[i]; q.t.position.set(DX.xs[i] + (kp.sol - kp.sag) / 2, 0, 0); const W = p => p.clone().add(q.t.position);   // etiketler dünya koordinatında: düzeneğin kaydırması eklenir
           Object.keys(q.mercek).forEach(k => q.mercek[k].visible = v.tur === k); q.aGrup.visible = ayna;
-          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .45, ayak: yE }); m.position.set(0, yE, 0); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
+          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .45, ayak: yE }); m.position.set(0, yE, 0); FZ.kaideYer(m, q.ray.ust); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
           FZ.setLine(q.eks, [V3(-kp.sol, yE, 0), V3(kp.sag, yE, 0)]);
+          const rk = kp.sol.toFixed(2) + kp.sag.toFixed(2); if (q.rk !== rk) { q.rk = rk; q.ray.kur(-kp.sol, kp.sag, s); }   // ray, düzeneğin kapladığı boyda; 0 noktası ayna/mercek
+          const nk = ayna ? [-fe * s, null, -2 * fe * s, null] : [-v.f * s, v.f * s, -2 * v.f * s, 2 * v.f * s];
+          q.dik.forEach((l, j) => { const x = nk[j]; if (x == null || x < -kp.sol || x > kp.sag) l.visible = false; else FZ.setLine(l, [V3(x, yE, 0), V3(x, q.ray.ust, .31)]); });   // F, M (2F) noktalarının cetveldeki hizası
           const hT = v.h * s;   // mumun ölçeği: boyu h
-          q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0);
+          q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0); q.mumAyak.position.set(-v.d * s, yE - .02, 0);
           if (ayna) { const fx = -fe * s; FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(fx, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M' + i, 'M'); FZ.show('TYT10M' + i, W(V3(2 * fx, yE, 0)), 1, 0, 26); }
           else { FZ.setTag('TYT10F' + i, 'F'); FZ.show('TYT10F' + i, W(V3(-v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10F2' + i, 'F'); FZ.show('TYT10F2' + i, W(V3(v.f * s, yE, 0)), 1, 0, 26);
             if (!S._kisa) { FZ.setTag('TYT10M' + i, '2F'); FZ.show('TYT10M' + i, W(V3(-2 * v.f * s, yE, 0)), 1, 0, 26); FZ.setTag('TYT10M2' + i, '2F'); FZ.show('TYT10M2' + i, W(V3(2 * v.f * s, yE, 0)), 1, 0, 26); } }   // 3 düzenekte kalabalık olmasın: yalnız F

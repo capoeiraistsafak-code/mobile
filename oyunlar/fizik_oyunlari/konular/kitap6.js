@@ -14,7 +14,7 @@
 (function () {
   const { V3, sahne, gorev, kart, kutu, top, silindir, THREE } = FZ;
   const fs = x => (+(+x).toFixed(2)).toString().replace('.', ',');
-  const Y0 = 1.6;                                  // asal eksen yüksekliği
+  const Y0 = 1.8;                                  // asal eksen yüksekliği
   const RENK = { k: 0xef4444, y: 0x22c55e, m: 0x3b82f6 };
 
   const sOp = sahne({ icon: '🔦', cam: [[0, 2.8, 12.5], [0, 1.6, 0]], plate: [16, 8, 0, 0],
@@ -35,7 +35,10 @@
       T.cukur = yer(FZ.kureselAyna(g, { tur: 'cukur', R: 3, a: 1.3, ayak: Y0 })); T.tumsek = yer(FZ.kureselAyna(g, { tur: 'tumsek', R: 3, a: 1.3, ayak: Y0 }));
       T.ince = yer(FZ.mercek(g, { tur: 'ince', a: 1.25, ayak: Y0 })); T.kalin = yer(FZ.mercek(g, { tur: 'kalin', a: 1.25, ayak: Y0 }));
       // cisim ve görüntü: mum (görüntü soluk, gerekirse ters)
-      T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35);
+      T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35); T.cisAyak = FZ.kaide(g, Y0, { oto: true });   // mum eksen hizasında durunca altında yere inen kaide; görüntüde kaide yoktur, yalnız mumun görüntüsü oluşur
+      T.optRay = FZ.optikRay(g, { x0: -7, x1: 7, cm: 0.1, yuk: 0.25, gen: 0.7 });   // cetvelli optik ray: 0 noktası ayna/mercek; kaideler rayın üstüne oturur
+      [T.cukur, T.tumsek, T.ince, T.kalin, T.cisAyak].forEach(o => FZ.kaideYer(o, T.optRay.ust));
+      T.dik = [0xf97316, 0xf97316, 0xa855f7, 0xa855f7].map(r => isin(r, true));   // F, F, M (2F) noktalarından raya inen hiza çizgileri
       // kırılma: iki ortam
       T.ust = kutu(g, 8, 2.2, 1.2, 0xe0f2fe, 0, Y0 + 1.1, -0.65, { op: 0.12, edge: false }); T.alt = kutu(g, 8, 2.2, 1.2, 0x3b82f6, 0, Y0 - 1.1, -0.65, { op: 0.35, edge: false });
       T.lazer = FZ.lazerCihazi(g, undefined, 0); T.lazer.scale.setScalar(0.55); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
@@ -54,8 +57,8 @@
       return T;
     },
     tick(S, dt, T) {
-      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
-      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
+      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.cisAyak, T.optRay, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
+      hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, ...T.dik, T.eksen, T.normal].forEach(l => l.visible = false);
       T.ray.forEach((l, k) => l.material.color.setHex(S.mod === 'kirilma' ? 0xff2020 : k < 3 ? 0xfacc15 : 0x22d3ee));   // lazer ışını kırmızı (kırmızı lazer), diğer ışınlar sarı/camgöbeği
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
@@ -78,7 +81,8 @@
         if (ayna) { T.F1.position.set(Fx, Y0, 0); T.M1.position.set(2 * Fx, Y0, 0); tag('opE', 'F', V3(Fx, Y0 - 0.45, 0)); tag('opF', 'M', V3(2 * Fx, Y0 - 0.45, 0)); }
         else { T.F2.visible = T.M2.visible = true; T.F1.position.set(-af, Y0, 0); T.F2.position.set(af, Y0, 0); T.M1.position.set(-2 * af, Y0, 0); T.M2.position.set(2 * af, Y0, 0);
           tag('opE', 'F', V3(-af, Y0 - 0.45, 0)); tag('opF', '2F', V3(-2 * af, Y0 - 0.45, 0)); }
-        mumKoy(T.cis, -u, S.ho); T.cis.position.y = Y0; tag('opA', 'cisim', V3(-u, Y0 + H + 0.45, 0));
+        T.optRay.visible = true; [T.F1, T.F2, T.M1, T.M2].forEach((n, j) => { if (n.visible) L(T.dik[j], V3(n.position.x, Y0, 0), V3(n.position.x, T.optRay.ust, 0.36)); });   // noktaların ray cetvelindeki hizası
+        mumKoy(T.cis, -u, S.ho); T.cis.position.y = Y0; T.cisAyak.visible = true; T.cisAyak.position.set(-u, Y0, 0); tag('opA', 'cisim', V3(-u, Y0 + H + 0.45, 0));
         const P = V3(-u, Y0 + H, 0), ileri = ayna ? -1 : 1, H1 = V3(0, Y0 + H, 0), V0 = V3(0, Y0, 0);
         L(T.ray[0], P, H1); L(T.ray[2], P, V0);                     // gelen ışınlar: eksene paralel ve tepe noktasına/merkeze giden
         if (S.cevap) {
