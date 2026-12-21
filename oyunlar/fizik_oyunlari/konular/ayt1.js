@@ -69,7 +69,10 @@
   const s2 = sahne({ icon: '🚣', cam: [[0, 3.6, 7.6], [0, 0, 3.6]], plate: [32, 17, 0, 0],
     // kamera kayığı izler: kayık hareket ederken (ya da yeni soruda yeri değişince) ona bakar; durunca kamera sabit kalır (false),
     // böylece akış motoru sahnenin bittiğini anlar
-    takip: (S, o) => { if (!o || !o.kayik) return null; const p = o.kayik.position, yeni = !o._kp || o._kp.distanceToSquared(p) > 1e-8; o._kp = p.clone(); return S.kos || yeni ? p.clone() : false; },
+    takip: (S, o) => { if (!o || !o.kayik) return null; const p = o.kayik.position, yeni = !o._kp || o._kp.distanceToSquared(p) > 1e-8; o._kp = p.clone();
+      if (S.kos) return p.clone();                                                             // kayık gidiyor: izle
+      if (yeni) camGoal([p.x, p.y + 3.6, p.z + 4], [p.x, p.y, p.z], false);                    // yeni soruda kayığın yeri değişti: kamerayı çevir (hareket sayılmaz)
+      return false; },
     data: [['Nehir genişliği', 'görevde verilir'], ['İskele boyu', 'önemsiz']],
     S0: () => ({ vk: 4, va: 3, gen: 60, kos: 0, tt: 0 }),
     kur(g) {

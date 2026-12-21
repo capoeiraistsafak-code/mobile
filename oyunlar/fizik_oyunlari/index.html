@@ -1538,7 +1538,7 @@ function showOnly(M) { GRUPLAR.forEach(g => g.visible = g === M.group); }
 
 function startMission(M) {
   if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(false, true); }
-  PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
+  PANEL.qc = PANEL.board = false; sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; if (window.AKIS) AKIS.hazirlik = null; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
   showOnly(M); M.reset(); tagSifirla(); if ($('ozelPanel')) $('ozelPanel').classList.add('hide');
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
   $('tNo').textContent = (M.etiketAd ? M.etiketAd + ' ' : M.ders ? 'DERS ' : 'GÖREV ') + M.no; $('tYil').classList.toggle('hide', !!M.ders); $('tTitle').textContent = M.name; $('tTask').textContent = '';
@@ -1557,12 +1557,12 @@ function next() {
   const M = GAME.M; GAME.i++; const st = M.steps[GAME.i]; setTimeout(gezYaz); setTimeout(formulYaz);
   $('go').classList.add('hide');
   if (!st) return finish();
-  if (window.AKIS) AKIS.adimDegisti(st);
+  if (window.AKIS) { AKIS.adimDegisti(st); if (!(st.q || st.k || st.p || st.x)) AKIS.hazirlikAdimi(st, GAME.i); }   // soru öncesi animasyon adımları kaydedilir
   if (st.sub !== undefined) sub(st.sub);
   if (st.do) st.do(M.S, M);
-  if (st.go) { goBtn(st.go); GAME.goFn = next; }
+  if (st.go) { const goster = () => { goBtn(st.go); GAME.goFn = next; }; if (window.AKIS) AKIS.goAdimi(GAME.i, goster, next); else goster(); }   // AKIŞ MOTORU: arkasından hareket gelmeyen boş düğme adımı geçilir
   else if (st.until) GAME.wait = st.until;
-  else if (st.wait) GAME.timer = st.wait;
+  else if (st.wait) { GAME.timer = st.wait; if (window.AKIS) AKIS.beklemeAdimi(GAME.i); }   // AKIŞ MOTORU: hareketsiz bekleme geçilir
   else if (st.q) (window.AKIS ? AKIS.soruOncesi(st, () => ask(st.q)) : ask(st.q));   // AKIŞ MOTORU: önce hikâye, soru anında dur
   else if (st.k) anlat(st.k);
   else if (st.p) tahmin(st.p);
@@ -1575,7 +1575,7 @@ function next() {
 // Hedef adıma kadar bütün adımlar sessizce ve hızlıca yeniden oynatılır; böylece 3D sahne o adımdaki doğru durumda olur.
 const etkilesimli = st => !!(st && (st.q || st.k || st.p || st.x));
 function adimaGit(hedef) {
-  if (window.AKIS) AKIS.iptal();
+  if (window.AKIS) { AKIS.iptal(); AKIS.hazirlik = null; }
   if (CANL.aktif) { const b = CANL.bitir; CANL.bitti0 = true; const eskiNext = next; clearTimeout(CANL.aktif); CANL.aktif = null; $('canlEt').classList.add('hide'); ['board', 'palet', 'paletMini', 'tabQ', 'tabB', 'sub', 'cards'].forEach(id => { if ($(id)) $(id).style.visibility = ''; }); }
   const M = GAME.M; if (!M || GAME.mode !== 'game') return; hedef = Math.max(0, Math.min(M.steps.length, hedef));
   const first = GAME.first, sus = {}; Object.keys(SFX).forEach(k => { if (typeof SFX[k] === 'function') { sus[k] = SFX[k]; SFX[k] = () => {}; } });
@@ -1602,7 +1602,9 @@ function gezHedef(yon) { const M = GAME.M; if (!M) return -1; const L = M.steps;
   if (yon > 0) { for (let i = GAME.i + 1; i < L.length; i++) if (etkilesimli(L[i])) return i; return -1; }
   const bas = etkilesimli(L[GAME.i]) ? GAME.i - 1 : GAME.i - 1; for (let i = bas; i >= 0; i--) if (etkilesimli(L[i]) && i < GAME.i) return i; return -1; }
 function gezYaz() { if (!GAME.M) return; $('bOnc').disabled = gezHedef(-1) < 0; $('bSon').disabled = gezHedef(1) < 0; }
-function gez(yon) { const h = gezHedef(yon); if (h < 0) return; SFX.click(); adimaGit(h); }
+function gez(yon) { let h = gezHedef(yon); if (h < 0) return; SFX.click();
+  const L = GAME.M.steps; while (h > 0 && !etkilesimli(L[h - 1])) h--;   // sorunun en başına: soru öncesi animasyonu da oynasın
+  adimaGit(h); }
 $('bOnc').onclick = () => gez(-1); $('bSon').onclick = () => gez(1);
 
 function ask(q) {
