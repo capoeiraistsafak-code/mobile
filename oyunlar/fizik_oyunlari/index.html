@@ -1632,7 +1632,7 @@ function ask(q) {
 function soruSigdir(q) { $('opts').classList.toggle('bes', q.o.length > 4); const qt = $('qt'), qc = $('qc'); qt.style.fontSize = ''; let f = 34;
   while (qc.scrollHeight > qc.clientHeight + 2 && f > 24) { f -= 2; qt.style.fontSize = f + 'px'; } }
 // ---- Konu anlatımı kartları: tür etiketiyle (MERAK, KAVRAM, ÇÖZÜMLÜ ÖRNEK, DİKKAT, ÖZET...) ----
-const TURLER = { merak: ['MERAK', '#8b5cf6'], tanim: ['TANIM · NEDİR?', '#0f766e'], tarih: ['KİM BULDU · BİRİM · ÖLÇME', '#a16207'], kavram: ['KAVRAM', '#2563eb'], gozlem: ['GÖZLEM', '#0891b2'], ornek: ['ÇÖZÜMLÜ ÖRNEK', '#16a34a'], dikkat: ['DİKKAT · KAVRAM YANILGISI', '#dc2626'], ozet: ['ÖZET', '#F5A300'], gunluk: ['GÜNLÜK HAYAT', '#db2777'] };
+const TURLER = { merak: ['MERAK', '#8b5cf6'], tanim: ['TANIM · NEDİR?', '#0f766e'], tarih: ['KİM BULDU · BİRİM · ÖLÇME', '#a16207'], kavram: ['KAVRAM', '#2563eb'], gozlem: ['GÖZLEM', '#0891b2'], ornek: ['ÇÖZÜMLÜ ÖRNEK', '#16a34a'], dikkat: ['PÜF NOKTASI · DİKKAT', '#dc2626'], ozet: ['ÖZET', '#F5A300'], gunluk: ['GÜNLÜK HAYAT', '#db2777'] };
 function kartBasla(etiket, renk, baslik) {
   $('qn').textContent = etiket; $('qn').style.background = renk; $('qn').style.color = '#fff';
   $('qt').innerHTML = baslik; $('qt').classList.add('ders'); $('opts').innerHTML = ''; $('fb').textContent = ''; $('fb').className = ''; $('qnext').classList.add('hide'); $('sol').innerHTML = '';
@@ -2380,6 +2380,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/son.js"></script>
 <script src="konular/osym_bicim.js"></script>
 <script src="konular/osym_secenek.js"></script>
+<script src="konular/az_oz.js"></script>
 <script src="konular/akis.js"></script>
 <script src="konular/yorum_motor.js"></script>
 <script src="konular/yorum_basinc.js"></script>
