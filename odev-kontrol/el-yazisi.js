@@ -1083,7 +1083,7 @@ EKRAN.elyazi = (el) => {
           <p class="small" style="margin-top:0">Kalemle toplanan: <b>${kalem.filter((o) => o.tur === "harf").length}</b> harf, <b>${kalem.filter((o) => o.tur === "rakam").length}</b> rakam · ${kisiler.length} kişi.</p>
           <p class="small muted">Eğitim arka planda yapılır; program yavaşlamaz. Yeni hâl eskisinden kötüyse kabul edilmez, eski hâl korunur.</p>
           <div class="toolbar"><button class="btn primary" id="eyEgit" ${YZ.egitimde || !YZ.hazir || !kalem.length ? "disabled" : ""}>🧠 Yapay zekâyı bu el yazılarıyla eğit</button></div>
-          <p class="small" id="eyEgitimDurum">${YZ.egitimde ? `<span class="spinner"></span> ${esc(YZ.ilerleme)}` : ""}</p></div>
+          <p class="small" id="eyEgitimDurum" data-canli="yz-ilerleme">${YZ.egitimde ? `<span class="spinner"></span> ${esc(YZ.ilerleme)}` : ""}</p></div>
         <div class="card"><h2>💾 Eğitim yedeği</h2>
           <p class="small muted" style="margin-top:0">Yapay zekânın bütün eğitimi tek dosyaya (.okyz) kaydedilir ve programın <b>her yeni sürümünde</b> yüklenebilir. Yükleme eski eğitimi silmez, birleştirir. Yeni sürümü açtığınızda ilk iş bu yedeği yükleyin.</p>
           <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div></div>
@@ -1241,9 +1241,9 @@ function eyOrneklerHtml(kisi, kucukResim) {
 }
 // Eğitim ilerlemesi bu ekranda yalnızca durum satırını günceller (yazıyı bölmez).
 window.YZIsci?.dinle((o) => {
-  if (o.tip !== "ilerleme" || G.tab !== "elyazi") return;
-  const e = document.getElementById("eyEgitimDurum");
-  if (e && YZ.egitimde) e.innerHTML = `<span class="spinner"></span> ${esc(YZ.ilerleme)}`;
+  // El Yazısı'nda eğitim ilerlemesi (ortak ekran motorunun canlı alanı).
+  if (o.tip !== "ilerleme" || G.tab !== "elyazi" || !YZ.egitimde) return;
+  Ekran.canli("yz-ilerleme", `<span class="spinner"></span> ${esc(YZ.ilerleme)}`);
 });
 window.addEventListener("resize", () => {
   if (G.tab === "elyazi") eyCubukGuncelle();

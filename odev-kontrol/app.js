@@ -189,14 +189,9 @@ function oranCubugu(oran) {
   return `<span class="bar"><span class="bar-dolu ${r}" style="width:${oran}%"></span></span><b class="small">%${oran}</b>`;
 }
 
-// Resimler için geçici adresler; ekran yeniden çizilince serbest bırakılır.
-let adresler = [];
-const adresi = (blob) => {
-  if (!blob) return "";
-  const u = URL.createObjectURL(blob);
-  adresler.push(u);
-  return u;
-};
+// Resimler için ekran adresleri: ortak ekran motoru (Motor/ekran.js) aynı resme aynı adresi verir,
+// kullanılmayanları çizimden sonra bırakır.
+const adresi = (blob) => Ekran.adres(blob);
 const dosyaSec = ({ coklu = false, tur = "image/*", klasor = false, kamera = false } = {}) =>
   new Promise((resolve) => {
     const inp = document.createElement("input");
@@ -1030,7 +1025,8 @@ window.YZIsci?.dinle((o) => {
   if (o.tip === "ilerleme" && o.mod === "elle" && YZ.egitimde) {
     YZ.ilerleme = `${AG_ADI[o.tur]} ağı eğitiliyor: ${o.epoch}/${o.toplam}`;
     motorDurumu();
-    if (G.tab === "yz") yenidenCiz();
+    // Bütün sayfa değil, yalnız ilerleme yazısı yenilenir (ekran akıcı kalır).
+    Ekran.canli("yz-ilerleme", `<span class="spinner"></span> ${esc(YZ.ilerleme)}`);
   }
   if (o.tip === "adim") GERCEK_EGITIM.ekle(o);
 });
@@ -2404,12 +2400,16 @@ function odevDurumu(odev, ogrId) {
 const ornekVar = () => STORES.some((s) => list(s, (x) => x.ornek).length);
 let ornekYukleniyor = false;
 async function ornekVeriYukle() {
+  if (ornekYukleniyor || excelMesgul) return toast("Önceki işlem bitmeden yenisi başlatılamaz.");
+  ornekYukleniyor = true; // kütüphane yüklenirken ikinci tıklama yeni bir yükleme başlatmasın
+  ciz();
   await Kutuphane.yukle("ornek").catch(() => {});
   const V = window.ORNEK_VERI;
-  if (!V) return sonucKarti(false, "Örnek veriler bulunamadı", ["vendor klasöründeki ornek-veri.js dosyası eksik."]);
-  if (ornekYukleniyor || excelMesgul) return toast("Önceki işlem bitmeden yenisi başlatılamaz.");
-  ornekYukleniyor = true;
-  ciz();
+  if (!V) {
+    ornekYukleniyor = false;
+    ciz();
+    return sonucKarti(false, "Örnek veriler bulunamadı", ["vendor klasöründeki ornek-veri.js dosyası eksik."]);
+  }
   try {
     await ornekVeriSil(true);
     const blob = (b64) => new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/jpeg" });
@@ -2485,8 +2485,7 @@ function git(tab, durum) {
 }
 const EKRAN = {};
 function ciz() {
-  adresler.forEach((u) => URL.revokeObjectURL(u));
-  adresler = [];
+  Ekran.turBasla();
   const el = document.getElementById(`tab-${G.tab}`);
   try {
     EKRAN[G.tab](el);
@@ -2494,6 +2493,7 @@ function ciz() {
     console.error(e);
     el.innerHTML = `<div class="card uyari">⚠ ${esc(e.message)}</div>`;
   }
+  Ekran.turBitir();
   motorDurumu();
 }
 // Arka planda iş bitince ekranı tazele (yazı yazılırken bölmeden).
@@ -3301,7 +3301,7 @@ EKRAN.yz = (el) => {
     <div class="yanyana">
       <div>
         <div class="card"><h2>Eğitim</h2>
-          ${YZ.egitimde ? `<p><span class="spinner"></span> ${esc(YZ.ilerleme)}</p>` : `<p class="muted small" style="margin-top:0">${ogretmen || dosyaOrnek ? `${ogretmen} öğretmen düzeltmesi, ${dosyaOrnek} dosya örneği var.` : "Henüz örnek yok. Ödev Kontrol'de bir sayfanın sonucunu açıp yanlış okunanları düzeltin ya da yukarıdan dosya ekleyin."}</p>`}
+          ${YZ.egitimde ? `<p data-canli="yz-ilerleme"><span class="spinner"></span> ${esc(YZ.ilerleme)}</p>` : `<p class="muted small" style="margin-top:0">${ogretmen || dosyaOrnek ? `${ogretmen} öğretmen düzeltmesi, ${dosyaOrnek} dosya örneği var.` : "Henüz örnek yok. Ödev Kontrol'de bir sayfanın sonucunu açıp yanlış okunanları düzeltin ya da yukarıdan dosya ekleyin."}</p>`}
           <div class="toolbar"><button class="btn primary" id="yzEgit" ${YZ.egitimde || !YZ.hazir ? "disabled" : ""}>🧠 Şimdi eğit</button></div>
           <div class="form-grid">
             <label>Şıkları yapay zekâ okusun<select id="yzKullan"><option value="1" ${A.yzKullan ? "selected" : ""}>Evet</option><option value="0" ${!A.yzKullan ? "selected" : ""}>Hayır (eşik kuralı)</option></select></label>
