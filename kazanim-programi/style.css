@@ -1227,3 +1227,13 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 
 /* Etüt kutusu başlığının türü: Kazanım / Konu */
 .etut-tur { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
+
+/* Seçim düğmeleri (Konulara göre / Kazanımlara göre, Tüm / İşlenmiş / İşlenmemiş konular): seçili olan dolu ve ✓ işaretli */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--chip); border: 2px solid var(--chip-line); vertical-align: middle; }
+.seg button { border: 2px solid transparent; background: transparent; color: var(--muted); font: 700 13px var(--font-govde); padding: 5px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s, transform .1s; }
+.seg button:hover:not(.active) { color: var(--primary); background: var(--card); border-color: var(--chip-line); }
+.seg button:active { transform: scale(.96); }
+.seg button.active { background: var(--primary); color: var(--primary-ink, #fff); border-color: var(--primary); font-weight: 800; box-shadow: 0 2px 8px var(--shadow); }
+.seg button.active::before { content: '✓ '; }
+.seg button:focus-visible { outline: 3px solid var(--primary-soft); outline-offset: 1px; }
+@media print { .seg button.active { background: none; color: #000; border-color: #000; } }
