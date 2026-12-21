@@ -39,6 +39,11 @@ Kullanıcının ElevenLabs kredisi sınırlıdır (aylık 30.000). Daha önce bi
 14. **Konu anlatımında Verilenler ve Notlar boş kalmaz:** Verilenler kutusunda o ana kadarki formüller, Notlar'da kartın açıklaması (ne, neden öyle) ve formüller yer alır.
 
 
+# 🏹 VEKTÖR OKU MODÜLÜ (bütün oklar tek yerden)
+
+Fizik oyunlarındaki bütün vektör okları (kuvvet, hız, ivme, alan…) `oyunlar/fizik_oyunlari/konular/vektor_oku.js` içindeki **VektorOku** sınıfından (`VEKTOR` / `FZ.VEKTOR`) üretilir; `arrow()`, `setArrow()`, `FZ.ok()` bu modülü kullanır. Onaylanan tasarım (**D**): okçuluk oku gibi **saydam ince sap** (arkadaki cisim görünür) + **ince, uzun, parlak uç** (yön ilk bakışta anlaşılır); okun toplam boyu vektörün büyüklüğüne eşittir (gerçek oran). Ok görünümü değişecekse yalnız bu dosya değişir; konu dosyalarında elle koni/silindir ok yapılmaz.
+
+
 # 🤖 AJAN SİSTEMİ (aç / kapa)
 
 Bu projede 4 yardımcı ajan vardır (tanımlar ve çalışma kuralları: `.claude/ajanlar/AJANLAR.md`):
