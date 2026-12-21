@@ -28,8 +28,8 @@
       T.eksen = isin(0xe5e7eb, true); T.normal = isin(0xffffff, true);
       T.spekt = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0xa855f7].map(r => isin(r));
       // düzlem ayna + açılı ikinci ayna
-      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 0); T.ayna.children[T.ayna.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
-      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 1.2); T.ayna2.children[T.ayna2.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
+      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 0); T.ayna.children[T.ayna.children.length - 1].material = FZ.aynaMat(); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
+      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 1.2); T.ayna2.children[T.ayna2.children.length - 1].material = FZ.aynaMat(); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
       // küresel aynalar (R = 3, cam kabuk: gümüş ön yüz, boyalı arka) ve mercekler (saydam mavi cam: ince kenarlı çift dışbükey, kalın kenarlı çift içbükey) — siyah tutucu ve ayak ile
       const yer = m => { m.position.set(0, Y0, 0); return m; };
       T.cukur = yer(FZ.kureselAyna(g, { tur: 'cukur', R: 3, a: 1.3, ayak: Y0 })); T.tumsek = yer(FZ.kureselAyna(g, { tur: 'tumsek', R: 3, a: 1.3, ayak: Y0 }));

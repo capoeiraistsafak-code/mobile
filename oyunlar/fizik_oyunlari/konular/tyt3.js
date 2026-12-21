@@ -133,7 +133,8 @@
     data: [['Yansıma', 'gelme açısı = yansıma açısı']],
     S0: () => ({ d: 2, isin: 0, gor: 0 }),
     kur(g) {
-      { const ay = kutu(g, 0.12, 2.2, 7, 0xe8edf2, 0, 1.1, 0); ay.material = FZ.metal(0xe8edf2); kutu(g, 0.05, 2.2, 7, 0x3f4652, 0.085, 1.1, 0); }   // düzlem ayna: gümüş ön yüz, boyalı arka kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, 3.55); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, -3.55);   // aynanın iki yan çerçevesi
+      { const ay = kutu(g, 0.12, 2.2, 7, 0xe8edf2, 0, 1.1, 0); ay.material = FZ.aynaMat(); kutu(g, 0.05, 2.2, 7, 0x3f4652, 0.085, 1.1, 0); }   // düzlem ayna: gümüş folyo ön yüz, boyalı arka
+      kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, 3.55); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, -3.55);   // aynanın iki yan çerçevesi
       const cisim = FZ.mum(g, 1.15);   // cisim: yanan mum
       const goruntu = FZ.mum(g, 1.15, 0.35);   // görüntü: soluk mum (aynanın arkasında)
       const goz = FZ.goz(g, 0.18, 0.6); goz.position.set(-3.5, 0.6, 2.6);

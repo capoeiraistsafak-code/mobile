@@ -403,13 +403,20 @@
     kenar.rotation.z = Math.PI / 2; grp.add(kenar);
     if (o.tutucu !== false) grp.add(tutucu(a, a, o.ayak));
     grp.userData.cam = cam; return grp; };
+  // AYNA YÜZÜ: parlak gümüş folyo görünümü. Gerçek zamanlı yansıma YOK (sistemi yavaşlatmasın diye): bir kez çizilen sahte bir parlama dokusu (açık üst, koyu alt, parlak şeritler) kullanılır; ek çizim maliyeti yoktur.
+  let AYNA_ENV = null;
+  FZ.aynaMat = (o = {}) => { if (!AYNA_ENV) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+      const gr = c.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#cfd8e3'); gr.addColorStop(0.55, '#5b6676'); gr.addColorStop(1, '#1e2530'); c.fillStyle = gr; c.fillRect(0, 0, 256, 128);
+      [[30, 14], [95, 8], [150, 20], [215, 10]].forEach(([x, w]) => { const sg = c.createLinearGradient(x - w, 0, x + w, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.85)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(x - w, 0, 2 * w, 128); });   // folyo parlama şeritleri
+      AYNA_ENV = new THREE.CanvasTexture(cv); AYNA_ENV.mapping = THREE.EquirectangularReflectionMapping; }
+    return new THREE.MeshPhongMaterial({ color: 0xf1f5f9, specular: 0xffffff, shininess: 300, envMap: AYNA_ENV, combine: THREE.MixOperation, reflectivity: 0.8, side: o.cift ? THREE.DoubleSide : THREE.FrontSide }); };
   // KÜRESEL AYNA: eşit kalınlıkta cam kabuk; yansıtan yüz cisme (−x) bakar: gümüş kaplama; arka yüz koyu boyalı. R: eğrilik yarıçapı (R = 2f).
   // çukur: eğrilik merkezi önde (x = −R); tümsek: merkez arkada (x = +R).
   FZ.kureselAyna = (g, o = {}) => { const tur = o.tur || 'cukur', a = o.a || 1, R = Math.max(o.R || 3, a * 1.05), t = o.kal || 0.06 * a, grp = new THREE.Group(); g.add(grp);
     const sg = tur === 'cukur' ? 1 : -1, N = 20, on = [], arka = [];
     for (let i = 0; i <= N; i++) { const r = a * i / N, z = R - Math.sqrt(R * R - r * r); on.push(new THREE.Vector2(r, sg * z)); arka.push(new THREE.Vector2(r, sg * z - t)); }   // lathe y = −x (dünya)
     const lat = (pts, mat) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), mat); m.rotation.z = Math.PI / 2; grp.add(m); return m; };
-    lat(on, new THREE.MeshPhongMaterial({ color: 0xe8edf2, specular: 0xffffff, shininess: 220, side: THREE.DoubleSide }));   // gümüş ayna yüzü
+    lat(on, FZ.aynaMat({ cift: true }));   // gümüş ayna yüzü
     lat(arka, new THREE.MeshPhongMaterial({ color: 0x3f4652, shininess: 20, side: THREE.DoubleSide }));                       // boyalı arka yüz
     lat([on[N], arka[N]], new THREE.MeshPhongMaterial({ color: 0x9fb8c8, specular: 0xffffff, shininess: 120, side: THREE.DoubleSide }));   // camın kenarı
     if (o.tutucu !== false) { const k = tutucu(a, a, o.ayak); k.position.x = -sg * (R - Math.sqrt(R * R - a * a)) + 0.03; grp.add(k); }
