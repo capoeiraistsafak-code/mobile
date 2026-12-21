@@ -22,6 +22,9 @@ def gom(yol):
 h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
 # Her <script src="..."> etiketinin yerine dosyanın içeriği konur.
 h = re.sub(r'<script src="([^"]+)"[^>]*></script>',
-           lambda m: '<script' + (' id="cvjs"' if 'opencv' in m.group(1) else '') + '>\n' + gom(m.group(1)) + '\n</script>', h)
+           lambda m: '<script>\n' + gom(m.group(1)) + '\n</script>', h)
+# Sonradan yüklenen kütüphaneler (Motor/yukleyici.js): kod yer tutucunun içine konur, gerekince çalıştırılır.
+h = re.sub(r'<script type="text/plain" data-gec="([^"]+)" data-src="([^"]+)"></script>',
+           lambda m: '<script type="text/plain" data-gec="' + m.group(1) + '" data-src="' + m.group(2) + '">\n' + gom(m.group(2)) + '\n</script>', h)
 open('OdevKontrol.html', 'w', encoding='utf-8').write(h)
 print('OdevKontrol.html hazır:', round(len(h.encode('utf-8')) / 1e6, 1), 'MB')

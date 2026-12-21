@@ -19,7 +19,12 @@
    Klasör (PaddleOCR/) silinirse program yalnız kendi ağıyla çalışmaya devam eder. */
 (function () {
   "use strict";
-  const V = window.PADDLE_VERI;
+  // Model verisi (paddle-veri.js, 13 MB) açılışta değil, ilk okumada yüklenir (Motor/yukleyici.js).
+  // Harf listesi ve sürüm küçük olduğu için burada da durur (öğrenci ağı açılışta bunlara bakar).
+  // hazirla.py başka bir alfabe üretirse bu liste de değişmeli; yüklenince veri dosyasındaki liste esas alınır.
+  let V = null;
+  let ANAHTAR = ["", " ", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", "_", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "°", "²", "Ç", "Ö", "×", "Ü", "â", "ç", "ö", "û", "ü", "ğ", "ı", "Ş", "ş", "—", "’", "“", "”", "…", "{", "}", "\\", "|", "@", "^", "÷", "·", "±", "≠", "≤", "≥", "∞", "√", "€", "³", "π", "₺", "–", " "];
+  let SURUM = "PP-OCRv5_mobile_rec latin-128";
   const durum = { hazir: false, hata: null, yukleniyor: null, sure: 0, okunan: 0 };
   let isci = null;
   let sira = 0;
@@ -90,7 +95,14 @@ self.onmessage = async (e) => {
   function kur() {
     if (durum.yukleniyor) return durum.yukleniyor;
     durum.yukleniyor = (async () => {
-      if (!V) throw new Error("PaddleOCR verisi (PaddleOCR/paddle-veri.js) bulunamadı.");
+      await window.Kutuphane.yukle("paddle").catch(() => {});
+      V = window.PADDLE_VERI;
+      if (!V) {
+        durum.yok = true; // klasör silinmiş: bir daha denenmez, program kendi ağıyla devam eder
+        throw new Error("PaddleOCR verisi (PaddleOCR/paddle-veri.js) bulunamadı.");
+      }
+      ANAHTAR = V.anahtar;
+      SURUM = V.surum;
       const t0 = performance.now();
       const adres = URL.createObjectURL(new Blob([V.ort, "\n", ISCI_KODU], { type: "text/javascript" }));
       isci = new Worker(adres); // klasik işçi: dosyadan (file://) açılan sayfada modül işçisi açılmıyor
@@ -107,6 +119,10 @@ self.onmessage = async (e) => {
       };
       const [wasm, model] = await Promise.all([gzAc(V.wasm), gzAc(V.model)]);
       await gonder("kur", { wasm, model, anahtar: V.anahtar }, [wasm, model]);
+      // Model işçiye geçti: sayfadaki büyük metne artık gerek yok.
+      delete V.ort;
+      delete V.wasm;
+      delete V.model;
       durum.hazir = true;
       durum.sure = Math.round(performance.now() - t0);
       return true;
@@ -154,5 +170,16 @@ self.onmessage = async (e) => {
     }
     return Math.max(0, 1 - o[b.length] / Math.max(a.length, b.length));
   }
-  window.PaddleOkuyucu = { benzerlik, var: !!(V && window.KelimeResmi), durum, kur, oku, anahtar: V ? V.anahtar : [], surum: V ? V.surum : null };
+  window.PaddleOkuyucu = {
+    benzerlik, durum, kur, oku,
+    get var() {
+      return !durum.yok && !!window.KelimeResmi && !!window.Kutuphane?.var("paddle");
+    },
+    get anahtar() {
+      return this.var ? ANAHTAR : [];
+    },
+    get surum() {
+      return this.var ? SURUM : null;
+    },
+  };
 })();

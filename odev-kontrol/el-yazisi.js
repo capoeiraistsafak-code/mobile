@@ -1004,6 +1004,7 @@ function eyTaramaHtml() {
       <span class="small muted" id="eyOgrenSay">${emin} / ${EY.kelimeler.length} kelime öğrenilecek</span></div>`;
 }
 EKRAN.elyazi = (el) => {
+  if (window.PaddleOkuyucu?.var && !Kutuphane.yuklendi("paddle")) Kutuphane.isit("paddle", 300); // öğretmen yazı başlamadan hazır olsun
   if (!yzVar()) {
     el.innerHTML = `<h1>✍️ El Yazısı Atölyesi</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı.</div>`;
     return;

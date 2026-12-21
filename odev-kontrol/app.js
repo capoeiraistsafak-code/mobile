@@ -242,6 +242,7 @@ const EXCEL_ISCI = `onmessage = (e) => {
   } catch (h) { postMessage({ hata: String(h && h.message || h) }); }
 };`;
 async function excelOku(file) {
+  await Kutuphane.yukle("excel").catch(() => {});
   if (!window.XLSX_KAYNAK) throw new Error("Excel okuma kütüphanesi yüklenemedi (vendor klasörü eksik olabilir).");
   const veri = await file.arrayBuffer();
   const adres = URL.createObjectURL(new Blob([window.XLSX_KAYNAK, "\n", EXCEL_ISCI], { type: "text/javascript" }));
@@ -445,7 +446,8 @@ const ORNEK_KAZANIM = [
   ["TT.8.B.2", "Teknoloji ve Tasarım", "8", "Tasarım Süreci", "Tasarım İlkeleri", "Denge, vurgu, ritim gibi tasarım ilkelerini örneklerle açıklar."],
   ["TT.8.C.1", "Teknoloji ve Tasarım", "8", "Sürdürülebilirlik", "Geri Dönüşüm", "Geri dönüşümün çevreye ve ekonomiye katkısını açıklar."],
 ];
-function ornekExcel(tur) {
+async function ornekExcel(tur) {
+  await Kutuphane.yukle("excel");
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tur === "ogrenci" ? ORNEK_OGRENCI : ORNEK_KAZANIM), tur === "ogrenci" ? "8-A" : "Kazanımlar");
   XLSX.writeFile(wb, tur === "ogrenci" ? "Ornek_Ogrenci_Listesi_8-A.xlsx" : "Ornek_Kazanim_Listesi_TT8.xlsx");
@@ -720,8 +722,10 @@ function splitOverlaps(boxes) {
 // FOTOĞRAF OKUMA (yerel yapay zekâ): OpenCV + Tesseract, ikisi de vendor klasöründe
 // ---------------------------------------------------------------------------
 let cv = null;
-const cvHazir = new Promise((resolve, reject) => {
-  const tag = document.getElementById("cvjs");
+// OpenCV (13 MB) açılışı bekletmez: ilk ekran çizildikten sonra boşta yüklenir; daha önce gerekirse hemen yüklenir.
+// "await cvHazir" her yerde aynı çalışır (cvHazir, ilk istendiğinde yüklemeyi başlatan bir söz gibidir).
+let cvSoz = null;
+const cvYukle = () => (cvSoz ||= Kutuphane.yukle("opencv").then(() => new Promise((resolve, reject) => {
   const bitti = () => {
     const m = window.cv;
     if (!m) return reject(new Error("Resim işleme kütüphanesi (OpenCV) yüklenemedi."));
@@ -733,24 +737,30 @@ const cvHazir = new Promise((resolve, reject) => {
       const t = setInterval(() => m.Mat && (clearInterval(t), resolve((cv = m))), 200);
     }
   };
-  if (window.cv) bitti();
-  else if (tag) {
-    tag.addEventListener("load", bitti);
-    tag.addEventListener("error", () => reject(new Error("Resim işleme kütüphanesi (OpenCV) yüklenemedi.")));
-  } else reject(new Error("OpenCV bulunamadı."));
-});
+  bitti();
+}), () => {
+  throw new Error("Resim işleme kütüphanesi (OpenCV) yüklenemedi.");
+}));
+const cvHazir = { then: (a, b) => cvYukle().then(a, b), catch: (b) => cvYukle().catch(b) };
 
 // Yazı okuma motoru tamamen gömülü çalışır: çekirdek + Türkçe veri + işçi tek parça olarak başlatılır.
 let ocrP = null;
 function ocrMotoru() {
-  if (!ocrP) {
+  if (!ocrP) ocrP = Kutuphane.yukle("tesseract").then(ocrKur).catch((e) => {
+    ocrP = null;
+    throw e;
+  });
+  return ocrP;
+}
+function ocrKur() {
+  {
     if (!window.Tesseract || !window.TESS_WORKER_SRC || !window.TESS_CORE_SRC || !window.TESS_TUR_GZ_B64)
       throw new Error("Yazı okuma motoru dosyaları eksik (vendor klasörü).");
     const ara =
       "self.__TUR=" + JSON.stringify(window.TESS_TUR_GZ_B64) + ";" +
       "const __f=self.fetch;self.fetch=(u,o)=>String(u).endsWith('tur.traineddata.gz')?Promise.resolve(new Response(Uint8Array.from(atob(self.__TUR),c=>c.charCodeAt(0)))):__f(u,o);";
     const isci = URL.createObjectURL(new Blob([window.TESS_CORE_SRC, "\n;\n", ara, "\n;\n", window.TESS_WORKER_SRC], { type: "text/javascript" }));
-    ocrP = Tesseract.createWorker("tur", Tesseract.OEM.LSTM_ONLY, {
+    return Tesseract.createWorker("tur", Tesseract.OEM.LSTM_ONLY, {
       workerPath: isci,
       workerBlobURL: false,
       langPath: "https://yerel.invalid/tessdata",
@@ -760,13 +770,8 @@ function ocrMotoru() {
       .then(async (w) => {
         await w.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
         return w;
-      })
-      .catch((e) => {
-        ocrP = null;
-        throw e;
       });
   }
-  return ocrP;
 }
 
 function scope(fn) {
@@ -1991,6 +1996,7 @@ function adindanMetin(ad) {
 
 /** PDF'in sayfalarını resme çevirir (pdf.js, internetsiz). */
 async function pdfSayfalari(dosya) {
+  await Kutuphane.yukle("pdf").catch(() => {});
   if (!window.pdfjsLib) throw new Error("PDF okuyucu bulunamadı (vendor/pdf.min.js).");
   // Not: "data" ile verince sahte işçi (worker) boş dosya görüyor; blob adresiyle veriliyor.
   const adres = URL.createObjectURL(dosya);
@@ -2448,6 +2454,7 @@ function odevDurumu(odev, ogrId) {
 const ornekVar = () => STORES.some((s) => list(s, (x) => x.ornek).length);
 let ornekYukleniyor = false;
 async function ornekVeriYukle() {
+  await Kutuphane.yukle("ornek").catch(() => {});
   const V = window.ORNEK_VERI;
   if (!V) return sonucKarti(false, "Örnek veriler bulunamadı", ["vendor klasöründeki ornek-veri.js dosyası eksik."]);
   if (ornekYukleniyor || excelMesgul) return toast("Önceki işlem bitmeden yenisi başlatılamaz.");
@@ -2558,11 +2565,12 @@ document.addEventListener("focusout", () => {
   }
 });
 
+let acildi = false; // veri deposu ve yapay zekâ hazır (büyük kütüphaneler gerektiğinde ayrıca yüklenir)
 function motorDurumu() {
   const el = document.getElementById("motor");
   if (!el) return;
   const yz = YZ.egitimde ? ` · <span class="spinner"></span> 🧠 ${esc(YZ.ilerleme)}` : YZ.hazir ? " · 🧠" : "";
-  el.innerHTML = (sirada ? `<span class="spinner"></span> ${sirada} iş sırada` : cv ? "● Hazır" : `<span class="spinner"></span> Hazırlanıyor…`) + yz;
+  el.innerHTML = (sirada ? `<span class="spinner"></span> ${sirada} iş sırada` : acildi ? "● Hazır" : `<span class="spinner"></span> Hazırlanıyor…`) + yz;
 }
 
 const sinifSecenekleri = (secili, bos = "Sınıf seçin") =>
@@ -3284,7 +3292,7 @@ EKRAN.sinifanaliz = (el) => {
   el.querySelector("#sSinif").onchange = (e) => ((G.sinifanaliz.sinifId = +e.target.value || null), ciz());
   el.querySelector("#yazdir")?.addEventListener("click", () => window.print());
   el.querySelectorAll("[data-analiz]").forEach((a) => (a.onclick = (e) => (e.preventDefault(), git("analiz", { sinifId: s.id, ogrenciId: +a.dataset.analiz }))));
-  el.querySelector("#excel")?.addEventListener("click", () => {
+  el.querySelector("#excel")?.addEventListener("click", async () => {
     const ogrler = sinifOgrencileri(s.id);
     const odevler = list("odevler", (o) => o.sinifId === s.id).sort((a, b) => a.id - b.id);
     const t1 = [["No", "Adı Soyadı", ...odevler.flatMap((o) => [`${o.baslik} – Durum`, `${o.baslik} – Doğru`, `${o.baslik} – Yanlış`, `${o.baslik} – Boş`])]];
@@ -3297,6 +3305,7 @@ EKRAN.sinifanaliz = (el) => {
       const oz = kazanimOzeti(ogrenciSatirlari(x.id));
       t3.push([x.no, ogrAd(x), ...ozet.map((k) => oz.find((y) => y.anahtarAd === k.anahtarAd)?.oran ?? "")]);
     }
+    await Kutuphane.yukle("excel");
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(t1), "Ödev durumu");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(t2), "Kazanımlar");
@@ -4238,7 +4247,13 @@ document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => ((se
   temaUygula();
   motorDurumu();
   await yzYukle();
-  cvHazir.then(motorDurumu, (e) => (document.getElementById("motor").innerHTML = `⚠ ${esc(e.message)}`));
+  acildi = true;
+  motorDurumu();
+  // Fotoğraf işleme kütüphanesi (OpenCV) ilk ekran çizildikten sonra, boşta yüklenir.
+  setTimeout(() => {
+    const bas = () => cvHazir.then(motorDurumu, (e) => (document.getElementById("motor").innerHTML = `⚠ ${esc(e.message)}`));
+    window.requestIdleCallback ? requestIdleCallback(bas, { timeout: 4000 }) : bas();
+  }, 1500);
   // Yarım kalan işleri yeniden sıraya al.
   for (const p of list("sayfalar", (x) => x.durum === "isleniyor" && x.foto)) siraya(() => sayfaIsle(p));
   for (const g of list("gonderimler", (x) => x.durum === "bekliyor" || x.durum === "isleniyor")) siraya(() => gonderimIsle(g));
