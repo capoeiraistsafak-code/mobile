@@ -4223,6 +4223,13 @@ async function yzCikarilanGeriAl() {
   await yzSablonKaydet();
   return geri.length;
 }
+/** Çıkarılanları kalıcı olarak siler: geri alınamaz. Yapay zekânın eğitim örneklerine dokunmaz. */
+async function yzCikarilanSil() {
+  const n = ((await DB.req("kv", "readonly", (st) => st.get("yzCikarilan"))) || []).length;
+  await DB.req("kv", "readwrite", (st) => st.delete("yzCikarilan"));
+  YZ.cikarilan = 0;
+  return n;
+}
 /** Derleme bölümü (YZ Ayarları ve El Yazısı sayfası ortak): düğmeler, tutarlılık önizlemesi, şablonlar. */
 function yzDerleHtml() {
   const sab = YZ.sablon?.liste || [];
@@ -4231,7 +4238,7 @@ function yzDerleHtml() {
   const grup = (tur) => sab.filter((t) => t.tur === tur).sort((a, b) => a.y - b.y);
   return `<div class="yz-derle">
     <p class="small muted" style="margin-top:0"><b>🗜️ Verileri derle:</b> birebir aynı ve neredeyse aynı örnekleri (sonucu değiştirmeyen fazlaları) çıkarır, her harf ve rakam için kalan tutarlı örneklerden bir <b>şablon</b> oluşturur. Her harfte en az ${window.YZDerleme?.AYAR.enAzKalan ?? 30} örnek kalır.<br><b>🧭 Tutarlılık derle:</b> bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Önce size gösterir, siz onaylarsanız çıkarır.<br><b>🤖 Otomatik:</b> program tutarsızları kendisi bulur ve yalnız <b>emin olduklarını</b> (yapay zekâ %98'den emin başka harf diyor ve komşular ya da şablon da aynı harfi gösteriyor) kendisi çıkarır. Öğretmenin düzelttiği örneklere ve emin olmadıklarına dokunmaz.</p>
-    <div class="toolbar"><button class="btn small" id="yzDerle">🗜️ Verileri derle</button><button class="btn small" id="yzTutarli">🧭 Tutarlılık derle</button><button class="btn small" id="yzTutarliOto" title="Program kendisi bulur, emin olduklarını işaretler ve çıkarır">🤖 Otomatik</button>${YZ.cikarilan ? `<button class="btn small" id="yzGeriAl">↩️ Çıkarılanları geri al (${YZ.cikarilan})</button>` : ""}</div>
+    <div class="toolbar"><button class="btn small" id="yzDerle">🗜️ Verileri derle</button><button class="btn small" id="yzTutarli">🧭 Tutarlılık derle</button><button class="btn small" id="yzTutarliOto" title="Program kendisi bulur, emin olduklarını işaretler ve çıkarır">🤖 Otomatik</button>${YZ.cikarilan ? `<button class="btn small" id="yzGeriAl">↩️ Çıkarılanları geri al (${YZ.cikarilan})</button><button class="btn small danger" id="yzCikSil" title="Çıkarılan örnekler kalıcı olarak silinir, geri alınamaz">🗑️ Çıkarılanları sil (${YZ.cikarilan})</button>` : ""}</div>
     ${ad ? `<div class="yz-tutarli">${ad.length ? `<p class="small"><b>${ad.length} tutarsız örnek bulundu.</b> Çıkarılmasını istemediklerinizin işaretini kaldırın.${YZD.ag ? "" : ` <span class="muted">(Yapay zekâ hazır olmadığı için yalnız şablonlarla karşılaştırıldı.)</span>`}</p>
       <div class="yz-aday-liste">${ad.map((a, i) => `<label class="yz-aday"><input type="checkbox" data-aday="${i}" ${a.sec ? "checked" : ""}>${resim(a.o.x, a.o.tur)}<span><b>“${esc(yzSinifAdi(a.o.tur, a.o.y))}”</b> olarak kayıtlı${a.kesin ? ` <span class="chip green" title="Program bundan emin: otomatik çıkarırdı">emin</span>` : ""}<br><span class="muted">“${esc(yzSinifAdi(a.o.tur, a.benzedigi))}” ${a.o.tur === "rakam" ? "rakamına" : "harfine"} benziyor</span></span></label>`).join("")}</div>
       <div class="toolbar"><button class="btn small primary" id="yzTutarliUygula">✓ Seçilenleri çıkar</button><button class="btn small" id="yzTutarliVazgec">Vazgeç</button></div>` : `<p class="small">✓ Tutarsız örnek bulunmadı; her harfin örnekleri kendi içinde tutarlı.</p><div class="toolbar"><button class="btn small" id="yzTutarliVazgec">Tamam</button></div>`}</div>` : ""}
@@ -4286,6 +4293,12 @@ function yzDerleBagla(el) {
   b("#yzGeriAl", async () => {
     const n = await yzCikarilanGeriAl();
     sonucKarti(true, "Geri alındı", [`${n} örnek geri getirildi`]);
+    ciz();
+  });
+  b("#yzCikSil", async () => {
+    if (!confirm(`Çıkarılan ${YZ.cikarilan} örnek kalıcı olarak silinecek. Bunlar bir daha geri alınamaz. Silinsin mi?`)) return;
+    const n = await yzCikarilanSil();
+    sonucKarti(true, "Çıkarılanlar silindi", [`${n} örnek kalıcı olarak silindi`, "Yapay zekânın kalan örneklerine dokunulmadı"]);
     ciz();
   });
   el.querySelectorAll("[data-aday]").forEach((c) => (c.onchange = () => YZD.adaylar && (YZD.adaylar[+c.dataset.aday].sec = c.checked)));
