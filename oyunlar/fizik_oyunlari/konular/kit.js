@@ -361,6 +361,58 @@
       cub.onBeforeRender = yere; td.onBeforeRender = yere; }
     return k.boy(h); };
 
+  // ---------- AKAN SU (hafif ve gerçekçi) ----------
+  // Dalgalar AYRI CİSİM DEĞİL: suyun kendi yüzeyi kabarır (tek yüzey, tek malzeme). Her karede yalnız dalgaların bulunduğu küçük bölgedeki noktalar güncellenir.
+  // Köpük aynı yüzeyin üstünde saydam ikinci çizimdir. Dalga yaşamı: küçük doğar → büyür → aşağı yukarı dalgalanarak akıntıyla ilerler → küçülüp kaybolur → yeniden doğar.
+  // g: grup, SX × SZ: su boyu (x akıntı yönü) ve eni, o: { ara (ızgara aralığı), sayi (dalga sayısı), olc (dalga boyut çarpanı) }. su.guncelle(dt, V, merkezX, merkezZ): V akıntı hızı (birim/s, +x); dalgalar merkezin (kameranın baktığı yer) çevresinde doğar
+  FZ.akanSu = (g, SX, SZ, o = {}) => { const ara = o.ara || 0.125, NX = Math.round(SX / ara), NZ = Math.round(SZ / ara), bo = o.olc || 1, sayi = o.sayi || 6;
+    let tohum = 11; const rnd = () => { tohum = (tohum * 9301 + 49297) % 233280; return tohum / 233280; };
+    const suTuval = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+    const gok = (() => { const [c, x] = suTuval(128, 64); const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#5f9fd6'); gr.addColorStop(0.47, '#cfe6f7'); gr.addColorStop(0.53, '#1d4e6e'); gr.addColorStop(1, '#0a2033'); x.fillStyle = gr; x.fillRect(0, 0, 128, 64);
+      const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; return t; })();   // sahte gökyüzü parlaması (bir kez çizilir)
+    const dalgacikN = (() => { const N = 64, [c, x] = suTuval(N, N), im = x.createImageData(N, N), hgt = (i, j) => { const u = i / N * 2 * Math.PI, v = j / N * 2 * Math.PI;
+        return Math.sin(3 * u + 2 * v) * 0.5 + Math.sin(5 * u - 3 * v + 1) * 0.3 + Math.sin(2 * u - 6 * v + 4) * 0.25 + Math.sin(7 * u + v + 2) * 0.15; };
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const dx = hgt(i + 1, j) - hgt(i - 1, j), dy = hgt(i, j + 1) - hgt(i, j - 1), k = (j * N + i) * 4, n = new THREE.Vector3(-dx, -dy, 1).normalize();
+        im.data[k] = (n.x * 0.5 + 0.5) * 255; im.data[k + 1] = (n.y * 0.5 + 0.5) * 255; im.data[k + 2] = (n.z * 0.5 + 0.5) * 255; im.data[k + 3] = 255; }
+      x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(SX, SZ); return t; })();   // ince dalgacıklar (bir kez hesaplanır)
+    const kopukTx = (() => { const [c, x] = suTuval(128, 128);
+      for (let n = 0; n < 220; n++) { const px = rnd() * 128, py = rnd() * 128, rr = 1 + rnd() * rnd() * 6, a = 0.3 + rnd() * 0.6;
+        for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, rr); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(px + ox - rr, py + oy - rr, 2 * rr, 2 * rr); } }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(SX / 1.4, SZ / 1.4); return t; })();   // köpük lekeleri
+    const geo = new THREE.PlaneGeometry(SX, SZ, NX, NZ), P = geo.attributes.position, NRM = geo.attributes.normal, RENK = new Float32Array(P.count * 4);
+    const SU = new THREE.Color(0x0e5d8f), TEPE = new THREE.Color(0x3fb8e0), BEYAZ = new THREE.Color(0xeaf7ff);
+    for (let i = 0; i < P.count; i++) RENK.set([SU.r, SU.g, SU.b, 0], i * 4);
+    geo.setAttribute('color', new THREE.BufferAttribute(RENK, 4));
+    const su = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x04263f, specular: 0x8fb8dd, shininess: 80, normalMap: dalgacikN, normalScale: new THREE.Vector2(0.25, 0.25), envMap: gok, combine: THREE.MixOperation, reflectivity: 0.1 }));
+    su.rotation.x = -Math.PI / 2; su.receiveShadow = true; su.userData.dekor = true; g.add(su);
+    const kopuk = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: kopukTx, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); kopuk.rotation.x = -Math.PI / 2; kopuk.userData.dekor = true; su.add(kopuk); kopuk.rotation.x = 0;   // aynı yüzey: köpük ayrı cisim değil
+    const D = []; let mx = 0, mz = 0, sonV = 0;
+    const dogur = (d, t0 = 0) => { d.t = t0; d.T = 4 + rnd() * 2; const hx = d.i % 4, hz = Math.floor(d.i / 4) % 3, ox = mx + ((hx + rnd()) / 4 - 0.5) * 9 * bo, oz = mz + ((hz + rnd()) / 3 - 0.5) * 6 * bo; d.x0 = ox - sonV * d.T / 2; d.z = Math.max(-SZ / 2 + 1.2 * bo, Math.min(SZ / 2 - 1.2 * bo, oz)); d.EN = (1.6 + rnd()) * bo; d.Hh = (0.2 + rnd() * 0.08) * bo; d.L = (0.9 + rnd() * 0.3) * bo; d.faz = rnd() * 6.28; };   // x0: ömrünün ortasında kamera (merkez) hizasına gelir
+    for (let i = 0; i < sayi; i++) { const d = { i }; dogur(d, rnd()); D.push(d); }   // homojen dağılım: alan 4 × 3 hücreye bölünür, her dalga kendi hücresinin içinde rastgele bir noktada doğar (ömrünün ortasında oradadır); ömürler farklı uzunlukta ve farklı zamanda başlar, peş peşe çıkmaz
+    const prof = u => { const s = u < 0.25 ? 0.55 : 0.2; return Math.exp(-(((u - 0.25) / s) ** 2)); };   // arkası yumuşak, önü (akıntı yönü) dik
+    const uc = v => Math.max(0, 1 - v * v) ** 1.4 * (0.82 + 0.18 * Math.sin(4.3 * v + 1.2));          // uçlara doğru incelip suya karışır
+    const yuk = (x, y) => { let h = 0, kp = 0; for (const d of D) { if (!d.on) continue; const u = (x - d.cx) / (d.Lc / 2), v = (y - d.cy) / (d.ENc / 2); if (u < -1.6 || u > 1.2 || v <= -1 || v >= 1) continue;
+        const hh = d.hc * prof(u) * uc(v); h += hh; if (u > 0.05) kp = Math.max(kp, Math.min(1, (hh / d.Hh - 0.25) * 2.6)); }   // köpük: tepe ve ön yüzde
+      return [h, kp]; };
+    let onceki = new Set(); const c = new THREE.Color(), e = 0.05;
+    su.guncelle = (dt, V, merkezX = 0, merkezZ = 0) => { mx = merkezX; mz = merkezZ; sonV = V;
+      if (!su._ilk) { su._ilk = 1; D.forEach(d => dogur(d, 0.15 + rnd() * 0.7)); }   // ilk karede dalgalar merkezin çevresinde, ömürlerinin ortasında başlar (sahne beklerken de görünsün)
+      for (const d of D) { d.t += dt / d.T; if (d.t >= 1) dogur(d); const t = d.t, s = Math.sin(Math.PI * t) ** 1.5, sek = 0.75 + 0.25 * Math.sin(d.faz + t * d.T * 4.2);   // zarf × aşağı yukarı dalgalanma
+        d.on = V > 1e-4 && s > 0.01; d.hc = d.Hh * s * sek; d.ENc = d.EN * (0.35 + 0.65 * s); d.Lc = d.L * (0.6 + 0.4 * s); d.cx = d.x0 + V * t * d.T; d.cy = -d.z; }   // akıntı yoksa dalga yok
+      const simdi = new Set();
+      for (const d of D) { if (!d.on) continue;
+        const i0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / SX * NX)), i1 = Math.min(NX, Math.ceil((d.cx + 0.6 * d.Lc + SX / 2) / SX * NX));
+        const j0 = Math.max(0, Math.floor((SZ / 2 - (d.cy + d.ENc / 2)) / SZ * NZ)), j1 = Math.min(NZ, Math.ceil((SZ / 2 - (d.cy - d.ENc / 2)) / SZ * NZ));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) simdi.add(j * (NX + 1) + i); }
+      for (const k of onceki) if (!simdi.has(k)) { P.setZ(k, 0); NRM.setXYZ(k, 0, 0, 1); RENK.set([SU.r, SU.g, SU.b, 0], k * 4); }   // dalga geçti: düz suya dön
+      for (const k of simdi) { const x = P.getX(k), y = P.getY(k), [h, kp] = yuk(x, y);
+        const dx = (yuk(x + e, y)[0] - yuk(x - e, y)[0]) / (2 * e), dy = (yuk(x, y + e)[0] - yuk(x, y - e)[0]) / (2 * e), n = Math.hypot(dx, dy, 1);
+        P.setZ(k, h); NRM.setXYZ(k, -dx / n, -dy / n, 1 / n);
+        c.copy(SU).lerp(TEPE, Math.min(1, h / bo * 5)); if (kp > 0) c.lerp(BEYAZ, kp * 0.85); RENK.set([c.r, c.g, c.b, kp * 0.95], k * 4); }
+      if (simdi.size || onceki.size) { P.needsUpdate = NRM.needsUpdate = geo.attributes.color.needsUpdate = true; } onceki = simdi;
+      kopukTx.offset.x -= V * dt / 1.4; dalgacikN.offset.x -= V * dt; };   // köpük ve dalgacıklar akıntıyla kayar
+    return su; };
+
   // ---------- OPTİK RAY (cetvelli alüminyum ray) ----------
   // Okul optik sıraları gibi: kare kesitli alüminyum çubuk, ön yüzünde cm bölmeli cetvel; sıfır noktası x = 0 (mercek/ayna merkezi).
   // o: { x0, x1 (ray uçları), cm (1 cm kaç birim), gen (genişlik), yuk (yükseklik) }. ray.ust: rayın üst yüzünün yüksekliği; kaideler buraya oturur.
@@ -751,7 +803,7 @@
 (function () {
   ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
     'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
-    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay']
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();

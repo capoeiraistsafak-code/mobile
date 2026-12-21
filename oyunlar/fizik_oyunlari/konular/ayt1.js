@@ -76,17 +76,7 @@
     data: [['Nehir genişliği', 'görevde verilir'], ['İskele boyu', 'önemsiz']],
     S0: () => ({ vk: 4, va: 3, gen: 60, kos: 0, tt: 0, durT: 0 }),
     kur(g) {
-      kutu(g, 32, 0.04, NW, 0x0f4c81, 0, 0.0, 0, { op: 0.9, edge: false, cast: false });                       // su gövdesi (koyu, derin)
-      // akıntı: çizgi yerine küçük köpüklü dalgacıklar; köpüklü ön yüzleri akıntı yönüne (+x) bakar, doku akıntı hızıyla kayar (nokta hesabı yok, tableti yavaşlatmaz)
-      const dalgaTx = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
-        c.fillStyle = '#2a7fcf'; c.fillRect(0, 0, 256, 256); let t = 7; const r = () => { t = (t * 9301 + 49297) % 233280; return t / 233280; };   // sabit tohumlu rastgele: her açılışta aynı desen
-        for (let n = 0; n < 34; n++) { const x0 = r() * 256, y0 = r() * 256, L = 14 + r() * 18, e = 3 + r() * 4;
-          for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { const x = x0 + dx, y = y0 + dy;   // kenarlarda kesintisiz tekrar
-            c.strokeStyle = 'rgba(14,70,140,0.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - e - 3, y - L / 2); c.quadraticCurveTo(x + e - 3, y, x - e - 3, y + L / 2); c.stroke();   // dalgacığın arka yüzü (koyu)
-            c.strokeStyle = 'rgba(255,255,255,0.92)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x - e, y - L / 2); c.quadraticCurveTo(x + e, y, x - e, y + L / 2); c.stroke(); } }   // ön yüzde beyaz köpük
-        const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(32 / 4, NW / 4); tx.anisotropy = 4; return tx; })();   // 1 desen = 4 birim
-      const dalga = new THREE.Mesh(new THREE.PlaneGeometry(32, NW), new THREE.MeshPhongMaterial({ map: dalgaTx, specular: 0x9fd3ff, shininess: 60, transparent: true, opacity: 0.93 }));
-      dalga.rotation.x = -Math.PI / 2; dalga.position.y = 0.05; dalga.userData.dekor = true; g.add(dalga);   // dekor: kamera ve akış motoru izlemez
+      const dalga = FZ.akanSu(g, 32, NW, { olc: 0.8, sayi: 12 }); dalga.position.y = 0.05;   // gerçekçi akan su: dalgalar suyun kendi kabarması, köpüklü; akıntı yönünde ilerler
       const kiyi = [1, -1].map(k => kutu(g, 32, 1, 3, 0x4d8b3a, 0, 0.5, k * (NW / 2 + 1.5)));   // çimenli kıyılar (yüksekliği tick'te gerçek ölçeğe ayarlanır)
       const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
@@ -101,9 +91,9 @@
       const kay = S.va * (S.gen / S.vk) * olc, x0 = -kay / 2, z0 = NW / 2 - IP * olc - L / 2;   // kayığın kıçı kalkış iskelesinin ucunda   // kayma; yol nehrin ortasına gelsin
       o.kalkis.scale.setScalar(olc); o.varis.scale.setScalar(olc); o.kalkis.position.set(x0, 0.06, NW / 2 - IP * olc); o.varis.position.set(x0 + kay, 0.06, -NW / 2 + IP * olc); o.kayik.scale.setScalar(L);
       const kh = 0.06 + KY * olc; o.kiyi.forEach(k => { k.scale.y = kh; k.position.y = kh / 2; });
-      o.dalga.material.map.offset.x -= S.va * olc * dt * 3 / 4;   // dalgacıklar akıntı yönünde (+x), akıntı hızıyla kayar
       if (S.kos) { S.tt += dt * 3; const son = S.durT > 0 ? S.durT : S.gen / S.vk; if (S.tt >= son) { S.tt = son; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
+      o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
       FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
       const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
