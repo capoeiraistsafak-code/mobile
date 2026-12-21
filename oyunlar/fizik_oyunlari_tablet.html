@@ -829,12 +829,13 @@ function setPlate(w, d, cx = 0, cz = 0) {
   const n = Math.max(w, d); grid = new THREE.GridHelper(n, n * 2, 0x6f9bc6, 0x8fb4d8); grid.position.set(cx, 0.006, cz);
   grid.material.clippingPlanes = null; grid.scale.set(w / n, 1, d / n); scene.add(grid);
 }
-const ARROWS = [];
+const ARROWS = [], OK_SAYDAM = 0.6;   // vektör okları yarı saydam (cismi kapatmasın)
 function arrow(color) {
   const g = new THREE.Group();
   const sh = mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 12), color, { edge: false, cast: false });
   const hd = mesh(new THREE.ConeGeometry(0.2, 0.42, 16), color, { cast: false });
-  sh.material.transparent = hd.material.transparent = true;
+  sh.material.transparent = hd.material.transparent = true; sh.material.opacity = hd.material.opacity = OK_SAYDAM; sh.material.depthWrite = hd.material.depthWrite = false;
+  sh.renderOrder = hd.renderOrder = 5;   // opak cisimlerden sonra çizilir: cisim okun arkasından görünür
   g.add(sh, hd); g.sh = sh; g.hd = hd; g.visible = false; scene.add(g); ARROWS.push(g); return g;
 }
 const UP = V3(0, 1, 0);
@@ -896,7 +897,7 @@ function qlabTick() {
 }
 function dimArrows() {
   const f = FOCUS();
-  for (const a of ARROWS) { const o = (f && a.visible && !f.includes(a.tid)) ? 0.18 : 1; a.sh.material.opacity = a.hd.material.opacity = o; a.sh.material.depthWrite = a.hd.material.depthWrite = o === 1; }
+  for (const a of ARROWS) { const o = (f && a.visible && !f.includes(a.tid)) ? 0.15 : OK_SAYDAM; a.sh.material.opacity = a.hd.material.opacity = o; a.sh.material.depthWrite = a.hd.material.depthWrite = false; }   // oklar yarı saydam: arkasındaki cismi (kayık, tren…) kapatmaz
 }
 function tag(id, html, bg, fg = '#fff', chip = false) {
   const d = document.createElement('div'); d.className = chip ? 'chip' : 'lbl'; d.innerHTML = html;
