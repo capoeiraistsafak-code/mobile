@@ -78,12 +78,14 @@
     kur(g) {
       const dalga = FZ.akanSu(g, 32, NW, { olc: 0.8, sayi: 12 }); dalga.position.y = 0.05;   // gerçekçi akan su: dalgalar suyun kendi kabarması, köpüklü; akıntı yönünde ilerler
       const kiyi = [1, -1].map(k => kutu(g, 32, 1, 3, 0x4d8b3a, 0, 0.5, k * (NW / 2 + 1.5)));   // çimenli kıyılar (yüksekliği tick'te gerçek ölçeğe ayarlanır)
+      kiyi.forEach(k => { k.material = FZ.kiyiMat(16, 1.5); k.receiveShadow = true; });   // üstü çim, suya bakan yüzü toprak ve çakıl
+      const bitki = [FZ.agac(g, 1), FZ.cali(g, 1), FZ.agac(g, 1), FZ.cali(g, 1)];   // kıyıda birkaç ağaç ve çalı (boyları tick'te gerçek ölçeğe göre)
       const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
       { const k = FZ.kayik(kayik, 1); k.rotation.y = Math.PI / 2; k.position.y = -k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı); boy 1 → tick'te gerçek ölçeğe büyütülür
-      const iz = FZ.cizgi(g, 0xfacc15);
+      const iz = FZ.cizgi(g, 0xff2d2d);   // kayığın yolu: mavi suyun üstünde net görünsün diye kırmızı
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
-      return { dalga, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
+      return { dalga, bitki, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
     },
     // durT > 0: kayık o anda durur (görüntü dondurulur) → ilerle, sor, ilerle, sor
     tick(S, dt, o) {
@@ -91,9 +93,10 @@
       const kay = S.va * (S.gen / S.vk) * olc, x0 = -kay / 2, z0 = NW / 2 - IP * olc - L / 2;   // kayığın kıçı kalkış iskelesinin ucunda   // kayma; yol nehrin ortasına gelsin
       o.kalkis.scale.setScalar(olc); o.varis.scale.setScalar(olc); o.kalkis.position.set(x0, 0.06, NW / 2 - IP * olc); o.varis.position.set(x0 + kay, 0.06, -NW / 2 + IP * olc); o.kayik.scale.setScalar(L);
       const kh = 0.06 + KY * olc; o.kiyi.forEach(k => { k.scale.y = kh; k.position.y = kh / 2; });
+      [[-1.8, 1, 7], [1.3, 1, 1.3], [kay + 1.9, -1, 8], [kay - 1.4, -1, 1.1]].forEach(([dx, k, m], i) => { const b = o.bitki[i]; b.scale.setScalar(m * olc); b.position.set(x0 + dx, kh, k * (NW / 2 + 0.9)); });   // ağaç 7–8 m, çalı 1,1–1,3 m (gerçek boy × ölçek)
       if (S.kos) { S.tt += dt * 3; const son = S.durT > 0 ? S.durT : S.gen / S.vk; if (S.tt >= son) { S.tt = son; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
-      o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
+      o.dalga.engeller = [{ x: o.kayik.position.x, z: o.kayik.position.z, r: L * 0.6 }]; o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
       FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
       const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
