@@ -421,18 +421,48 @@
   // Ortada beyaza yakın parlak çekirdek, çevresinde kırmızı hale (toplamalı karışım, ışıma). Birim boy +y ekseni boyunca,
   // eski silindir ışınlar gibi scale.y / rotation / position ile kullanılır. isin.material.color ve .opacity ayar tutucudur.
   // isin.ayarla(A, B): ışını A'dan B'ye uzatır. o: { r (hale yarıçapı), renk }
-  FZ.lazerIsini = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.03, seg = 8;
+  FZ.lazerIsini = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.03, seg = 12;
     d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
-    const kat = (rr, ek) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 1, seg, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: ek ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide }));
+    // ışın kılıcı gibi ışıltı: silindirin kenarına doğru (bakış açısına göre) yumuşakça sönen, toplamalı karışımlı hale
+    const haleMat = (us) => new THREE.ShaderMaterial({ uniforms: { renk: { value: new THREE.Color() }, op: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float f; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 renk; uniform float op; varying float f; void main(){ float a = pow(f, ' + us.toFixed(1) + ') * op; gl_FragColor = vec4(renk * a, a); }' });
+    const kat = (rr, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 1, seg, 1, true), mat);
       m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; d.add(m); return m; };
-    const dis = kat(r * 2.4, true), orta = kat(r, true), cek = kat(r * 0.32, false); cek.renderOrder = 3; orta.renderOrder = 4; dis.renderOrder = 5;
+    const cek = kat(r * 0.4, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), ic = kat(r * 2.2, haleMat(1.2)), dis = kat(r * 7, haleMat(2.2));
+    cek.renderOrder = 3; ic.renderOrder = 4; dis.renderOrder = 5;
     const beyaz = new THREE.Color(0xffffff);
     cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity;   // her karede renk ve parlaklığı ayar tutucudan al
-      cek.material.color.copy(c).lerp(beyaz, 0.6); cek.material.opacity = Math.min(1, op * 1.1);
-      orta.material.color.copy(c); orta.material.opacity = 0.55 * op; dis.material.color.copy(c); dis.material.opacity = 0.16 * op; };
+      cek.material.color.copy(c).lerp(beyaz, 0.75); cek.material.opacity = Math.min(1, op * 1.1);
+      ic.material.uniforms.renk.value.copy(c).lerp(beyaz, 0.15); ic.material.uniforms.op.value = 1.0 * op; dis.material.uniforms.renk.value.copy(c); dis.material.uniforms.op.value = 0.85 * op; };
     d.ayarla = (A, B) => { const v = B.clone().sub(A), L = v.length(); d.position.copy(A).addScaledVector(v, 0.5); d.scale.set(1, Math.max(L, 1e-4), 1);
       d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); return d; };
     return d; };
+
+  // ---------- LAZER NOKTASI (ışının düştüğü yerde parlayan benek) ----------
+  // Kameraya dönük iki parıltı: ortada beyaza yakın sıcak benek, çevresinde yumuşak sönen renkli hale (ışın kılıcı ışıltısıyla aynı tarz).
+  // nok.material.color / .opacity ayar tutucudur. o: { r (hale yarıçapı), renk }
+  let parilti = null;
+  FZ.lazerNoktasi = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.12;
+    if (!parilti) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); parilti = new THREE.CanvasTexture(c); parilti.colorSpace = THREE.SRGBColorSpace; }
+    d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
+    const sp = (s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: parilti, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.setScalar(s); m.frustumCulled = false; m.renderOrder = 6; d.add(m); return m; };
+    const hale = sp(r * 2), cek = sp(r * 0.55), beyaz = new THREE.Color(0xffffff);
+    hale.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity; hale.material.color.copy(c); hale.material.opacity = op; cek.material.color.copy(c).lerp(beyaz, 0.8); cek.material.opacity = op; };
+    return d; };
+
+  // ---------- PERDE (kaideli laboratuvar ekranı) ----------
+  // Okul optik setlerindeki gibi: beyaz mat ekran, ince alüminyum çerçeve, altında kelepçeli tutucu ve yere uzanan kaide.
+  // Orijin = ekranın merkezi; ekran yüzü −x yönüne bakar (ışın −x tarafından gelir). en: z boyu, boy: y boyu.
+  FZ.perde = (g, en = 1, boy = 1) => { const a = new THREE.Group(); g.add(a); const c = Math.min(en, boy) * 0.035, al = FZ.metal(0xb8c0cc);
+    const ek = new THREE.Mesh(new THREE.BoxGeometry(c * 0.6, boy, en), new THREE.MeshLambertMaterial({ color: 0xf8fafc })); ek.castShadow = ek.receiveShadow = true; a.add(ek);   // mat beyaz ekran
+    [[0, boy / 2, en + c * 2, c], [0, -boy / 2, en + c * 2, c]].forEach(([, y, L]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(c * 1.4, c, L), al); m.position.y = y; a.add(m); });   // üst-alt çerçeve
+    [-1, 1].forEach(sz => { const m = new THREE.Mesh(new THREE.BoxGeometry(c * 1.4, boy, c), al); m.position.z = sz * (en / 2 + c / 2); a.add(m); });   // yan çerçeve
+    const tut = new THREE.Mesh(new THREE.BoxGeometry(c * 3, c * 2.4, Math.min(0.3, en * 0.3)), FZ.metal(0x1f2937)); tut.position.y = -boy / 2 - c * 1.2; a.add(tut);   // alt kelepçe
+    const k = FZ.kaide(a, 0.5, { oto: true }); k.position.y = -boy / 2 - c * 2.4; a.userData.kaide = k;   // kaide yere kadar uzanır
+    return a; };
 
   // ---------- OPTİK RAY (cetvelli alüminyum ray) ----------
   // Okul optik sıraları gibi: kare kesitli alüminyum çubuk, ön yüzünde cm bölmeli cetvel; sıfır noktası x = 0 (mercek/ayna merkezi).
@@ -853,7 +883,7 @@
 (function () {
   ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
     'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
-    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini']
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini', 'lazerNoktasi', 'perde']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();

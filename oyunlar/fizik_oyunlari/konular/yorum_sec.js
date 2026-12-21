@@ -133,13 +133,13 @@
       kur(g) { adKur('SEC3'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const lz = FZ.lazerCihazi(t, undefined, .55 / .6); lz.scale.setScalar(.6); lz.position.set(-2, .55, 0);
           const isn = FZ.lazerIsini(t, { r: .04 }); isn.rotation.z = Math.PI / 2;
-          const hed = kutu(t, .08, .9, .7, 0x374151, 2.2, .55, 0); const nk = new THREE.Mesh(new THREE.CircleGeometry(.08, 16), new THREE.MeshBasicMaterial({ color: 0xff0000 })); nk.rotation.y = -Math.PI / 2; nk.position.set(2.15, .55, 0); t.add(nk);
+          const hed = FZ.perde(t, .7, .6); hed.position.set(2.2, .55, 0); const nk = FZ.lazerNoktasi(t, { r: .2 }); nk.position.set(2.19, .55, 0);   // hedefte parlayan lazer beneği
           const fo = []; for (let j = 0; j < 14; j++) { const f = FZ.top(t, .035, 0xffffff, 0, .55, 0, { edge: false }); fo.push(f); }
           o.S.push({ t, isn, nk, fo }); [['E', '#a16207']].forEach(([q, c]) => etiket('SEC3' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const n0 = L.length, nM = Math.max(...Hs.map(H => H.n));
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], Z = zDiz(i, n0, 2), rk = dalgaRengi(H.l), gor = H.l >= 380 && H.l <= 700;
-          n.t.position.set(0, 0, Z); n.isn.scale.y = 3.55; n.isn.position.set(.38, .55, 0); n.isn.material.color.copy(rk); n.isn.material.opacity = gor ? .55 + .4 * Math.min(1, v.P / 50) : .25; n.nk.material.color.copy(rk);
+          n.t.position.set(0, 0, Z); n.isn.scale.y = 3.59; n.isn.position.set(.40, .55, 0); n.isn.material.color.copy(rk); n.isn.material.opacity = gor ? .55 + .4 * Math.min(1, v.P / 50) : .25; n.nk.material.color.copy(rk);
           const say = Math.max(2, Math.round(14 * Math.log10(H.n) / Math.log10(nM)) - 4);
           n.fo.forEach((f, j) => { f.visible = j < say; if (!f.visible) return; const u = (S.t * .5 + j / say) % 1; f.position.set(-1.4 + u * 3.5, .55, 0); f.material.color.copy(rk); f.scale.setScalar(.6 + .35 * H.E / 3); });
           YP.tag(S, 'SEC3E' + i, S._kisa ? `${fs(H.E, 2)} eV · ${fb(H.n)}/s` : `${LZ[v.z][0]} · E = ${fs(H.E, 2)} eV · ${fb(H.n)} foton/s`, V3(.8, .55, Z), 0, -24);
