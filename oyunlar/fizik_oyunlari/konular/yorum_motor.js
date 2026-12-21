@@ -87,11 +87,11 @@
           if (_v.z > 1) { arka = true; break; } const X = (_v.x + 1) / 2 * 1920, Y = (1 - _v.y) / 2 * 1080; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
         if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > 1920) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
         engel.push([x0, x1, y0, y1]); });
-      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.left), y = parseFloat(d.style.top), w = d.offsetWidth / 2, h = d.offsetHeight / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
-      adT.sort((a, b) => parseFloat(b.style.top) - parseFloat(a.style.top));
-      for (const d of adT) { const x = parseFloat(d.style.left), w = d.offsetWidth / 2 + 4, h = d.offsetHeight / 2 + 4; let y = parseFloat(d.style.top); const y0 = y;
+      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = d.offsetWidth / 2, h = d.offsetHeight / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
+      adT.sort((a, b) => parseFloat(b.style.getPropertyValue('--y')) - parseFloat(a.style.getPropertyValue('--y')));
+      for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = d.offsetWidth / 2 + 4, h = d.offsetHeight / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;
         for (let n = 0; n < 30; n++) { const e = engel.find(r => r[0] < x + w && r[1] > x - w && r[2] < y + h && r[3] > y - h); if (!e) break; y = e[2] - h - 2; }
-        y = Math.max(175, Math.max(y, y0 - 420)); d.style.top = y + 'px'; engel.push([x - w, x + w, y - h, y + h]); }
+        y = Math.max(175, Math.max(y, y0 - 420)); d.style.setProperty('--y', y + 'px'); engel.push([x - w, x + w, y - h, y + h]); }
     }
     const sY = sahne({ icon: sp.icon || '🔍', cam: sp.cam || [[0, 3, 11], [0, 1.4, 0]], plate: sp.plate || [16, 7, 0, 0], data: sp.data || [],
       S0: () => ({ v: v0(), ref: null, refAcik: false, L: null, goster: true, adlar: null }),
@@ -101,7 +101,7 @@
         const adlar = S.adlar || (L.length > 1 ? ['Referans', 'Şimdiki'] : ['']);
         S._kisa = L.length >= 3;   // 3 düzenek yan yana: etiketlerde yalnız değer (renk okun rengidir), ad etiketinde yalnız K/L/M (değerler panel tablosunda)
         const r = sp.ciz(o, L, Hs, S, adlar, dt) || { w: 6, h: 3 };
-        adKaldir();
+        FZ.etiketSonra(adKaldir);   // etiketler kamera güncellendikten sonra yerleşince çakışma giderilir
         // kamera: düzenek sığsın (sigdir: görüş açısına göre tam sığdır — 36° dikey, 16:9, sağdaki panel ekranın %40'ı); panel sağda olduğu için hedef biraz sağa (düzenek ekranın solunda) — yalnız boyut değişince
         const key = L.length + '|' + Math.round(r.w * 2) + '|' + Math.round(r.h * 2);
         if (key !== S._camKey) { S._camKey = key; const uz = sp.sigdir ? Math.max(r.w / .62, r.h / .44, 6) * 1.3 * (sp.uzak || 1) : Math.max(r.w + 3, r.h * 2.1 + 3) * (sp.uzak || 1.75), kx = S.panel ? uz * (sp.sigdir ? .25 : .22) : 0, cy = r.cy != null ? r.cy : r.h * .42;

@@ -285,14 +285,17 @@
       if (sc.takipFn) { const h = sc.takipFn(sc.S, sc.nes); if (h === false) kamSabit = true; else hedef = h || null; }   // sahne kendi izleme noktasını verir; false: kamera sabit (hareket yine algılanır)
       if (hedef) k.izlenen = k.izlenen || 'sahne';
       let sabit = false;
-      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik, damla = false; const P = V3(); k.dongu = k.dongu || new Set();
+      if (!hedef) { let en = null, enHiz = this.ayar.hizEsik, eskiHiz = 0, damla = false; const P = V3(); k.dongu = k.dongu || new Set();
         for (const o of this._adaylar(sc.group)) { o.getWorldPosition(P); const e = k.onceki.get(o); k.onceki.set(o, P.clone());
           if (!e) continue; const d = P.distanceTo(e), h = d / dt;
           // TEKRARLI hareket (damla, akış): bir karede başa sıçrıyorsa ya da sahne damla diye işaretlediyse İZLENMEZ;
           // yolunun tamamı (kabın borusundan ikinci kaba) kadraja alınır ve kamera SABİT durur
           if (o.userData.damla || (d > 0.5 && h > 25)) k.dongu.add(o);
           if (k.dongu.has(o)) { if (h > 0.05) { damla = true; k.kutu = (k.kutu || new FZ.THREE.Box3()).expandByPoint(P); } continue; }
+          if (o === k.izlenen && h > this.ayar.hizEsik && h < 60) eskiHiz = h;
           if (h > enHiz && h < 60) { enHiz = h; en = o; } }
+        // TİTREME OLMASIN: izlenen cisim hâlâ hareket ediyorsa öbürü belirgin hızlı olmadıkça kamera cisim değiştirmez
+        if (eskiHiz > 0 && en !== k.izlenen && enHiz < eskiHiz * 1.5) en = k.izlenen;
         if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; }
         else if (damla && k.kutu) { hedef = k.kutu.getCenter(V3()); sabit = true; k.izlenen = 'damla'; } }
       if (kamSabit) { if (hedef) { k.sessiz = 0; } else { k.sessiz += dt; if (k.sessiz > 0.3) k.izlenen = null; } return; }
