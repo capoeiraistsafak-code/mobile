@@ -1037,7 +1037,7 @@ const M1 = {
       show('r1r', V3(p.x / 2, Y1 + 0.2, p.z / 2), 1, 0, -34);
     } else { d = D_REL; p = P_REL.clone().add(D_REL.clone().multiplyScalar(S.fly));
       const st = 0.9; rope.position.set(0, Y1, -st / 2); rope.scale.set(1, st, 1); rope.quaternion.setFromUnitVectors(UP, V3(0, 0, -1));
-      setLine(guide1, [P_REL.clone().setY(0.03), p.clone().setY(0.03)]); }
+      (guide1.led || (guide1.led = FZ.ledRota(G1, { renk: 0xfacc15, en: 0.3 }))).ayarla(P_REL.clone().setY(0.03), p.clone().setY(0.03)); }   // roketin rotası: LED oklar (modül: konular/led_rota.js)
     rocket.position.copy(p); aimRocket(d);
     if (S.v && S.fly < STOP1 - 0.01) { setArrow(r1v, p.clone().add(V3(0, 0.05, 0)).add(d.clone().multiplyScalar(0.85)), d, 1.6); setTag('r1v', S.vt); show('r1v', p.clone().add(d.clone().multiplyScalar(2.7)), 1, 0, -36); }
     if (S.av && S.fly < 0) { const toC = p.clone().setY(0).multiplyScalar(-1).normalize();
@@ -2524,7 +2524,7 @@ let last = performance.now(), menuT = 0;
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now;              // kamera için gerçek zaman
   const dt = (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1);          // fizik zamanı: duraklat / yavaş çekim / hızlı
-  for (const a of ARROWS) a.visible = false; guide1.visible = false;
+  for (const a of ARROWS) a.visible = false; guide1.visible = false; if (guide1.led) guide1.led.visible = false;
   for (const k in TAG) TAG[k]._on = false;
   if (GAME.mode === 'game' && GAME.M) {
     const M = GAME.M; try { M.tick(dt); } catch (e) { if (!frame.hata) { frame.hata = 1; console.error(e); setTimeout(() => { throw e; }); } }   // bir sahnedeki hata programı dondurmasın qlabTick(); dimArrows(); if (GAME.q && GAME.q.kesif && (GAME.kz = (GAME.kz || 0) + rdt) > .25) { GAME.kz = 0; kesYaz(); }
@@ -2984,21 +2984,29 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
   // eski silindir ışınlar gibi scale.y / rotation / position ile kullanılır. isin.material.color ve .opacity ayar tutucudur.
   // isin.ayarla(A, B): ışını A'dan B'ye uzatır. o: { r (hale yarıçapı), renk }
   FZ.lazerIsini = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.03, seg = 12;
+    const ks = o.kesik || [0, 0];   // kesikli çizgi: [çizgi boyu, boşluk boyu] (dünya biriminde); [0, 0] = düz ışın
     d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
-    // ışın kılıcı gibi ışıltı: silindirin kenarına doğru (bakış açısına göre) yumuşakça sönen, toplamalı karışımlı hale
-    const haleMat = (us) => new THREE.ShaderMaterial({ uniforms: { renk: { value: new THREE.Color() }, op: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'varying float f; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 renk; uniform float op; varying float f; void main(){ float a = pow(f, ' + us.toFixed(1) + ') * op; gl_FragColor = vec4(renk * a, a); }' });
+    // ışın kılıcı gibi ışıltı: silindirin kenarına doğru (bakış açısına göre) yumuşakça sönen, toplamalı karışımlı hale; çekirdek düz parlak
+    const katMat = (us) => new THREE.ShaderMaterial({ uniforms: { renk: { value: new THREE.Color() }, op: { value: 1 }, L: { value: 1 }, ds: { value: ks[0] }, gs: { value: ks[1] } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float f; varying float vy; void main(){ vy = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 renk; uniform float op, L, ds, gs; varying float f; varying float vy; void main(){ if (ds > 0.0 && mod(vy * L, ds + gs) > ds) discard; float a = pow(f, ' + us.toFixed(1) + ') * op; gl_FragColor = vec4(renk * a, a); }' });
     const kat = (rr, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 1, seg, 1, true), mat);
       m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; d.add(m); return m; };
-    const cek = kat(r * 0.4, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), ic = kat(r * 2.2, haleMat(1.2)), dis = kat(r * 7, haleMat(2.2));
+    const cek = kat(r * 0.4, katMat(0.0)), ic = kat(r * 2.2, katMat(1.2)), dis = kat(r * 7, katMat(2.2));
     cek.renderOrder = 3; ic.renderOrder = 4; dis.renderOrder = 5;
-    const beyaz = new THREE.Color(0xffffff);
-    cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity;   // her karede renk ve parlaklığı ayar tutucudan al
-      cek.material.color.copy(c).lerp(beyaz, 0.75); cek.material.opacity = Math.min(1, op * 1.1);
-      ic.material.uniforms.renk.value.copy(c).lerp(beyaz, 0.15); ic.material.uniforms.op.value = 1.0 * op; dis.material.uniforms.renk.value.copy(c); dis.material.uniforms.op.value = 0.85 * op; };
+    let uc = null, ucC = null, ucH = null;   // o.uc: ışının ucunda aynı ışıltıyla parlayan ok ucu (rota oku)
+    if (o.uc) { uc = new THREE.Group(); d.add(uc); const koni = (rr, mat) => { const m = new THREE.Mesh(new THREE.ConeGeometry(rr, 1, 16, 1, true), mat); m.userData.dekor = m.userData.golgesiz = true; m.frustumCulled = false; uc.add(m); return m; };
+      ucC = koni(r * 2.6, katMat(0.0)); ucH = koni(r * 5.5, katMat(1.5)); ucC.renderOrder = 3; ucH.renderOrder = 5; }
+    const beyaz = new THREE.Color(0xffffff), eks = new THREE.Vector3();
+    cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity, L = eks.setFromMatrixColumn(d.matrixWorld, 1).length();   // her karede renk, parlaklık ve gerçek boy
+      [[cek, 0.75, Math.min(1, op * 1.1)], [ic, 0.15, op], [dis, 0, 0.85 * op]].forEach(([m, b, o2]) => { const u = m.material.uniforms; u.renk.value.copy(c).lerp(beyaz, b); u.op.value = o2; u.L.value = L; });
+      if (uc) [[ucC, 0.45, Math.min(1, op)], [ucH, 0, 0.9 * op]].forEach(([m, b, o2]) => { const u = m.material.uniforms; u.renk.value.copy(c).lerp(beyaz, b); u.op.value = o2; }); };
     d.ayarla = (A, B) => { const v = B.clone().sub(A), L = v.length(); d.position.copy(A).addScaledVector(v, 0.5); d.scale.set(1, Math.max(L, 1e-4), 1);
-      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); return d; };
+      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); d.visible = true;
+      if (uc) { const Ls = Math.max(L, 1e-4), hh = Math.min(r * 9, Ls * 0.5), q = 1 - hh / Ls;   // gövde ok ucunun dibinde biter; uç ölçeklenmez (gerçek boyda)
+        [cek, ic, dis].forEach(m => { m.scale.y = q; m.position.y = -hh / (2 * Ls); }); uc.scale.y = hh / Ls; uc.position.y = 0.5 - hh / (2 * Ls); uc.visible = L > 1e-3; }
+      return d; };
     return d; };
 
   // ---------- LAZER NOKTASI (ışının düştüğü yerde parlayan benek) ----------
@@ -3448,6 +3456,110 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini', 'lazerNoktasi', 'perde']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
+})();
+</script>
+<script>/*
+ * FİKRÎ MÜLKİYET UYARISI
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır.
+ * Bu yazılım ("Fizik Oyunları"), kodu, tasarımı ve içeriği Şafak Ulusoy'un fikrî mülkiyetidir (5846 sayılı Fikir ve Sanat Eserleri Kanunu).
+ * Sahibinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması, satılması yasaktır.
+ */
+// =====================================================================================
+// LED ROTA MODÜLÜ — sistemdeki BÜTÜN rotalar (kayığın yolu, atış yörüngesi, çembersel yol…) bu sınıftan çizilir.
+// Görünüm değişecekse yalnız bu dosya değişir; konu dosyalarına dokunulmaz.
+//
+// Tasarım: yol boyunca dizilmiş, OKUN KENDİSİ LAMBA olan üçgen oklar (▶) — lazer ışını / ışın kılıcıyla AYNI üç katman:
+//   • ÇEKİRDEK : ortada bembeyaz, keskin kenarlı küçük üçgen (lazerin beyaz çekirdeği)
+//   • İÇ HALE  : çekirdeği saran, okun renginde güçlü ışıltı; kenarlara doğru yumuşakça söner (okun biçimi bundan görünür)
+//   • DIŞ HALE : en dışta okun renginde çok az, üçgen biçimli pırıltı
+//   • Işık gidiş yönünde sırayla akar (yol gösteren LED tabelalar gibi)
+//   • Renk her rotada farklı olabilir; ok biçimi ve parlaklık HER YERDE AYNIDIR
+//   • Eğri yolda oklar eşit aralıkla dizilir, her ok o noktadaki gidiş yönüne bakar
+//
+// Kullanım:  const r = FZ.ledRota(grup, { renk, en, ara });   // THREE.Group
+//            r.ciz(noktalar)   ya da   FZ.setLine(r, noktalar)   // noktalar: gidiş sırasıyla
+//            r.ayarla(A, B)                                     // düz rota A → B
+//            r.material.color.set(…)                            // rengi sonradan değiştirmek için
+// =====================================================================================
+(function () {
+  const T = window.THREE, FZ = window.FZ;
+  class LedRota {
+    constructor(ayar) {
+      this.ayar = Object.assign({
+        en: 0.3,            // varsayılan ok boyu (sahne birimi); çağrıda o.en ile verilir
+        araOran: 1.6,       // oklar arası = en × araOran
+        cekirdek: 0.55,     // beyaz çekirdeğin boyu (okun boyuna oran)
+        icOran: 1.25,       // iç hale alanı = en × icOran
+        disOran: 1.8,       // dış hale alanı = en × disOran
+        disGuc: 0.35,       // dış halenin gücü (az: yalnız hissedilsin)
+        akisHizi: 1.2,      // ışık dalgasının hızı (dalga/s)
+        dalgaBoy: 6,        // ışık dalgasının boyu (ok sayısı)
+        enAz: 0.6,          // en sönük anda parlaklık
+        enCok: 120,         // bir rotadaki en çok ok
+      }, ayar || {});
+      this.tx = null; this.geo = new Map();
+    }
+    // üçgen biçimli yumuşak ışık dokuları (bir kez üretilir). oran: üçgenin dokuya göre boyu, kuc: ağırlık merkezine göre küçültme, bul: bulanıklık
+    doku(ad, oran, kuc, bul) {
+      this.tx = this.tx || {}; if (this.tx[ad]) return this.tx[ad];
+      const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), k = W * oran, m = W / 2, gx = -1 / 6;
+      const p = [[0.5, 0], [-0.5, -0.45], [-0.5, 0.45]].map(([a, b]) => [m + k * (gx + (a - gx) * kuc), m + k * b * kuc]);
+      x.fillStyle = '#fff'; x.shadowColor = '#fff';
+      bul.forEach(bb => { x.shadowBlur = bb; x.globalAlpha = 0.6; x.beginPath(); x.moveTo(...p[0]); x.lineTo(...p[1]); x.lineTo(...p[2]); x.closePath(); x.fill(); });
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (this.tx[ad] = t);
+    }
+    // ok ve hale geometrileri (aynı boy için paylaşılır). Yerel eksenler: +x gidiş yönü, +y yüzey normali.
+    geometri(en) {
+      const k = en.toFixed(4); if (this.geo.has(k)) return this.geo.get(k);
+      const A = this.ayar, gx = -1 / 6, q = A.cekirdek;   // gx: üçgenin ağırlık merkezi; çekirdek bu merkeze göre küçültülür
+      const sh = new T.Shape([[0.5, 0], [-0.5, 0.45], [-0.5, -0.45]].map(([a, b]) => new T.Vector2(gx + (a - gx) * q, b * q)));
+      const cek = new T.ShapeGeometry(sh); cek.rotateX(-Math.PI / 2); cek.scale(en, 1, en);
+      const duz = (o) => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); p.scale(en * o, 1, en * o); return p; };
+      const g = { cek, ic: duz(A.icOran), dis: duz(A.disOran) }; this.geo.set(k, g); return g;
+    }
+    olustur(g, o = {}) {
+      const A = this.ayar, d = new T.Group(); g.add(d); d.isLedRota = true;
+      const en = o.en || A.en, ara = o.ara || en * A.araOran, N = o.sayi || A.enCok, G = this.geometri(en);
+      d.material = new T.MeshBasicMaterial({ color: o.renk ?? 0xfacc15 });   // yalnız renk tutucu, çizilmez (rengi sonradan değiştirilebilir)
+      const cek = new T.InstancedMesh(G.cek, new T.MeshBasicMaterial({ toneMapped: false, depthWrite: false, transparent: true, side: T.DoubleSide }), N);   // beyaz çekirdek
+      const isik = (geo, tx, ek) => new T.InstancedMesh(geo, new T.MeshBasicMaterial({ map: tx, toneMapped: false, transparent: true, depthWrite: false, side: T.DoubleSide, blending: ek ? T.AdditiveBlending : T.NormalBlending }), N);   // iç hale normal karışım: renk açık zeminde de beyaza dönmez
+      const ic = isik(G.ic, this.doku('ic', 1 / A.icOran, 1, [12, 6, 2]), false), dis = isik(G.dis, this.doku('dis', 1 / A.disOran, 1, [16, 8]), true);
+      [cek, ic, dis].forEach((m, j) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false;
+        m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); d.add(m); });
+      const M4 = new T.Matrix4(), P = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), nrm = new T.Vector3(), C = new T.Color(), beyaz = new T.Color(0xffffff);
+      // lambaları yol boyunca diz: düzlemin normali yolun kendisinden bulunur (yatay yol → yukarı, düşey düzlemdeki atış → z)
+      d.ciz = (pts) => {
+        const n0 = pts.length; d.visible = true; if (n0 < 2) { cek.count = ic.count = dis.count = 0; return d; }
+        nrm.set(0, 0, 0); for (let i = 1; i < n0 - 1; i++) { X.subVectors(pts[i], pts[i - 1]); Y.subVectors(pts[i + 1], pts[i]); nrm.add(Z.crossVectors(X, Y)); }
+        if (nrm.lengthSq() < 1e-10) { X.subVectors(pts[n0 - 1], pts[0]).normalize(); nrm.set(0, 1, 0); if (Math.abs(X.y) > 0.9) nrm.set(0, 0, 1); }   // düz yol
+        nrm.normalize(); if (nrm.y < -0.3 || (Math.abs(nrm.y) <= 0.3 && nrm.z < 0)) nrm.negate();   // lambanın yüzü yukarı ya da kameraya doğru
+        let say = 0, kalan = ara / 2;
+        for (let i = 1; i < n0 && say < N; i++) {
+          X.subVectors(pts[i], pts[i - 1]); const L = X.length(); if (L < 1e-9) continue; X.divideScalar(L); let s = kalan;
+          Y.copy(nrm).addScaledVector(X, -nrm.dot(X)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(X, -X.y); Y.normalize(); Z.crossVectors(X, Y);
+          while (s <= L && say < N) { P.copy(pts[i - 1]).addScaledVector(X, s); M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * 0.012, P.y + Y.y * 0.012, P.z + Y.z * 0.012); cek.setMatrixAt(say, M4); M4.setPosition(P.x + Y.x * 0.009, P.y + Y.y * 0.009, P.z + Y.z * 0.009); ic.setMatrixAt(say, M4);
+            M4.setPosition(P.x + Y.x * 0.006, P.y + Y.y * 0.006, P.z + Y.z * 0.006); dis.setMatrixAt(say, M4); say++; s += ara; }
+          kalan = s - L;
+        }
+        cek.count = ic.count = dis.count = say; [cek, ic, dis].forEach(m => { m.instanceMatrix.needsUpdate = true; }); return d;
+      };
+      d.ayarla = (a, b) => d.ciz([a, b]);
+      cek.onBeforeRender = () => {   // akan ışık: parlaklık dalgası gidiş yönünde ilerler (lazerdeki katman renkleriyle aynı)
+        const t = performance.now() / 1000, renk = d.material.color;
+        for (let i = 0; i < cek.count; i++) { const s = 0.5 + 0.5 * Math.cos(2 * Math.PI * (i / A.dalgaBoy - t * A.akisHizi)), k = A.enAz + (1 - A.enAz) * s * s;
+          C.copy(renk).lerp(beyaz, 0.75).multiplyScalar(0.8 + 0.25 * k); cek.setColorAt(i, C);    // çekirdek: bembeyaz
+          C.copy(renk).multiplyScalar(0.85 + 0.3 * k); ic.setColorAt(i, C);      // iç hale: okun renginde güçlü ışıltı
+          C.copy(renk).multiplyScalar(A.disGuc * (0.6 + 0.4 * k)); dis.setColorAt(i, C); }          // dış hale: az pırıltı
+        [cek, ic, dis].forEach(m => { m.instanceColor.needsUpdate = true; });
+      };
+      return d;
+    }
+  }
+  const LEDROTA = new LedRota();
+  FZ.LEDROTA = LEDROTA;
+  FZ.ledRota = (g, o) => LEDROTA.olustur(g, o);
+  const eskiSetLine = FZ.setLine;   // FZ.setLine(rota, noktalar) LED rotada da çalışsın
+  FZ.setLine = (l, pts) => (l && l.isLedRota ? l.ciz(pts) : eskiSetLine(l, pts));
 })();
 </script>
 <script>/*
@@ -5023,7 +5135,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
       { const k = FZ.kayik(kayik, 1); k.rotation.y = Math.PI / 2; k.position.y = -k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı); boy 1 → tick'te gerçek ölçeğe büyütülür
-      const iz = FZ.cizgi(g, 0xff2d2d);   // kayığın yolu: mavi suyun üstünde net görünsün diye kırmızı
+      const iz = FZ.ledRota(g, { renk: 0xfacc15, en: 0.32, ara: 0.5 });   // kayığın rotası: suyun üstünde ok biçimli, sırayla parlayan sarı LED lambalar
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
       return { dalga, bitki, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
     },
@@ -5037,7 +5149,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       if (S.kos) { S.tt += dt * 3; const son = S.durT > 0 ? S.durT : S.gen / S.vk; if (S.tt >= son) { S.tt = son; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
       o.dalga.engeller = [{ x: o.kayik.position.x, z: o.kayik.position.z, r: L * 0.6 }]; o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
-      FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
+      o.iz.ayarla(V3(x0, 0.1, z0), V3(x, 0.1, z));
       const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
       FZ.setArrow(o.oa, b, V3(1, 0, 0), S.va * K); FZ.show('b2a', b.clone().add(V3(S.va * K + 0.6, 0, 0.3)), S.va ? 1 : 0);
@@ -5222,7 +5334,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     kur(g) {
       const namlu = FZ.topArabasi(g, TOP5); const masa = FZ.kaleBurcu(g, 2.4, 1.4); masa.position.x = -9.1; masa.visible = false;   // yatay atış: taş kale burcu
       const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
-      const iz = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xb45309 })); g.add(iz);
+      const iz = FZ.ledRota(g, { renk: 0xb45309, en: 0.22 });   // topun rotası: LED oklar
       // atış efekti: namlu ağzında alev + barut dumanı
       const alev = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, depthWrite: false })); alev.visible = false; g.add(alev);
       const duman = []; for (let i = 0; i < 10; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: i % 3 ? 0xd4d4d8 : 0xa1a1aa, transparent: true, depthWrite: false })); d.visible = false; d.userData.golgesiz = true; g.add(d); duman.push(d); }
@@ -5260,7 +5372,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
-      if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
+      if (S.kos) S.iz.push(p.clone()); FZ.setLine(o.iz, S.iz.length > 1 ? S.iz : [p, p]);
       if (S.tt > 0) { if (vx > 0.5) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1); }   // yatay hız yoksa (serbest düşme, düşey atış) vₓ oku ve etiketi yok
         if (Math.abs(vy) > 0.5) { FZ.setArrow(o.oy, p.clone().add(V3(0, 0, 0.4)), V3(0, Math.sign(vy), 0), Math.abs(vy) / 25); FZ.show('a5y', p.clone().add(V3(-0.4, vy / 25, 0.4)), 1); }
         FZ.setArrow(o.og, p.clone().add(V3(0.5, -0.2, 0.4)), V3(0, -1, 0), 0.6); FZ.show('a5g', p.clone().add(V3(0.75, -0.9, 0.4)), 1); }
@@ -5969,7 +6081,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ aAU: 3, M: 0, alan: 0, iz: [] }),
     kur(g) {
       const gunes = top(g, 0.45, 0xfbbf24, 0, 0.5, 0), gez = top(g, 0.2, 0x3b82f6, 2, 0.5, 0);
-      const yorunge = FZ.cizgi(g, 0x64748b);
+      const yorunge = FZ.ledRota(g, { renk: 0x64748b, en: 0.18 });   // gezegenin yörüngesi: LED oklar
       const N = 24, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3));
       const fan = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); g.add(fan);
       etiket('k18F', 'F', '#dc2626'); etiket('k18v', 'v', '#16a34a'); kart('k18t', '', '#F5C400'); kart('k18s', 'Güneş', '#ca8a04');
@@ -6754,7 +6866,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       [-0.9, 0.9].forEach(x => [-1.3, -0.5].forEach(z => { const t = silindir(tren, 0.2, 0.2, 0.08, 0x374151, x, 0.2, z, { edge: false }); t.rotation.x = Math.PI / 2; }));   // tekerlekler raylar üzerinde
       FZ.ray(g, 16, 0, -0.9);
       kutu(tren, 1.2, 0.1, 0.8, 0x64748b, 0, 0.4, 0); kutu(tren, 1.2, 0.1, 0.8, 0x64748b, 0, 0.4 + H, 0);
-      const f2 = top(g, 0.12, 0xfacc15, 0, 0.5, 0, { edge: false }), iz = duz(g, 0xf59e0b);
+      const f2 = top(g, 0.12, 0xfacc15, 0, 0.5, 0, { edge: false }), iz = FZ.ledRota(g, { renk: 0xf59e0b, en: 0.15 });   // ışığın yolu: LED oklar
       kart('og1', '', '#475569'); kart('og2', '', '#2563eb'); kart('ogt', '', '#F5C400'); etiket('ogv', 'v', '#16a34a');
       return { per, f1, tren, govde, f2, iz, ov: ok(0x22c55e, 'ogv') };
     },
@@ -8529,7 +8641,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     kur(g) {
       const G = {}; ['yol', 'kars'].forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
       const a1 = FZ.araba(G.yol, 0xef4444); a1.scale.setScalar(0.6);
-      const iz = FZ.cizgi(G.yol, 0x111827); FZ.setLine(iz, YOLP);
+      const iz = FZ.ledRota(G.yol, { renk: 0x111827, en: 0.22 }); FZ.setLine(iz, YOLP);   // arabanın yolu: LED oklar
       const yd = ok(0x7c3aed, 'hrD');
       FZ.yol(G.kars, 10, 1.6);
       const k1 = FZ.araba(G.kars, 0xef4444), k2 = FZ.araba(G.kars, 0x2563eb); k1.scale.setScalar(0.5); k2.scale.setScalar(0.5);
@@ -12193,7 +12305,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       T.lev = new THREE.Group(); g.add(T.lev);   // hız seçici: üstte (+), altta (−) levha
       kutu(T.lev, 9, 0.12, 1.2, 0xdc2626, 0, 3.9, 0); kutu(T.lev, 9, 0.12, 1.2, 0x1d4ed8, 0, 0.2, 0);
       T.p = top(g, 0.18, 0xef4444, 0, 0, 0, { edge: false }); T.p.material.emissive = new THREE.Color(0xef4444); T.p.material.emissiveIntensity = 0.5;
-      T.iz = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3()]), new THREE.LineBasicMaterial({ color: 0xfacc15 })); g.add(T.iz);
+      T.iz = FZ.ledRota(g, { renk: 0xfacc15, en: 0.22 });   // parçacığın rotası: LED oklar
       T.oV = FZ.ok(0x22c55e, 'ypv'); T.oF = FZ.ok(0xd946ef, 'ypf'); T.oE = FZ.ok(0x2563eb, 'ype');
       FZ.etiket('ypv', 'v', '#16a34a'); FZ.etiket('ypf', 'F<sub>m</sub>', '#a21caf'); FZ.etiket('ype', 'F<sub>e</sub> = qE', '#1d4ed8');
       FZ.etiket('ypB', '', '#334155'); FZ.etiket('ypL1', '+ + + + +', '#dc2626'); FZ.etiket('ypL2', '− − − − −', '#1d4ed8'); FZ.kart('ypK', '', '#F5C400');
@@ -12206,21 +12318,21 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       if (m === 'cember') {                        // F = q v × B merkeze doğru: (+) yük için v (→) ve B (⊗) iken F yukarı
         const C = V3(0, 2.5, 0), r = S.r; if (S.kos) S.th += dt * 1.6 / r;
         const th = S.th, p = C.clone().add(V3(r * Math.sin(th), -r * Math.cos(th), 0)); T.p.position.copy(p);
-        const pts = [V3(-4.6, C.y - r, 0), V3(0, C.y - r, 0)]; for (let i = 0; i <= 48; i++) { const a = Math.min(th, 2 * Math.PI) * i / 48; pts.push(C.clone().add(V3(r * Math.sin(a), -r * Math.cos(a), 0))); } T.iz.geometry.setFromPoints(pts);
+        const pts = [V3(-4.6, C.y - r, 0), V3(0, C.y - r, 0)]; for (let i = 0; i <= 48; i++) { const a = Math.min(th, 2 * Math.PI) * i / 48; pts.push(C.clone().add(V3(r * Math.sin(a), -r * Math.cos(a), 0))); } FZ.setLine(T.iz, pts);
         const vd = V3(Math.cos(th), Math.sin(th), 0), fd = C.clone().sub(p).normalize();
         FZ.setArrow(T.oV, p, vd, 0.9); FZ.show('ypv', p.clone().add(vd.clone().multiplyScalar(1.15)), 1);
         FZ.setArrow(T.oF, p, fd, 0.9); FZ.show('ypf', p.clone().add(fd.clone().multiplyScalar(1.15)), 1);
       } else if (m === 'secici') {                 // elektriksel kuvvet aşağı, manyetik kuvvet yukarı, eşit → düz gider
-        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0); T.p.position.copy(p); T.iz.geometry.setFromPoints([V3(-4.6, 2.05, 0), p]);
+        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0); T.p.position.copy(p); FZ.setLine(T.iz, [V3(-4.6, 2.05, 0), p]);
         FZ.setArrow(T.oV, p, V3(1, 0, 0), 0.9); FZ.show('ypv', p.clone().add(V3(1.15, 0, 0)), 1);
         FZ.setArrow(T.oF, p, V3(0, 1, 0), 0.8); FZ.show('ypf', p.clone().add(V3(0, 1.05, 0)), 1);
         FZ.setArrow(T.oE, p, V3(0, -1, 0), 0.8); FZ.show('ype', p.clone().add(V3(0.2, -1.05, 0)), 1);
         FZ.show('ypL1', V3(0, 4.25, 0.6), 1); FZ.show('ypL2', V3(0, -0.15, 0.6), 1);
       } else if (m === 'paralel') {                // hız alana paralel: F = 0, düz gider
-        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0.2); T.p.position.copy(p); T.iz.geometry.setFromPoints([V3(-4.6, 2.05, 0.2), p]);
+        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0.2); T.p.position.copy(p); FZ.setLine(T.iz, [V3(-4.6, 2.05, 0.2), p]);
         FZ.setArrow(T.oV, p, V3(1, 0, 0), 0.9); FZ.show('ypv', p.clone().add(V3(1.15, 0, 0)), 1);
       } else {                                     // durgun parçacık: F = 0
-        const p = V3(0, 2.1, 0); T.p.position.copy(p); T.iz.geometry.setFromPoints([p, p]);
+        const p = V3(0, 2.1, 0); T.p.position.copy(p); FZ.setLine(T.iz, [p, p]);
       }
       FZ.setTag('ypK', S.etk || ''); FZ.show('ypK', V3(2.4, 4.6, 0), S.etk ? 1 : 0);
     },
@@ -14169,7 +14281,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const ayak = silindir(t, .06, .06, 1, 0x6b7280, 0, .5, -.25, { edge: false }), raf = kutu(t, 1.1, .08, .7, 0x9a6b3f, .2, 1, 0, { edge: false });
           const top = FZ.metalTop(t, .2, 0, 1, 0, 0xef4444), hay = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshLambertMaterial({ color: 0xef4444, transparent: true, opacity: .25, depthWrite: false })); t.add(hay);
-          const yol = FZ.cizgi(t, 0x64748b);
+          const yol = FZ.ledRota(t, { renk: 0x64748b, en: .11 });
           o.S.push({ t, ayak, raf, top, hay, yol, oG: ok(0xdc2626, 'TYT4G' + i), oN: ok(0x16a34a, 'TYT4N' + i), ov: ok(0x7c3aed, 'TYT4v' + i) });
           [['G', '#dc2626'], ['N', '#16a34a'], ['v', '#7c3aed'], ['E', '#0369a1']].forEach(([q, c]) => etiket('TYT4' + q + i, q, c)); }
         return o; },
@@ -14568,7 +14680,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
           const ky = [0, 1].map(() => kutu(t, 1, .14, .4, 0x4d8b3a, 0, .07, 0, { edge: false })); ky.forEach(k => k.material = FZ.kiyiMat(4, .5));   // üstü çim, yanı toprak
           const agac = FZ.agac(t, .9), cali = FZ.cali(t, .28), agac2 = FZ.agac(t, .8), cali2 = FZ.cali(t, .25);   // iki kıyıda birer ağaç ve çalı (konu anlatımındaki gibi)
           const isk = [0, 1].map(j => { const a = FZ.iskele(t, .32, .5, .1); a.position.y = .04; if (j) a.rotation.y = Math.PI; return a; });   // kalkış ve varış iskeleleri: döşeme kıyının üst yüzüyle aynı hizada
-          const kay = FZ.kayik(t, 1.1); kay.children[0].position.y = .04 - YS - kay.userData.boy.su; const yol = FZ.cizgi(t, 0xff2d2d), bas = silindir(t, .06, .06, .05, 0xfacc15, 0, .06, 0, { edge: false }), var_ = silindir(t, .08, .08, .05, 0xef4444, 0, .06, 0, { edge: false });
+          const kay = FZ.kayik(t, 1.1); kay.children[0].position.y = .04 - YS - kay.userData.boy.su; const yol = FZ.ledRota(t, { renk: 0xfacc15, en: .15 }), bas = silindir(t, .06, .06, .05, 0xfacc15, 0, .06, 0, { edge: false }), var_ = silindir(t, .08, .08, .05, 0xef4444, 0, .06, 0, { edge: false });
           o.S.push({ t, agac, cali, agac2, cali2, isk, su: null, suK: '', sonT: null, ky, kay, yol, bas, var_, ok_: ok(0x16a34a, 'AYT2k' + i), oa: ok(0x2563eb, 'AYT2a' + i), ov: ok(0x7c3aed, 'AYT2v' + i) });
           [['k', '#16a34a'], ['a', '#2563eb'], ['v', '#7c3aed'], ['x', '#b91c1c']].forEach(([q, c]) => etiket('AYT2' + q + i, '', c)); }
         return o; },
@@ -14578,7 +14690,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
           const suK = uz.toFixed(2) + '|' + W.toFixed(2); if (n.suK !== suK) { n.suK = suK; if (n.su) n.su.yokEt(); n.su = FZ.akanSu(n.t, uz, W, { olc: .35, sayi: 8, ara: .06, alanX: uz, alanZ: W * .85 }); n.su.position.y = .04; }   // gerçekçi akan su (genişlik değişince yeniden kurulur)
           const dtS = n.sonT == null ? 0 : Math.max(0, Math.min(.1, S.t - n.sonT)); n.sonT = S.t; n.su.engeller = [{ x: n.kay.position.x, z: n.kay.position.z, r: .7 }]; n.su.guncelle(dtS, v.vs * .06 * uz, 0, 0);   // dalgalar akıntı hızıyla akıntı yönünde (+x) ilerler; akıntı yoksa dalga yok
           n.ky.forEach((k, j) => { k.scale.set(uz, 1, 1); k.position.z = (j ? -1 : 1) * (W / 2 + .2); }); n.agac.position.set(-uz * .32, .14, -(W / 2 + .2)); n.cali.position.set(uz * .3, .14, -(W / 2 + .2)); n.agac2.position.set(uz * .42, .14, W / 2 + .25); n.cali2.position.set(-uz * .4, .14, W / 2 + .22);
-          const A0 = V3(x0, YS, W / 2), B0 = V3(x0 + H.x * s, YS, -W / 2), ip = Math.min(.12, W * .08), A = A0.clone().lerp(B0, ip / W), B = B0.clone().lerp(A0, ip / W); FZ.setLine(n.yol, [A, B]);   // kayık iskele ucundan kalkar, karşı iskele ucuna varır (iskeleler kıyıdan ip kadar suya uzanır; yol doğrultusu aynı)
+          const A0 = V3(x0, YS, W / 2), B0 = V3(x0 + H.x * s, YS, -W / 2), ip = Math.min(.12, W * .08), A = A0.clone().lerp(B0, ip / W), B = B0.clone().lerp(A0, ip / W); n.yol.ayarla(A, B);   // kayık iskele ucundan kalkar, karşı iskele ucuna varır (iskeleler kıyıdan ip kadar suya uzanır; yol doğrultusu aynı)
           n.isk[0].position.set(A.x, .04, A.z); n.isk[1].position.set(B.x, .04, B.z); n.bas.position.set(A.x, .06, A.z); n.var_.position.set(B.x, .06, B.z); n.var_.visible = S.goster;
           const u = (S.t * .18) % 1, P = A.clone().lerp(B, u); n.kay.position.copy(P); n.kay.rotation.y = v.th * RAD; n.kay.cek(S.t * .8);
           const Pw = P.clone().add(n.t.position); Pw.y = .35; const hk = V3(Math.cos(v.th * RAD), 0, -Math.sin(v.th * RAD));
@@ -14717,7 +14829,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       kur(g) { adKur('AYT5'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const ta = FZ.topArabasi(t, OL); ta.aci(.6);
           const sev = FZ.cizgi(t, 0x64748b);   /* namlu ağzı seviyesi (kesikli) */
-          const yr = FZ.cizgi(t, [0xdc2626, 0x2563eb, 0x15803d][i]), gl = FZ.gulle(t, .09), gh = FZ.gulle(t, .09);
+          const yr = FZ.ledRota(t, { renk: [0xdc2626, 0x2563eb, 0x15803d][i], en: .12 }), gl = FZ.gulle(t, .09), gh = FZ.gulle(t, .09);
           o.S.push({ t, ta, sev, yr, gl, gh, ov0: ok(0x7c3aed, 'AYT5v' + i), ovx: ok(0x2563eb, 'AYT5x' + i), ovy: ok(0x16a34a, 'AYT5y' + i), otx: ok(0x2563eb, 'AYT5p' + i), og: ok(0xdc2626, 'AYT5g' + i) });
           [['v', '#7c3aed'], ['x', '#2563eb'], ['y', '#16a34a'], ['R', '#b91c1c'], ['H', '#0369a1'], ['g', '#dc2626']].forEach(([q, c]) => etiket('AYT5' + q + i, '', c)); }
         return o; },
@@ -15244,7 +15356,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       kur(g) { adKur('AYT16'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const ms = silindir(t, 1, 1, .08, 0xe2e8f0, 0, .04, 0, { edge: false }); const ck = silindir(t, .05, .05, .2, 0x374151, 0, .14, 0, { edge: false });
-          const top = FZ.metalTop(t, .15, 0, .23, 0, 0xef4444), yip = ip(t), cz = FZ.cizgi(t, 0x64748b);
+          const top = FZ.metalTop(t, .15, 0, .23, 0, 0xef4444), yip = ip(t), cz = FZ.ledRota(t, { renk: 0x64748b, en: .12 });
           o.S.push({ t, ms, top, yip, cz, ov: ok(0x7c3aed, 'AYT16v' + i), oF: ok(0x2563eb, 'AYT16F' + i), oa: ok(0xfacc15, 'AYT16a' + i) });
           [['v', '#7c3aed'], ['F', '#2563eb'], ['a', '#a16207']].forEach(([q, c]) => etiket('AYT16' + q + i, '', c)); }
         return o; },
@@ -15350,7 +15462,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         for (let j = 0; j < 7; j++) { const k = new THREE.Mesh(new THREE.SphereGeometry(SE * (.25 + .1 * (j % 3)), 12, 8), new THREE.MeshLambertMaterial({ color: 0x15803d })); const a = j * 2.1, b = (j % 4 - 1.5) * .5; k.position.set(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(SE * .82); k.scale.set(1, .35, 1); k.lookAt(V3()); dun.add(k); }
         o.dun = dun;
         for (let i = 0; i < 3; i++) { const u = new THREE.Group(); g.add(u); kutu(u, .16, .16, .16, 0xd1d5db, 0, 0, 0); [-1, 1].forEach(sx => kutu(u, .28, .01, .12, 0x1e3a8a, sx * .24, 0, 0, { edge: false }));
-          const cz = FZ.cizgi(g, RENK[i]); o.S.push({ u, cz, th: i * 2, ov: ok(0x7c3aed, 'AYT18v' + i), oF: ok(0xdc2626, 'AYT18F' + i) }); [['v', '#7c3aed'], ['F', '#dc2626']].forEach(([q, c]) => etiket('AYT18' + q + i, '', c)); }
+          const cz = FZ.ledRota(g, { renk: RENK[i], en: .12 }); o.S.push({ u, cz, th: i * 2, ov: ok(0x7c3aed, 'AYT18v' + i), oF: ok(0xdc2626, 'AYT18F' + i) }); [['v', '#7c3aed'], ['F', '#dc2626']].forEach(([q, c]) => etiket('AYT18' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad, dt) { const kM = Math.max(...L.map(v => v.k)), sc = Math.min(SE, 3.6 / kM), vM = Math.max(...Hs.map(H => H.v)), fM = Math.max(...Hs.map(H => H.F));
         o.dun.scale.setScalar(sc / SE); o.dun.rotation.y += (dt || 0) * .2;
