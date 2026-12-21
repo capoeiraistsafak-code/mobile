@@ -103,7 +103,7 @@
     tick(S, dt, o) {
       Object.entries(o.G).forEach(([k, gr]) => gr.visible = S.mod === k);
       const A = (a, p, d, L, id, dx = 0.3) => { if (L < 0.02) { a.visible = false; return; } FZ.setArrow(a, p, d, L); FZ.show(id, p.clone().add(d.clone().normalize().multiplyScalar(L + 0.25)).add(V3(dx, 0, 0)), 1); };
-      [o.oG, o.oT, o.oF, o.oN].forEach(a => a.visible = false); o.ece.visible = S.mod === 'kati' || S.mod === 'hid';
+      [o.oG, o.oT, o.oF, o.oN].forEach(a => a.visible = false); o.ece.visible = S.mod === 'hid';   // katı basıncı masa üstü yakın çekimidir: Ece bu ölçekte tuğla boyunda kalırdı, gösterilmez
       if (S.mod === 'kati') {
         if (S.dongu) S.o = Math.floor(S.t / 1.6) % 3; let [w, h, d, Sm] = BR[S.o]; if (S.kes) { w /= 2; Sm /= 2; } const Gt = 20 * (1 + S.ust) * (S.kes ? 0.5 : 1), P = Gt / Sm, dent = Math.min(0.3, P / 8000 * 0.3);
         S.P = P; if (o.sonO !== S.o * 10 + S.ust + S.kes * 100) { o.sonO = S.o * 10 + S.ust + S.kes * 100; const pa = o.sg.attributes.position.array;

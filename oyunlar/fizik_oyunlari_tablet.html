@@ -2668,7 +2668,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     return a; };
   FZ.tekerDondur = (a, dx) => { if (a && a.tekerler) a.tekerler.forEach(t => t.rotation.z -= dx / t.r); };
   // Lazer cihazı: +x yönüne ışın verir; ağız (çıkış) yerel x = 0,95
-  FZ.lazerCihazi = (g, govde = 0x1f2937) => { const a = new THREE.Group(); g.add(a); const S = FZ.silindir, K = FZ.kutu;
+  FZ.lazerCihazi = (g, govde = 0x1f2937, ayak) => { const a = new THREE.Group(); g.add(a); const S = FZ.silindir, K = FZ.kutu;
+    if (ayak) { const bes = K(a, 0.5, 0.08, 0.42, 0x111827, 0, -0.34, 0, { edge: false }); const ay = FZ.kaide(a, ayak - 0.38); ay.position.y = -0.38; a.userData.kaide = ay; }   // V yataklı taşıyıcı + ayak
     const b = S(a, 0.3, 0.3, 1.6, govde, 0, 0, 0); b.rotation.z = Math.PI / 2;
     const on = S(a, 0.33, 0.33, 0.12, 0x9ca3af, 0.8, 0, 0); on.rotation.z = Math.PI / 2;
     const agiz = S(a, 0.09, 0.09, 0.14, 0x0f172a, 0.9, 0, 0, { edge: false }); agiz.rotation.z = Math.PI / 2;
@@ -2677,7 +2678,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     K(a, 0.5, 0.02, 0.26, 0xfacc15, 0.2, 0.3, 0, { edge: false });                    // uyarı etiketi
     K(a, 0.08, 0.021, 0.08, 0x111827, 0.2, 0.31, 0, { edge: false });
     parla(FZ.top(a, 0.04, 0xef4444, -0.6, 0.3, 0.12, { edge: false }), 0xef4444, 1);    // güç ışığı
-    K(a, 0.18, 0.32, 0.18, 0x6b7280, -0.4, -0.45, 0); K(a, 0.18, 0.32, 0.18, 0x6b7280, 0.4, -0.45, 0); K(a, 1.2, 0.06, 0.6, 0x4b5563, 0, -0.62, 0); // ayaklar
+    const ky = [K(a, 0.18, 0.32, 0.18, 0x6b7280, -0.4, -0.45, 0), K(a, 0.18, 0.32, 0.18, 0x6b7280, 0.4, -0.45, 0), K(a, 1.2, 0.06, 0.6, 0x4b5563, 0, -0.62, 0)]; // masa üstü ayakları
+    if (ayak || ayak === 0) ky.forEach(m => m.visible = false);   // laboratuvar ayağına takılı ya da elde tutulan lazerde masa ayakları yok
     return a; };
   // Elektron tabancası: cam tüp, ısıtılan katot (turuncu), hızlandırıcı halkalar; +x yönüne atar
   FZ.elektronTabancasi = (g) => { const a = new THREE.Group(); g.add(a); const S = FZ.silindir, K = FZ.kutu;
@@ -2863,7 +2865,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const ic = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: !!op, opacity: op || 1 })); ic.scale.set(1, 1.8, 1); ekle(a, ic, 0, h + 0.2, 0);
     a.alev = al; return a; };
   // Göz: +x yönüne bakar
-  FZ.goz = (g, r = 0.25) => { const a = new THREE.Group(); g.add(a);
+  FZ.goz = (g, r = 0.25, ayak) => { const a = new THREE.Group(); g.add(a);
+    if (ayak) { const ay = FZ.kaide(a, ayak - r * 0.9); ay.position.y = -r * 0.9; }   // göz modeli tutucu ayak üstünde
     ekle(a, M(new THREE.SphereGeometry(r, 18, 14), 0xf8fafc), 0, 0, 0);
     const ir = M(new THREE.CircleGeometry(r * 0.48, 18), 0x2563eb); ir.rotation.y = Math.PI / 2; ekle(a, ir, r * 0.97, 0, 0);
     const bb = M(new THREE.CircleGeometry(r * 0.22, 14), 0x0b0f19); bb.rotation.y = Math.PI / 2; ekle(a, bb, r * 0.99, 0, 0);
@@ -2901,6 +2904,54 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       cx.fillStyle = '#f8fbff'; cx.font = 'bold 40px sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic'; cx.fillText('g', 318, 80); tx.needsUpdate = true; };
     a.yaz('0 g'); return a; };
   // ---- Laboratuvar camı ve ölçü kapları ----
+  // ---------- LABORATUVAR AYAĞI (deney seti tipi) ----------
+  // Ağır yuvarlak döküm taban + çelik çubuk + vidalı kelepçe halkası. Grup orijini = taşınan cismin alt noktası; taban zeminde (y = −h).
+  // kol > 0: çubuk cismin z = −kol kadar arkasında durur, yatay kolla cisme uzanır (cismin altında başka şey varsa: ör. su kabı).
+  // k.boy(h) ile yükseklik sonradan değiştirilebilir.
+  FZ.kaide = (g, h = 1, o = {}) => { const k = new THREE.Group(); g.add(k); const siyah = FZ.metal(0x1f2937), celik = FZ.metal(0xb8c0cc), kol = o.kol || 0;
+    const cub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 12), celik); k.add(cub);
+    const taban = new THREE.Group(); k.add(taban);
+    const td = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.07, 28), siyah); td.position.y = 0.035; taban.add(td);
+    const tu = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 16), siyah); tu.position.y = 0.11; taban.add(tu);
+    const hal = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.1, 16), siyah); k.add(hal);   // kelepçe halkası
+    const vida = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), celik); vida.rotation.x = Math.PI / 2; k.add(vida);
+    let kolM = null; if (kol) { kolM = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, kol, 10), celik); kolM.rotation.x = Math.PI / 2; kolM.position.set(0, -0.06, -kol / 2); k.add(kolM); }
+    k.boy = h2 => { const L = Math.max(0.05, h2 - 0.06); cub.scale.y = L; cub.position.set(0, -0.06 - L / 2, -kol); taban.position.set(0, -h2, -kol);
+      hal.position.set(0, -0.08, -kol); vida.position.set(0, -0.08, -kol + 0.1); return k; };
+    return k.boy(h); };
+
+  // ---------- MERCEK ve KÜRESEL AYNA (laboratuvar tipi) ----------
+  // Asal eksen +x yönündedir; mercek/ayna x = 0 düzleminde, merkezi (0,0,0)'da durur. a: yarı çap (yarı açıklık).
+  // MERCEK: ince kenarlı = çift dışbükey (iki yüzü dışa bombeli), kalın kenarlı = çift içbükey (iki yüzü içe çukur); saydam açık mavi cam,
+  //         kenarı koyu mavi (camın kenarı kalın göründüğü için daha koyu görünür), siyah metal tutucu; ayak: tutucunun zemine uzaklığı (isteğe bağlı).
+  FZ.camMavi = () => new THREE.MeshPhongMaterial({ color: 0x7cc4f5, emissive: 0x0b2a4a, specular: 0xffffff, shininess: 160, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+  const tutucu = (a, R, ayak) => { const k = new THREE.Group(); const siyah = FZ.metal(0x1f2937);
+    const kel = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.035, 8, 40, Math.PI * 0.9), siyah); kel.rotation.y = Math.PI / 2; kel.rotation.x = Math.PI * 1.05; k.add(kel);   // alttan saran yay kelepçe
+    [-1, 1].forEach(sg => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.06), siyah); const aci = Math.PI / 2 + sg * Math.PI * 0.45; t.position.set(0, -Math.sin(aci) * (R + 0.03), Math.cos(aci) * (R + 0.03) * -1); k.add(t); });   // kelepçe uçlarındaki tırnaklar
+    if (ayak) { const ay = FZ.kaide(k, ayak - R - 0.06); ay.position.y = -R - 0.06; }
+    return k; };
+  FZ.mercek = (g, o = {}) => { const tur = o.tur || 'ince', a = o.a || 1, grp = new THREE.Group(); g.add(grp);
+    const te = o.kenar != null ? o.kenar : (tur === 'ince' ? 0.04 * a : 0.34 * a), tc = o.orta != null ? o.orta : (tur === 'ince' ? 0.42 * a : 0.06 * a);   // kenar ve orta kalınlığı
+    const sag = Math.abs(tc - te) / 2, Rk = (a * a + sag * sag) / (2 * sag), N = 18, ust = [];
+    for (let i = 0; i <= N; i++) { const r = a * i / N, z = Rk - Math.sqrt(Rk * Rk - r * r);   // yüzey eğrisi (küre parçası)
+      ust.push([r, tur === 'ince' ? tc / 2 - z : tc / 2 + z]); }
+    const pr = [...ust.map(([r, y]) => new THREE.Vector2(r, y)), ...ust.slice().reverse().map(([r, y]) => new THREE.Vector2(r, -y))];
+    const cam = new THREE.Mesh(new THREE.LatheGeometry(pr, 48), FZ.camMavi()); cam.rotation.z = Math.PI / 2; cam.renderOrder = 2; grp.add(cam);   // lathe ekseni (y) → asal eksen (x)
+    const kenar = new THREE.Mesh(new THREE.CylinderGeometry(a, a, te, 48, 1, true), new THREE.MeshPhongMaterial({ color: 0x2b7fc4, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    kenar.rotation.z = Math.PI / 2; grp.add(kenar);
+    if (o.tutucu !== false) grp.add(tutucu(a, a, o.ayak));
+    grp.userData.cam = cam; return grp; };
+  // KÜRESEL AYNA: eşit kalınlıkta cam kabuk; yansıtan yüz cisme (−x) bakar: gümüş kaplama; arka yüz koyu boyalı. R: eğrilik yarıçapı (R = 2f).
+  // çukur: eğrilik merkezi önde (x = −R); tümsek: merkez arkada (x = +R).
+  FZ.kureselAyna = (g, o = {}) => { const tur = o.tur || 'cukur', a = o.a || 1, R = Math.max(o.R || 3, a * 1.05), t = o.kal || 0.06 * a, grp = new THREE.Group(); g.add(grp);
+    const sg = tur === 'cukur' ? 1 : -1, N = 20, on = [], arka = [];
+    for (let i = 0; i <= N; i++) { const r = a * i / N, z = R - Math.sqrt(R * R - r * r); on.push(new THREE.Vector2(r, sg * z)); arka.push(new THREE.Vector2(r, sg * z - t)); }   // lathe y = −x (dünya)
+    const lat = (pts, mat) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), mat); m.rotation.z = Math.PI / 2; grp.add(m); return m; };
+    lat(on, new THREE.MeshPhongMaterial({ color: 0xe8edf2, specular: 0xffffff, shininess: 220, side: THREE.DoubleSide }));   // gümüş ayna yüzü
+    lat(arka, new THREE.MeshPhongMaterial({ color: 0x3f4652, shininess: 20, side: THREE.DoubleSide }));                       // boyalı arka yüz
+    lat([on[N], arka[N]], new THREE.MeshPhongMaterial({ color: 0x9fb8c8, specular: 0xffffff, shininess: 120, side: THREE.DoubleSide }));   // camın kenarı
+    if (o.tutucu !== false) { const k = tutucu(a, a, o.ayak); k.position.x = -sg * (R - Math.sqrt(R * R - a * a)) + 0.03; grp.add(k); }
+    return grp; };
   FZ.camMat = (renk = 0xe0f2fe, op = 0.22) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 110, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
   // Dereceli silindir (mezür): cam boru, altıgen cam taban, üstte döküm ağzı ve kalın ağız halkası, bölme çizgileri.
   // o = { r, h, adim (çizgi aralığı), n (çizgi sayısı), yaz: i => yazı | null }. Tabanı y = 0.
@@ -3224,6 +3275,16 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         seg(f(k), f(d), 0.008 * s); seg(f(d), f(u), 0.006 * s);
         if (i) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.05 * s, 16), cukur); c.rotation.x = -Math.PI / 2; c.position.copy(f(u)).setY(0.003); a.add(c); } }));   // ayak altındaki çukur
     return a; };
+})();
+
+// ---------- CİSİM TÜRÜ ETİKETİ ----------
+// Kit cisimleri kendi türünü userData.kit içinde taşır: sahnelerde boyut oranı denetimi (gerçek boylarla karşılaştırma) bunu kullanır.
+(function () {
+  ['araba', 'labArabasi', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
+    'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide']
+    .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
+      FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();
 </script>
 <script>/*
@@ -4665,10 +4726,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     data: [['Yansıma', 'gelme açısı = yansıma açısı']],
     S0: () => ({ d: 2, isin: 0, gor: 0 }),
     kur(g) {
-      kutu(g, 0.12, 2.2, 7, 0xbfdbfe, 0, 1.1, 0, { op: 0.6 }); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, 3.55); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, -3.55);   // aynanın iki yan çerçevesi
+      { const ay = kutu(g, 0.12, 2.2, 7, 0xe8edf2, 0, 1.1, 0); ay.material = FZ.metal(0xe8edf2); kutu(g, 0.05, 2.2, 7, 0x3f4652, 0.085, 1.1, 0); }   // düzlem ayna: gümüş ön yüz, boyalı arka kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, 3.55); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, -3.55);   // aynanın iki yan çerçevesi
       const cisim = FZ.mum(g, 1.15);   // cisim: yanan mum
       const goruntu = FZ.mum(g, 1.15, 0.35);   // görüntü: soluk mum (aynanın arkasında)
-      const goz = FZ.goz(g, 0.28); goz.position.set(-3.5, 0.6, 2.6);
+      const goz = FZ.goz(g, 0.18, 0.6); goz.position.set(-3.5, 0.6, 2.6);
       const gelen = FZ.cizgi(g, 0xfacc15), yansi = FZ.cizgi(g, 0xfacc15), uzanti = FZ.cizgi(g, 0x94a3b8), normal = FZ.cizgi(g, 0xffffff);
       kart('e10c', 'cisim', '#ef4444'); kart('e10g', 'görüntü', '#94a3b8'); kart('e10a', '', '#F5C400'); kart('e10b', '', '#F5C400');
       return { cisim, goruntu, goz, gelen, yansi, uzanti, normal };
@@ -6041,8 +6102,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const kub = FZ.mesh(new THREE.SphereGeometry(0.6, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), 0xffffff, { op: 0.85 }); kub.position.y = 1.2; led.add(kub);
       kutu(led, 1.2, 0.2, 1.2, 0x334155, 0, 1.1, 0); kutu(led, 0.06, 1, 0.06, 0x9ca3af, -0.25, 0.5, 0, { edge: false }); kutu(led, 0.06, 1, 0.06, 0x9ca3af, 0.25, 0.5, 0, { edge: false });
       const isik = new THREE.PointLight(0xffffff, 2, 5); isik.position.set(0, 2, 0.5); led.add(isik);
-      const laz = new THREE.Group(); laz.position.set(-3, 1.6, 0); g.add(laz); FZ.lazerCihazi(laz);
-      const isin = silindir(laz, 0.05, 0.05, 6, 0xef4444, 3.95, 0, 0, { edge: false }); isin.rotation.z = Math.PI / 2; isin.material.emissive = new THREE.Color(0xff0000); isin.material.emissiveIntensity = 0.8;
+      const laz = new THREE.Group(); laz.position.set(-3, 1.6, 0); g.add(laz); FZ.lazerCihazi(laz, undefined, 1.6 / 0.7).scale.setScalar(0.7);
+      const isin = silindir(laz, 0.05, 0.05, 6, 0xef4444, 0.68 + 3, 0, 0, { edge: false }); isin.rotation.z = Math.PI / 2; isin.material.emissive = new THREE.Color(0xff0000); isin.material.emissiveIntensity = 0.8;   // ışın namludan başlar: 0,97 · 0,7 = 0,68
       const ekran = kutu(g, 0.1, 2, 2, 0xe5e7eb, 4, 1.6, 0); const nokta = top(g, 0.12, 0xef4444, 3.9, 1.6, 0, { edge: false });
       kart('u23t', '', '#F5C400');
       return { led, kub, isik, laz, isin, ekran, nokta };
@@ -6114,10 +6175,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ lam: 600, d: 0.25, L: 1.5, mod: 'isik', olc: 0, say: 0, zam: 0 }),
     kur(g0) {
       const g = new THREE.Group(); g.rotation.y = Math.PI / 2; g0.add(g); // perde arkada, karşıdan görünsün
-      const kay = new THREE.Group(); kay.position.set(-5.75, 1, 0); g.add(kay); const lazer = FZ.lazerCihazi(kay), tabanca = FZ.elektronTabancasi(kay); tabanca.visible = false;
+      const kay = new THREE.Group(); kay.position.set(-5.75, 1, 0); g.add(kay); const lazer = FZ.lazerCihazi(kay, undefined, 1), tabanca = FZ.elektronTabancasi(kay); tabanca.visible = false;
       kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, -1.5); kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, 1.5); kutu(g, 0.15, 2, 0.3, 0x475569, 0, 1, 0);
       const perde = kutu(g, 0.12, 2.4, 9.5, 0xf8fafc, 6, 1.2, 0);
-      const isin = FZ.mesh(new THREE.BoxGeometry(5, 0.05, 0.5), 0xef4444, { edge: false, op: 0.35 }); isin.position.set(-2.6, 1, 0); g.add(isin);
+      const isin = FZ.mesh(new THREE.BoxGeometry(4.68, 0.05, 0.5), 0xef4444, { edge: false, op: 0.35 }); isin.position.set(-2.44, 1, 0); g.add(isin);   // lazer namlusundan (x = −4,78) yarığa (x = −0,1)
       const egri = duz(g, 0x111827), nk = noktalar(g, 0xdc2626, 3000, 0.08), dedektor = FZ.dedektor(g, 0.6); dedektor.position.set(0.6, 2.55, 0.55); dedektor.rotation.set(0, -0.7, -0.5);
       const bantlar = []; for (let i = 0; i < 160; i++) { const m = FZ.mesh(new THREE.BoxGeometry(0.04, 2.2, 9.5 / 160), 0xffffff, { edge: false, cast: false }); m.position.set(5.92, 1.2, -4.75 + (i + 0.5) * 9.5 / 160); g.add(m); bantlar.push(m); }
       kart('y1t', '', '#F5C400'); etiket('y1d', 'd', '#334155'); kart('y1k', 'Kaynak', '#1f2937'); kart('y1o', 'Dedektör: hangi yarık?', '#d97706');
@@ -6878,6 +6939,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     S0: () => ({ pompa: 0, atom: Array.from({ length: NA }, (_, i) => ({ x: -3.2 + (i % 12) * 0.58, z: -0.4 + Math.floor(i / 12) * 0.4, u: 0 })), fo: [], cikan: 0 }),
     kur(g) {
       const tup = FZ.mesh(new THREE.CylinderGeometry(0.75, 0.75, 7.4, 28, 1, true), 0xe0f2fe, { op: 0.25, edge: false, side: THREE.DoubleSide }); tup.rotation.z = Math.PI / 2; tup.position.set(0, 1.2, 0); g.add(tup);
+      [-2.6, 2.6].forEach(x => { const ay = FZ.kaide(g, 0.45); ay.position.set(x, 0.45, 0); const kel = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.04, 6, 24, Math.PI), FZ.metal(0x1f2937)); kel.rotation.set(0, Math.PI / 2, Math.PI); kel.position.set(x, 1.2, 0); g.add(kel); });   // tüp iki kelepçeli ayak üstünde
       kutu(g, 0.15, 1.8, 1.8, 0x94a3b8, -3.9, 1.2, 0); kutu(g, 0.15, 1.8, 1.8, 0xcbd5e1, 3.9, 1.2, 0, { op: 0.6 });
       const am = []; for (let i = 0; i < NA; i++) am.push(top(g, 0.1, 0x94a3b8, 0, 1.2, 0, { edge: false }));
       const fm = []; for (let i = 0; i < 80; i++) fm.push(top(g, 0.06, 0xef4444, 0, -5, 0, { edge: false }));
@@ -8908,7 +8970,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     tick(S, dt, o) {
       Object.entries(o.G).forEach(([k, gr]) => gr.visible = S.mod === k);
       const A = (a, p, d, L, id, dx = 0.3) => { if (L < 0.02) { a.visible = false; return; } FZ.setArrow(a, p, d, L); FZ.show(id, p.clone().add(d.clone().normalize().multiplyScalar(L + 0.25)).add(V3(dx, 0, 0)), 1); };
-      [o.oG, o.oT, o.oF, o.oN].forEach(a => a.visible = false); o.ece.visible = S.mod === 'kati' || S.mod === 'hid';
+      [o.oG, o.oT, o.oF, o.oN].forEach(a => a.visible = false); o.ece.visible = S.mod === 'hid';   // katı basıncı masa üstü yakın çekimidir: Ece bu ölçekte tuğla boyunda kalırdı, gösterilmez
       if (S.mod === 'kati') {
         if (S.dongu) S.o = Math.floor(S.t / 1.6) % 3; let [w, h, d, Sm] = BR[S.o]; if (S.kes) { w /= 2; Sm /= 2; } const Gt = 20 * (1 + S.ust) * (S.kes ? 0.5 : 1), P = Gt / Sm, dent = Math.min(0.3, P / 8000 * 0.3);
         S.P = P; if (o.sonO !== S.o * 10 + S.ust + S.kes * 100) { o.sonO = S.o * 10 + S.ust + S.kes * 100; const pa = o.sg.attributes.position.array;
@@ -9867,24 +9929,17 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       T.eksen = isin(0xe5e7eb, true); T.normal = isin(0xffffff, true);
       T.spekt = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0xa855f7].map(r => isin(r));
       // düzlem ayna + açılı ikinci ayna
-      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xbfdbfe, 0, 1.3, 0, { op: 0.7 }); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
-      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xbfdbfe, 0, 1.3, 1.2, { op: 0.7 }); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
-      // küresel ayna (yay biçimli parlak yüzey) — çukur ve tümsek ayrı
-      const yay = (sgn) => { const R = 3, pts = []; for (let k = -12; k <= 12; k++) { const a = k / 12 * 0.5; pts.push(V3(sgn * (-R + R * Math.cos(a)), Y0 + R * Math.sin(a), 0)); }
-        const grp = new THREE.Group(); g.add(grp); const c = new THREE.CatmullRomCurve3(pts);
-        grp.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.07, 8), new THREE.MeshPhongMaterial({ color: 0xe2e8f0, shininess: 120, specular: 0xffffff })));
-        const arka = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.clone().add(V3(0.1, 0, 0)))), 40, 0.05, 6), new THREE.MeshLambertMaterial({ color: 0x334155 })); grp.add(arka); return grp; };
-      T.cukur = yay(1); T.tumsek = yay(-1);
-      // mercekler: ince kenarlı (yakınsak) ve kalın kenarlı (ıraksak)
-      const mercek = pr => { const m = new THREE.Mesh(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 32), new THREE.MeshPhongMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55, shininess: 120, side: THREE.DoubleSide }));
-        m.rotation.z = Math.PI / 2; m.position.set(0, Y0, 0); g.add(m); return m; };
-      T.ince = mercek([[0, 0.24], [0.7, 0.17], [1.2, 0.05], [1.25, 0], [1.2, -0.05], [0.7, -0.17], [0, -0.24]]);
-      T.kalin = mercek([[0, 0.06], [0.7, 0.13], [1.2, 0.26], [1.25, 0.26], [1.25, -0.26], [1.2, -0.26], [0.7, -0.13], [0, -0.06]]);
+      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 0); T.ayna.children[T.ayna.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
+      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 1.2); T.ayna2.children[T.ayna2.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
+      // küresel aynalar (R = 3, cam kabuk: gümüş ön yüz, boyalı arka) ve mercekler (saydam mavi cam: ince kenarlı çift dışbükey, kalın kenarlı çift içbükey) — siyah tutucu ve ayak ile
+      const yer = m => { m.position.set(0, Y0, 0); return m; };
+      T.cukur = yer(FZ.kureselAyna(g, { tur: 'cukur', R: 3, a: 1.3, ayak: Y0 })); T.tumsek = yer(FZ.kureselAyna(g, { tur: 'tumsek', R: 3, a: 1.3, ayak: Y0 }));
+      T.ince = yer(FZ.mercek(g, { tur: 'ince', a: 1.25, ayak: Y0 })); T.kalin = yer(FZ.mercek(g, { tur: 'kalin', a: 1.25, ayak: Y0 }));
       // cisim ve görüntü: mum (görüntü soluk, gerekirse ters)
       T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35);
       // kırılma: iki ortam
       T.ust = kutu(g, 8, 2.2, 1.2, 0xe0f2fe, 0, Y0 + 1.1, -0.65, { op: 0.12, edge: false }); T.alt = kutu(g, 8, 2.2, 1.2, 0x3b82f6, 0, Y0 - 1.1, -0.65, { op: 0.35, edge: false });
-      T.lazer = FZ.lazerCihazi(g);
+      T.lazer = FZ.lazerCihazi(g, undefined, 0); T.lazer.scale.setScalar(0.55); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
       // prizma
       T.prizma = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 3), new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.5, shininess: 120, side: THREE.DoubleSide })); T.prizma.position.set(0, Y0, 0); T.prizma.rotation.x = Math.PI / 2; g.add(T.prizma);   // üçgen cam prizma
       // renkli ışık altında cisim
@@ -9900,8 +9955,9 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       return T;
     },
     tick(S, dt, T) {
-      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
+      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
       hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
+      T.ray.forEach((l, k) => l.material.color.setHex(S.mod === 'kirilma' ? 0xff2020 : k < 3 ? 0xfacc15 : 0x22d3ee));   // lazer ışını kırmızı (kırmızı lazer), diğer ışınlar sarı/camgöbeği
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
       if (S.uHedef != null) { const fark = S.uHedef - S.u; if (Math.abs(fark) > 1e-4) S.u += Math.sign(fark) * Math.min(Math.abs(fark), dt * 0.9); }   // konu anlatımı: mum kayarak yaklaşır/uzaklaşır
@@ -9940,9 +9996,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
             tag('opB', `görüntü: ${gercek ? 'gerçek' : 'sanal'}, ${hi < 0 ? 'ters' : 'düz'}, ${boy > 1.02 ? 'büyük' : boy < 0.98 ? 'küçük' : 'eşit boy'}`, V3(gx, Y0 + hi + (hi < 0 ? -0.5 : 0.5), 0)); }
           else tag('opB', `görüntü oluşmaz (${ayna ? 'yansıyan' : 'kırılan'} ışınlar paralel)`, V3(ayna ? -2 : 2, Y0 + 2.6, 0)); }
       } else if (S.mod === 'kirilma') {
-        T.ust.visible = T.alt.visible = true; T.lazer.visible = true;
+        T.ust.visible = T.alt.visible = true; T.lazer.visible = true; T.lazAyak.visible = true;
         const i = S.i * Math.PI / 180, O = V3(0, Y0, 0), A = O.clone().add(V3(-Math.sin(i), Math.cos(i), 0).multiplyScalar(2.1));
-        T.lazer.position.copy(A); T.lazer.rotation.z = -Math.PI / 2 + Math.atan2(O.y - A.y, O.x - A.x) + Math.PI / 2;
+        const yon = O.clone().sub(A).normalize(), sc = T.lazer.scale.x, Gm = A.clone().addScaledVector(yon, -0.97 * sc);   // namlu (yerel x = 0,97) A'da, gövde ışının gerisinde
+        T.lazer.position.copy(Gm); T.lazer.rotation.z = Math.atan2(yon.y, yon.x);   // lazerin +x ekseni ışın doğrultusunda
+        T.lazAyak.position.set(Gm.x, Gm.y - 0.3 * sc, 0); T.lazAyak.boy(Gm.y - 0.3 * sc);   // ayak arkadan kolla gövdeye uzanır, tabanı zeminde (y = 0)
         L(T.ray[0], A, O); L(T.normal, V3(0, Y0 + 2, 0), V3(0, Y0 - 2, 0));
         const sr = S.n1 * Math.sin(i) / S.n2;
         if (!S.cevap) {} else if (sr <= 1) { const r = Math.asin(sr); L(T.ray[1], O, O.clone().add(V3(Math.sin(r), -Math.cos(r), 0).multiplyScalar(2.1))); tag('opB', `kırılma açısı ${Math.round(r * 180 / Math.PI)}°`, V3(1.3, Y0 - 1.4, 0)); }
@@ -10072,7 +10130,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       `Görüntü <em>${gercek ? 'gerçek, ters' : 'sanal, düz'}, ${m > 1.02 ? 'büyük' : m < 0.98 ? 'küçük' : 'eşit boy'}</em>`; };
   const varis = S => Math.abs(S.u - S.uHedef) < 1e-3;
   const dAyna = FZ.ders(sOp, { yk: 'TYT10-d2', no: 2, icon: '🥄', name: 'Kaşıkta neden ters görünürüz?', task: 'Çukur ve tümsek ayna: odak, özel ışınlar, görüntünün yeri ve özellikleri.', steps: [
-    { do: S => M(S, 'kure', { tur: 'cukur', f: 1.5, u: 4.5, ho: 0.45 }), k: { tur: 'merak', b: 'Kaşığın iç yüzünde neden baş aşağı görünürüz?', m: ['Kaşığın içi <em>çukur ayna</em>, sırtı <em>tümsek ayna</em> gibi davranır.'], dugme: 'Başlayalım ▶︎' } },
+    { do: S => M(S, 'kure', { tur: 'cukur', f: 1.5, u: 4.5, ho: 0.7 }), k: { tur: 'merak', b: 'Kaşığın iç yüzünde neden baş aşağı görünürüz?', m: ['Kaşığın içi <em>çukur ayna</em>, sırtı <em>tümsek ayna</em> gibi davranır.'], dugme: 'Başlayalım ▶︎' } },
     { do: S => { S.cevap = 1; }, k: { tur: 'kavram', b: 'Çukur ayna ışığı toplar', f: ['opE', 'opF'], m: ['Yansıtan yüzü kürenin <em>iç</em> yüzüdür. M: eğrilik merkezi, F: odak.', `${FM(`f = ${F('r', '2')}`)} · F, ayna ile M'nin tam ortasındadır.`, 'Özel ışınlar: asal eksene paralel gelen → odaktan geçer · tepe noktasına gelen → eksene göre simetrik yansır · odaktan gelen → paralel döner.'] } },
     { p: { t: 'Mum, çukur aynanın M noktasının dışında (aynadan 45 cm, f = 15 cm). Görüntü nasıldır?', o: ['Sanal, düz, büyük', 'Gerçek, ters, küçük', 'Gerçek, ters, büyük', 'Görüntü oluşmaz'], d: 1 } },
     { k: { tur: 'gozlem', sonuc: true, b: 'M\'nin dışında: gerçek, ters, küçük', f: ['opB'], m: ['Yansıyan ışınlar aynanın önünde gerçekten kesişir: görüntü <em>gerçek</em>, perdeye düşürülebilir.', 'Görüntü F ile M arasında, <em>ters ve küçük</em>. Kaşıktaki ters yüzümüz budur.'] } },
@@ -10081,14 +10139,14 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { x: { b: 'Mumu kaydır', m: ['Mumun aynaya uzaklığını değiştirin; görüntünün yerini ve özelliğini izleyin.'],
       kay: [{ ad: 'u', etiket: 'Ayna–mum', min: 0.5, max: 6, adim: 0.5, deger: 0.9, birim: '', yaz: v => `${cm(v)} cm`, set: (S, v) => { S.uHedef = null; S.u = v; } }],
       olc: durum } },
-    { do: S => M(S, 'kure', { tur: 'tumsek', f: 1.5, u: 1.5, ho: 0.45, cevap: 1 }), k: { tur: 'kavram', b: 'Tümsek ayna ışığı dağıtır', f: ['opE', 'opB'], m: ['Yansıtan yüzü kürenin <em>dış</em> yüzüdür. Odak aynanın arkasındadır (sanal odak).', 'Paralel gelen ışın yansıyınca dağılır; <em>uzantısı</em> odaktan geçer.'] } },
+    { do: S => M(S, 'kure', { tur: 'tumsek', f: 1.5, u: 1.5, ho: 0.7, cevap: 1 }), k: { tur: 'kavram', b: 'Tümsek ayna ışığı dağıtır', f: ['opE', 'opB'], m: ['Yansıtan yüzü kürenin <em>dış</em> yüzüdür. Odak aynanın arkasındadır (sanal odak).', 'Paralel gelen ışın yansıyınca dağılır; <em>uzantısı</em> odaktan geçer.'] } },
     { do: S => { S.uHedef = 5.5; }, sub: 'Mum tümsek aynadan uzaklaşıyor.', until: varis },
     { k: { tur: 'gozlem', sonuc: true, b: 'Tümsek ayna: her zaman sanal, düz, küçük', f: ['opB'], m: ['Mum nerede olursa olsun görüntü aynanın arkasında, F ile ayna arasında; uzaklaştıkça küçülür.', 'Görüş alanı geniştir: araç dikiz aynası, market ve yol kavşağı aynası.'] } },
     { k: { tur: 'dikkat', b: 'Gerçek mi sanal mı?', m: ['Gerçek görüntü ışınların <em>kendisi</em> kesişince oluşur, perdeye düşer. Sanal görüntüde yalnız <em>uzantılar</em> kesişir, perdeye düşmez.', 'Küresel aynada gerçek görüntü hep <em>ters</em>, sanal görüntü hep <em>düz</em>dür.', 'Sık yanlış: "Tümsek aynada görüntü büyük olabilir." Olamaz; tümsek ayna gerçek cisimden hep küçük görüntü verir.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`Çukur ayna toplar, tümsek ayna dağıtır · ${FM(`f = ${F('r', '2')}`)}`, 'Çukur: M dışı → gerçek, ters, küçük · F–ayna arası → sanal, düz, büyük · F\'de → görüntü yok.', 'Tümsek: her zaman sanal, düz, küçük.'] } },
   ] });
   const dMercek = FZ.ders(sOp, { yk: 'TYT10-d3', no: 3, icon: '🔍', name: 'Büyüteç kâğıdı nasıl yakar?', task: 'İnce kenarlı (yakınsak) ve kalın kenarlı (ıraksak) mercek: odak, özel ışınlar, görüntü, göz kusurları.', steps: [
-    { do: S => M(S, 'mercek', { tur: 'ince', f: 1.5, u: 4.5, ho: 0.45 }), k: { tur: 'merak', b: 'Büyüteç Güneş ışığını nasıl tek noktaya toplar?', m: ['Büyüteç ortası kalın, kenarı ince bir cam: <em>ince kenarlı mercek</em>.'], dugme: 'Başlayalım ▶︎' } },
+    { do: S => M(S, 'mercek', { tur: 'ince', f: 1.5, u: 4.5, ho: 0.7 }), k: { tur: 'merak', b: 'Büyüteç Güneş ışığını nasıl tek noktaya toplar?', m: ['Büyüteç ortası kalın, kenarı ince bir cam: <em>ince kenarlı mercek</em>.'], dugme: 'Başlayalım ▶︎' } },
     { do: S => { S.cevap = 1; }, k: { tur: 'kavram', b: 'İnce kenarlı mercek ışığı toplar', f: ['opE', 'opF'], m: ['Işık camdan geçerken iki kez kırılır ve kalın tarafa doğru bükülür: ışınlar toplanır (yakınsak).', 'Özel ışınlar: asal eksene paralel gelen → arkadaki odaktan geçer · merceğin merkezine gelen → <em>kırılmadan</em> geçer · odaktan gelen → paralel çıkar.', 'Odak merceğin iki yanında simetriktir; 2F, odak uzaklığının iki katıdır.'] } },
     { p: { t: 'Mum, ince kenarlı merceğin 2F noktasının dışında (mercekten 45 cm, f = 15 cm). Görüntü nasıldır?', o: ['Sanal, düz, büyük', 'Gerçek, ters, küçük', 'Gerçek, düz, küçük', 'Görüntü oluşmaz'], d: 1 } },
     { k: { tur: 'gozlem', sonuc: true, b: '2F\'nin dışında: gerçek, ters, küçük', f: ['opB'], m: ['Kırılan ışınlar merceğin <em>arkasında</em> kesişir: görüntü gerçek, perdeye düşer.', 'Fotoğraf makinesi ve gözümüz böyle çalışır: retinada ters ve küçük görüntü oluşur.'] } },
@@ -10097,7 +10155,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     { x: { b: 'Mumu kaydır', m: ['Mumun merceğe uzaklığını değiştirin.'],
       kay: [{ ad: 'u', etiket: 'Mercek–mum', min: 0.5, max: 6, adim: 0.5, deger: 0.9, birim: '', yaz: v => `${cm(v)} cm`, set: (S, v) => { S.uHedef = null; S.u = v; } }],
       olc: durum } },
-    { do: S => M(S, 'mercek', { tur: 'kalin', f: 1.5, u: 1.5, ho: 0.45, cevap: 1 }), k: { tur: 'kavram', b: 'Kalın kenarlı mercek ışığı dağıtır', f: ['opE', 'opB'], m: ['Kenarı kalın, ortası ince: ışınlar dağılır (ıraksak).', 'Paralel gelen ışın kırılınca dağılır; <em>uzantısı</em> öndeki odaktan geçer.'] } },
+    { do: S => M(S, 'mercek', { tur: 'kalin', f: 1.5, u: 1.5, ho: 0.7, cevap: 1 }), k: { tur: 'kavram', b: 'Kalın kenarlı mercek ışığı dağıtır', f: ['opE', 'opB'], m: ['Kenarı kalın, ortası ince: ışınlar dağılır (ıraksak).', 'Paralel gelen ışın kırılınca dağılır; <em>uzantısı</em> öndeki odaktan geçer.'] } },
     { do: S => { S.uHedef = 5.5; }, sub: 'Mum kalın kenarlı mercekten uzaklaşıyor.', until: varis },
     { k: { tur: 'gozlem', sonuc: true, b: 'Kalın kenarlı: her zaman sanal, düz, küçük', f: ['opB'], m: ['Görüntü cisimle aynı tarafta, F ile mercek arasında; mum uzaklaştıkça küçülür.', 'Kapı dürbünü ve miyop gözlüğü bu mercekle yapılır.'] } },
     { k: { tur: 'kavram', b: 'Göz kusurları', m: ['<em>Miyop</em>: uzağı göremez; görüntü retinanın önüne düşer → kalın kenarlı mercek.', '<em>Hipermetrop</em>: yakını göremez; görüntü retinanın arkasına düşer → ince kenarlı mercek.'] } },
@@ -14188,16 +14246,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         { ad: 'Toplayan mı dağıtan mı?', L: [{ tur: 'ince', d: 30, f: 15, h: 6 }, { tur: 'kalin', d: 30, f: 15, h: 6 }, { tur: 'tumsek', d: 30, f: 15, h: 6 }],
           y: `K (ince kenarlı): d<sub>g</sub> = 30 cm, gerçek, ters, 6 cm · L (kalın kenarlı): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm · M (tümsek ayna): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm<br>→ <b>Aynı d ve f ile kalın kenarlı mercek ve tümsek ayna aynı boyda görüntü verir</b>: ikisi de ışığı dağıtır.`, n: ['L\'de görüntü cisimle aynı tarafta (merceğin önünde), M\'de aynanın arkasındadır.'] }],
       kur(g) { adKur('TYT10'); const o = { S: [] };
-        const camMat = () => new THREE.MeshPhongMaterial({ color: 0xbae6fd, emissive: 0x1e3a5f, transparent: true, opacity: 0.72, shininess: 120, side: THREE.DoubleSide, depthWrite: false });
-        // mercek profilleri (yarı yükseklik 0,75): ince kenarlı ortası kalın, kalın kenarlı kenarı kalın
-        const PR = { ince: [[0, .15], [.42, .11], [.72, .03], [.75, 0], [.72, -.03], [.42, -.11], [0, -.15]], kalin: [[0, .03], [.42, .06], [.72, .12], [.75, .12], [.75, -.12], [.72, -.12], [.42, -.06], [0, -.03]] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55);
-          const aGrup = new THREE.Group(); t.add(aGrup); const ayak = kutu(t, .14, .6, .14, 0x374151, .25, .3, 0, { edge: false });
-          const mercek = {}; Object.keys(PR).forEach(k => { const m = new THREE.Mesh(new THREE.LatheGeometry(PR[k].map(([r, y]) => new THREE.Vector2(r, y)), 32), camMat()); m.rotation.z = Math.PI / 2; m.position.set(0, 1.1, 0); t.add(m); mercek[k] = m; });
+          const aGrup = new THREE.Group(); t.add(aGrup);
+          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .45, ayak: 1.1 }); m.position.set(0, 1.1, 0); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
           const isin = [0, 1, 2, 3].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b })); t.add(l); return l; });
           const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'F2', 'M2', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
-          o.S.push({ t, eks, mum, gm, aGrup, ayak, mercek, isin, uz, k: null }); }
+          o.S.push({ t, eks, mum, gm, aGrup, mercek, isin, uz, k: null }); }
         return o; },
       ciz(o, L, Hs, S, ad) { const yE = 1.1;
         // her düzeneğin gerçek kapladığı yer: solda cisim ve 2f, sağda (mercekte) 2f ve gerçek görüntü, (tümsek aynada) arkadaki odak ve görüntü
@@ -14208,9 +14263,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return;
           const H = Hs[i], ayna = aynaMi(v), fe = topla(v) ? v.f : -v.f; const kp = KAP[i]; q.t.position.set(DX.xs[i] + (kp.sol - kp.sag) / 2, 0, 0); const W = p => p.clone().add(q.t.position);   // etiketler dünya koordinatında: düzeneğin kaydırması eklenir
           Object.keys(q.mercek).forEach(k => q.mercek[k].visible = v.tur === k); q.aGrup.visible = ayna;
-          q.ayak.position.set(ayna ? .25 : 0, ayna ? .3 : .17, 0); q.ayak.scale.y = ayna ? 1 : .55;
-          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const R = 2 * v.f * s, al = Math.asin(Math.min(.95, .75 / R)), sg = v.tur === 'cukur' ? 1 : -1;
-            const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, al), Object.assign(FZ.metal(0xe5e7eb), { side: THREE.DoubleSide })); m.rotation.z = -sg * Math.PI / 2; m.position.set(-sg * R, yE, 0); q.aGrup.add(m); }   // çukur: merkez önde (−x), tümsek: merkez arkada (+x)
+          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .45, ayak: yE }); m.position.set(0, yE, 0); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
           FZ.setLine(q.eks, [V3(-kp.sol, yE, 0), V3(kp.sag, yE, 0)]);
           const hT = v.h * s;   // mumun ölçeği: boyu h
           q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0);
@@ -15514,7 +15567,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     const hes = v => { const dy = v.l * 1e-9 * v.L / (v.d * 1e-3) * 1e3; return { dy, th: Math.asin(Math.min(1, v.l * 1e-9 / (v.d * 1e-3))) * 180 / Math.PI, n: Math.floor(YM / dy) * 2 + 1, f: C / (v.l * 1e-9) }; };
     yorumKonu({ sinav: 'UNI', konu: 'Young Çift Yarık Deneyi', kod: 'UNI4', icon: '🔦', baslik: 'Girişim saçakları',
       gorev: 'Lazer ışığının dalga boyunu, yarıklar arası uzaklığı ve perde uzaklığını değiştir; perdedeki aydınlık saçakların arasını gözle.',
-      v0: { l: 600, d: .25, L: 2 }, yukari: .5,
+      v0: { l: 650, d: .25, L: 2 }, yukari: .5,   // açılışta kırmızı lazer (650 nm)
       ibre: [{ k: 'l', ad: 'Dalga boyu (λ)', min: 400, max: 700, adim: 10, yaz: v => `${fs(v)} nm`, tb: 'λ (nm)' }, { k: 'd', ad: 'Yarıklar arası (d)', min: .1, max: 1, adim: .05, yaz: v => `${fs(v, 2)} mm`, tb: 'd (mm)' },
         { k: 'L', ad: 'Perde uzaklığı (L)', min: .5, max: 4, adim: .5, yaz: v => `${fs(v, 1)} m`, tb: 'L (m)' }],
       hesap: hes,
@@ -15534,7 +15587,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
           y: `Δx: 2,4 · 4,8 · 9,6 mm → <b>Δx<sub>M</sub> > Δx<sub>L</sub> > Δx<sub>K</sub></b><br>Saçakların açısal aralığı (θ) değişmez; perde uzaklaştıkça saçaklar büyür.`, n: ['Perde uzaklığı yalnız ölçeği değiştirir.'] }],
       kur(g) { adKur('UNI4'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); kutu(t, .6, .04, 4.6, 0x475569, 0, .02, -1.2, { edge: false });
-          const lz = FZ.lazerCihazi(t); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2);
+          const lz = FZ.lazerCihazi(t, undefined, (.45 - .04) / .35); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2);
           const yr = new THREE.Group(); t.add(yr); yr.position.set(0, .45, 0); [-1, 0, 1].forEach(j => kutu(yr, j ? .3 : .04, .5, .02, 0x111827, j * .19, 0, 0, { edge: false })); [-1, 1].forEach(j => kutu(yr, .03, .25, .03, 0x6b7280, j * .3, -.2, 0, { edge: false }));
           const cv = document.createElement('canvas'); cv.width = NX; cv.height = 4; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
           const pd = new THREE.Group(); t.add(pd); kutu(pd, PW + .1, .95, .04, 0xf8fafc, 0, 0, -.03); const ek = new THREE.Mesh(new THREE.PlaneGeometry(PW, .8), new THREE.MeshBasicMaterial({ map: tx })); ek.position.z = 0; pd.add(ek); kutu(pd, .06, .5, .06, 0x6b7280, 0, -.7, -.03);
@@ -15545,7 +15598,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       ciz(o, L, Hs, S, ad) { const D = YP.diz(L.map(() => PW / 2 + .1), .5);
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], LZ = .4 + v.L * .8, rk = dalgaRengi(v.l);
           n.t.position.set(X, 0, 0); n.pd.position.set(0, .85, -LZ);
-          n.isn.material.color.copy(rk); n.isn.scale.y = .85; n.isn.position.set(0, .45, .62);
+          n.isn.material.color.copy(rk); n.isn.scale.y = .86; n.isn.position.set(0, .45, .43);   // namlu z = 1,2 − 0,97 · 0,35 ≈ 0,86 → yarık z = 0
           n.yel.material.color.copy(rk); n.yel.scale.set(PW * .55, LZ, .5); n.yel.position.set(0, .65, -LZ / 2);
           const ah = `${v.l}|${H.dy}`; if (n.ah !== ah) { n.ah = ah; const d = n.img.data, a = v.d / 5;   // yarık genişliği d ÷ 5 (zarf)
             for (let x = 0; x < NX; x++) { const y = ((x + .5) / NX - .5) * 2 * YM, ph = Math.PI * y / H.dy, be = Math.PI * y * (a / v.d) / H.dy, s = Math.abs(be) < 1e-6 ? 1 : Math.sin(be) / be, I = Math.cos(ph) ** 2 * s * s;
@@ -15973,7 +16026,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         { ad: 'Endüstri lazerleri (1 W)', L: [{ z: 'diyot', P: 1000 }, { z: 'ndyag', P: 1000 }, { z: 'co2', P: 1000 }],
           y: `λ: 405 nm · 1064 nm · 10,6 μm (ikisi kızılötesi)<br>Foton/s: 2,0 · 10¹⁸ · 5,4 · 10¹⁸ · 5,3 · 10¹⁹ → <b>n<sub>M</sub> > n<sub>L</sub> > n<sub>K</sub></b>`, n: ['CO₂ lazeri metal ve tahta kesmede kullanılır.'] }],
       kur(g) { adKur('SEC3'); const o = { S: [] };
-        for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const lz = FZ.lazerCihazi(t); lz.scale.setScalar(.6); lz.position.set(-2, .55, 0);
+        for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const lz = FZ.lazerCihazi(t, undefined, .55 / .6); lz.scale.setScalar(.6); lz.position.set(-2, .55, 0);
           const isn = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1, 10), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: .9 })); isn.rotation.z = Math.PI / 2; t.add(isn);
           const hed = kutu(t, .08, .9, .7, 0x374151, 2.2, .55, 0); const nk = new THREE.Mesh(new THREE.CircleGeometry(.08, 16), new THREE.MeshBasicMaterial({ color: 0xff0000 })); nk.rotation.y = -Math.PI / 2; nk.position.set(2.15, .55, 0); t.add(nk);
           const fo = []; for (let j = 0; j < 14; j++) { const f = FZ.top(t, .035, 0xffffff, 0, .55, 0, { edge: false }); fo.push(f); }

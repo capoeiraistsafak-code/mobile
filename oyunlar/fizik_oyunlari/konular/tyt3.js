@@ -136,7 +136,7 @@
       { const ay = kutu(g, 0.12, 2.2, 7, 0xe8edf2, 0, 1.1, 0); ay.material = FZ.metal(0xe8edf2); kutu(g, 0.05, 2.2, 7, 0x3f4652, 0.085, 1.1, 0); }   // düzlem ayna: gümüş ön yüz, boyalı arka kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, 3.55); kutu(g, 0.2, 2.35, 0.12, 0x78350f, 0, 1.17, -3.55);   // aynanın iki yan çerçevesi
       const cisim = FZ.mum(g, 1.15);   // cisim: yanan mum
       const goruntu = FZ.mum(g, 1.15, 0.35);   // görüntü: soluk mum (aynanın arkasında)
-      const goz = FZ.goz(g, 0.28, 0.6); goz.position.set(-3.5, 0.6, 2.6);
+      const goz = FZ.goz(g, 0.18, 0.6); goz.position.set(-3.5, 0.6, 2.6);
       const gelen = FZ.cizgi(g, 0xfacc15), yansi = FZ.cizgi(g, 0xfacc15), uzanti = FZ.cizgi(g, 0x94a3b8), normal = FZ.cizgi(g, 0xffffff);
       kart('e10c', 'cisim', '#ef4444'); kart('e10g', 'görüntü', '#94a3b8'); kart('e10a', '', '#F5C400'); kart('e10b', '', '#F5C400');
       return { cisim, goruntu, goz, gelen, yansi, uzanti, normal };
