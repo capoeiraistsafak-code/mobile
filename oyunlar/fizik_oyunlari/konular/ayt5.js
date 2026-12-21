@@ -75,7 +75,7 @@
     S0: () => ({ aAU: 3, M: 0, alan: 0, iz: [] }),
     kur(g) {
       const gunes = top(g, 0.45, 0xfbbf24, 0, 0.5, 0), gez = top(g, 0.2, 0x3b82f6, 2, 0.5, 0);
-      const yorunge = FZ.cizgi(g, 0x64748b);
+      const yorunge = FZ.ledRota(g, { renk: 0x64748b, en: 0.18 });   // gezegenin yörüngesi: LED oklar
       const N = 24, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3));
       const fan = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); g.add(fan);
       etiket('k18F', 'F', '#dc2626'); etiket('k18v', 'v', '#16a34a'); kart('k18t', '', '#F5C400'); kart('k18s', 'Güneş', '#ca8a04');

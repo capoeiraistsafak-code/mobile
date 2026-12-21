@@ -422,21 +422,29 @@
   // eski silindir ışınlar gibi scale.y / rotation / position ile kullanılır. isin.material.color ve .opacity ayar tutucudur.
   // isin.ayarla(A, B): ışını A'dan B'ye uzatır. o: { r (hale yarıçapı), renk }
   FZ.lazerIsini = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.03, seg = 12;
+    const ks = o.kesik || [0, 0];   // kesikli çizgi: [çizgi boyu, boşluk boyu] (dünya biriminde); [0, 0] = düz ışın
     d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
-    // ışın kılıcı gibi ışıltı: silindirin kenarına doğru (bakış açısına göre) yumuşakça sönen, toplamalı karışımlı hale
-    const haleMat = (us) => new THREE.ShaderMaterial({ uniforms: { renk: { value: new THREE.Color() }, op: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'varying float f; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 renk; uniform float op; varying float f; void main(){ float a = pow(f, ' + us.toFixed(1) + ') * op; gl_FragColor = vec4(renk * a, a); }' });
+    // ışın kılıcı gibi ışıltı: silindirin kenarına doğru (bakış açısına göre) yumuşakça sönen, toplamalı karışımlı hale; çekirdek düz parlak
+    const katMat = (us) => new THREE.ShaderMaterial({ uniforms: { renk: { value: new THREE.Color() }, op: { value: 1 }, L: { value: 1 }, ds: { value: ks[0] }, gs: { value: ks[1] } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float f; varying float vy; void main(){ vy = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 renk; uniform float op, L, ds, gs; varying float f; varying float vy; void main(){ if (ds > 0.0 && mod(vy * L, ds + gs) > ds) discard; float a = pow(f, ' + us.toFixed(1) + ') * op; gl_FragColor = vec4(renk * a, a); }' });
     const kat = (rr, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 1, seg, 1, true), mat);
       m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; d.add(m); return m; };
-    const cek = kat(r * 0.4, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), ic = kat(r * 2.2, haleMat(1.2)), dis = kat(r * 7, haleMat(2.2));
+    const cek = kat(r * 0.4, katMat(0.0)), ic = kat(r * 2.2, katMat(1.2)), dis = kat(r * 7, katMat(2.2));
     cek.renderOrder = 3; ic.renderOrder = 4; dis.renderOrder = 5;
-    const beyaz = new THREE.Color(0xffffff);
-    cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity;   // her karede renk ve parlaklığı ayar tutucudan al
-      cek.material.color.copy(c).lerp(beyaz, 0.75); cek.material.opacity = Math.min(1, op * 1.1);
-      ic.material.uniforms.renk.value.copy(c).lerp(beyaz, 0.15); ic.material.uniforms.op.value = 1.0 * op; dis.material.uniforms.renk.value.copy(c); dis.material.uniforms.op.value = 0.85 * op; };
+    let uc = null, ucC = null, ucH = null;   // o.uc: ışının ucunda aynı ışıltıyla parlayan ok ucu (rota oku)
+    if (o.uc) { uc = new THREE.Group(); d.add(uc); const koni = (rr, mat) => { const m = new THREE.Mesh(new THREE.ConeGeometry(rr, 1, 16, 1, true), mat); m.userData.dekor = m.userData.golgesiz = true; m.frustumCulled = false; uc.add(m); return m; };
+      ucC = koni(r * 2.6, katMat(0.0)); ucH = koni(r * 5.5, katMat(1.5)); ucC.renderOrder = 3; ucH.renderOrder = 5; }
+    const beyaz = new THREE.Color(0xffffff), eks = new THREE.Vector3();
+    cek.onBeforeRender = () => { const c = d.material.color, op = d.material.opacity, L = eks.setFromMatrixColumn(d.matrixWorld, 1).length();   // her karede renk, parlaklık ve gerçek boy
+      [[cek, 0.75, Math.min(1, op * 1.1)], [ic, 0.15, op], [dis, 0, 0.85 * op]].forEach(([m, b, o2]) => { const u = m.material.uniforms; u.renk.value.copy(c).lerp(beyaz, b); u.op.value = o2; u.L.value = L; });
+      if (uc) [[ucC, 0.45, Math.min(1, op)], [ucH, 0, 0.9 * op]].forEach(([m, b, o2]) => { const u = m.material.uniforms; u.renk.value.copy(c).lerp(beyaz, b); u.op.value = o2; }); };
     d.ayarla = (A, B) => { const v = B.clone().sub(A), L = v.length(); d.position.copy(A).addScaledVector(v, 0.5); d.scale.set(1, Math.max(L, 1e-4), 1);
-      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); return d; };
+      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), L > 1e-6 ? v.divideScalar(L) : new THREE.Vector3(0, 1, 0)); d.visible = true;
+      if (uc) { const Ls = Math.max(L, 1e-4), hh = Math.min(r * 9, Ls * 0.5), q = 1 - hh / Ls;   // gövde ok ucunun dibinde biter; uç ölçeklenmez (gerçek boyda)
+        [cek, ic, dis].forEach(m => { m.scale.y = q; m.position.y = -hh / (2 * Ls); }); uc.scale.y = hh / Ls; uc.position.y = 0.5 - hh / (2 * Ls); uc.visible = L > 1e-3; }
+      return d; };
     return d; };
 
   // ---------- LAZER NOKTASI (ışının düştüğü yerde parlayan benek) ----------

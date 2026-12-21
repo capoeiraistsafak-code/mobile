@@ -35,7 +35,7 @@
       [-0.9, 0.9].forEach(x => [-1.3, -0.5].forEach(z => { const t = silindir(tren, 0.2, 0.2, 0.08, 0x374151, x, 0.2, z, { edge: false }); t.rotation.x = Math.PI / 2; }));   // tekerlekler raylar üzerinde
       FZ.ray(g, 16, 0, -0.9);
       kutu(tren, 1.2, 0.1, 0.8, 0x64748b, 0, 0.4, 0); kutu(tren, 1.2, 0.1, 0.8, 0x64748b, 0, 0.4 + H, 0);
-      const f2 = top(g, 0.12, 0xfacc15, 0, 0.5, 0, { edge: false }), iz = duz(g, 0xf59e0b);
+      const f2 = top(g, 0.12, 0xfacc15, 0, 0.5, 0, { edge: false }), iz = FZ.ledRota(g, { renk: 0xf59e0b, en: 0.15 });   // ışığın yolu: LED oklar
       kart('og1', '', '#475569'); kart('og2', '', '#2563eb'); kart('ogt', '', '#F5C400'); etiket('ogv', 'v', '#16a34a');
       return { per, f1, tren, govde, f2, iz, ov: ok(0x22c55e, 'ogv') };
     },

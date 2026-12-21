@@ -811,7 +811,7 @@ const M1 = {
       show('r1r', V3(p.x / 2, Y1 + 0.2, p.z / 2), 1, 0, -34);
     } else { d = D_REL; p = P_REL.clone().add(D_REL.clone().multiplyScalar(S.fly));
       const st = 0.9; rope.position.set(0, Y1, -st / 2); rope.scale.set(1, st, 1); rope.quaternion.setFromUnitVectors(UP, V3(0, 0, -1));
-      setLine(guide1, [P_REL.clone().setY(0.03), p.clone().setY(0.03)]); }
+      (guide1.led || (guide1.led = FZ.ledRota(G1, { renk: 0xfacc15, en: 0.3 }))).ayarla(P_REL.clone().setY(0.03), p.clone().setY(0.03)); }   // roketin rotası: LED oklar (modül: konular/led_rota.js)
     rocket.position.copy(p); aimRocket(d);
     if (S.v && S.fly < STOP1 - 0.01) { setArrow(r1v, p.clone().add(V3(0, 0.05, 0)).add(d.clone().multiplyScalar(0.85)), d, 1.6); setTag('r1v', S.vt); show('r1v', p.clone().add(d.clone().multiplyScalar(2.7)), 1, 0, -36); }
     if (S.av && S.fly < 0) { const toC = p.clone().setY(0).multiplyScalar(-1).normalize();
@@ -2298,7 +2298,7 @@ let last = performance.now(), menuT = 0;
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now;              // kamera için gerçek zaman
   const dt = (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1);          // fizik zamanı: duraklat / yavaş çekim / hızlı
-  for (const a of ARROWS) a.visible = false; guide1.visible = false;
+  for (const a of ARROWS) a.visible = false; guide1.visible = false; if (guide1.led) guide1.led.visible = false;
   for (const k in TAG) TAG[k]._on = false;
   if (GAME.mode === 'game' && GAME.M) {
     const M = GAME.M; try { M.tick(dt); } catch (e) { if (!frame.hata) { frame.hata = 1; console.error(e); setTimeout(() => { throw e; }); } }   // bir sahnedeki hata programı dondurmasın qlabTick(); dimArrows(); if (GAME.q && GAME.q.kesif && (GAME.kz = (GAME.kz || 0) + rdt) > .25) { GAME.kz = 0; kesYaz(); }
@@ -2335,6 +2335,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 </script>
 <!-- konu modülleri: her dosya bir grup konunun 3D sahnesini, konu anlatımını ve sorularını ekler -->
 <script src="konular/kit.js"></script>
+<script src="konular/led_rota.js"></script>
 <script src="konular/formuller.js"></script>
 <script src="konular/formul_ozel.js"></script>
 <script src="konular/not_bilgi.js"></script>

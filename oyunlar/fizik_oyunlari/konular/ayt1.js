@@ -83,7 +83,7 @@
       const kalkis = FZ.iskele(g, 2, IP + 3, 0.6), varis = FZ.iskele(g, 2, IP + 3, 0.6); varis.rotation.y = Math.PI;   // limanlar (metre ölçülü; tick'te olc ile ölçeklenir)
       const kayik = new THREE.Group(); g.add(kayik);
       { const k = FZ.kayik(kayik, 1); k.rotation.y = Math.PI / 2; k.position.y = -k.userData.boy.su; kayik.cek = k.cek; }   // burun −z (karşı kıyı); boy 1 → tick'te gerçek ölçeğe büyütülür
-      const iz = FZ.cizgi(g, 0xff2d2d);   // kayığın yolu: mavi suyun üstünde net görünsün diye kırmızı
+      const iz = FZ.ledRota(g, { renk: 0xfacc15, en: 0.32, ara: 0.5 });   // kayığın rotası: suyun üstünde ok biçimli, sırayla parlayan sarı LED lambalar
       etiket('b2k', 'v<sub>kayık</sub>', '#dc2626'); etiket('b2a', 'v<sub>akıntı</sub>', '#2563eb'); etiket('b2y', 'v<sub>yere göre</sub>', '#16a34a'); kart('b2t', '', '#F5C400');
       return { dalga, bitki, kiyi, kayik, kalkis, varis, iz, ok_: ok(0xef4444, 'b2k'), oa: ok(0x3b82f6, 'b2a'), oy: ok(0x22c55e, 'b2y') };
     },
@@ -97,7 +97,7 @@
       if (S.kos) { S.tt += dt * 3; const son = S.durT > 0 ? S.durT : S.gen / S.vk; if (S.tt >= son) { S.tt = son; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
       o.dalga.engeller = [{ x: o.kayik.position.x, z: o.kayik.position.z, r: L * 0.6 }]; o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
-      FZ.setLine(o.iz, [V3(x0, 0.1, z0), V3(x, 0.1, z)]);
+      o.iz.ayarla(V3(x0, 0.1, z0), V3(x, 0.1, z));
       const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);
       FZ.setArrow(o.oa, b, V3(1, 0, 0), S.va * K); FZ.show('b2a', b.clone().add(V3(S.va * K + 0.6, 0, 0.3)), S.va ? 1 : 0);

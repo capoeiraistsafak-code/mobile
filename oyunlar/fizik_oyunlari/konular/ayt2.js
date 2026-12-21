@@ -24,7 +24,7 @@
     kur(g) {
       const namlu = FZ.topArabasi(g, TOP5); const masa = FZ.kaleBurcu(g, 2.4, 1.4); masa.position.x = -9.1; masa.visible = false;   // yatay atış: taş kale burcu
       const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
-      const iz = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xb45309 })); g.add(iz);
+      const iz = FZ.ledRota(g, { renk: 0xb45309, en: 0.22 });   // topun rotası: LED oklar
       // atış efekti: namlu ağzında alev + barut dumanı
       const alev = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, depthWrite: false })); alev.visible = false; g.add(alev);
       const duman = []; for (let i = 0; i < 10; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: i % 3 ? 0xd4d4d8 : 0xa1a1aa, transparent: true, depthWrite: false })); d.visible = false; d.userData.golgesiz = true; g.add(d); duman.push(d); }
@@ -62,7 +62,7 @@
         const ileri = (0.25 + 0.7 * (1 - Math.exp(-3 * a))) * (0.7 + (i % 4) * 0.25), yan = Math.sin(i * 2.3) * 0.18 * (1 + a);
         d.position.copy(S.agz).addScaledVector(S.U, ileri).add(V3(0, 0.22 * a + Math.cos(i * 1.7) * 0.06, yan));
         d.scale.setScalar((0.1 + 0.28 * a) * (0.8 + (i % 3) * 0.2)); d.material.opacity = 0.6 * (1 - a / 3); });
-      if (S.kos) S.iz.push(p.clone()); o.iz.geometry.setFromPoints(S.iz.length > 1 ? S.iz : [p, p]);
+      if (S.kos) S.iz.push(p.clone()); FZ.setLine(o.iz, S.iz.length > 1 ? S.iz : [p, p]);
       if (S.tt > 0) { if (vx > 0.5) { FZ.setArrow(o.ox, p.clone().add(V3(0, 0, 0.4)), V3(1, 0, 0), vx / 25); FZ.show('a5x', p.clone().add(V3(vx / 25 + 0.3, 0, 0.4)), 1); }   // yatay hız yoksa (serbest düşme, düşey atış) vₓ oku ve etiketi yok
         if (Math.abs(vy) > 0.5) { FZ.setArrow(o.oy, p.clone().add(V3(0, 0, 0.4)), V3(0, Math.sign(vy), 0), Math.abs(vy) / 25); FZ.show('a5y', p.clone().add(V3(-0.4, vy / 25, 0.4)), 1); }
         FZ.setArrow(o.og, p.clone().add(V3(0.5, -0.2, 0.4)), V3(0, -1, 0), 0.6); FZ.show('a5g', p.clone().add(V3(0.75, -0.9, 0.4)), 1); }

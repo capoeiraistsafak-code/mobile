@@ -73,7 +73,7 @@
       T.lev = new THREE.Group(); g.add(T.lev);   // hız seçici: üstte (+), altta (−) levha
       kutu(T.lev, 9, 0.12, 1.2, 0xdc2626, 0, 3.9, 0); kutu(T.lev, 9, 0.12, 1.2, 0x1d4ed8, 0, 0.2, 0);
       T.p = top(g, 0.18, 0xef4444, 0, 0, 0, { edge: false }); T.p.material.emissive = new THREE.Color(0xef4444); T.p.material.emissiveIntensity = 0.5;
-      T.iz = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3()]), new THREE.LineBasicMaterial({ color: 0xfacc15 })); g.add(T.iz);
+      T.iz = FZ.ledRota(g, { renk: 0xfacc15, en: 0.22 });   // parçacığın rotası: LED oklar
       T.oV = FZ.ok(0x22c55e, 'ypv'); T.oF = FZ.ok(0xd946ef, 'ypf'); T.oE = FZ.ok(0x2563eb, 'ype');
       FZ.etiket('ypv', 'v', '#16a34a'); FZ.etiket('ypf', 'F<sub>m</sub>', '#a21caf'); FZ.etiket('ype', 'F<sub>e</sub> = qE', '#1d4ed8');
       FZ.etiket('ypB', '', '#334155'); FZ.etiket('ypL1', '+ + + + +', '#dc2626'); FZ.etiket('ypL2', '− − − − −', '#1d4ed8'); FZ.kart('ypK', '', '#F5C400');
@@ -86,21 +86,21 @@
       if (m === 'cember') {                        // F = q v × B merkeze doğru: (+) yük için v (→) ve B (⊗) iken F yukarı
         const C = V3(0, 2.5, 0), r = S.r; if (S.kos) S.th += dt * 1.6 / r;
         const th = S.th, p = C.clone().add(V3(r * Math.sin(th), -r * Math.cos(th), 0)); T.p.position.copy(p);
-        const pts = [V3(-4.6, C.y - r, 0), V3(0, C.y - r, 0)]; for (let i = 0; i <= 48; i++) { const a = Math.min(th, 2 * Math.PI) * i / 48; pts.push(C.clone().add(V3(r * Math.sin(a), -r * Math.cos(a), 0))); } T.iz.geometry.setFromPoints(pts);
+        const pts = [V3(-4.6, C.y - r, 0), V3(0, C.y - r, 0)]; for (let i = 0; i <= 48; i++) { const a = Math.min(th, 2 * Math.PI) * i / 48; pts.push(C.clone().add(V3(r * Math.sin(a), -r * Math.cos(a), 0))); } FZ.setLine(T.iz, pts);
         const vd = V3(Math.cos(th), Math.sin(th), 0), fd = C.clone().sub(p).normalize();
         FZ.setArrow(T.oV, p, vd, 0.9); FZ.show('ypv', p.clone().add(vd.clone().multiplyScalar(1.15)), 1);
         FZ.setArrow(T.oF, p, fd, 0.9); FZ.show('ypf', p.clone().add(fd.clone().multiplyScalar(1.15)), 1);
       } else if (m === 'secici') {                 // elektriksel kuvvet aşağı, manyetik kuvvet yukarı, eşit → düz gider
-        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0); T.p.position.copy(p); T.iz.geometry.setFromPoints([V3(-4.6, 2.05, 0), p]);
+        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0); T.p.position.copy(p); FZ.setLine(T.iz, [V3(-4.6, 2.05, 0), p]);
         FZ.setArrow(T.oV, p, V3(1, 0, 0), 0.9); FZ.show('ypv', p.clone().add(V3(1.15, 0, 0)), 1);
         FZ.setArrow(T.oF, p, V3(0, 1, 0), 0.8); FZ.show('ypf', p.clone().add(V3(0, 1.05, 0)), 1);
         FZ.setArrow(T.oE, p, V3(0, -1, 0), 0.8); FZ.show('ype', p.clone().add(V3(0.2, -1.05, 0)), 1);
         FZ.show('ypL1', V3(0, 4.25, 0.6), 1); FZ.show('ypL2', V3(0, -0.15, 0.6), 1);
       } else if (m === 'paralel') {                // hız alana paralel: F = 0, düz gider
-        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0.2); T.p.position.copy(p); T.iz.geometry.setFromPoints([V3(-4.6, 2.05, 0.2), p]);
+        if (S.kos) { S.xx += dt * 2.2; if (S.xx > 4.5) S.xx = -4.5; } const p = V3(S.xx, 2.05, 0.2); T.p.position.copy(p); FZ.setLine(T.iz, [V3(-4.6, 2.05, 0.2), p]);
         FZ.setArrow(T.oV, p, V3(1, 0, 0), 0.9); FZ.show('ypv', p.clone().add(V3(1.15, 0, 0)), 1);
       } else {                                     // durgun parçacık: F = 0
-        const p = V3(0, 2.1, 0); T.p.position.copy(p); T.iz.geometry.setFromPoints([p, p]);
+        const p = V3(0, 2.1, 0); T.p.position.copy(p); FZ.setLine(T.iz, [p, p]);
       }
       FZ.setTag('ypK', S.etk || ''); FZ.show('ypK', V3(2.4, 4.6, 0), S.etk ? 1 : 0);
     },

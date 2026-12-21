@@ -86,7 +86,7 @@
         for (let j = 0; j < 7; j++) { const k = new THREE.Mesh(new THREE.SphereGeometry(SE * (.25 + .1 * (j % 3)), 12, 8), new THREE.MeshLambertMaterial({ color: 0x15803d })); const a = j * 2.1, b = (j % 4 - 1.5) * .5; k.position.set(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(SE * .82); k.scale.set(1, .35, 1); k.lookAt(V3()); dun.add(k); }
         o.dun = dun;
         for (let i = 0; i < 3; i++) { const u = new THREE.Group(); g.add(u); kutu(u, .16, .16, .16, 0xd1d5db, 0, 0, 0); [-1, 1].forEach(sx => kutu(u, .28, .01, .12, 0x1e3a8a, sx * .24, 0, 0, { edge: false }));
-          const cz = FZ.cizgi(g, RENK[i]); o.S.push({ u, cz, th: i * 2, ov: ok(0x7c3aed, 'AYT18v' + i), oF: ok(0xdc2626, 'AYT18F' + i) }); [['v', '#7c3aed'], ['F', '#dc2626']].forEach(([q, c]) => etiket('AYT18' + q + i, '', c)); }
+          const cz = FZ.ledRota(g, { renk: RENK[i], en: .12 }); o.S.push({ u, cz, th: i * 2, ov: ok(0x7c3aed, 'AYT18v' + i), oF: ok(0xdc2626, 'AYT18F' + i) }); [['v', '#7c3aed'], ['F', '#dc2626']].forEach(([q, c]) => etiket('AYT18' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad, dt) { const kM = Math.max(...L.map(v => v.k)), sc = Math.min(SE, 3.6 / kM), vM = Math.max(...Hs.map(H => H.v)), fM = Math.max(...Hs.map(H => H.F));
         o.dun.scale.setScalar(sc / SE); o.dun.rotation.y += (dt || 0) * .2;
