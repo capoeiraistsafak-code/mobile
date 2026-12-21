@@ -185,7 +185,7 @@
           y: `Δx: 2,4 · 4,8 · 9,6 mm → <b>Δx<sub>M</sub> > Δx<sub>L</sub> > Δx<sub>K</sub></b><br>Saçakların açısal aralığı (θ) değişmez; perde uzaklaştıkça saçaklar büyür.`, n: ['Perde uzaklığı yalnız ölçeği değiştirir.'] }],
       kur(g) { adKur('UNI4'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); kutu(t, .6, .04, 4.6, 0x475569, 0, .02, -1.2, { edge: false });
-          const lz = FZ.lazerCihazi(t); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2);
+          const lz = FZ.lazerCihazi(t, undefined, (.45 - .04) / .35); lz.scale.setScalar(.35); lz.rotation.y = Math.PI / 2; lz.position.set(0, .45, 1.2);
           const yr = new THREE.Group(); t.add(yr); yr.position.set(0, .45, 0); [-1, 0, 1].forEach(j => kutu(yr, j ? .3 : .04, .5, .02, 0x111827, j * .19, 0, 0, { edge: false })); [-1, 1].forEach(j => kutu(yr, .03, .25, .03, 0x6b7280, j * .3, -.2, 0, { edge: false }));
           const cv = document.createElement('canvas'); cv.width = NX; cv.height = 4; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
           const pd = new THREE.Group(); t.add(pd); kutu(pd, PW + .1, .95, .04, 0xf8fafc, 0, 0, -.03); const ek = new THREE.Mesh(new THREE.PlaneGeometry(PW, .8), new THREE.MeshBasicMaterial({ map: tx })); ek.position.z = 0; pd.add(ek); kutu(pd, .06, .5, .06, 0x6b7280, 0, -.7, -.03);

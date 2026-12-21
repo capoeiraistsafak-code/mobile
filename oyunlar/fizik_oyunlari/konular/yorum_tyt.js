@@ -413,16 +413,13 @@
         { ad: 'Toplayan mı dağıtan mı?', L: [{ tur: 'ince', d: 30, f: 15, h: 6 }, { tur: 'kalin', d: 30, f: 15, h: 6 }, { tur: 'tumsek', d: 30, f: 15, h: 6 }],
           y: `K (ince kenarlı): d<sub>g</sub> = 30 cm, gerçek, ters, 6 cm · L (kalın kenarlı): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm · M (tümsek ayna): d<sub>g</sub> = −10 cm, sanal, düz, 2 cm<br>→ <b>Aynı d ve f ile kalın kenarlı mercek ve tümsek ayna aynı boyda görüntü verir</b>: ikisi de ışığı dağıtır.`, n: ['L\'de görüntü cisimle aynı tarafta (merceğin önünde), M\'de aynanın arkasındadır.'] }],
       kur(g) { adKur('TYT10'); const o = { S: [] };
-        const camMat = () => new THREE.MeshPhongMaterial({ color: 0xbae6fd, emissive: 0x1e3a5f, transparent: true, opacity: 0.72, shininess: 120, side: THREE.DoubleSide, depthWrite: false });
-        // mercek profilleri (yarı yükseklik 0,75): ince kenarlı ortası kalın, kalın kenarlı kenarı kalın
-        const PR = { ince: [[0, .15], [.42, .11], [.72, .03], [.75, 0], [.72, -.03], [.42, -.11], [0, -.15]], kalin: [[0, .03], [.42, .06], [.72, .12], [.75, .12], [.75, -.12], [.72, -.12], [.42, -.06], [0, -.03]] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const eks = FZ.cizgi(t, 0x334155); const mum = FZ.mum(t, 1), gm = FZ.mum(t, 1, .55);
-          const aGrup = new THREE.Group(); t.add(aGrup); const ayak = kutu(t, .14, .6, .14, 0x374151, .25, .3, 0, { edge: false });
-          const mercek = {}; Object.keys(PR).forEach(k => { const m = new THREE.Mesh(new THREE.LatheGeometry(PR[k].map(([r, y]) => new THREE.Vector2(r, y)), 32), camMat()); m.rotation.z = Math.PI / 2; m.position.set(0, 1.1, 0); t.add(m); mercek[k] = m; });
+          const aGrup = new THREE.Group(); t.add(aGrup);
+          const mercek = {}; ['ince', 'kalin'].forEach(k => { const m = FZ.mercek(t, { tur: k, a: .75, ayak: 1.1 }); m.position.set(0, 1.1, 0); mercek[k] = m; });   // saydam mavi cam, siyah tutucu
           const isin = [0, 1, 2, 3].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b })); t.add(l); return l; });
           const uz = [0, 1].map(() => FZ.cizgi(t, 0xf59e0b)); ['F', 'M', 'F2', 'M2', 'g'].forEach(q => etiket('TYT10' + q + i, q, q === 'g' ? '#7c3aed' : '#0f172a'));
-          o.S.push({ t, eks, mum, gm, aGrup, ayak, mercek, isin, uz, k: null }); }
+          o.S.push({ t, eks, mum, gm, aGrup, mercek, isin, uz, k: null }); }
         return o; },
       ciz(o, L, Hs, S, ad) { const yE = 1.1;
         // her düzeneğin gerçek kapladığı yer: solda cisim ve 2f, sağda (mercekte) 2f ve gerçek görüntü, (tümsek aynada) arkadaki odak ve görüntü
@@ -433,9 +430,7 @@
         o.S.forEach((q, i) => { const v = L[i]; q.t.visible = !!v; if (!v) return;
           const H = Hs[i], ayna = aynaMi(v), fe = topla(v) ? v.f : -v.f; const kp = KAP[i]; q.t.position.set(DX.xs[i] + (kp.sol - kp.sag) / 2, 0, 0); const W = p => p.clone().add(q.t.position);   // etiketler dünya koordinatında: düzeneğin kaydırması eklenir
           Object.keys(q.mercek).forEach(k => q.mercek[k].visible = v.tur === k); q.aGrup.visible = ayna;
-          q.ayak.position.set(ayna ? .25 : 0, ayna ? .3 : .17, 0); q.ayak.scale.y = ayna ? 1 : .55;
-          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const R = 2 * v.f * s, al = Math.asin(Math.min(.95, .75 / R)), sg = v.tur === 'cukur' ? 1 : -1;
-            const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, al), Object.assign(FZ.metal(0xe5e7eb), { side: THREE.DoubleSide })); m.rotation.z = -sg * Math.PI / 2; m.position.set(-sg * R, yE, 0); q.aGrup.add(m); }   // çukur: merkez önde (−x), tümsek: merkez arkada (+x)
+          const key = v.tur + v.f; if (ayna && q.k !== key) { q.k = key; q.aGrup.clear(); const m = FZ.kureselAyna(q.aGrup, { tur: v.tur, R: 2 * v.f * s, a: .7, ayak: yE }); m.position.set(0, yE, 0); }   // cam kabuk: gümüş ön yüz, boyalı arka; çukurda merkez önde, tümsekte arkada
           FZ.setLine(q.eks, [V3(-kp.sol, yE, 0), V3(kp.sag, yE, 0)]);
           const hT = v.h * s;   // mumun ölçeği: boyu h
           q.mum.scale.setScalar(hT / 1.3); q.mum.position.set(-v.d * s, yE - .02, 0);

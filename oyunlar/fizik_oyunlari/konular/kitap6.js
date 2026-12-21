@@ -28,24 +28,17 @@
       T.eksen = isin(0xe5e7eb, true); T.normal = isin(0xffffff, true);
       T.spekt = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0xa855f7].map(r => isin(r));
       // düzlem ayna + açılı ikinci ayna
-      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xbfdbfe, 0, 1.3, 0, { op: 0.7 }); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
-      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xbfdbfe, 0, 1.3, 1.2, { op: 0.7 }); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
-      // küresel ayna (yay biçimli parlak yüzey) — çukur ve tümsek ayrı
-      const yay = (sgn) => { const R = 3, pts = []; for (let k = -12; k <= 12; k++) { const a = k / 12 * 0.5; pts.push(V3(sgn * (-R + R * Math.cos(a)), Y0 + R * Math.sin(a), 0)); }
-        const grp = new THREE.Group(); g.add(grp); const c = new THREE.CatmullRomCurve3(pts);
-        grp.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.07, 8), new THREE.MeshPhongMaterial({ color: 0xe2e8f0, shininess: 120, specular: 0xffffff })));
-        const arka = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.clone().add(V3(0.1, 0, 0)))), 40, 0.05, 6), new THREE.MeshLambertMaterial({ color: 0x334155 })); grp.add(arka); return grp; };
-      T.cukur = yay(1); T.tumsek = yay(-1);
-      // mercekler: ince kenarlı (yakınsak) ve kalın kenarlı (ıraksak)
-      const mercek = pr => { const m = new THREE.Mesh(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 32), new THREE.MeshPhongMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55, shininess: 120, side: THREE.DoubleSide }));
-        m.rotation.z = Math.PI / 2; m.position.set(0, Y0, 0); g.add(m); return m; };
-      T.ince = mercek([[0, 0.24], [0.7, 0.17], [1.2, 0.05], [1.25, 0], [1.2, -0.05], [0.7, -0.17], [0, -0.24]]);
-      T.kalin = mercek([[0, 0.06], [0.7, 0.13], [1.2, 0.26], [1.25, 0.26], [1.25, -0.26], [1.2, -0.26], [0.7, -0.13], [0, -0.06]]);
+      T.ayna = new THREE.Group(); g.add(T.ayna); kutu(T.ayna, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 0); T.ayna.children[T.ayna.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 0);
+      T.ayna2 = new THREE.Group(); g.add(T.ayna2); kutu(T.ayna2, 0.12, 2.6, 2.4, 0xe8edf2, 0, 1.3, 1.2); T.ayna2.children[T.ayna2.children.length - 1].material = FZ.metal(0xe8edf2); kutu(T.ayna2, 0.06, 2.6, 2.4, 0x475569, 0.09, 1.3, 1.2);   // menteşe z = 0'da
+      // küresel aynalar (R = 3, cam kabuk: gümüş ön yüz, boyalı arka) ve mercekler (saydam mavi cam: ince kenarlı çift dışbükey, kalın kenarlı çift içbükey) — siyah tutucu ve ayak ile
+      const yer = m => { m.position.set(0, Y0, 0); return m; };
+      T.cukur = yer(FZ.kureselAyna(g, { tur: 'cukur', R: 3, a: 1.3, ayak: Y0 })); T.tumsek = yer(FZ.kureselAyna(g, { tur: 'tumsek', R: 3, a: 1.3, ayak: Y0 }));
+      T.ince = yer(FZ.mercek(g, { tur: 'ince', a: 1.25, ayak: Y0 })); T.kalin = yer(FZ.mercek(g, { tur: 'kalin', a: 1.25, ayak: Y0 }));
       // cisim ve görüntü: mum (görüntü soluk, gerekirse ters)
       T.cis = FZ.mum(g, 1); T.gor = FZ.mum(g, 1, 0.35);
       // kırılma: iki ortam
       T.ust = kutu(g, 8, 2.2, 1.2, 0xe0f2fe, 0, Y0 + 1.1, -0.65, { op: 0.12, edge: false }); T.alt = kutu(g, 8, 2.2, 1.2, 0x3b82f6, 0, Y0 - 1.1, -0.65, { op: 0.35, edge: false });
-      T.lazer = FZ.lazerCihazi(g);
+      T.lazer = FZ.lazerCihazi(g); T.lazAyak = FZ.kaide(g, 2, { kol: 1.8 });   // lazer su kabının üstünde: ayak kabın arkasında, kolla uzanır
       // prizma
       T.prizma = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 3), new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.5, shininess: 120, side: THREE.DoubleSide })); T.prizma.position.set(0, Y0, 0); T.prizma.rotation.x = Math.PI / 2; g.add(T.prizma);   // üçgen cam prizma
       // renkli ışık altında cisim
@@ -61,7 +54,7 @@
       return T;
     },
     tick(S, dt, T) {
-      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
+      const hepsi = [T.ayna, T.ayna2, T.cukur, T.tumsek, T.ince, T.kalin, T.cis, T.gor, T.ust, T.alt, T.lazer, T.lazAyak, T.prizma, T.fener, T.konik, T.top, T.masa, T.amp, T.kaynak, T.engel, T.perde, T.yari, T.tam, T.F1, T.F2, T.M1, T.M2];
       hepsi.forEach(o => o.visible = false); [...T.ray, ...T.sanal, ...T.spekt, T.eksen, T.normal].forEach(l => l.visible = false);
       const L = (l, a, b) => FZ.setLine(l, [a, b]);
       const tag = (id, txt, p, dx = 0, dy = 0) => { FZ.setTag(id, txt); FZ.show(id, p, 1, dx, dy); };
@@ -101,9 +94,9 @@
             tag('opB', `görüntü: ${gercek ? 'gerçek' : 'sanal'}, ${hi < 0 ? 'ters' : 'düz'}, ${boy > 1.02 ? 'büyük' : boy < 0.98 ? 'küçük' : 'eşit boy'}`, V3(gx, Y0 + hi + (hi < 0 ? -0.5 : 0.5), 0)); }
           else tag('opB', `görüntü oluşmaz (${ayna ? 'yansıyan' : 'kırılan'} ışınlar paralel)`, V3(ayna ? -2 : 2, Y0 + 2.6, 0)); }
       } else if (S.mod === 'kirilma') {
-        T.ust.visible = T.alt.visible = true; T.lazer.visible = true;
+        T.ust.visible = T.alt.visible = true; T.lazer.visible = true; T.lazAyak.visible = true;
         const i = S.i * Math.PI / 180, O = V3(0, Y0, 0), A = O.clone().add(V3(-Math.sin(i), Math.cos(i), 0).multiplyScalar(2.1));
-        T.lazer.position.copy(A); T.lazer.rotation.z = -Math.PI / 2 + Math.atan2(O.y - A.y, O.x - A.x) + Math.PI / 2;
+        T.lazer.position.copy(A); T.lazAyak.position.set(A.x, A.y - 0.05, 0); T.lazAyak.boy(A.y - 0.05);   // ayak zemine (y = 0) iner T.lazer.rotation.z = -Math.PI / 2 + Math.atan2(O.y - A.y, O.x - A.x) + Math.PI / 2;
         L(T.ray[0], A, O); L(T.normal, V3(0, Y0 + 2, 0), V3(0, Y0 - 2, 0));
         const sr = S.n1 * Math.sin(i) / S.n2;
         if (!S.cevap) {} else if (sr <= 1) { const r = Math.asin(sr); L(T.ray[1], O, O.clone().add(V3(Math.sin(r), -Math.cos(r), 0).multiplyScalar(2.1))); tag('opB', `kırılma açısı ${Math.round(r * 180 / Math.PI)}°`, V3(1.3, Y0 - 1.4, 0)); }

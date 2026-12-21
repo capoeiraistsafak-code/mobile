@@ -29,7 +29,7 @@
     S0: () => ({ lam: 600, d: 0.25, L: 1.5, mod: 'isik', olc: 0, say: 0, zam: 0 }),
     kur(g0) {
       const g = new THREE.Group(); g.rotation.y = Math.PI / 2; g0.add(g); // perde arkada, karşıdan görünsün
-      const kay = new THREE.Group(); kay.position.set(-5.75, 1, 0); g.add(kay); const lazer = FZ.lazerCihazi(kay), tabanca = FZ.elektronTabancasi(kay); tabanca.visible = false;
+      const kay = new THREE.Group(); kay.position.set(-5.75, 1, 0); g.add(kay); const lazer = FZ.lazerCihazi(kay, undefined, 1), tabanca = FZ.elektronTabancasi(kay); tabanca.visible = false;
       kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, -1.5); kutu(g, 0.15, 2, 2.6, 0x475569, 0, 1, 1.5); kutu(g, 0.15, 2, 0.3, 0x475569, 0, 1, 0);
       const perde = kutu(g, 0.12, 2.4, 9.5, 0xf8fafc, 6, 1.2, 0);
       const isin = FZ.mesh(new THREE.BoxGeometry(5, 0.05, 0.5), 0xef4444, { edge: false, op: 0.35 }); isin.position.set(-2.6, 1, 0); g.add(isin);
