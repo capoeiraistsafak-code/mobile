@@ -1618,7 +1618,7 @@ $('bOnc').onclick = () => gez(-1); $('bSon').onclick = () => gez(1);
 
 function ask(q) {
   GAME.qn++; GAME.total++;
-  const order = q.fixed ? q.o.map((_, i) => i) : shuffle(q.o.map((_, i) => i));
+  const order = q.fixed ? q.o.map((_, i) => i) : ((window.FZ && FZ.OSYM && FZ.OSYM.sira(q)) || shuffle(q.o.map((_, i) => i)));   // ÖSYM: sayısal seçenekler küçükten büyüğe, öncüller sıralı
   GAME.q = { q, order, answered: false, correctPos: order.indexOf(0) }; SON_Q = q; $('qt').classList.remove('ders'); $('qn').style.background = ''; $('qn').style.color = ''; $('fb').style.color = '';
   if (!$('notlar').classList.contains('hide')) notAc(true);
   $('qn').textContent = `SORU ${GAME.qn} / ${GAME.M.steps.filter(s => s.q).length}`;
@@ -2378,6 +2378,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/tanimlar.js"></script>
 <script src="konular/bilgi.js"></script>
 <script src="konular/son.js"></script>
+<script src="konular/osym_bicim.js"></script>
+<script src="konular/osym_secenek.js"></script>
 <script src="konular/akis.js"></script>
 <script src="konular/yorum_motor.js"></script>
 <script src="konular/yorum_basinc.js"></script>
