@@ -1585,6 +1585,7 @@ function adimaGit(hedef) {
     const dt = 1 / 30;
     let altyazi = '';
     for (let i = 0; i < hedef; i++) { const st = M.steps[i]; GAME.i = i;
+      if (window.AKIS) { AKIS.adimDegisti(st); if (!etkilesimli(st)) AKIS.hazirlikAdimi(st, i); }   // olaylar sessiz oynatılırken de kaydedilir (soru öncesi animasyonu)
       if (st.sub !== undefined) altyazi = st.sub;
       if (st.do) st.do(M.S, M);
       if (st.go) continue;
@@ -1667,7 +1668,7 @@ function tahmin(p) {
   if (!$('notlar').classList.contains('hide')) notAc(true);
 }
 function tahminSec(k) {
-  const Q = GAME.q; if (!Q || Q.answered) return; Q.answered = true; SFX.click();
+  const Q = GAME.q; if (!Q || Q.answered || Q._onizle) return; Q.answered = true; SFX.click();
   [...$('opts').children].forEach((b, j) => { b.disabled = true; if (j === k) b.classList.add('sec'); });
   GAME.sonTahmin = { sec: Q.q.o[k], dogru: Q.q.o[Q.q.d], ok: k === Q.q.d };
   $('fb').className = 'ok'; $('fb').style.color = '#93c5fd'; $('fb').textContent = window.AKIS && AKIS.olayAdimlari(GAME.i) ? 'Tahminin kaydedildi. Düğmeye bas, olayı birlikte izleyelim!' : 'Tahminin kaydedildi. Şimdi gözlemleyelim!';
@@ -1693,7 +1694,7 @@ function fxAyarKur() { [['fxDogru', 'dogru', 'ch_fxDogru'], ['fxYanlis', 'yanlis
 setTimeout(fxAyarKur);
 setTimeout(() => { const b = $('canlEt'); if (b) b.onclick = () => CANL.bitir && CANL.bitir(); const c = $('fxCanl'); if (c) { c.checked = CANL.acik; c.onchange = () => { CANL.acik = c.checked; try { localStorage.setItem('ch_canl', c.checked ? '1' : '0'); } catch (e) {} }; } });
 function answer(k) {
-  const Q = GAME.q; if (!Q || Q.answered) return; Q.answered = true;
+  const Q = GAME.q; if (!Q || Q.answered || Q._onizle) return; Q.answered = true;
   const ok = k === Q.correctPos, btns = [...$('opts').children];
   btns.forEach((b, j) => { b.disabled = true; if (j === Q.correctPos) b.classList.add('ok'); else if (j === k) b.classList.add('no'); else b.classList.add('dim'); });
   const tekrar = GAME.cev && GAME.cev.has(GAME.i); if (GAME.cev && !tekrar) GAME.cev.set(GAME.i, ok);   // geri dönülüp yeniden cevaplanan soru yıldızı değiştirmez
