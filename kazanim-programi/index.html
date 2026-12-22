@@ -409,6 +409,7 @@ it unless the requester is the copyright owner working on their own program.
         <button type="button" data-olcu="net" class="active">Net</button><button type="button" data-olcu="oran">Başarı %</button></span>
       <span class="seg" id="gaIslenme" role="group" aria-label="Konular" title="Grafikler hangi konulardan hesaplansın? İşlenmiş = eşleştirmede “işlendi” işaretlenen konular.">
         <button type="button" data-islenme="tum" class="active">Tüm konular</button><button type="button" data-islenme="islenmis">İşlenmiş konular</button><button type="button" data-islenme="islenmemis">İşlenmemiş konular</button></span>
+      <span id="gaModulAraclar"></span>
     </div>
   </div>
   <div id="anIslenmeOzet" class="an-islenme-ozet" hidden></div>
@@ -574,6 +575,7 @@ it unless the requester is the copyright owner working on their own program.
       <p class="muted small">Pasta grafikteki “Eksik / Geliştirilmeli / İyi” dilimleri, Rehberlik ayarlarındaki başarı sınırlarıyla hesaplanır.</p>
       <button type="button" class="btn small" id="btnAnSifirla" style="margin-top:6px">Analiz seçimlerini sıfırla</button>
     </div>
+    <div class="card" id="modulAyarlari" hidden></div>
     </div>
   </section>
   <section class="ayar-bolum" id="ayar-personel" style="--b:var(--m-personel)">
@@ -755,5 +757,6 @@ it unless the requester is the copyright owner working on their own program.
 
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="app.js"></script>
+<script src="moduller/haftalik.js"></script>
 </body>
 </html>

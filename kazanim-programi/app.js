@@ -352,6 +352,22 @@ async function yukle() {
   return null;
 }
 let kaydetZaman = null;
+/** Ayrı dosyalardaki modüller (moduller/*.js) buraya kendini kaydeder. Program modülleri tanımaz;
+ *  yalnız belli yerlerde "takılı modül bir şey söylüyor mu?" diye sorar. Modül yoksa her şey eskisi gibi çalışır. */
+const Moduller = {
+  liste: [],
+  kaydet(m) { if (m && !this.liste.includes(m)) this.liste.push(m); },
+  /** İlk undefined olmayan cevabı döndürür; cevap yoksa undefined. */
+  sor(ad, ...a) {
+    for (const m of this.liste) {
+      if (typeof m[ad] !== 'function') continue;
+      try { const r = m[ad](...a); if (r !== undefined) return r; } catch (e) { console.warn('Modül hatası:', ad, e); }
+    }
+    return undefined;
+  },
+  html(ad, ...a) { return this.liste.map(m => { try { return typeof m[ad] === 'function' ? (m[ad](...a) || '') : ''; } catch (e) { console.warn('Modül hatası:', ad, e); return ''; } }).join(''); },
+  cagir(ad, ...a) { this.liste.forEach(m => { try { if (typeof m[ad] === 'function') m[ad](...a); } catch (e) { console.warn('Modül hatası:', ad, e); } }); },
+};
 let veriSurum = 0;      // her değişiklikte artar: hesaplanmış sonuçların (önbelleğin) geçerli olup olmadığını anlamak için
 function kaydet() {
   veriSurum++;
@@ -5297,6 +5313,7 @@ function dersIslenmeVar(ders, svSet) {
  *  Soru tek bir konuya bağlanamazsa (ör. sonuç ders bazında girilmiş): o derste EN AZ BİR işlenmiş konu varsa işlenmiş
  *  sayılır — böylece hocanın o derste konu işlediği hiçbir sınav "işlenmiş" grafiğinden düşmez. */
 function soruKonuIslendiMi(s, q) {
+  const mc = Moduller.sor('soruIslendi', s, q); if (mc !== undefined) return mc;   // takılı modül (ör. haftalık dağıtım) sınav tarihine göre cevap verebilir
   if (sinavYksDegerlendir(s)) {
     const t = soruEtutKonusu(s, q);
     if (t) return konuAdiIslendiMi(t.ders, t.ad);
@@ -7074,6 +7091,7 @@ function fabrikaSonrasi() {
 }
 function cizAyar() {
   temaUygula();
+  const mAyar = $('#modulAyarlari'); if (mAyar) { mAyar.innerHTML = ''; Moduller.cagir('ayarCiz', mAyar); mAyar.hidden = !mAyar.innerHTML.trim(); }
   const gk = $('#ayarGorevKutusu');
   if (gk) gk.innerHTML = gorevKutusuHtml(['eksik', 'orta', 'iyi', 'kazanim'], gorevAyar(), 'ag');
   kurumAyarCiz();
@@ -7864,6 +7882,7 @@ function cizAnalizModul(animasyon = false) {
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
   $$('#gaIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
+  const gma = $('#gaModulAraclar'); if (gma) { gma.innerHTML = ''; Moduller.cagir('gelisimAracCiz', gma); }
   cizAnalizIslenmeOzet();
 
   $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
@@ -7912,7 +7931,7 @@ function cizAnalizModul(animasyon = false) {
           ${AN.grafik === 'pasta' ? `<label class="pasta-donem">Dönem <select id="anPastaDonem">${donemler.map(d => opt(d.key, d.uzunAd, d.key === pastaDonemi(donemler).key)).join('')}</select></label>` : ''}</div>
         <div class="grafik" id="anAnaGrafik"></div>
         <div class="lejant" id="anLejant"></div>
-        <p class="grafik-alt">${anKapsamOzeti(ogrenciler, sinavSayisi)}${soruSayisiHtml()} ${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
+        <p class="grafik-alt">${anKapsamOzeti(ogrenciler, sinavSayisi)}${soruSayisiHtml()}${Moduller.html('gelisimNot')} ${AN.grafik === 'pasta' ? 'Dilimlerin üzerine gelince sayısı ve yüzdesi ortada görünür. Seviyeler Ayarlar’daki başarı sınırlarına göre hesaplanır.' : AN.grafik === 'dagilim' ? 'Yatayda sınav tarihi, dikeyde başarı. Her nokta seçtiğiniz düzeyde bir sonuçtur (öğrenci, sınıf ya da sınav). Koyu çizgi her sınavın ortalamasını birleştirir; kesikli çizgi bütün noktaların genel yönüdür (yükseliyor mu, düşüyor mu). Noktaya tıklayınca (dokununca) kimin olduğu ve sonucu yazar.' : AN.grafik === 'sutun' ? 'Her sütun bir dönemin ortalamasıdır; öğrenci seçiliyse yanındaki turuncu sütun öğrencinin değeridir.' : AN.grafik === 'mum' ? 'Her mum bir dönem: yeşilse ortalama yükselmiş, kırmızıysa düşmüş. İnce çizgi (fitil) dönemdeki en yüksek ve en düşük sınav ortalamasını gösterir.' : 'Çizgi dönem ortalamasıdır; açık renkli alan öğrencilerin ortadaki yarısını (%25–%75) gösterir.'}</p>
       </div>
       <div class="an-yan">${ozetHtml(donemler, ogrenciler)}${AN.grafik === 'dagilim' ? `<aside class="card nokta-detay" id="anNoktaDetay" aria-label="Nokta ayrıntısı">${dgDetayHtml()}</aside>` : ''}</div>
     </div>

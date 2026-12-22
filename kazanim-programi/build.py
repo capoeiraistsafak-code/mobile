@@ -22,6 +22,12 @@ import sys, re, subprocess, tempfile, os
 h = open('index.html', encoding='utf-8').read()
 css = open('style.css', encoding='utf-8').read()
 js = open('app.js', encoding='utf-8').read()
+# Ayrı modüller (moduller/*.js) app.js'in sonuna eklenir; silinen modül kendiliğinden çıkar.
+import glob
+for _m in sorted(glob.glob('moduller/*.js')):
+    js += '\n;\n' + open(_m, encoding='utf-8').read()
+# Tek dosyada modül <script src> satırlarına gerek yok (kod zaten içeride).
+h = re.sub(r'\n?<script src="moduller/[^"]+"></script>', '', h)
 
 def gizle(kaynak):
     """app.js'i terser ile gizler: bütün isimler kısaltılır, yorumlar/boşluklar silinir, kod okunamaz olur.
