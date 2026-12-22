@@ -44,7 +44,7 @@
       for (let t = S.tA; t <= S.tmax + 1e-6; t += S.tA) { if (iz < T.izgara.length) FZ.setLine(T.izgara[iz++], [V3(X(t), Y0, Z - 0.01), V3(X(t), Y0 + GH, Z - 0.01)]); etk(fs(t), V3(X(t), Y(Math.max(S.ymin, 0)) - 0.25, Z), 0, 6); }
       for (let v = Math.ceil(S.ymin / S.yA) * S.yA; v <= S.ymax + 1e-6; v += S.yA) { if (Math.abs(v) < 1e-9) continue; if (iz < T.izgara.length) FZ.setLine(T.izgara[iz++], [V3(X0, Y(v), Z - 0.01), V3(X0 + GW, Y(v), Z - 0.01)]); etk(fs(v), V3(X0 - 0.3, Y(v), Z), -10, 0); }
       etk('0', V3(X0 - 0.22, Y(Math.max(S.ymin, 0)) - 0.22, Z), 0, 0);   // başlangıç noktası
-      FZ.setTag('grX', S.xEt); FZ.show('grX', V3(X0 + GW + 0.55, Y(Math.max(S.ymin, 0)), Z), 1); FZ.setTag('grY', S.yEt); FZ.show('grY', V3(X0, Y0 + GH + 0.5, Z), 1);
+      FZ.setTag('grX', S.xEt); FZ.show('grX', V3(X0 + GW + 0.5, Y(Math.max(S.ymin, 0)) + 0.3, Z), 1); FZ.setTag('grY', S.yEt); FZ.show('grY', V3(X0, Y0 + GH + 0.5, Z), 1);
       (S.etk || []).forEach(([t, v, txt]) => etk(txt, V3(X(t), Y(v), Z), 0, -16));
       if (S.kos) { S.tt = Math.min(S.tmax, S.tt + dt * S.tmax / 6); if (S.tt >= S.tmax) S.kos = 0; }
       const deg = (P, t) => { for (let i = 1; i < P.length; i++) if (t <= P[i][0] || i === P.length - 1) { const [t0, y0] = P[i - 1], [t1, y1] = P[i]; return y0 + (y1 - y0) * Math.max(0, Math.min(1, (t - t0) / ((t1 - t0) || 1))); } return 0; };

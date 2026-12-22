@@ -76,7 +76,7 @@
         const Tn = S.kar < 1 ? (T1 + T2) / 2 + (Td - (T1 + T2) / 2) * S.kar : Td; o.kks.scale.y = Math.max(0.01, Math.min(1.3, S.kar * (m1 + m2) / 300)); o.kks.position.y = o.kks.scale.y / 2 + 0.02;
         o.kks.material.color.setRGB(0.4 + 0.5 * Tn / 100, 0.3, 1 - 0.6 * Tn / 100); o.ktm.ayarla(Tn / 100);
         FZ.setTag('k2a', `${m1} g · ${T1} °C`); FZ.show('k2a', V3(-1.6, 1.6, 0), 1); FZ.setTag('k2b', `${m2} g · ${T2} °C`); FZ.show('k2b', V3(1.6, 1.6, 0), 1);
-        FZ.setTag('k2c', S.kar >= 1 ? `Denge: ${fs(Td)} °C` : '…'); FZ.show('k2c', V3(0, 2.7, -1.3), 1);
+        FZ.setTag('k2c', S.kar >= 1 ? `Denge: ${fs(Td)} °C` : ''); FZ.show('k2c', V3(0, 2.7, -1.3), S.kar >= 1 ? 1 : 0);
         FZ.setTag('k2K', 'Isı kaybı yok: verilen ısı = alınan ısı'); FZ.show('k2K', V3(0, 3.6, 0), 1);
       } else if (S.mod === 'termo') {
         const k = (S.Tc - 0) / 100; const kx = S.Tx[0] + k * (S.Tx[1] - S.Tx[0]), ky = S.Ty[0] + k * (S.Ty[1] - S.Ty[0]);

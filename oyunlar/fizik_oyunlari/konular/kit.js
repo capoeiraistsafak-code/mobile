@@ -39,7 +39,10 @@
   FZ.ok = (renk, tid) => { const a = FZ.arrow(renk); a.tid = tid; return a; };
   FZ.etiket = (id, html, bg, fg) => FZ.tag(id, html, bg, fg || '#fff');
   FZ.kart = (id, html, renk) => FZ.tag(id, html, renk || '#F5C400', '#fff', true);
-  FZ.kutu = (g, w, h, d, renk, x, y, z, ops) => { const m = mesh(new THREE.BoxGeometry(w, h, d), renk, ops); m.position.set(x, y, z); g.add(m); return m; };
+  FZ.kutu = (g, w, h, d, renk, x, y, z, ops) => { const m = mesh(new THREE.BoxGeometry(w, h, d), renk, ops); m.position.set(x, y, z); g.add(m); gercekMalzeme(m, w, h, d, renk, ops); return m; };
+  // Düz renkli kutu kalmasın: kahverengiler ahşap damarlı, ince gri çubuk/ayak/kirişler metal görünür (tek yerden)
+  const AHSAP = { 0x92400e: 0xb5763f, 0x78350f: 0x94602f, 0x8b5a2b: 0xa8703a, 0x6b4423: 0x8a5a30, 0xb08150: 0xd6a66a }, DEMIR = new Set([0x64748b, 0x475569, 0x334155, 0x374151, 0x6b7280, 0x94a3b8, 0x9ca3af]);
+  const gercekMalzeme = (m, w, h, d, renk, ops) => { if (ops && ops.op && ops.op < 1) return; if (AHSAP[renk]) return void FZ.ahsapla(m, AHSAP[renk]); if (DEMIR.has(renk) && [w, h, d].sort((a, b) => a - b)[1] <= 0.7) m.material = FZ.metal(renk); };
   FZ.top = (g, r, renk, x, y, z, ops) => { const m = mesh(new THREE.SphereGeometry(r, 28, 18), renk, ops); m.position.set(x, y, z); g.add(m); return m; };
   FZ.silindir = (g, r1, r2, h, renk, x, y, z, ops) => { const m = mesh(new THREE.CylinderGeometry(r1, r2, h, 32), renk, ops); m.position.set(x, y, z); g.add(m); return m; };
   FZ.cizgi = (g, renk, pts) => { const l = FZ.dashLine(renk); g.add(l); if (pts) FZ.setLine(l, pts); return l; };
@@ -386,7 +389,7 @@
   FZ.metal = (renk = 0xc0c7d1, op) => new THREE.MeshPhongMaterial({ color: renk, specular: 0xffffff, shininess: 90, transparent: !!op, opacity: op || 1, depthWrite: !op });
   FZ.metalTop = (g, r, x, y, z, renk) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), FZ.metal(renk)); m.castShadow = true; m.position.set(x, y, z); g.add(m); return m; };
   // cıva: parlak zift siyahı (görünür olsun diye), metal parlaklığında
-  FZ.civaMat = () => new THREE.MeshPhongMaterial({ color: 0x0b0b0e, specular: 0xffffff, shininess: 140 });
+  FZ.civaMat = () => new THREE.MeshPhongMaterial({ color: 0xa3aab3, specular: 0xffffff, shininess: 160, emissive: 0x14171b });
   // Menisküs: sıvı sütununun (CylinderGeometry) üst yüzeyi. 'su': adezyon > kohezyon → yüzey ÇUKUR (kenarlarda yükselir, ortası aşağı bombeli);
   // 'civa': kohezyon > adezyon → yüzey TÜMSEK (yukarı bombeli). Dar boruda belirgin, geniş kapta yalnız kenarda. Sıvının y ölçeği değişse de bozulmaz.
   FZ.menisku = (sivi, tip = 'su') => { const p = sivi.geometry.parameters, R = p.radiusTop, H = p.height, dar = R < 0.2, d = dar ? 0.7 * R : 0.07, k = dar ? 2 : 8, N = 14, P = [];
@@ -439,6 +442,9 @@
   FZ.yalitkanAyak = (g, x, h, z = 0) => { const a = new THREE.Group(); a.position.set(x, 0, z); g.add(a);
     ekle(a, M(new THREE.CylinderGeometry(0.3, 0.34, 0.08, 18), 0x1f2937), 0, 0.04, 0);
     const c = ekle(a, new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 10), new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.6, shininess: 80 })), 0, h / 2, 0); a.cubuk = c; return a; };
+  // Seramik (çimento gövdeli) tel sargılı direnç: beyaz uzun prizma gövde, üstünde baskı değer, iki uçtan çıkan kalaylı bacak. z ekseni boyunca yatar.
+  FZ.seramikDirenc = (g, yazi, L = 1.1) => { const a = new THREE.Group(); g.add(a); const b = L * 0.24, m = M(new THREE.BoxGeometry(b, b * 0.9, L), 0xf3f0e8); ekle(a, m, 0, 0, 0); [-1, 1].forEach(s => { ekle(a, M(new THREE.BoxGeometry(b * 0.86, b * 0.76, 0.04), 0xd9d4c6), 0, 0, s * (L / 2 + 0.01)); const u = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 10), FZ.celik()); u.rotation.x = Math.PI / 2; ekle(a, u, 0, 0, s * (L / 2 + 0.25)); });
+    const t = FZ.textSprite(yazi, L * 0.8, b * 0.8, '#f3f0e8', '#1f2937'); t.rotation.set(-Math.PI / 2, 0, Math.PI / 2); t.position.y = b * 0.45 + 0.006; a.add(t); return a; };
   // Mum: tabanı y = 0, boy h; a.alev
   FZ.mum = (g, h = 1.2, op) => { const a = new THREE.Group(); g.add(a); const mt = (c, ro, me = 0, e = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: ro, metalness: me, transparent: !!op, opacity: op || 1 }, e));
     const torna = (pr, m) => { const x = new THREE.Mesh(new THREE.LatheGeometry(pr.map(q => new THREE.Vector2(...q)), 32), m); x.castShadow = !op; a.add(x); return x; }, H = h + 0.05;
@@ -860,6 +866,8 @@
       case 'demir': return P({ color: 0x5d6168, specular: 0x9ca3af, shininess: 45, emissive: 0x111214 });
       case 'aluminyum': return P({ color: 0xd9dee5, specular: 0xffffff, shininess: 100, emissive: 0x23272d });
       case 'tahta': return P({ map: tahtaDoku(), color: 0xffffff, specular: 0x222222, shininess: 12 });
+      case 'tas': { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#8b8d90'; x.fillRect(0, 0, 128, 128); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 1500; i++) { x.fillStyle = ['#6b6d70', '#a9abae', '#54565a', '#c4c5c7'][i % 4]; x.fillRect(r() * 128, r() * 128, 1 + r() * 2.5, 1 + r() * 2.5); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return P({ map: t, color: 0xffffff, specular: 0x222222, shininess: 8 }); }   // benekli granit
       case 'buz': return P({ color: 0xe6f6ff, specular: 0xffffff, shininess: 130, transparent: true, opacity: 0.78, emissive: 0x15405c });
       case 'plastik': return P({ color: 0xe11d48, specular: 0xffffff, shininess: 70, emissive: 0x2a0410 });
       case 'cam': return FZ.camMat(0xbfe9f5, 0.5);

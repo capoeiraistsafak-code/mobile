@@ -81,7 +81,7 @@
     S0: () => ({ B: 0.5, L: 0.4, R: 4, v: 10, x: -2, kos: 0 }),
     kur(g) {
       kutu(g, 10, 0.08, 0.08, 0x94a3b8, 0, 0.1, -1.2); kutu(g, 10, 0.08, 0.08, 0x94a3b8, 0, 0.1, 1.2);
-      kutu(g, 0.1, 0.1, 2.4, 0x334155, -5, 0.1, 0); const R = kutu(g, 0.4, 0.3, 0.8, 0xf59e0b, -5, 0.2, 0);
+      kutu(g, 0.1, 0.1, 2.4, 0x334155, -5, 0.1, 0); const R = FZ.seramikDirenc(g, '4 Ω'); R.position.set(-5, 0.2, 0);
       const cub = kutu(g, 0.15, 0.15, 2.7, 0xb45309, 0, 0.2, 0);
       const Bo = []; for (let i = -4; i <= 4; i += 2) for (let j = -1; j <= 1; j += 2) Bo.push([i + 0.5, j * 2]);
       const Bok = Bo.map(() => ok(0x94a3b8, 'm14B'));

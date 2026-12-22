@@ -24,7 +24,7 @@
     S0: () => ({ ayir: 0, vek: 0, isik: -1 }),
     kur(g) {
       const kutular = BL.map((b, i) => { const m = FZ.ahsapla(kutu(g, 1.4, 0.8, 0.8, b[4], 0, 0.4, 0)); m.userData.ev = V3(-5.25 + i * 1.5, 0.4, 3);
-        const y = FZ.textSprite(`${b[0]} (${b[1]})`, 1.35, 0.42, '#111827', '#ffffff'); y.position.set(0, 0, 0.41); m.add(y); return m; });
+        const y = FZ.textSprite(b[0], 1.3, 0.42, '#ffffff', '#111827'), y2 = FZ.textSprite(b[1], 0.62, 0.3, '#fde68a', '#111827'); y.position.set(0, 0.16, 0.42); y2.position.set(0, -0.21, 0.42); m.add(y, y2); return m; });
       kutu(g, 6.2, 0.2, 3.2, 0x2563eb, -3.6, 0.1, -1.4); levha(g, 'TEMEL', 2.6, 0.55, '#1e3a8a', '#fff', -3.6, 1.0, -3.1);
       kutu(g, 6.2, 0.2, 3.2, 0x7c3aed, 3.6, 0.1, -1.4); levha(g, 'TÜRETİLMİŞ', 3.4, 0.55, '#4c1d95', '#fff', 3.6, 1.0, -3.1);
       etiket('f1b5', 'Kuvvet', '#ec4899');

@@ -180,7 +180,7 @@
   // 12. SINIF YAZILI SORULARI — ip ucunda dönen cisim (yeni sahne) + dönen platform
   // =====================================================================
   const sCem = sahne({ icon: '🪀', cam: [[1.8, 9, 9.5], [1.8, 0.8, 0]], plate: [11, 9, 0, 0],
-    data: [['π', '3 alınız'], ['Yarıçap', 'r = 2 m'], ['Tur', '10 s\'de 5 tur']],
+    data: [['π', '3 alınız'], ['Tur', '10 s\'de 5 tur']],
     S0: () => ({ r: 2, T: 2, ac: 0, kos: 1, kop: 0, kp: null, kv: null }),
     kur(g) {
       silindir(g, 0.08, 0.1, 1.2, 0x475569, 0, 0.6, 0); top(g, 0.12, 0x334155, 0, 1.2, 0);

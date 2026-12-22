@@ -118,17 +118,26 @@
   // ÇEMBERSEL HAREKET LABORATUVARI
   // =====================================================================
   const KF = 1.1 / 10;     // kuvvet ölçeği: mg = 10 birim → 1,1 (oranlar gerçek)
-  const PARA = [0.1, 0.2, 0.3], MU = 0.4;            // paraların yarıçapı (m) · μ_s
+  const TR = 3.15, PARA = [0.1, 0.2, 0.3], MU = 0.4;            // paraların yarıçapı (m) · μ_s
   const RS = 7;                                       // 1 m = 7 birim (tabla)
   const sCm = sahne({ icon: '🎠', cam: [[0.6, 5, 9], [0.6, 0.6, 0]], plate: [11, 5, 0, 0], data: [['g', '10 m/s²']],
-    cam2: S => S.mod === 'tumsek' ? [[2.2, 3.4, 14.5], [2.2, 1.4, 0]] : S.mod === 'konik' ? [[1.4, 5, 17], [1.4, 2.6, 0]] : [[0.6, 5, 9], [0.6, 0.6, 0]],
-    S0: () => ({ mod: 'tabla', w: 0, kos: 0, ac: 0, kac: [0, 0, 0], kp: [null, null, null], kw: 2.5, ts: 0, vv: 10, don: 0 }),
+    cam2: S => S.mod === 'tumsek' ? [[2.2, 3.4, 14.5], [2.2, 1.4, 0]] : S.mod === 'konik' ? [[1.4, 5, 17], [1.4, 2.6, 0]] : S.tek ? [[0.9, 6.4, 11.6], [0.9, 0.3, 0]] : [[0.4, 5.8, 10.6], [0.4, 0.4, 0]],
+    S0: () => ({ mod: 'tabla', tek: 0, w: 0, kos: 0, ac: 0, kac: [0, 0, 0], kp: [null, null, null], kw: 2.5, ts: 0, vv: 10, don: 0 }),
     kur(g) {
       const G = {}; ['tabla', 'konik', 'tumsek'].forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
       // döner tabla
-      silindir(G.tabla, 0.25, 0.35, 0.5, 0x334155, -1.2, 0.25, 0); const tab = new THREE.Group(); tab.position.set(-1.2, 0.55, 0); G.tabla.add(tab);
-      silindir(tab, 2.4, 2.4, 0.1, 0x7c3aed, 0, 0, 0, { edge: false }); kutu(tab, 2.3, 0.02, 0.06, 0xf5f3ff, 1.15, 0.06, 0, { edge: false });
-      const para = PARA.map(() => { const p = silindir(G.tabla, 0.17, 0.17, 0.05, 0xd4a72c, 0, 0.63, 0); return p; });
+      // laboratuvar döner tablası: motorlu gövde (hız düğmesi, gösterge), çelik mil, kenarı kauçuk alüminyum tabla, üstünde kaymaz lastik ve cetvel
+      const govde = kutu(G.tabla, 2.9, 0.26, 2.2, 0x1f2937, -1.2, 0.15, 0); govde.material.shininess = 60; kutu(G.tabla, 2.96, 0.04, 2.26, 0x9ca3af, -1.2, 0.3, 0, { edge: false });
+      for (const [x, z] of [[-1.3, -0.95], [1.3, -0.95], [-1.3, 0.95], [1.3, 0.95]]) silindir(G.tabla, 0.13, 0.15, 0.06, 0x0b0f16, -1.2 + x, 0.03, z, { edge: false });
+      const mil = silindir(G.tabla, 0.16, 0.2, 0.24, 0xcbd5e1, -1.2, 0.42, 0, { edge: false }); mil.material = FZ.celik();
+      const tab = new THREE.Group(); tab.position.set(-1.2, 0.55, 0); G.tabla.add(tab);
+      const disk = silindir(tab, TR, TR, 0.09, 0xcbd5e1, 0, 0, 0, { edge: false }); disk.material = FZ.celik(); disk.geometry.dispose(); disk.geometry = new THREE.CylinderGeometry(TR, TR, 0.09, 72);
+      const jant = new THREE.Mesh(new THREE.TorusGeometry(TR, 0.05, 10, 72), new THREE.MeshPhongMaterial({ color: 0x111827, shininess: 20 })); jant.rotation.x = Math.PI / 2; tab.add(jant);
+      const last = silindir(tab, TR - 0.12, TR - 0.12, 0.02, 0x2b323d, 0, 0.05, 0, { edge: false }); last.geometry.dispose(); last.geometry = new THREE.CylinderGeometry(TR - 0.12, TR - 0.12, 0.02, 72);
+      for (let k = 1; k <= 4; k++) { const h = new THREE.Mesh(new THREE.TorusGeometry(k * 0.1 * RS, 0.011, 6, 72), new THREE.MeshBasicMaterial({ color: 0x64748b })); h.rotation.x = Math.PI / 2; h.position.y = 0.062; tab.add(h); }   // 10, 20, 30, 40 cm çizgileri
+      kutu(tab, TR - 0.15, 0.012, 0.3, 0xf1c40f, (TR - 0.15) / 2, 0.063, 0, { edge: false }); for (let k = 1; k < 44; k++) kutu(tab, 0.012, 0.006, k % 5 ? 0.07 : 0.14, 0x111827, k * 0.01 * RS, 0.071, k % 5 ? 0.115 : 0.08, { edge: false, cast: false });   // cetvel (cm)
+      const somun = silindir(tab, 0.1, 0.13, 0.12, 0xcbd5e1, 0, 0.12, 0, { edge: false }); somun.material = FZ.celik();
+      const para = PARA.map(() => { const p = new THREE.Group(); G.tabla.add(p); const mt = c => new THREE.MeshPhongMaterial({ color: c, specular: 0xffffff, shininess: 110 }); const dis = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.045, 40), mt(0xd4a72c)), ic = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.052, 36), mt(0xd7dce2)); dis.castShadow = true; p.add(dis, ic); return p; });
       const of = PARA.map((_, i) => ok(0xdc2626, 'cmf' + i)), ov = PARA.map((_, i) => ok(0x111827, 'cmv' + i));
       // konik sarkaç
       kutu(G.konik, 0.3, 4.6, 0.3, 0x475569, -3, 2.3, 0); kutu(G.konik, 3.4, 0.2, 0.3, 0x475569, -1.4, 4.6, 0);
@@ -149,14 +158,14 @@
       if (S.mod === 'tabla') {
         if (S.ac) S.w = Math.min(7, S.w + dt * 0.55); S.ang = (S.ang || 0) + S.w * dt;
         o.tab.rotation.y = S.ang; const c = V3(-1.2, 0.63, 0);
-        PARA.forEach((r, i) => { const wm = Math.sqrt(MU * 10 / r), p = o.para[i];
+        const yer = S.tek ? [S.tek] : PARA; PARA.forEach((r0, i) => { const p0 = o.para[i]; p0.visible = i < yer.length; if (!p0.visible) return; const r = yer[i], wm = Math.sqrt(MU * 10 / r), p = o.para[i];
           if (!S.kac[i] && S.w > wm) { S.kac[i] = 1; const a = S.ang; S.kp[i] = { p: c.clone().add(V3(Math.cos(a) * r * RS, 0, -Math.sin(a) * r * RS)), v: V3(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(S.w * r * RS) }; }
-          if (S.kac[i]) { const k = S.kp[i]; if (k.p.distanceTo(c) < 4.5) k.p.add(k.v.clone().multiplyScalar(dt)); if (k.p.distanceTo(c) > 2.45) { k.vy = (k.vy || 0) + 10 * dt * 0.5; k.p.y = Math.max(0.03, k.p.y - k.vy * dt); }   /* tabladan çıkan para sabit ivmeyle (g) düşer; yatay hızı korunur */ p.position.copy(k.p); }
+          if (S.kac[i]) { const k = S.kp[i]; if (k.p.distanceTo(c) < 5.2) k.p.add(k.v.clone().multiplyScalar(dt)); if (k.p.distanceTo(c) > TR + 0.05) { k.vy = (k.vy || 0) + 10 * dt * 0.5; k.p.y = Math.max(0.03, k.p.y - k.vy * dt); }   /* tabladan çıkan para sabit ivmeyle (g) düşer; yatay hızı korunur */ p.position.copy(k.p); }
           else { const a = S.ang; p.position.set(c.x + Math.cos(a) * r * RS, 0.63, c.z - Math.sin(a) * r * RS);
             const f = r * S.w * S.w / 10;   // f / mg
             if (S.w > 0.05) { const ic = c.clone().sub(p.position).setY(0).normalize(); FZ.setArrow(o.of[i], p.position.clone().add(V3(0, 0.08, 0)), ic, Math.max(0.05, f * 1.1 * 2)); FZ.show('cmf' + i, p.position.clone().add(ic.multiplyScalar(f * 2.2 + 0.3)).add(V3(0, 0.3, 0)), 1); } }
           FZ.show('cmr' + i, V3(c.x + r * RS * 0.5 + 0.6, 0.3, 1.1 + i * 0), 0); });
-        FZ.setTag('cmX', `ω = ${fs(S.w)} rad/s · sınır: 30 cm ${fs(Math.sqrt(4 / 0.3))} · 20 cm ${fs(Math.sqrt(4 / 0.2))} · 10 cm ${fs(Math.sqrt(4 / 0.1))}`); FZ.show('cmX', V3(0.2, 2.2, -2.6), 1);
+        FZ.setTag('cmX', `ω = ${fs(S.w)} rad/s · sınır: 30 cm ${fs(Math.sqrt(4 / 0.3))} · 20 cm ${fs(Math.sqrt(4 / 0.2))} · 10 cm ${fs(Math.sqrt(4 / 0.1))}`); FZ.show('cmX', V3(0.2, 2.2, -3), S.tek ? 0 : 1);
       } else if (S.mod === 'konik') {
         const L = 3, w = S.kw, ct = Math.min(1, 10 / (w * w * L)), th = Math.acos(ct), r = L * Math.sin(th), h = L * ct, P0 = V3(0, 4.5, 0);
         S.ka = (S.ka || 0) + w * dt * 0.4;   // yavaş çekim: açısal konum 0,4 hızında
@@ -185,7 +194,7 @@
     qp: () => V3(0.6, 3.8, 0) });
   function yolY(x) { return x < -4 ? 0.8 : x < -1 ? 0.8 + 0.9 * Math.cos((x + 2.5) / 1.5 * Math.PI / 2) ** 2 * (Math.abs(x + 2.5) < 1.5 ? 1 : 0) : x < 1 ? 0.8 : x < 4 ? 0.8 - 0.6 * Math.cos((x - 2.5) / 1.5 * Math.PI / 2) ** 2 * (Math.abs(x - 2.5) < 1.5 ? 1 : 0) : 0.8; }
   function yolE(x) { const h = 0.01; return (yolY(x + h) - yolY(x - h)) / (2 * h); }
-  const tablaK = S => Object.assign(S, { mod: 'tabla', w: 0, ac: 0, ang: 0, kac: [0, 0, 0], kp: [null, null, null] });
+  const tablaK = S => Object.assign(S, { mod: 'tabla', tek: 0, w: 0, ac: 0, ang: 0, kac: [0, 0, 0], kp: [null, null, null] });
   const tumK = (S, vv) => Object.assign(S, { mod: 'tumsek', vv, ts: 0, kos: 0, dur: null });
 
   const dCm = ders(sCm, { yk: 'AYT16-d5', no: 5, icon: '🎠', name: 'Çembersel hareket laboratuvarı', task: 'Döner tablada hangi para önce kayar, konik sarkaç, viraj, tümsek ve çukurda tepki kuvveti.', steps: [
@@ -211,7 +220,7 @@
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`F<sub>m</sub> = ${F('mv<sup>2</sup>', 'r')} = mω<sup>2</sup>r`)} · merkezcil kuvvet ayrı bir kuvvet değil; sürtünme, ip gerilmesi, N ve mg\'nin bileşkesidir.`, 'Tabla: uzaktaki önce kayar · konik sarkaç h = g/ω² · tümsek N < mg, çukur N > mg.'] } },
   ] });
   const gCm = gorev(sCm, { yk: 'AYT16-g6', no: 6, icon: '🎠', name: 'Çembersel hareket laboratuvarı soruları', task: 'Döner tabla, konik sarkaç, viraj, tümsek ve çukur.', data: [['g', '10 m/s²']], steps: [
-    { do: tablaK, sub: 'Döner tabla: 10, 20, 30 cm\'deki paralar, μ = 0,4.', go: '▶︎ Başlat' },
+    { do: S => { tablaK(S); S.tek = 0.4; }, sub: 'Döner tablanın üzerinde, merkezden 40 cm uzakta bir para var.' },
     { do: S => { S.ac = 1; }, q: { t: 'Merkezden 40 cm uzaktaki para ile tabla arasında μ<sub>s</sub> = 0,4. Para kaymadan tabla en çok kaç rad/s açısal hızla dönebilir?', o: [SQ('10'), '10', '2', '4'], f: ['cmX'],
       s: [`μ m g = m ω<sup>2</sup> r → ω = ${SQ(F('μ g', 'r'))} = ${SQ(F('0,4 · 10', '0,4'))} = <em>${SQ('10')} rad/s</em> ✓`], n: ['Sınır açısal hız kütleden bağımsızdır; yalnız μ, g ve r\'ye bağlıdır.', 'Merkezcil kuvveti statik sürtünme sağlar ve merkeze doğrudur.'] } },
     { do: S => Object.assign(S, { mod: 'konik', kw: 2 }), q: { t: 'Konik sarkaç ω = 2 rad/s açısal hızla dönüyor. Top askı noktasının kaç m altında döner?', o: ['2,5', '5', '1,25', '10', '7,5'], f: ['cmH'],

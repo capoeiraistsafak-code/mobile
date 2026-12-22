@@ -40,7 +40,7 @@
       const kk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.8, 24, 1, true), CAM()); kk.position.set(0, 0.92, -1.4); G.karisim.add(kk);
       const ks = silindir(G.karisim, 0.67, 0.67, 1, 0x22c55e, 0, 0.5, -1.4, { op: 0.6, edge: false });
       // dayanıklılık: üç küp + tabure + koltuk
-      const kup = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.4, a * 0.4, a * 0.4, 0xf59e0b, -2.2 + i * 1.6 + a * 0.08, a * 0.2, 0));
+      const kup = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.4, a * 0.4, a * 0.4, 0xf59e0b, -2.2 + i * 1.6 + a * 0.08, a * 0.2, 0)); kup.forEach(k => FZ.ahsapla(k));   // tahta küpler
       const tab = new THREE.Group(); tab.position.set(2.8, 0, 0); G.dayan.add(tab); silindir(tab, 0.4, 0.4, 0.08, 0xb08150, 0, 0.9, 0); [0, 1, 2].forEach(i => { const a = i / 3 * 6.28, l = silindir(tab, 0.04, 0.04, 0.9, 0x78350f, Math.cos(a) * 0.3, 0.45, Math.sin(a) * 0.3); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); });
       ['k3a', 'k3b', 'k3c', 'k3d', 'k3e'].forEach(i => etiket(i, '', '#1e3a8a')); kart('k3K', '', '#F5C400');
       return { G, al, ter, blk, bh, ks, kup };
@@ -65,7 +65,7 @@
         const dk = (S.d1 * S.v1 + S.d2 * S.v2) / (S.v1 + S.v2);
         FZ.setTag('k3a', `d<sub>1</sub> = ${fs(S.d1)} · V<sub>1</sub> = ${S.v1 * 100} cm³`); FZ.show('k3a', V3(-1.6, 1.8, 0), 1);
         FZ.setTag('k3b', `d<sub>2</sub> = ${fs(S.d2)} · V<sub>2</sub> = ${S.v2 * 100} cm³`); FZ.show('k3b', V3(1.6, 1.8, 0), 1);
-        FZ.setTag('k3c', S.kar >= 1 ? `d<sub>k</sub> = ${fs(dk)} g/cm³` : '…'); FZ.show('k3c', V3(0, 2.3, -1.4), 1);
+        FZ.setTag('k3c', S.kar >= 1 ? `d<sub>k</sub> = ${fs(dk)} g/cm³` : ''); FZ.show('k3c', V3(0, 2.3, -1.4), S.kar >= 1 ? 1 : 0);
         FZ.setTag('k3K', 'd<sub>k</sub> = (m<sub>1</sub> + m<sub>2</sub>) / (V<sub>1</sub> + V<sub>2</sub>)'); FZ.show('k3K', V3(0, 3.2, 0), 1);
       } else {
         o.kup.forEach((m, i) => { const a = i + 1; FZ.setTag(['k3a', 'k3b', 'k3c'][i], `${a} kat · ${F('1', String(a))}`); FZ.show(['k3a', 'k3b', 'k3c'][i], m.position.clone().add(V3(0, a * 0.2 + 0.5, 0)), 1); });
@@ -106,7 +106,7 @@
     { k: { tur: 'ozet', b: 'Özet', m: ['d = m/V ayırt edici · karışım d = Σm/ΣV · dayanıklılık 1/boyut.'] } },
   ] });
 
-  const g1 = gorev(sMd, { yk: 'TYT1-g3', no: 3, icon: '🔬', name: 'Soru sistemi: fizik bilimine giriş', task: 'Temel–türetilmiş büyüklük, birim eşleştirme, skaler–vektör, bilimsel yöntem, fiziğin alt dalları.', steps: [
+  const g1 = gorev(sMd, { yk: 'TYT1-g3', no: 3, icon: '🔬', name: 'Soru sistemi: fizik bilimine giriş', task: 'Temel–türetilmiş büyüklük, birim eşleştirme, skaler–vektör, bilimsel yöntem, fiziğin alt dalları.', data: [], steps: [
     { do: S => md(S, 'lab', { alet: 0 }), sub: 'Laboratuvar masası.', go: '▶︎ Başlat' },
     { do: S => { S.alet = 1; }, q: { t: 'Aşağıdaki büyüklük–SI birimi eşleştirmelerinden hangisi doğrudur?', o: ['Zaman – saniye, sıcaklık – kelvin', 'Zaman – dakika, sıcaklık – derece', 'Uzunluk – kilometre, kütle – gram', 'Akım – volt, kütle – newton'], f: ['k3a'],
       s: ['SI\'da zaman <em>saniye</em>, sıcaklık <em>kelvin</em>, uzunluk metre, kütle kilogram, akım amper ✓'], n: ['Dakika, °C, km, g SI temel birimi değildir.'] } },
@@ -139,7 +139,7 @@
   (FZ.SAHNE = FZ.SAHNE || {}).madde = sMd;   // kitap soru bankaları (kitap10.js) bu düzeneği kullanır
   FZ.konuEk('TYT', 'Fizik Bilimine Giriş', { dersler: [h1], gorevler: [g1] });
   FZ.konuEk('TYT', 'Madde ve Özellikleri', { dersler: [h2], gorevler: [g2] });
-  const t1 = gorev(sMd, { yk: 'TYT1-g4', no: 4, tuzak: true, icon: '🪤', name: 'Tuzak sorular · fizik bilimine giriş', task: 'Büyüklük, birim ve bilimsel yöntemde sık yapılan yanlışlar.', steps: [
+  const t1 = gorev(sMd, { yk: 'TYT1-g4', no: 4, tuzak: true, icon: '🪤', name: 'Tuzak sorular · fizik bilimine giriş', task: 'Büyüklük, birim ve bilimsel yöntemde sık yapılan yanlışlar.', data: [], steps: [
     { do: S => md(S, 'lab', { alet: 3 }), sub: 'Dikkat: her sorunun bir tuzağı var.', go: '▶︎ Başlat' },
     { q: { t: 'Ağırlık ile kütle için hangisi doğrudur?', o: ['Ağırlık vektörel ve N; kütle skaler ve kg', 'İkisi de kg ile ölçülür', 'Kütle yere göre değişir', 'Ağırlık skalerdir'],
       s: ['Ağırlık bir kuvvettir: vektörel, newton. Kütle madde miktarı: skaler, kg ✓'], n: ['TUZAK: günlük dildeki "kilom" ifadesi; aslında kütle. Ay\'da ağırlık azalır, kütle değişmez.'] } },

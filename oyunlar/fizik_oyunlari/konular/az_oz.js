@@ -39,7 +39,7 @@
       ['Ece\'nin ailesi taşınıyor', '5 kg\'lık koli itilecek; koyu bölge sürtünmeli halı.'],
       ['Ece sürtünmesiz parkede', 'Sürtünmesiz parkede koliye 20 N uygulanıyor…'],
       ['Ece 15 N ile itiyor', 'Koli halıda duruyor; 15 N kuvvet uygulanıyor.']],
-    'TYT|Enerji': [['Ece lunaparkta', '2 kg\'lık vagon 26 m yükseklikten durgun bırakılacak (ölçekli model).']],
+    'TYT|Enerji': [['Ece lunaparkta', '2 kg\'lık vagon 20 m yükseklikten durgun bırakılacak (ölçekli model).']],
     'TYT|Isı ve Sıcaklık': [['Ece annesine yardım', 'Eşit güçlü üç ocakta 100 g, 200 g ve 300 g su var.'],
       ['Annesi üç tencereye', 'Tencerelerde eşit kütlede üç farklı sıvı var: su, zeytinyağı, özel yağ.'],
       ['Ece 80 °C', '80 °C\'deki 200 g su ile 20 °C\'deki 100 g su termosta karıştırılıyor.'],

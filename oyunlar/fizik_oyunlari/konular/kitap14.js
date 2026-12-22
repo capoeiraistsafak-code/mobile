@@ -194,7 +194,7 @@
 
   // ======================= MODERN FİZİK: FOTOELEKTRİK, FOTOSEL, SİYAH CİSİM (Ef, siddet, ac) =======================
   const mf = o => Object.assign({ Ef: 3.1, siddet: 1, ac: 1, W0: 2.3 }, o);
-  ekle('Modern Fizik', T('AYT', 'Modern Fizik'), 'AYT22-k2', 13, '💡', 'Kitap soruları 2: fotosel, kesme gerilimi, siyah cisim', 'Eşik enerjisi bulma, kesme gerilimi, ileri gerilim, akım–gerilim grafiği, E_k–f grafiği, Wien yasası, foton momentumu.', [
+  ekle('Modern Fizik', T('AYT', 'Modern Fizik'), 'AYT22-k2', 13, '💡', 'Kitap soruları 2: fotosel, kesme gerilimi, siyah cisim', 'Eşik enerjisi bulma, kesme gerilimi, ileri gerilim, akım–gerilim grafiği, E<sub>k</sub>–f grafiği, Wien yasası, foton momentumu.', [
     BAS(mf({}), 'Fotosel: katot, anot ve üreteç.'),
     { do: D(mf({ Ef: 4, W0: 2.5 })), q: { t: 'Eşik enerjisi 2,5 eV olan katoda 4 eV\'luk fotonlar düşürülüyor. Fotoelektrik akımı durdurmak için uygulanması gereken en küçük ters gerilim (kesme gerilimi) kaç V\'tur?', o: ['1,5', '4', '2,5', '6,5', '3'],
       b: [FM('E = E<sub>0</sub> + E<sub>k</sub>') + ' · kesme geriliminde: ' + FM('e V<sub>k</sub> = E<sub>k,max</sub>')], s: ['E<sub>k</sub> = 4 − 2,5 = 1,5 eV → <em>V<sub>k</sub> = 1,5 V</em> ✓'] } },

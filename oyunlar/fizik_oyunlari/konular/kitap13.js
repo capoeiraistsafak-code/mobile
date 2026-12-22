@@ -100,7 +100,7 @@
     tick(S) { FZ.setTag('tbT', S.tablo); FZ.show('tbT', V3(0.2, 2.35, -0.9), S.tablo ? 1 : 0); },
     qp: () => V3(0, 4, 0) });
   const TB = (bas, sat) => `<table style="font:700 24px Inter;border-collapse:collapse;color:#fff;background:rgba(0,0,0,.25)">${[bas, ...sat].map((r, i) => `<tr>${r.map(c => `<td style="border:2px solid #d1fae5;padding:4px 14px;text-align:center${i ? '' : ';color:#fde047'}">${c}</td>`).join('')}</tr>`).join('')}</table>`;
-  const tablo = (ad, yk, html, sorular) => { const st = [{ do: D({ tablo: html }), sub: 'Tahtadaki tabloyu inceleyin.', go: '▶︎ Başla' }, ...sorular.map(q => ({ do: D({ tablo: html }), q }))]; hazirla(st);
+  const tablo = (ad, yk, html, sorular) => { const st = [{ do: D({ tablo: html }), sub: 'Tahtadaki tabloyu inceleyin.', go: '▶︎ Başla' }, ...sorular.map(q => ({ do: D({ tablo: html }), q: Object.assign(q, { tablo: html }) }))]   /* tablo soruda büyük tahtada gösterilir */; hazirla(st);
     FZ.konuEk('TYT', ad, { gorevler: [gorev(sTb, { yk, no: 14, icon: '📋', name: 'Tablo soruları', task: 'Kitaptaki tablo yorumlama soru tipi: tabloyu oku, eksikleri bul, yargıları değerlendir.', steps: st })] }); };
 
   tablo('Madde ve Özellikleri', 'TYT2-tb', TB(['Madde', 'm (g)', 'V (cm³)', 'd (g/cm³)'], [['K', '60', '20', '?'], ['L', '?', '50', '0,8'], ['M', '54', '?', '2,7']]), [

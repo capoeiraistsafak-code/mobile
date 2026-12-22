@@ -53,6 +53,8 @@
       a.position.copy(bas); a.quaternion.setFromUnitVectors(this.YUKARI, d);
       a.sap.scale.set(k, L, k); a.sap.position.set(0, L / 2, 0);
       a.uc.scale.set(k, k, k); a.uc.position.set(0, L + A.ucBoy / 2 * k, 0);
+      // aşağı bakan ok (mg) zeminin altında kaybolmasın: cismin ve zeminin önünde çizilir
+      const on = d.y < -0.9; a.sap.material.depthTest = !on; a.uc.material.depthTest = !on;
       a.visible = true;
     }
     vurgu(a, sonuk) {

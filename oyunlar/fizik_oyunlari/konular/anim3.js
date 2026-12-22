@@ -105,9 +105,9 @@
   ] });
   const gOz = gorev(sOz, { yk: 'TYT2-g2', no: 2, icon: '🧪', name: 'Özkütle dedektifi', task: 'Taşırma kabı, yüzen cisim, m–V grafiği ve karışım soruları.', data: [['Suyun özkütlesi', '1 g/cm³']], steps: [
     { do: S => sec(S, 2, 3), sub: 'Bilinmeyen bir küp teraziye konuyor.', go: '▶︎ Başlat' },
-    { do: birak, q: { t: '81 g\'lık bir cisim taşırma kabına bırakılıyor, batıyor ve 30 cm³ su taşıyor. Cismin özkütlesi kaç g/cm³\'tür?', o: ['2,7', '0,37', '81', '30', '5,4'], f: ['ozV', 'ozT'],
+    { do: birak, q: { t: '81 g\'lık bir cisim taşırma kabına bırakılıyor, batıyor ve 30 cm³ su taşıyor. Cismin özkütlesi kaç g/cm³\'tür?', o: ['2,7', '0,37', '81', '30', '5,4'], f: ['ozV', 'ozT'], gizle: ['ozV', 'ozT', 'ozK', 'ozD'],
       s: ['Batan cisimde taşan su = cismin hacmi = 30 cm³', `d = ${F('81', '30')} = <em>2,7 g/cm³</em> ✓ (alüminyum)`], n: ['Özkütle tablosuyla karşılaştırarak maddeyi tanıyabiliriz.'] } },
-    { do: S => { sec(S, 5, 4); birak(S); }, q: { t: 'Kenarı 4 cm olan tahta küp (d = 0,5 g/cm³) taşırma kabına bırakılıyor ve yüzüyor. Kaç cm³ su taşar?', o: ['32 cm³', '64 cm³', '0', '128 cm³'], f: ['ozV'],
+    { do: S => { sec(S, 5, 4); birak(S); }, q: { t: 'Kenarı 4 cm olan tahta küp (d = 0,5 g/cm³) taşırma kabına bırakılıyor ve yüzüyor. Kaç cm³ su taşar?', o: ['32 cm³', '64 cm³', '0', '128 cm³'], f: ['ozV'], gizle: ['ozV'],
       s: ['m = 0,5 · 64 = 32 g', `Yüzen cisim kendi kütlesi kadar su taşırır: V<sub>su</sub> = ${F('32 g', '1 g/cm³')} = <em>32 cm³</em> ✓`], n: ['Yüzen cismin ağırlığı, taşırdığı suyun ağırlığına eşittir.'] } },
     { q: { t: 'm–V grafiğinde X maddesinin 10 cm³\'ü 30 g, Y maddesinin 20 cm³\'ü 20 g. d<sub>X</sub> / d<sub>Y</sub> oranı kaçtır?', o: ['3', '1', '1/3', '6'],
       s: [`d<sub>X</sub> = ${F('30', '10')} = 3 g/cm³ · d<sub>Y</sub> = ${F('20', '20')} = 1 g/cm³`, 'Oran = <em>3</em> ✓'], n: ['Grafikte eğimi büyük olan doğru, özkütlesi büyük olan maddedir.'] } },
@@ -124,10 +124,10 @@
     S0: () => ({ mod: 'dayan', dal: 0, det: 0, bat: 0 }),
     kur(g) {
       const G = { dayan: new THREE.Group(), kilcal: new THREE.Group(), yuzey: new THREE.Group() }; Object.values(G).forEach(x => g.add(x));
-      const kupler = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.45, a * 0.45, a * 0.45, 0xf59e0b, -3 + i * 2.4 + a * 0.1, a * 0.225, 0));
+      const kupler = [1, 2, 3].map((a, i) => kutu(G.dayan, a * 0.45, a * 0.45, a * 0.45, 0xf59e0b, -3 + i * 2.4 + a * 0.1, a * 0.225, 0)); kupler.forEach(k => FZ.ahsapla(k));   // tahta küpler
       // kılcallık: su (sol) ve cıva (sağ) kapları, üç ince boru
       const kap = (x, renk) => { kutu(G.kilcal, 2.4, 1.1, 1.3, 0xbfdbfe, x, 0.55, 0, { op: 0.25, edge: false }); return kutu(G.kilcal, 2.3, 0.8, 1.2, renk, x, 0.42, 0, { op: 0.6, edge: false }); };
-      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat(); kc.material.transparent = true; kc.material.opacity = 0.72; kc.material.depthWrite = false;   // kesit gibi: borudaki alçalan, tümsek cıva görünsün
+      kap(-1.8, 0x3b82f6); const kc = kap(1.8, 0x0b0b0e); kc.material = FZ.civaMat(); kc.material.transparent = true; kc.material.opacity = 0.88; kc.material.depthWrite = false;   // kesit gibi: borudaki alçalan, tümsek cıva görünsün
       const borular = [], sivi = [];
       [-1.8, 1.8].forEach((cx, k) => [0.04, 0.07, 0.11].forEach((r, i) => { const x = cx - 0.75 + i * 0.75;
         borular.push(silindir(G.kilcal, r + 0.025, r + 0.025, 2.6, 0xe0f2fe, x, 1.5, 0, { op: 0.3, edge: false }));

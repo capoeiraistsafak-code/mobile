@@ -15,7 +15,7 @@
   const duz = (g, renk) => { const l = FZ.cizgi(g, renk); l.material.dashSize = 100; l.material.gapSize = 0; return l; };
   const koli = (g) => { const a = new THREE.Group(); g.add(a); kutu(a, 1, 1, 1, 0xc08a4a, 0, 0.5, 0); kutu(a, 1.01, 0.12, 0.2, 0xd6c08a, 0, 1.0, 0, { edge: false }); kutu(a, 0.2, 0.12, 1.01, 0xd6c08a, 0, 1.0, 0, { edge: false }); return a; };
   // raylı yol profili (enerji): x ∈ [−4,4]
-  const RY = x => 0.35 + (x < -1 ? 1.3 * (1 + Math.cos(Math.PI * (x + 4) / 3)) : x < 2.5 ? 0.6 * (1 - Math.cos(2 * Math.PI * (x + 1) / 3.5)) : 0);
+  const RY = x => 0.35 + (x < -1 ? 1.0 * (1 + Math.cos(Math.PI * (x + 4) / 3)) : x < 2.5 ? 0.6 * (1 - Math.cos(2 * Math.PI * (x + 1) / 3.5)) : 0);
   const RYs = x => RY(x);
   const sHk = sahne({ icon: '🚗', cam: [[1.8, 3.6, 12], [1.8, 1.2, 0]], plate: [13, 5, 0, 0], data: [['g', '10 m/s²']],
     cam2: S => ({ yol: [[1.6, 4.6, 11], [1.6, 0.9, 0]], kutu: [[2.0, 3.2, 10], [2.0, 0.9, 0]], ray: [[1.6, 3.6, 12], [1.6, 1.4, 0]] })[S.mod],
@@ -65,9 +65,9 @@
         A(o.O.v, V3(xm, 0.1 + h + 0.3, 0), V3(1, 0, 0), S.vk * 0.25, 'k4v');
         FZ.setTag('k4K', `m = ${S.m} kg · F = ${S.F} N · ${inKz ? `μ<sub>s</sub> = ${fs(S.mus)}, μ<sub>k</sub> = ${fs(S.muk)}` : 'sürtünmesiz'} · a = ${fs(a)} m/s²`); FZ.show('k4K', V3(0.5, 2.6, 0), 1);
       } else {
-        const g = 10, h0 = RYs(-3.9) - 0.35;
+        const g = 10, h0 = 2;   // 20 m (ölçek: 1 birim = 10 m)
         if (S.kos) for (let k = 0; k < 6; k++) { const d = dt / 6, x = S.xr, sl = (RYs(x + 0.01) - RYs(x - 0.01)) / 0.02, cs = 1 / Math.sqrt(1 + sl * sl);
-          let a = -g * sl * cs; if (x > 2.5 && x < 4 && S.fr) a -= Math.sign(S.vr) * 0.3 * g; S.vr += a * d; const dx = S.vr * cs * d * 0.5; S.xr += dx; if (x > 2.5 && x < 4 && S.fr) S.Q += 0.3 * S.mr * g * Math.abs(dx) * 2; if (S.xr > 3.95) { S.xr = 3.95; S.vr = 0; S.kos = 0; } if (Math.abs(S.vr) < 0.02 && x > 2.5) { S.kos = 0; S.vr = 0; } }
+          let a = -g * sl * cs; if (x > 2.5 && x < 4 && S.fr) a -= Math.sign(S.vr) * 25; S.vr += a * d; const dx = S.vr * cs * d * 0.5; S.xr += dx; if (x > 2.5 && x < 4 && S.fr) S.Q = Math.min(S.mr * g * h0 * 10, S.Q + 25 * S.mr * Math.abs(dx) * 10); if (S.xr > 3.95) { S.xr = 3.95; S.vr = 0; S.kos = 0; } if ((Math.abs(S.vr) < 0.02 || S.vr < 0) && x > 2.5 && S.fr) { S.kos = 0; S.vr = 0; } }
         const y = RYs(S.xr), sl = (RYs(S.xr + 0.01) - RYs(S.xr - 0.01)) / 0.02; o.vg.position.set(S.xr, y, 0); o.vg.rotation.z = Math.atan(sl);
         const hm = (y - 0.35) * 10, E0 = S.mr * g * h0 * 10, Ep = S.mr * g * hm, Ek = Math.max(0, E0 - Ep - S.Q);
         [Ek, Ep, S.Q].forEach((E, i) => { const L = Math.max(0.01, E / E0 * 2); o.bar[i].scale.y = L; o.bar[i].position.y = 1.6 + L / 2; FZ.show('k4b' + i, V3(1.6 + i * 0.45, 1.35, -1.2), 1); });
@@ -107,10 +107,10 @@
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('F<sub>net</sub> = m a')} · ${FM('f<sub>k</sub> = μ<sub>k</sub> N')} · f<sub>s</sub> ≤ μ<sub>s</sub> N · etki–tepki farklı cisimlerde.`] } },
   ] });
   const h3 = ders(sHk, { yk: 'TYT4-d3', no: 3, icon: '🎢', name: 'Hikâye: Lunaparkta enerji treni', task: 'Kinetik ve potansiyel enerji, mekanik enerjinin korunumu, sürtünmede ısıya dönüşüm, iş ve güç.', notlar: ['Ek = ½mv² · Ep = mgh · sürtünmesiz yolda Ek + Ep sabit.', 'Sürtünme kuvvetinin işi ısıya dönüşür: Q = f · s.'], steps: [
-    { do: S => rayK(S, 0), sub: 'Ece lunaparkta. 2 kg\'lık oyuncak vagon 26 m yükseklikten durgun bırakılacak (ölçekli model).', go: '▶︎ Vagonu bırak' },
+    { do: S => rayK(S, 0), sub: 'Ece lunaparkta. 2 kg\'lık oyuncak vagon 20 m yükseklikten durgun bırakılacak (ölçekli model).', go: '▶︎ Vagonu bırak' },
     { do: S => { S.kos = 1; }, sub: 'Vagon iniyor; enerji çubukları değişiyor…', until: S => S.xr > 1.9 || !S.kos },
     { k: { tur: 'kavram', b: 'Enerji dönüşümü', f: ['k4b0', 'k4b1'], m: [`${FM('E<sub>p</sub> = m g h')} yükseklikten, ${FM(`E<sub>k</sub> = ${F('1', '2')} m v<sup>2</sup>`)} hızdan gelir.`, 'İnerken E<sub>p</sub> azalır, E<sub>k</sub> artar; sürtünme yoksa toplamları sabittir.'] } },
-    { k: { tur: 'ornek', b: 'Küçük örnek', m: ['En alçak noktada (h ≈ 0) bütün enerji kinetiktir: ½ · 2 · v² = 2 · 10 · 26 → v ≈ 23 m/s.', 'Hız kütleye bağlı değil: ağır vagon da aynı hızla iner.'] } },
+    { k: { tur: 'ornek', b: 'Küçük örnek', m: ['En alçak noktada (h ≈ 0) bütün enerji kinetiktir: ½ · 2 · v² = 2 · 10 · 20 → v = 20 m/s.', 'Hız kütleye bağlı değil: ağır vagon da aynı hızla iner.'] } },
     { do: S => rayK(S, 1), sub: 'Şimdi rayın sonuna fren bölgesi (koyu) açıldı.', go: '▶︎ Tekrar bırak' },
     { do: S => { S.kos = 1; }, sub: 'Vagon fren bölgesinde yavaşlıyor…', until: S => !S.kos },
     { k: { tur: 'gozlem', sonuc: true, b: 'Enerji kaybolmaz, ısıya dönüşür', f: ['k4b2', 'k4K'], m: ['Fren bölgesinde sürtünme kuvveti iş yaptı: kinetik enerji <em>ısıya</em> dönüştü. Toplam enerji korundu.', `${FM('W = F · x')} · ${FM(`P = ${F('W', 't')}`)} (güç: birim zamanda yapılan iş, watt).`] } },
@@ -147,7 +147,7 @@
       s: ['E<sub>k</sub> = mg(h<sub>0</sub> − h) = 2 · 10 · 15 = <em>300 J</em> ✓'], n: ['Sürtünmesiz yolda mekanik enerji korunur.'] } },
     { q: { t: 'Aynı vagonun 5 m yükseklikteki noktada kinetik enerjisinin potansiyel enerjisine oranı kaçtır?', o: ['3', '1/3', '4', '1'],
       s: ['E<sub>k</sub> = 300 J, E<sub>p</sub> = 2 · 10 · 5 = 100 J', 'Oran = <em>3</em> ✓'], n: ['Oran (h<sub>0</sub> − h)/h ile de bulunur: 15/5.'] } },
-    { do: S => rayK(S, 1), q: { t: 'Vagon sonradan fren bölgesinde duruyor. Bölgede sürtünme kuvveti 50 N ise vagon (yerde, 20 m yükseklikten bırakılmış) kaç m sonra durur?', o: ['8', '4', '20', '40', '16'], f: ['k4b2'],
+    { do: S => rayK(S, 1), q: { goster: S => { S.kos = 1; }, t: 'Vagon sonradan fren bölgesinde duruyor. Bölgede sürtünme kuvveti 50 N ise vagon (yerde, 20 m yükseklikten bırakılmış) kaç m sonra durur?', o: ['8', '4', '20', '40', '16'], f: ['k4b2'],
       s: ['Bütün enerji ısıya: mgh = f · s → 400 = 50 · s', '<em>s = 8 m</em> ✓'], n: ['Sürtünme kuvvetinin işi negatiftir; mekanik enerji ısıya dönüşür.'] } },
     { q: { t: 'Yerden 2 m yükseklikten bırakılan top yere çarpıp en çok 1,5 m yükseliyor. Çarpmada mekanik enerjisinin yüzde kaçını kaybetmiştir? (Hava direnci yok)', o: ['25', '75', '50', '15', '12,5'],
       s: ['Kayıp = mg(2 − 1,5) / mg · 2 = 0,5 / 2', '<em>%25</em> ✓'], n: ['Kaybolan enerji ısıya ve sese dönüşür.'] } },

@@ -22,19 +22,20 @@
     S0: () => ({ m1: 1, x1: 0, m2: 3, x2: 8, m3: 0, x3: 4, cubuk: 0 }),
     kur(g) {
       kutu(g, 10, 0.2, 0.6, 0x64748b, 0, 5.2, 0);
-      const ip = FZ.cizgi(g, 0x111827); const kol = new THREE.Group(); g.add(kol);
+      const ip = FZ.cizgi(g, 0x111827), ip2 = FZ.cizgi(g, 0x111827); const kol = new THREE.Group(); g.add(kol);
       FZ.ahsapla(kutu(kol, 8.2, 0.14, 0.4, 0xf59e0b, 0, 0, 0));   // ahşap cetvel çubuk
       for (let i = 0; i <= 8; i++) kutu(kol, 0.03, 0.18, 0.42, 0x111827, i - 4, 0, 0, { edge: false });
       const b = [0xc9a227, 0x4b5563, 0xcfd5dc].map(c => { const w = new THREE.Group(); kol.add(w); FZ.agirlik(w, c, 0.5, 0.2).position.y = -0.25; return w; });   // kancalı laboratuvar kütleleri (merkezi orijinde)
       const km = FZ.mesh(new THREE.ConeGeometry(0.18, 0.4, 16), 0x9333ea); km.rotation.x = Math.PI; kol.add(km);
       etiket('k9m', 'KM', '#9333ea'); kart('k9t', '', '#F5C400'); ['k9a', 'k9b', 'k9c'].forEach((id, i) => kart(id, '', ['#a16207', '#374151', '#64748b'][i]));
-      return { ip, kol, b, km };
+      return { ip, ip2, kol, b, km };
     },
     tick(S, dt, o) {
       const ms = [[S.m1, S.x1], [S.m2, S.x2], [S.m3, S.x3]], cm = S.cubuk; // cubuk: türdeş çubuğun kütlesi (orta noktada)
       let M = cm, Mx = cm * 4; ms.forEach(([m, x]) => { M += m; Mx += m * x; }); const xk = M ? Mx / M : 4;
-      o.kol.position.set(4 - xk, 3.6, 0); // ip tam KM'den bağlı → çubuk yatay dengede
-      FZ.setLine(o.ip, [V3(0, 5.1, 0), V3(0, 3.7, 0)]);
+      const sor = !!(FZ.soruAcik && FZ.soruAcik());   // soru cevaplanana kadar çubuk iki ucundan asılı durur (KM'nin yeri görünmesin); cevaptan sonra tek ip KM'den bağlanır, çubuk yatay dengede kalır
+      o.kol.position.set(sor ? 0 : 4 - xk, 3.6, 0); o.km.visible = !sor; o.ip2.visible = sor;
+      FZ.setLine(o.ip, sor ? [V3(-3.95, 5.1, 0), V3(-3.95, 3.67, 0)] : [V3(0, 5.1, 0), V3(0, 3.7, 0)]); FZ.setLine(o.ip2, [V3(3.95, 5.1, 0), V3(3.95, 3.67, 0)]);
       o.b.forEach((b, i) => { const [m, x] = ms[i]; b.visible = m > 0; b.position.x = x - 4; const s = 0.35 + 0.12 * m; b.scale.setScalar(s / 0.5); b.position.y = -0.07 - s / 2;
         FZ.setTag(['k9a', 'k9b', 'k9c'][i], `${m} kg · x = ${fs(x)} m`); FZ.show(['k9a', 'k9b', 'k9c'][i], b.getWorldPosition(V3()).add(V3(0, -0.9 - 0.25 * i, 0)), m > 0 ? 1 : 0); });
       o.km.position.set(xk - 4, 0.35, 0); FZ.show('k9m', V3(0, 4.35, 0), 1);
@@ -138,15 +139,17 @@
     data: [['k', '9 · 10⁹ N·m²/C²'], ['μC', '10⁻⁶ C']],
     S0: () => ({ q1: 4, q2: 4, x1: -3, x2: 3, xp: 1, ikinci: 1 }),
     kur(g) {
-      const A = top(g, 0.3, 0xef4444, -3, 1, 0), B = top(g, 0.3, 0xef4444, 3, 1, 0), P = top(g, 0.1, 0x111827, 0, 1, 0);
+      const A = top(g, 0.3, 0xef4444, -3, 1, 0), B = top(g, 0.3, 0xef4444, 3, 1, 0), P = top(g, 0.1, 0x111827, 0, 1, 0), ay = [FZ.yalitkanAyak(g, -3, 0.74), FZ.yalitkanAyak(g, 3, 0.74)];   // yüklü iletken küreler yalıtkan ayak üzerinde
+     
       kutu(g, 10, 0.04, 0.04, 0x94a3b8, 0, 1, 0, { edge: false });
       etiket('e11a', 'q₁', '#dc2626'); etiket('e11b', 'q₂', '#dc2626'); etiket('e11p', 'P', '#111827');
       etiket('e11e1', 'E₁', '#ea580c'); etiket('e11e2', 'E₂', '#0891b2'); etiket('e11n', 'E<sub>net</sub>', '#16a34a'); kart('e11t', '', '#F5C400');
-      return { A, B, P, o1: ok(0xf97316, 'e11e1'), o2: ok(0x06b6d4, 'e11e2'), on: ok(0x22c55e, 'e11n') };
+      return { A, B, P, ay, o1: ok(0xf97316, 'e11e1'), o2: ok(0x06b6d4, 'e11e2'), on: ok(0x22c55e, 'e11n') };
     },
     tick(S, dt, o) {
       const renk = q => q > 0 ? 0xef4444 : 0x1d4ed8;
-      o.A.position.x = S.x1; o.B.position.x = S.x2; o.B.visible = !!S.ikinci; o.P.position.x = S.xp;
+      o.A.position.x = S.x1; o.B.position.x = S.x2; o.B.visible = !!S.ikinci; o.ay[0].position.x = S.x1; o.ay[1].position.x = S.x2; o.ay[1].visible = !!S.ikinci; o.P.position.x = S.xp; o.P.visible = !(window.SORUAYAR && SORUAYAR.gizli('e11p'));   // yeri sorulan nokta gösterilmez
+     
       o.A.material.color.setHex(renk(S.q1)); o.B.material.color.setHex(renk(S.q2));
       const alan = (q, x) => { const d = S.xp - x; return k * q * 1e-6 / (d * d) * Math.sign(d); }; // +x yönü pozitif
       const E1 = alan(S.q1, S.x1), E2 = S.ikinci ? alan(S.q2, S.x2) : 0, En = E1 + E2, L = E => Math.min(4, Math.abs(E) / 6000);
@@ -155,7 +158,7 @@
       if (Math.abs(E2) > 1) { FZ.setArrow(o.o2, P.clone().add(V3(0, 0.9, 0)), V3(Math.sign(E2), 0, 0), L(E2)); FZ.show('e11e2', P.clone().add(V3(Math.sign(E2) * (L(E2) + 0.3), 0.9, 0)), 1); }
       if (Math.abs(En) > 1) { FZ.setArrow(o.on, P.clone().add(V3(0, -0.45, 0)), V3(Math.sign(En), 0, 0), L(En)); FZ.show('e11n', P.clone().add(V3(Math.sign(En) * (L(En) + 0.4), -0.45, 0)), 1); }
       const yaz = q => `${q > 0 ? '+' : '−'}${Math.abs(q)} μC`;
-      FZ.setTag('e11a', yaz(S.q1)); FZ.show('e11a', V3(S.x1, 0.4, 0), 1); FZ.setTag('e11b', yaz(S.q2)); FZ.show('e11b', V3(S.x2, 0.4, 0), S.ikinci ? 1 : 0); FZ.show('e11p', V3(S.xp, 0.6, 0), 1);
+      FZ.setTag('e11a', yaz(S.q1)); FZ.show('e11a', V3(S.x1, 0.45, 0.4), 1); FZ.setTag('e11b', yaz(S.q2)); FZ.show('e11b', V3(S.x2, 0.45, 0.4), S.ikinci ? 1 : 0); FZ.show('e11p', V3(S.xp, 0.6, 0), 1);
       FZ.setTag('e11t', `E<sub>net</sub> = ${bin(Math.abs(En))} N/C ${Math.abs(En) < 1 ? '' : En > 0 ? '(→)' : '(←)'}`); FZ.show('e11t', V3(0, 3.4, 0), 1);
     },
     qp: (at, S) => V3(S.xp, 2.7, 0) });

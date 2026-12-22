@@ -190,7 +190,7 @@
   ] });
   const gDv = gorev(sDv, { yk: 'TYT7-g2', no: 2, icon: '💡', name: 'Devre laboratuvarı soruları', task: 'Seri–paralel lamba sökme, 60 W–100 W, eşdeğer direnç, enerji tüketimi ve güvenlik.', data: [['Üreteç', 'ideal (iç direnç yok)']], steps: [
     { do: S => dvK(S, 'seri'), sub: 'Özdeş üç lamba.', go: '▶︎ Başlat' },
-    { do: S => { S.sok = [0, 0, 1]; }, q: { t: 'İdeal üretece seri bağlı özdeş üç lambadan L3 sökülüyor. L1 ve L2 için ne söylenir?', o: ['İkisi de söner', 'İkisi de daha parlak yanar', 'Parlaklıkları değişmez', 'L1 söner, L2 yanar'], f: ['dvT'],
+    { do: S => { S.sok = [0, 0, 0]; }, q: { goster: S => { S.sok = [0, 0, 1]; }, t: 'İdeal üretece seri bağlı özdeş üç lambadan L3 sökülüyor. L1 ve L2 için ne söylenir?', o: ['İkisi de söner', 'İkisi de daha parlak yanar', 'Parlaklıkları değişmez', 'L1 söner, L2 yanar'], f: ['dvT'],
       s: ['Seri devrede tek yol vardır; bir lamba sökülünce devre açılır.', 'Akım sıfır → <em>ikisi de söner</em> ✓'], n: ['Paralel bağlı olsalardı diğer lambalar aynı parlaklıkta yanmaya devam ederdi.'] } },
     { do: S => dvK(S, 'paralel'), q: { t: 'Dirençleri 6 Ω olan üç özdeş lamba paralel bağlanıyor. Eşdeğer direnç kaç Ω\'dur?', o: ['2', '18', '6', '3', '4'],
       s: [`${F('1', 'R<sub>eş</sub>')} = ${F('1', '6')} + ${F('1', '6')} + ${F('1', '6')} = ${F('3', '6')}`, 'R<sub>eş</sub> = <em>2 Ω</em> ✓'], n: ['n özdeş direnç paralel bağlanırsa R<sub>eş</sub> = R / n olur; eşdeğer direnç en küçük dirençten bile küçüktür.'] } },

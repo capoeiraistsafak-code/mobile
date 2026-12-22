@@ -106,3 +106,13 @@ Her konuda 5 düğme vardır: **Konu anlatımı · Hikâye (şimdilik pasif) · 
 - **Oyun tezgâhları (laboratuvarın ilk kartları):** `konular/tezgah.js` devre tezgâhı (TYT Elektrik, SEC Yarı İletkenler) ve ortak oyun kabuğu (görev, süre, 3 yıldız, kazanma ekranı); `konular/tezgah_alan.js` manyetik alan tezgâhı (gausmetre, pusula, bobin). Parçalar tepsiden sürüklenip takılır, tel parmakla çekilir; akım ve gerilim düğüm denklemleriyle gerçekten hesaplanır (LED 30 mA üstünde yanar, ampermetre sigortası atar, kısa devrede kaynak akımı sınırlar). Yeni görev `DEVRE` / `YARI` / `ALAN` listesine eklenir. Görev bitmeden ipucu ve formül gösterilmez.
 - **Deneylerde** malzemeler raftan deney masasına sürüklenir; her deney 3 yıldızdır (bitti / rapor ilk denemede doğru / malzemeler hatasız).
 - **Ekran döndürme kilidi:** `konular/ekran_kilidi.js` (`EKRANKILIT.bagla(düğme…)`). "Tam ekran" düğmesinin hemen yanındadır (ana menü, konu menüsü, oyun üst bandı). Değişiklik yalnız bu dosyada yapılır.
+
+
+# 🧩 ŞEKİL, YAZIM VE SORU AYARI (yalnız Fizik Oyunları programı)
+
+- **Şekil Motoru** (`konular/sekil.js` + `sekil_sorular.js`): sahnesi soruyu anlatmayan sorularda sorunun kendi şekli büyük tahtaya çizilir; tablo soruları `q.tablo` ile aynı tahtada büyük yazılır. Şekilde cevap yazmaz, sorulan "= ?" görünür.
+- **Yazım Motoru** (`konular/yazim.js`): bütün kesirler üst–alt yazılır; birimler (m/s, g/cm³) kesre çevrilmez.
+- **Soru Ayarı** (`konular/soru_ayar.js`): SIZINTI KURALI. Sahnenin hesapladığı, soruda ya da Verilenler'de verilmemiş her değer cevaplanana kadar etiketten silinir; sorulan nicelik "= ?" yazılır. Soruya özel istisna bu dosyadaki listeye eklenir: `gizle` (etiket/ok hiç görünmez), `acik` (değeri görünür), `yaz` (yerine yazılacak yazı). Eşit aralıklı eksen sayıları ölçek sayılır ve silinmez; cevap ölçekten okunabiliyorsa ölçek `gizle` ile kapatılır.
+- **Soru kadrajı** (`akis.js`, `soruKadraj` + `_soruCisim`): parlayan etiketler ve düzeneğin kendisi soru kartının ve Verilenler panelinin arkasında kalmaz; sığmazsa görüntü kaydırılır ya da uzaklaşılır, hiç sığmıyorsa sorulan nicelik öne alınır.
+- **Kart sığdırma** (`soruSigdir`, index.html): beş şık kaydırmadan görünür; önce soru yazısı, sonra şıklar küçülür.
+- **Gerçek malzeme** (`kit.js`, `gercekMalzeme`): `FZ.kutu` ile çizilen kahverengi parçalar kendiliğinden ahşap damarlı, ince gri çubuk ve ayaklar metal görünür. Hazır maddeler `FZ.maddeMat('demir' | 'tas' | 'tahta' | 'buz' | 'plastik' …)`, direnç `FZ.seramikDirenc(g, '4 Ω')`, yüklü küre `FZ.yalitkanAyak` üzerindedir. Aşağı bakan mg oku zeminin altında kaybolmaz.

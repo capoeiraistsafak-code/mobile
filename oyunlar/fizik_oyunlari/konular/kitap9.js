@@ -45,7 +45,7 @@
   // ---------------- ELEKTRİKSEL POTANSİYEL (Q, r, hedef) ----------------
   bank('Elektriksel Potansiyel', 'AYT12', '🔋', 'elektriksel potansiyel', 'Potansiyel, iş, potansiyel enerji, eş potansiyel yüzey.', [
     BAS({ Q: 6, r: 3, hedef: 3 }, 'Merkezde yük, çevresinde deneme yükü.'),
-    { do: D({ Q: 6, r: 3, hedef: 3 }), q: { t: '+6 μC\'luk yükten 3 m uzaktaki noktanın potansiyeli kaç V\'tur?', o: ['18 000', '6000', '54 000', '2000'],
+    { do: D({ Q: 6, r: 3, hedef: 3 }), q: { t: '+6 μC\'luk yükten 3 m uzaktaki noktanın potansiyeli kaç V\'tur?', o: ['18 000 V', '6000 V', '54 000 V', '9000 V'],
       b: [FM(`V = k ${F('q', 'd')}`)], s: [`V = 9 · 10⁹ · ${F('6 · 10⁻⁶', '3')} = <em>18 000 V</em> ✓`] } },
     { do: D({ Q: 6, r: 4, hedef: 4 }), goster: D({ hedef: 2 }), q: { t: '+3 μC\'luk yük, potansiyeli 2000 V olan noktadan 8000 V olan noktaya taşınıyor. Yapılması gereken iş kaç J\'dür?', o: ['0,018', '0,006', '0,024', '0,03'],
       b: [FM('W = q · (V<sub>son</sub> − V<sub>ilk</sub>)')], s: ['W = 3 · 10⁻⁶ · 6000 = <em>0,018 J</em> ✓'] } },
