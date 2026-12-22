@@ -16,6 +16,32 @@
 // ---------------------------------------------------------------------------
 let sekmeSecildi = false; // program açılırken kullanıcı bir sekmeye tıkladıysa açılış onu Ana Sayfa'ya geri atmasın
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => ((sekmeSecildi = true), git(b.dataset.tab))));
+// Üst çubuk: Tam ekran düğmesi ve yanındaki ekran döndürme kilidi (Motor/ekran-kilidi.js).
+(() => {
+  const b = document.getElementById("btnTamEkran");
+  const kok = document.documentElement;
+  const tam = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const gir = kok.requestFullscreen || kok.webkitRequestFullscreen;
+  const cik = document.exitFullscreen || document.webkitExitFullscreen;
+  const yaz = () => {
+    const t = !!tam();
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"}"/></svg>`;
+    b.title = t ? "Tam ekrandan çık" : "Tam ekran";
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-pressed", t);
+  };
+  b.hidden = !gir; // iPhone'da tarayıcı tam ekrana izin vermez
+  b.onclick = async () => {
+    try {
+      await (tam() ? cik.call(document) : gir.call(kok));
+    } catch {
+      toast("Bu tarayıcı tam ekrana geçemiyor.");
+    }
+  };
+  for (const o of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(o, yaz);
+  yaz();
+  EKRANKILIT.bagla(document.getElementById("btnKilit"));
+})();
 (async () => {
   try {
     await DB.open();

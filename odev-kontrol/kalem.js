@@ -284,7 +284,7 @@ const KalemModul = (() => {
   // ---- hafif kurulum: yalnız tetik düğmesi + üst menü/klavye dinleyicileri (ağır iş yok) ----
   function baslat() {
     el('btnCizim')?.addEventListener('click', () => ac());
-    document.querySelector('header.topbar')?.addEventListener('click', e => { if (CZ.acik && !e.target.closest('#btnCizim')) ac(false); }, true);
+    document.querySelector('header.topbar')?.addEventListener('click', e => { if (CZ.acik && !e.target.closest('#btnCizim, .ekran-dugmeleri')) ac(false); }, true);
     document.addEventListener('keydown', e => {
       if (!CZ.acik) return;
       if (e.key === 'Escape') { ac(false); return; }
