@@ -18594,7 +18594,8 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır. Fizik Oyunları'nın parçasıdır; izinsiz kopyalanamaz.
  */
 // TAKMA MOTORU (FZ.TAKMA) — laboratuvarda bir şeyi bir yere takma, koyma, bağlama ve çözme hep buradan yönetilir.
-//  • Malzeme ya da ip/kablo ucu tutulunca tutulan yerde parlayan KIRMIZI NOKTA belirir.
+//  • Işıklar normalde SÖNÜKTÜR. Malzeme ya da ip BEKLE süresi (1 sn) basılı tutulunca yanar, sürüklerken yanık kalır, el çekilince söner.
+//  • Tutulan yerde parlayan KIRMIZI NOKTA belirir.
 //  • Takılabileceği BÜTÜN noktalar parlayan YEŞİL HALKA olur; yanında ne olacağı yazar (“Cisim kancaya asılır”).
 //  • Konabileceği yerin tamamı hafif saydam, parlayan YEŞİL ALAN olur (masa, ray, çubuk, devre tahtası, platform…).
 //  • Kırmızı nokta yeşil halkaya götürülüp bırakılınca takılır; götürülmezse nereye bırakılırsa orada kalır.
@@ -18603,14 +18604,14 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
 // Tür ayarları: yersiz: true → zemine konmaz (yalnız kendi yuvası vardır) · uclu: true → tutulan noktadan taşınır.
 // İp ve kablo ucu: her karede E.ipUcu(kimlik, { p, k, sahip, tur: 'ip' | 'kablo', bagli, ad, hedef(w), cek(w), birak(w), degis() })
 (function () {
-  const { THREE, V3 } = FZ, YESIL = 0x22e060;
+  const { THREE, V3 } = FZ, YESIL = 0x22e060, BEKLE = 1000;   // BEKLE: ışıklar kaç ms basılı tutunca yansın
   const css = document.createElement('style'); css.textContent = `
 #sb .tkY,#sb .tkK,#sb .tkU{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;display:none}
 #sb .tkY i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:5px solid #22e060;background:rgba(34,224,96,.16);box-shadow:0 0 16px #22e060,inset 0 0 14px #22e060;opacity:.72;animation:tkn .8s infinite alternate}
 #sb .tkY.on i{opacity:1;left:-38px;top:-38px;width:76px;height:76px;border-width:7px;background:rgba(34,224,96,.34);box-shadow:0 0 30px 6px #22e060,inset 0 0 18px #22e060}
 #sb .tkY b{position:absolute;left:46px;top:-20px;white-space:nowrap;background:rgba(6,60,28,.9);border:2px solid #22e060;border-radius:12px;padding:4px 11px;font:800 17px/1.2 Inter;color:#dcfce7}#sb .tkY.kc i{left:-22px;top:-22px;width:44px;height:44px}#sb .tkY.sol b{left:auto;right:46px}#sb .tkY.on b{left:58px;font-size:20px;background:rgba(6,78,35,.97)}#sb .tkY.yz b{display:none}#sb .tkY.on b{display:block}#sb .tkY.on.sol b{left:auto;right:58px}
 #sb .tkK i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ff8a8a 22%,#ff1f1f 58%,rgba(255,20,20,.55) 100%);box-shadow:0 0 26px 8px rgba(255,40,40,.85),0 0 0 4px rgba(255,255,255,.55);animation:tkn .55s infinite alternate}
-#sb .tkU{pointer-events:auto;left:-29px;top:-29px;width:58px;height:58px;border-radius:50%;touch-action:none;cursor:grab}#sb .tkU:after{content:'';position:absolute;inset:15px;border-radius:50%;border:4px solid #fbbf24;background:rgba(251,191,36,.28);box-shadow:0 0 8px rgba(0,0,0,.6)}#sb .tkU.coz:after{border-color:#f87171;background:rgba(248,113,113,.4)}
+#sb .tkU{pointer-events:auto;left:-29px;top:-29px;width:58px;height:58px;border-radius:50%;touch-action:none;cursor:grab}
 @keyframes tkn{to{transform:scale(1.15)}}`; document.head.appendChild(css);
   // Kenarı parlayan yarı saydam alan dokusu (dikdörtgen ve daire)
   const doku = {}; const alanDoku = daire => { if (doku[daire]) return doku[daire]; const c = document.createElement('canvas'); c.width = c.height = 256; const k = c.getContext('2d'), yol = (o, r) => { k.beginPath(); if (daire) k.arc(128, 128, 128 - o, 0, 7); else k.roundRect(o, o, 256 - 2 * o, 256 - 2 * o, r); }; yol(4, 20); k.fillStyle = 'rgba(255,255,255,.34)'; k.fill(); for (let i = 0; i < 9; i++) { yol(5 + i * 2.4, 20); k.strokeStyle = `rgba(255,255,255,${(.95 * Math.pow(1 - i / 9, 1.7)).toFixed(3)})`; k.lineWidth = 3; k.stroke(); } const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return doku[daire] = t; };
@@ -18619,11 +18620,12 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   /** Bir laboratuvar masası için takma yöneticisi. o: { kok, E, W, dik, SN, nokta, ekran, px, ses, dokun(n), birak(n,q) } */
   function kur(o) {
     const { kok, E, W, dik, SN, nokta, ekran, px, ses } = o, G = new THREE.Group(), UC = new Map(); E.g.add(G);
-    let H = [], secili = null, son = 0, tutuldu = false, yuzey = null; const el = s => { const e = document.createElement('div'); e.className = s; kok.prepend(e); return e; };
+    let H = [], secili = null, aday = null, yuzey = null;   // aday: basılı tutulan { n | u, p, t, yanik }
+     const el = s => { const e = document.createElement('div'); e.className = s; kok.prepend(e); return e; };
     const K = el('tkK'); K.innerHTML = '<i></i>'; const kNokta = p => { K.style.display = p ? 'block' : 'none'; if (p) K.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; };
     const HL = el('tkY on'); HL.innerHTML = '<i></i><b></b>';
     const koy = (e, h) => { const p = ekran(V3(h.x, h.y || 0, h.z || 0)); e.style.display = 'block'; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; e.classList.toggle('sol', p.x > 1180); const b = e.lastChild; if (b._y !== h.ad) b.textContent = b._y = h.ad; return p; };
-    const temizle = () => { H.forEach(h => h.e.remove()); H = []; secili = null; HL.style.display = 'none'; kNokta(null); G.children.slice().forEach(m => { m.material.dispose(); G.remove(m); }); tutuldu = false; };
+    const sondur = () => { H.forEach(h => h.e.remove()); H = []; secili = null; HL.style.display = 'none'; kNokta(null); G.children.slice().forEach(m => { m.material.dispose(); G.remove(m); }); }, temizle = () => { sondur(); aday = null; };
 
     // ---------- yeşil alanlar ----------
     const alan = (gen, boy, yer, don, daire, ust) => { const m = new THREE.Mesh(kare_, new THREE.MeshBasicMaterial({ map: alanDoku(daire ? 1 : 0), color: YESIL, transparent: true, opacity: .5, depthWrite: false, depthTest: !ust, side: THREE.DoubleSide, toneMapped: false })); m.scale.set(gen, boy, 1); m.position.copy(yer); if (don) don(m); m.renderOrder = 4; m.castShadow = m.receiveShadow = false; m.userData.alan = 1; G.add(m); };
@@ -18646,27 +18648,29 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
           e.innerHTML = '<i></i><b></b>'; const a = koy(e, q.h), yz = !e.classList.contains('yz'), ce = yz && H.find(k => k.a && Math.abs(k.a.x - a.x) < 270 && Math.abs(k.a.y + k.dy - a.y) < 34), dy = ce ? ce.a.y + ce.dy - 38 - a.y : 0; if (dy) e.lastChild.style.marginTop = dy + 'px'; H.push({ e, h: q.h, s: q.s, a: yz ? a : null, dy }); }); });
     }
     const hedefN = (n, x, b) => { n.x = x; if (dik) n.y = b; else n.z = b; return n.T.hedef(n, E); };
-    /** Malzemenin bütün yerlerini göster (sure verilirse o kadar saniye sonra söner) */
-    function goster(n, sure) { temizle(); if (!n || n.T.sabit) return; const y = [n.x, n.y, n.z, n.dik]; if (n.T.hedef) try { tara((x, b) => hedefN(n, x, b)); } finally { [n.x, n.y, n.z, n.dik] = y; }
-      if (!n.T.yersiz && !(n.T.tak && !n.T.serbest) && !W.yersiz) { const g = SN[1] - SN[0] + .8; if (dik) alan(g, 2.5, V3((SN[0] + SN[1]) / 2, .03, .15), yatir); else alan(g, SN[3] - SN[2] + .8, V3((SN[0] + SN[1]) / 2, zeminY() + .035, (SN[2] + SN[3]) / 2), yatir); }
-      son = sure ? E.t + sure : 0; }
-    /** Basılı tutulunca: kırmızı nokta ve bütün yeşil yerler hemen yanar */
-    const bas = (n, e) => { goster(n); if (!n.T.sabit) kNokta(px(e)); };
+    /** Malzemenin bütün yerlerini göster */
+    function goster(n) { sondur(); if (!n || n.T.sabit) return; const y = [n.x, n.y, n.z, n.dik]; if (n.T.hedef) try { tara((x, b) => hedefN(n, x, b)); } finally { [n.x, n.y, n.z, n.dik] = y; }
+      if (!n.T.yersiz && !(n.T.tak && !n.T.serbest) && !W.yersiz) { const g = SN[1] - SN[0] + .8; if (dik) alan(g, 2.5, V3((SN[0] + SN[1]) / 2, .03, .15), yatir); else alan(g, SN[3] - SN[2] + .8, V3((SN[0] + SN[1]) / 2, zeminY() + .035, (SN[2] + SN[3]) / 2), yatir); } }
+    /** Basıldı: süre işlemeye başlar (t: basılma anı) */
+    const bas = (n, e, t = performance.now()) => { temizle(); if (!n.T.sabit) aday = { n, p: px(e), t }; };
+    /** Süre dolunca kırmızı ve yeşil ışıklar birlikte yanar */
+    const yak = () => { aday.yanik = true; if (aday.u) { sondur(); aday.u.tara(); } else goster(aday.n); kNokta(aday.p); };
     const yakin = p => { let en = 70, r = null; H.forEach(h => { const a = ekran(V3(h.h.x, h.h.y || 0, h.h.z || 0)), m = Math.hypot(a.x - p.x, a.y - p.y); if (m < en) { en = m; r = h; } }); return r; };
     const sec = (r, h) => { secili = r; const g = r ? r.h : h; if (!g) { HL.style.display = 'none'; return; } HL._h = g; koy(HL, g); };
     /** Sürüklerken: kırmızı nokta parmağı izler; üstüne gelinen ya da yaklaşılan halka parlar */
-    function sur(n, q) { if (!tutuldu) { goster(n); tutuldu = true; } const p = px(q); kNokta(p); sec(yakin(p), n.T.hedef ? n.T.hedef(n, E) : null); }
+    function sur(n, q) { const p = px(q); if (!aday || aday.n !== n) aday = { n, t: performance.now() }; aday.p = p; if (!aday.yanik) return; kNokta(p); sec(yakin(p), n.T.hedef ? n.T.hedef(n, E) : null); }
     /** Bırakınca: kırmızı nokta bir halkanın üstündeyse malzeme oraya takılır */
     function birak(n) { if (secili) { n.x = secili.s[0]; if (dik) n.y = secili.s[1]; else n.z = secili.s[1]; } temizle(); }
 
     // ---------- ip ve kablo uçları ----------
     E.ipUcu = (id, a) => { let u = UC.get(id); if (!u) { const e = el('tkU'); u = { e, id }; UC.set(id, u); e.onpointerdown = q => ucTut(q, u); } Object.assign(u, a); u.kare = E.kare; };
-    function ucTut(e, u) { e.stopPropagation(); e.preventDefault(); const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, sz = u.p.z, sy = u.p.y; let bas = false; o.kapatPencere(); temizle(); tutuldu = true;
+    function ucTut(e, u) { e.stopPropagation(); e.preventDefault(); const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, sz = u.p.z, sy = u.p.y; let bas = false; o.kapatPencere(); temizle();
       const yer = q => { const w = nokta(q, dik, dik ? sz : sy); if (w) { w.x = Math.max(SN[0] - 1, Math.min(SN[1] + 1, w.x)); if (dik) w.y = Math.max(.05, w.y); else w.y = sy; } return w; };
-      tara((x, b) => u.hedef(dik ? V3(x, b, sz) : V3(x, sy, b)), 1.2); kNokta(px(e)); u.e.style.visibility = 'hidden';
-      const g = q => { if (q.pointerId !== id) return; if (!bas && Math.hypot(q.clientX - x0, q.clientY - y0) < 9) return; bas = true; const w = yer(q); if (!w) return; u.tut = true; u.cek(w); const p = px(q); kNokta(p); sec(yakin(p)); };
-      const b = q => { if (q.pointerId !== id) return; removeEventListener('pointermove', g); removeEventListener('pointerup', b); removeEventListener('pointercancel', b); const r = secili; temizle(); u.tut = false; u.e.style.visibility = ''; if (!bas) { if (u.sahip) o.dokun(u.sahip); return; } const w = r ? (dik ? V3(r.s[0], r.s[1], sz) : V3(r.s[0], sy, r.s[1])) : V3(999, 999, 999), h = r;   // halkanın dışında bırakılan uç boşta kalır
-        u.birak(w); ses(h ? 'snap' : 'whoosh'); E.olay(h ? 'baglandi' : 'cozuldu'); };
+      u.tara = () => tara((x, b) => u.hedef(dik ? V3(x, b, sz) : V3(x, sy, b)), 1.2); const ad = aday = { u, p: px(e), t: performance.now() };
+      const g = q => { if (q.pointerId !== id) return; if (!bas && Math.hypot(q.clientX - x0, q.clientY - y0) < 9) return; bas = true; const w = yer(q); if (!w) return; u.tut = true; u.cek(w); const p = ad.p = px(q); if (!ad.yanik) return; kNokta(p); sec(yakin(p)); };
+      const b = q => { if (q.pointerId !== id) return; removeEventListener('pointermove', g); removeEventListener('pointerup', b); removeEventListener('pointercancel', b); const r = secili, yn = ad.yanik; temizle(); u.tut = false; if (!bas) { if (u.sahip && !yn) o.dokun(u.sahip); return; }
+        // ışıklar yanıkken halkanın dışında bırakılan uç boşta kalır; hızlı çekilip bırakılırsa en yakın yere bağlanır
+        const w = r ? (dik ? V3(r.s[0], r.s[1], sz) : V3(r.s[0], sy, r.s[1])) : yn ? V3(999, 999, 999) : yer(q) || u.p.clone(), h = r || !yn && u.hedef(w); u.birak(w); ses(h ? 'snap' : 'whoosh'); E.olay(h ? 'baglandi' : 'cozuldu'); };
       addEventListener('pointermove', g); addEventListener('pointerup', b); addEventListener('pointercancel', b); }
     /** İpin kendisine de basılabilir: ekrandaki ip doğrusuna yakınlık */
     const ipBul = p => { let en = 17, r = null; UC.forEach(u => { if (!u.k) return; const A = ekran(u.p), B = ekran(u.k), l = (B.x - A.x) ** 2 + (B.y - A.y) ** 2 || 1, t = ((p.x - A.x) * (B.x - A.x) + (p.y - A.y) * (B.y - A.y)) / l; if (t < 0 || t > .93) return; const m = Math.hypot(p.x - A.x - t * (B.x - A.x), p.y - A.y - t * (B.y - A.y)); if (m < en) { en = m; r = u; } }); return r; };
@@ -18676,9 +18680,9 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
 
     /** Her karede: halkalar kamerayla birlikte yer değiştirir, alanlar hafifçe nabız atar */
     function kare() { UC.forEach((u, id) => { if (u.kare !== E.kare && !u.tut || u.sahip && !E.N.includes(u.sahip)) { u.e.remove(); UC.delete(id); return; } const a = ekran(u.p); u.e.style.display = 'block'; u.e.classList.toggle('coz', !u.bagli); u.e.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`; });
-      if (son && E.t > son) temizle(); if (!H.length && !G.children.length) return; H.forEach(h => { koy(h.e, h.h); h.e.style.visibility = h === secili ? 'hidden' : ''; }); if (HL.style.display === 'block') koy(HL, HL._h); const f = .42 + .16 * Math.sin(performance.now() / 260); G.children.forEach(m => { m.material.opacity = f; }); }
+      if (aday && !aday.yanik && performance.now() - aday.t > BEKLE) yak(); if (!H.length && !G.children.length) return; H.forEach(h => { koy(h.e, h.h); h.e.style.visibility = h === secili ? 'hidden' : ''; }); if (HL.style.display === 'block') koy(HL, HL._h); const f = .42 + .16 * Math.sin(performance.now() / 260); G.children.forEach(m => { m.material.opacity = f; }); }
     const kapat = () => { temizle(); E.g.remove(G); UC.clear(); };
-    return { kapat, bas, goster, sur, birak, temizle, ipBas, uclari, kare, G, UC, halkalar: () => H }; }
+    return { kapat, bas, BEKLE, goster, sur, birak, temizle, ipBas, uclari, kare, G, UC, halkalar: () => H }; }
   FZ.TAKMA = { kur };
 })();
 </script>
@@ -18813,9 +18817,9 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
       b.onpointerdown = e => rafTut(e, b, tip, p); });
     const rafta = q => { const k = R.getBoundingClientRect(); return !R.classList.contains('kap') && q.clientX > k.left && q.clientY > k.top; };
     /** Raftan alma: yana sürüklenince parça ele gelir, dikey hareket dolabı kaydırır; dokununca masadaki boş yere konur */
-    function rafTut(e, b, tip, p) { const id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let n = null, bas = false; const T = W.tur[tip], fare = e.pointerType === 'mouse';
+    function rafTut(e, b, tip, p) { const id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let n = null, bas = false; const ilk = performance.now(), T = W.tur[tip], fare = e.pointerType === 'mouse';
       // karta basılı tutunca da malzemenin takılacağı yerler yanar
-      const al = () => { n = E.ekle(tip, p, 0, 0); n.yeni = true; n.tut = true; n.dx = n.dz = 0; ses('click'); }, zam = setTimeout(() => { if (n || bas) return; bas = true; ayarAc(null); const m = { tip, T, p: Object.assign({}, T.p0, par(p)), x: 0, y: 0, z: dik ? T.z || 0 : 0, aci: 0, id: -1, g: new THREE.Group() }; T.kur(m.g, m.p, m, E); TK.bas(m, e); }, 280);   // m: masaya konmamış örnek; masadaki tek aleti silmez
+      const al = () => { n = E.ekle(tip, p, 0, 0); n.yeni = true; n.tut = true; n.dx = n.dz = 0; ses('click'); TK.bas(n, e, ilk); }, zam = setTimeout(() => { if (n || bas) return; bas = true; ayarAc(null); const m = { tip, T, p: Object.assign({}, T.p0, par(p)), x: 0, y: 0, z: dik ? T.z || 0 : 0, aci: 0, id: -1, g: new THREE.Group() }; T.kur(m.g, m.p, m, E); TK.bas(m, e, ilk); }, TK.BEKLE);   // m: masaya konmamış örnek; masadaki tek aleti silmez
       const g = q => { if (q.pointerId !== id) return; const dx = q.clientX - x0, dy = q.clientY - y0; if (!bas) { if (Math.hypot(dx, dy) < 9 || !fare && Math.abs(dy) > Math.abs(dx) * 1.3) { if (Math.hypot(dx, dy) >= 9) clearTimeout(zam); return; } bas = true; ayarAc(null); } if (rafta(q)) { if (n) { n.g.visible = false; TK.temizle(); } return; } if (!n) { al(); } n.g.visible = true; tasi(n, q); };
       const u = q => { if (q.pointerId !== id) return; clearTimeout(zam); removeEventListener('pointermove', g); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); if (n) { if (q.type === 'pointercancel' || rafta(q)) { TK.temizle(); E.sil(n); } else birak(n, q); } else if (bas) TK.temizle(); else if ( q.type === 'pointerup') { const y = bosYer(T), m = E.ekle(tip, p, y[0], y[1]); m.yeni = true; m.tut = false; birak(m, null); } };
       addEventListener('pointermove', g); addEventListener('pointerup', u); addEventListener('pointercancel', u); }
@@ -18827,10 +18831,10 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
     // ---------- masadaki malzeme: sürükle, dokun ----------
     let sec = null; const isabet = e => { const p = px(e); let en = 1e9, r = null; E.N.forEach(n => { if (!n.g.visible || n.T.tutma) return; if (n.T.isabet) { const d = n.T.isabet(n, p, E); if (d != null && d < en) { en = d; r = n; } return; } const h = n.T.h ? (typeof n.T.h === 'function' ? n.T.h(n) : n.T.h) : .5, a = ekran(V3(n.x, n.y + h * .5, n.z)), k = ekran(V3(n.x + (n.T.r || .6), n.y + h * .5, n.z)), rr = Math.max(34, Math.hypot(k.x - a.x, k.y - a.y)), ust = ekran(V3(n.x, n.y + h, n.z)), dy = Math.max(rr, Math.abs(ust.y - a.y) + 14), d = Math.hypot((p.x - a.x) / rr, (p.y - a.y) / dy) * (n.T.oncelik || 1); if (d < 1.05 && d < en) { en = d; r = n; } }); return r; };
     A.bas = e => { const n = isabet(e); if (TK.ipBas(e, n)) return {}; if (!n) { ayarAc(null); return W.bas ? W.bas(E, e) : null; } const w = nokta(e, dik, dik ? n.z : (n.T.tutY || .3)), x0 = n.x, b0 = dik ? n.y : n.z; if (n.T.sabit) return { dokun: () => dokun(n) }; n.dx = w ? x0 - w.x : 0; n.dz = w ? b0 - (dik ? w.y : w.z) : 0; if (n.T.uclu) n.dx = n.dz = 0; TK.bas(n, e); const t0 = performance.now();
-      return { git: q => { if (!n.tut) { n.tut = true; ayarAc(null); if (n.T.al) n.T.al(n, E); } R.classList.toggle('sil', rafta(q)); tasi(n, q); }, birak: q => { R.classList.remove('sil'); if (rafta(q)) { TK.temizle(); n.tut = false; ses('whoosh'); E.sil(n); } else birak(n, q); }, dokun: () => performance.now() - t0 > 600 ? TK.temizle() : dokun(n), vazgec: () => { R.classList.remove('sil'); n.tut = false; birak(n, null); } }; };
+      return { git: q => { if (!n.tut) { n.tut = true; ayarAc(null); if (n.T.al) n.T.al(n, E); } R.classList.toggle('sil', rafta(q)); tasi(n, q); }, birak: q => { R.classList.remove('sil'); if (rafta(q)) { TK.temizle(); n.tut = false; ses('whoosh'); E.sil(n); } else birak(n, q); }, dokun: () => { TK.temizle(); if (performance.now() - t0 < TK.BEKLE) dokun(n); }, vazgec: () => { R.classList.remove('sil'); n.tut = false; birak(n, null); } }; };
     const dokun = n => { ses('click'); if (n.T.dokun && n.T.dokun(n, E) === false) return ayarAc(n); ayarAc(sec === n ? null : n); };
     A.dokun = dokun;
-    function ayarAc(n) { TK.goster(n, 4); sec = n; const e = kok.querySelector('#sbP'); if (e) e.remove(); if (!n) return; const T = n.T, d = document.createElement('div'); d.id = 'sbP'; const ay = (typeof T.ayar === 'function' ? T.ayar(n, E) : T.ayar) || [], dg = (typeof T.dugme === 'function' ? T.dugme(n, E) : T.dugme) || [];
+    function ayarAc(n) { sec = n; const e = kok.querySelector('#sbP'); if (e) e.remove(); if (!n) return; const T = n.T, d = document.createElement('div'); d.id = 'sbP'; const ay = (typeof T.ayar === 'function' ? T.ayar(n, E) : T.ayar) || [], dg = (typeof T.dugme === 'function' ? T.dugme(n, E) : T.dugme) || [];
       ay.forEach(a => { if (a.sec) return; if (a.deger) n.p[a.k] = a.deger(n); else if (n.p[a.k] == null) n.p[a.k] = Math.max(a.min, Math.min(a.max, 0)); });   // değeri hiç verilmemiş ayar boş görünmesin
       d.innerHTML = `<div class="n">${T.ad(n.p, n)}</div>${kulYaz(T, n, W, E, uclari(n)[0])}${ay.map((a, i) => a.sec ? `<div class="r"><span>${a.ad}</span></div><div class="d" style="margin-top:2px">${a.sec.map(([v, t], j) => `<button data-i="${i}" data-j="${j}" class="${n.p[a.k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="r"><span>${a.ad}</span><b data-v="${i}">${fs(n.p[a.k], a.n == null ? 2 : a.n)} ${a.b || ''}</b></div><input type="range" data-r="${i}" min="${a.min}" max="${a.max}" step="${a.adim}" value="${n.p[a.k]}">`).join('')}<div class="d">${dg.map(([t], i) => `<button data-d="${i}">${t}</button>`).join('')}${uclari(n).map((u, i) => `<button data-u="${i}">${u.bagli ? '✂' : '🔗'} ${u.ad || (u.tur === 'ip' ? 'İpi' : 'Kabloyu')} ${u.bagli ? (u.tur === 'ip' ? 'çöz' : 'çıkar') : (u.tur === 'ip' ? 'bağla' : 'tak')}</button>`).join('')}${T.don ? '<button data-e="don">⟳ Döndür</button>' : ''}${T.sabit === 2 ? '' : '<button class="k" data-e="sil">🗑 Kaldır</button>'}</div>`;
       kok.appendChild(d); const p = ekran(V3(n.x, n.y + (typeof T.h === 'function' ? T.h(n) : T.h || .6), n.z)), bh = d.offsetHeight; let y = p.y - 26; if (y - bh < 138) { y = Math.min(960, Math.max(138 + bh, p.y + 60 + bh)); } d.style.left = Math.min(1500 - d.offsetWidth / 2, Math.max(510 + d.offsetWidth / 2, p.x)) + 'px'; d.style.top = y + 'px';
@@ -18864,7 +18868,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   // ===================== DENEY EKLEME =====================
   const MASA = {};
   /** “Nasıl kullanılır?” metni: konular/s_kullanim.js (KUL[masa][tür]); ayrıca türün bilgi yazısı ve yuvaya takılma açıklaması eklenir */
-  const KUL = {}; const kulYaz = (T, n, W, E, uc) => { const k = (KUL[W.kod] || {})[n.tip], b = typeof T.bilgi === 'function' ? T.bilgi(n, E) : T.bilgi, L = []; if (k) L.push(typeof k === 'function' ? k(n, E) : k); if (b) L.push(b); if (T.tak) L.push(T.on ? `Önce ${T.onAd || 'ana düzeneği'} kurun. Parçayı sürükleyince takılacağı yer yeşil halkayla gösterilir; halkanın yanında bırakın.` : T.serbest ? 'Masada istediğiniz yere koyabilirsiniz; kablosu kendiliğinden bağlanır.' : 'Sürükleyince yeri yeşil halkayla gösterilir; halkanın yanında bırakınca oturur.'); if (uc) L.push(uc.tur === 'ip' ? '<b>İpin ucundaki halkadan</b> tutup çekince ip çözülür; cisme götürüp bırakınca bağlanır.' : '<b>Kablonun ucundaki halkadan</b> tutup çekince fiş çıkar; yuvasına götürünce takılır.'); if (T.sabit !== 2) L.push('Kaldırmak için dolaba geri sürükleyin ya da Kaldır’a basın.'); return `<div class="kul"><b>Nasıl kullanılır?</b>${L.join('<br>')}</div>`; };
+  const KUL = {}; const kulYaz = (T, n, W, E, uc) => { const k = (KUL[W.kod] || {})[n.tip], b = typeof T.bilgi === 'function' ? T.bilgi(n, E) : T.bilgi, L = []; if (k) L.push(typeof k === 'function' ? k(n, E) : k); if (b) L.push(b); if (T.tak) L.push(T.on ? `Önce ${T.onAd || 'ana düzeneği'} kurun. Parçayı 1 saniye basılı tutun; takılacağı yer yeşil yanar, kırmızı noktayı oraya götürüp bırakın.` : T.serbest ? 'Masada istediğiniz yere koyabilirsiniz; kablosu kendiliğinden bağlanır.' : '1 saniye basılı tutun; yeri yeşil yanar, kırmızı noktayı oraya götürüp bırakın.'); if (uc) L.push(uc.tur === 'ip' ? '<b>İpin kendisinden ya da ucundan</b> tutup çekince ip çözülür; cisme götürüp bırakınca bağlanır.' : '<b>Kablonun kendisinden ya da ucundan</b> tutup çekince fiş çıkar; yuvasına götürünce takılır.'); if (T.sabit !== 2) L.push('Kaldırmak için dolaba geri sürükleyin ya da Kaldır’a basın.'); return `<div class="kul"><b>Nasıl kullanılır?</b>${L.join('<br>')}</div>`; };
   FZ.SERBEST = { MASA, KUL, fs, say, EK, uydur, nokta, kapat, acik: () => A, KAYIT, ac,
     /** Masa türü: { kod, ortam, duzlem: 'masa' | 'dikey', cam, plate, sinir, tur: {…}, zemin(g,o), adim(E,dt), oku(E), dugme(E) } */
     masa(kod, W) { W.kod = kod; MASA[kod] = W; W.sahne = W.sahne || FZ.sahne({ icon: W.icon || '🧪', takip: () => false, cam: W.cam, plate: W.plate || [15, 9, 0, 0], kur(g) { g.userData.cevre = W.ortam || 'lab'; const o = { g }; if (W.zemin) W.zemin(g, o); return o; }, S0: () => ({}) }); return W; },
@@ -19836,11 +19840,12 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   const parca = (tip, o) => { const T = Object.assign({ r: .8, h: o.h || 1.4, tak: true, rol: tip }, o); T.kur = (g, p, n, E) => o.ciz(g, p, n, E);
     if (o.alet) { const y = T.yazi, k = T.oku, t = T.tick; if (y) T.yazi = (n, E) => n.kop ? '— kablosu çıkık' : y(n, E); if (k) T.oku = (n, E) => n.kop ? [] : k(n, E); if (t) T.tick = (n, E, dt) => { t(n, E, dt); if (n.kop && n.ek) n.ek.yaz('---'); }; } const w = o.w || 1, h = o.h || 1.2, y0 = o.y0 || 0;
     T.isabet = o.isabet || ((n, p) => { const a = Z.ekran(V3(n.x - w / 2, n.y + y0, .3)), b = Z.ekran(V3(n.x + w / 2, n.y + y0 + h, .3)), k = 12; return p.x > a.x - k && p.x < b.x + k && p.y < a.y + k && p.y > b.y - k ? .3 + Math.min(.6, w * h * .03) + .1 * Math.hypot(p.x - (a.x + b.x) / 2, p.y - (a.y + b.y) / 2) / 200 : null; });
-    const yv = (E, n) => typeof o.yuva === 'function' ? o.yuva(E, n) : o.yuva; T.yer = o.yer || (E => yv(E, { x: 0, y: 2, p: {} }) || [0, 0]); T.al = n => { n.takili = false; if (o.al) o.al(n); };
+    const yv = (E, n) => typeof o.yuva === 'function' ? o.yuva(E, n) : o.yuva; T.yer = o.yer || (E => yv(E, { x: 0, y: 2, p: {} }) || [0, 0]); T.al = n => { n.takili = n.dustu = false; if (o.al) o.al(n); };
     const yak = (n, E) => { const q = yv(E, n); if (!q) return null; const m = Math.hypot(q[0] - n.x, q[1] - n.y - h * .3); return o.serbest && Math.abs(q[0] - n.x) > .6 ? null : m < (o.cek || 2.9) ? q : null; };
     T.hedef = (n, E) => { const q = yak(n, E); return !q ? null : o.on && !E.R(o.on) ? { x: q[0], y: q[1] + h * .4, ad: `Önce ${o.onAd || 'ana düzeneği'} kurun` } : { x: q[0], y: q[1] + h * .4, z: .3, ad: 'Bırakınca buraya takılır' }; };
-    T.birak = (n, E, y) => { let q = yak(n, E); if (!q && o.serbest) q = [n.x, 0]; const v = !!q; if (v && o.on && !E.R(o.on)) { n.y = 0; n.takili = false; E.mesaj(`Önce ${o.onAd || 'ana düzeneği'} masaya koyun; bu parça onun üstüne takılır.`); return; } if (!v) E.mesaj('Parça yerine takılmadı. Sürüklerken yeşil halka belirince bırakın.'); if (v) { if (!o.cok) E.N.filter(k => k !== n && k.takili && k.T.rol === T.rol).forEach(k => E.sil(k)); n.takili = true; n.x = q[0]; n.y = q[1]; if (y || !n.takildi) { n.takildi = 1; E.olay('tak_' + tip); } E.olay('takildi'); } else { n.takili = false; n.y = 0; } if (o.oturt) o.oturt(n, E); if (o.birak2) o.birak2(n, E, y); };
-    T.sil = (n, E) => { E.N.filter(k => k.takili && k.T.on === T.rol).forEach(k => { k.takili = false; k.y = 0; E.yerlestir(k); }); if (o.sil2) o.sil2(n, E); }; return T; };
+    T.birak = (n, E, y) => { let q = yak(n, E); if (!q && o.serbest) q = [n.x, 0]; const v = !!q; if (v && o.on && !E.R(o.on)) { n.y = 0; n.takili = false; E.mesaj(`Önce ${o.onAd || 'ana düzeneği'} masaya koyun; bu parça onun üstüne takılır.`); return; } if (!v) E.mesaj('Parça yerine takılmadı. Parçayı basılı tutun; yeşil yanan yere götürüp bırakın.'); if (v) { const ust = E.N.filter(k => k !== n && (k.takili || k.dustu) && k.T.on === T.rol); if (!o.cok) E.N.filter(k => k !== n && k.takili && k.T.rol === T.rol).forEach(k => E.sil(k)); n.takili = true; n.x = q[0]; n.y = q[1]; if (!o.cok) ust.forEach(k => { k.takili = true; k.dustu = false; const y = typeof k.T.yuva === 'function' ? k.T.yuva(E, k) : k.T.yuva; if (y) { k.x = y[0]; k.y = y[1]; } E.yerlestir(k); });   // ana parça değişince üstündekiler takılı kalır
+      if (y || !n.takildi) { n.takildi = 1; E.olay('tak_' + tip); } E.olay('takildi'); } else { n.takili = false; n.y = 0; } if (o.oturt) o.oturt(n, E); if (o.birak2) o.birak2(n, E, y); };
+    T.sil = (n, E) => { E.N.filter(k => k.takili && k.T.on === T.rol).forEach(k => { k.takili = false; k.dustu = true; k.y = 0; E.yerlestir(k); }); if (o.sil2) o.sil2(n, E); }; return T; };
   /** Set masası: W: { icon, ortam, cam, parca: {tip: {...}}, hesap(E,R,dt), dugme(E), zemin } */
   function set(kod, W) { const tur = {}; for (const t in W.parca) tur[t] = W.parca[t].kur ? W.parca[t] : parca(t, W.parca[t]); SB.masa(kod, Object.assign({ duzlem: 'dikey', ortam: 'lab', cam: [[-.3, 4.6, 19.5], [-.3, 1.35, 0]], plate: [14, 6, 0, 0], sinir: [-4.5, 4.5, 0, 5.4] }, W, { tur, basla(E) { E.R = r => E.N.find(n => n.takili && !n.tut && !n.kop && n.T.rol === r); if (W.basla) W.basla(E); }, adim(E, dt) { if (W.hesap) W.hesap(E, E.R, dt); } })); }
   const dny = (w, s, k, D) => SB.deney(w, s, k, D), DT = 'Parçalar yuvasına yaklaşınca kendiliğinden oturur. Dokununca ayarı açılır; kaldırmak için dolaba geri sürükleyin.';
