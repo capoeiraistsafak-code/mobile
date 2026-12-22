@@ -203,7 +203,7 @@
     kur(g) {
       for (let i = 0; i <= 12; i++) { kutu(g, 0.06, 0.02, 3, 0xffffff, -9 + i * 2, 0.02, 0, { edge: false, cast: false }); etiket('a4m' + i, `${i * 10} m`, '#1f232c'); }
       const araba = FZ.araba(g, 0x16a34a);
-      const pano = kutu(g, 7, 4, 0.1, 0x111827, 9, 3, -2.5, { cast: false });
+      const pano = FZ.tahta(g, 7, 4, 9, 3, -2.5, 'ayak');
       const grafik = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x22c55e })); g.add(grafik);
       levha(g, 'v (m/s)', 1.1, 0.36, '#111827', '#fff', 6.3, 4.8, -2.4); levha(g, 't (s)', 0.8, 0.36, '#111827', '#fff', 12.1, 0.85, -2.4);
       kutu(g, 0.04, 3.5, 0.02, 0xffffff, 6, 2.9, -2.4, { edge: false }); kutu(g, 6.2, 0.04, 0.02, 0xffffff, 9.1, 1.2, -2.4, { edge: false });

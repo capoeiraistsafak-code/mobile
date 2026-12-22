@@ -92,7 +92,7 @@
       const tuk = kutu(g, 1, 1.62, 1.22, 0xe5e7eb, 0, 1.2, 0, { op: 0.8 });
       const hol = [], el = []; for (let i = 0; i < 14; i++) { hol.push(top(g, 0.1, 0xffffff, 0, 0, 0)); el.push(top(g, 0.1, 0xef4444, 0, 0, 0)); }
       const rnd = Array.from({ length: 14 }, () => [Math.random(), Math.random(), Math.random()]);
-      const egri = duz(g, 0x111827), eks = duz(g, 0x94a3b8), nok = top(g, 0.1, 0xdc2626, 0, 0, 0);
+      FZ.tahta(g, 3.7, 2.3, 1.74, 3.3, -1.35); const egri = duz(g, 0xfacc15), eks = duz(g, 0xf1f5f9), nok = top(g, 0.1, 0xdc2626, 0, 0, 0);
       kart('pnp', 'p-tipi (hol)', '#2563eb'); kart('pnn', 'n-tipi (elektron)', '#dc2626'); kart('pnt', '', '#F5C400'); etiket('pnd', 'tükenim', '#475569');
       return { p, n, tuk, hol, el, rnd, egri, eks, nok };
     },
@@ -104,10 +104,10 @@
       o.el.forEach((m, i) => { const r = o.rnd[(i + 5) % 14]; let x = 3 - ((r[0] * 3 + S.ph) % 3); if (hiz < 0.01) x = gen / 2 + r[0] * (3 - gen / 2);
         m.position.set(x, 0.6 + r[2] * 1.2, -0.5 + r[1]); m.visible = hiz > 0.01 || x > gen / 2; });
       // I–V grafiği (sağ üst köşede): V ∈ [−1, 0,8], I ∈ [0, 30 mA]
-      const gx = V => 1.9 + V * 1.6, gy = I => 2.5 + Math.min(1.5, I / 0.03 * 1.5), pts = [];
-      for (let i = 0; i <= 90; i++) { const V = -1 + i / 90 * 1.8; pts.push(V3(gx(V), gy(Math.max(akim(V), -0.001)), 0)); }
-      FZ.setLine(o.egri, pts); FZ.setLine(o.eks, [V3(gx(-1), 2.5, 0), V3(gx(0.8), 2.5, 0), V3(gx(0), 2.5, 0), V3(gx(0), 4.1, 0)]);
-      o.nok.position.set(gx(S.V), gy(Math.max(I, 0)), 0);
+      const gx = V => 1.9 + V * 1.6, gy = I => 2.5 + Math.min(1.5, I / 0.03 * 1.5), GZ = -1.29, pts = [];
+      for (let i = 0; i <= 90; i++) { const V = -1 + i / 90 * 1.8; pts.push(V3(gx(V), gy(Math.max(akim(V), -0.001)), GZ)); }
+      FZ.setLine(o.egri, pts); FZ.setLine(o.eks, [V3(gx(-1), 2.5, GZ), V3(gx(0.8), 2.5, GZ), V3(gx(0), 2.5, GZ), V3(gx(0), 4.1, GZ)]);
+      o.nok.position.set(gx(S.V), gy(Math.max(I, 0)), GZ);
       FZ.show('pnp', V3(-1.5, 1.7, 0.7), 1); FZ.show('pnn', V3(1.5, 1.7, 0.7), 1); FZ.show('pnd', V3(0, 0.15, 0.7), 1);
       const Is = Math.abs(I) < 1e-9 ? `${(I * 1e12).toFixed(1).replace('.', ',')} pA` : Math.abs(I) < 1e-3 ? `${fs(I * 1e6)} μA` : `${fs(I * 1e3)} mA`;
       FZ.setTag('pnt', `V = ${fs(S.V)} V (${S.V > 0 ? 'ileri' : S.V < 0 ? 'ters' : 'yok'}) · I = ${Is}`); FZ.show('pnt', V3(-0.9, 2.3, 0), 1);
@@ -153,7 +153,7 @@
       silindir(g, 1.4, 1.4, 0.3, 0x1f2937, 0, 0.15, 0); const disk = silindir(g, 1.1, 1.1, 0.12, 0x475569, 0, 0.36, 0);
       const mik = new THREE.Group(); g.add(mik); kutu(mik, 0.7, 0.18, 0.7, 0xef4444, 0, 0.09, 0); kutu(mik, 0.7, 0.18, 0.7, 0x3b82f6, 0, 0.27, 0);
       const sis = FZ.mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.4, 32), 0xe0f2fe, { op: 0.5, edge: false, cast: false }); sis.position.y = 0.5; g.add(sis);
-      const egri = duz(g, 0x111827), eks = duz(g, 0x94a3b8), nok = top(g, 0.08, 0xdc2626, 0, 0, 0);
+      FZ.tahta(g, 2.7, 2.2, 2.4, 2.5, -1.75); const egri = duz(g, 0xfacc15), eks = duz(g, 0xf1f5f9), nok = top(g, 0.08, 0xdc2626, 0, 0, 0);
       etiket('suG', 'mg', '#7c3aed'); etiket('suF', 'F<sub>m</sub>', '#dc2626'); etiket('suN', 'N', '#0891b2'); kart('sut', '', '#F5C400');
       return { disk, mik, sis, egri, eks, nok, oG: ok(0x8b5cf6, 'suG'), oF: ok(0xef4444, 'suF'), oN: ok(0x06b6d4, 'suN') };
     },
@@ -167,9 +167,9 @@
       if (S.y > 0.05) { const Fm = S.y / 0.6; FZ.setArrow(o.oF, yuz, V3(0, 1, 0), L * Fm); FZ.show('suF', yuz.clone().add(V3(0.45, L * Fm, 0)), 1); }
       if (S.y < 0.55) { const N = 1 - S.y / 0.6; if (N > 0.05) { FZ.setArrow(o.oN, yuz.clone().add(V3(0.15, 0, 0)), V3(0, 1, 0), L * N); FZ.show('suN', yuz.clone().add(V3(0.6, L * N, 0)), 1); } }
       // R–T grafiği
-      const gx = T => 1.4 + T / 300 * 2, gy = T => 1.6 + (T < TC ? 0 : 0.3 + (T - TC) / 208 * 1.2), pts = [];
-      for (let i = 0; i <= 100; i++) { const T = i / 100 * 300; pts.push(V3(gx(T), gy(T), 0)); }
-      FZ.setLine(o.egri, pts); FZ.setLine(o.eks, [V3(gx(0), 3.3, 0), V3(gx(0), 1.6, 0), V3(gx(300), 1.6, 0)]); o.nok.position.set(gx(S.T), gy(S.T), 0);
+      const gx = T => 1.4 + T / 300 * 2, gy = T => 1.6 + (T < TC ? 0 : 0.3 + (T - TC) / 208 * 1.2), GZ = -1.69, pts = [];
+      for (let i = 0; i <= 100; i++) { const T = i / 100 * 300; pts.push(V3(gx(T), gy(T), GZ)); }
+      FZ.setLine(o.egri, pts); FZ.setLine(o.eks, [V3(gx(0), 3.4, GZ), V3(gx(0), 1.6, GZ), V3(gx(300), 1.6, GZ)]); o.nok.position.set(gx(S.T), gy(S.T), GZ);
       FZ.setTag('sut', `T = ${Math.round(S.T)} K · ${sup ? 'süperiletken: R = 0' : 'normal: R > 0'}`); FZ.show('sut', V3(1.1, 3.6, 0), 1);
     },
     qp: () => V3(0, 3.6, 0) });

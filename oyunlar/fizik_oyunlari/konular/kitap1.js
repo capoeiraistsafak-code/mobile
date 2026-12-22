@@ -51,7 +51,7 @@
       const su = KAP.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI()); G.sivi.add(m); FZ.menisku(m, 'su'); return m; });
       const yagK = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 32), SIVI(0xfacc15, 0.7)); G.sivi.add(yagK); FZ.menisku(yagK, 'su');
       const mus = KX.map(x => musluk(G.sivi, x + 0.05, KH + 0.55));
-      const pano = kutu(G.sivi, 3.6, 2.2, 0.05, 0x111827, 5.6, 2.4, -0.4, { edge: false });
+      const pano = FZ.tahta(G.sivi, 3.6, 2.2, 5.6, 2.4, -0.4, 'ayak');
       const eks = duz(G.sivi, 0xe5e7eb), cz = [0x3b82f6, 0x22c55e, 0xf97316].map(c => duz(G.sivi, c));
       // U BORUSU: cam U boru, su ve yağ sütunları
       const UP = []; for (let i = 0; i <= 12; i++) UP.push(V3(-1, 3.3 - i * 0.2, 0)); for (let i = 1; i < 24; i++) { const a = Math.PI + i / 24 * Math.PI; UP.push(V3(Math.cos(a), 0.9 + Math.sin(a), 0)); } for (let i = 0; i <= 12; i++) UP.push(V3(1, 0.9 + i * 0.2, 0));

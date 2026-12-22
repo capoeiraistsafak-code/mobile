@@ -26,7 +26,7 @@
       const dol = new THREE.Group(); g.add(dol);
       kutu(dol, 1.3, 2, 0.9, 0x8a5a33, 0, 1.12, 0); kutu(dol, 0.6, 1.8, 0.02, 0x6b4423, -0.32, 1.12, 0.46, { edge: false }); kutu(dol, 0.6, 1.8, 0.02, 0x6b4423, 0.32, 1.12, 0.46, { edge: false });
       top(dol, 0.04, 0xf1cf9e, -0.06, 1.12, 0.48, { edge: false }); top(dol, 0.04, 0xf1cf9e, 0.06, 1.12, 0.48, { edge: false });
-      const graf = duzCizgi(g, 0x111827), eks = duzCizgi(g, 0x94a3b8), nok = top(g, 0.09, 0xdc2626, 0, 0, 0, { edge: false });
+      FZ.tahta(g, 3.4, 2.5, 3.3, 3.35, -1.25); const graf = duzCizgi(g, 0xfacc15), eks = duzCizgi(g, 0xf1f5f9), nok = top(g, 0.09, 0xdc2626, 0, 0, 0, { edge: false });
       etiket('srF', 'F', '#2563eb'); etiket('srf', 'f<sub>s</sub>', '#dc2626'); etiket('srN', 'N', '#0891b2'); etiket('srG', 'mg', '#7c3aed'); kart('srt', '', '#F5C400'); kart('srg', 'f – F grafiği', '#475569');
       return { dol, graf, eks, nok, oF: ok(0x3b82f6, 'srF'), of: ok(0xef4444, 'srf'), oN: ok(0x06b6d4, 'srN'), oG: ok(0x8b5cf6, 'srG') };
     },
@@ -45,10 +45,10 @@
       if (f > 0.5) { FZ.setArrow(o.of, alt.clone().add(V3(-0.1, 0.05, 0)), V3(-1, 0, 0), f / KB); FZ.show('srf', alt.clone().add(V3(-0.3 - f / KB, 0.3, 0)), 1); }         // sürtünme: temas yüzeyinde, harekete (eğilime) zıt
       // f–F grafiği (sağ üst)
       const gx = F => 2.1 + F / 100 * 2.4, gy = ff => 2.5 + ff / 100 * 2.4, pts = [];
-      for (let F = 0; F <= 100; F += 1) pts.push(V3(gx(F), gy(F <= fsMax ? F : fk), -0.8));
-      setLine(o.graf, pts); setLine(o.eks, [V3(gx(0), gy(70), -0.8), V3(gx(0), gy(0), -0.8), V3(gx(100), gy(0), -0.8)]);
-      o.nok.position.set(gx(Math.min(100, S.F)), gy(f), -0.75); FZ.show('srg', V3(gx(50), gy(75), -0.8), 1);
-      FZ.setTag('srt', `F = ${Math.round(S.F)} N · f<sub>s</sub> = ${Math.round(f)} N · ${S.v > 0 ? `kayıyor, a = ${fs(a)} m/s²` : 'durgun'}`); FZ.show('srt', V3(3.3, 5.0, -0.8), 1);
+      for (let F = 0; F <= 100; F += 1) pts.push(V3(gx(F), gy(F <= fsMax ? F : fk), -1.19));
+      setLine(o.graf, pts); setLine(o.eks, [V3(gx(0), gy(70), -1.19), V3(gx(0), gy(0), -1.19), V3(gx(100), gy(0), -1.19)]);
+      o.nok.position.set(gx(Math.min(100, S.F)), gy(f), -1.16); FZ.show('srg', V3(gx(50), gy(75), -1.19), 1);
+      FZ.setTag('srt', `F = ${Math.round(S.F)} N · f<sub>s</sub> = ${Math.round(f)} N · ${S.v > 0 ? `kayıyor, a = ${fs(a)} m/s²` : 'durgun'}`); FZ.show('srt', V3(3.3, 5.0, -1.19), 1);
     },
     qp: (at, S) => V3(S.x, 3, 0) });
   function duzCizgi(g, renk) { const l = FZ.cizgi(g, renk); l.material.dashSize = 100; l.material.gapSize = 0; return l; }

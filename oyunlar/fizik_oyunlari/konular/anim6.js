@@ -130,25 +130,24 @@
     kur(g) {
       kutu(g, 5.8, 0.06, 3.4, 0xe7d3a8, -0.1, 0.03, 0, { edge: false });
       const pil = FZ.pil(g, 1.1); pil.position.set(-2.6, 0.26, 0); pil.rotation.x = -Math.PI / 2;   // yatık: (+) ucu arkada (−z), (−) ucu önde
-      const tel = FZ.cizgi(g, 0x1f2937); tel.material.dashSize = 100; tel.material.gapSize = 0; const tel2 = []; for (let i = 0; i < 3; i++) { const t = FZ.cizgi(g, 0x1f2937); t.material.dashSize = 100; t.material.gapSize = 0; tel2.push(t); }
+      const tel = FZ.tel(g), altHat = FZ.tel(g), tel2 = [0, 1, 2].map(() => FZ.tel(g)), PA = FZ.pilUc(pil, 'arti'), PE = FZ.pilUc(pil, 'eksi');   // teller pilin uçlarına tam değer
       const L = [lamba(g, 0, 0), lamba(g, 0, 0), lamba(g, 0, 0)];
       const el = []; for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); g.add(m); el.push(m); }
       const akim = ok(0xdc2626, 'dvI');
       ['dvL0', 'dvL1', 'dvL2'].forEach(id => etiket(id, '', '#334155')); etiket('dvI', 'akım I', '#dc2626'); etiket('dvE', 'elektronlar', '#dc2626'); etiket('dvP', '+', '#dc2626'); etiket('dvM', '−', '#1d4ed8'); kart('dvT', '', '#F5C400');
-      return { tel, tel2, L, el, akim };
+      return { tel, tel2, altHat, PA, PE, L, el, akim };
     },
     tick(S, dt, o) {
       const seri = S.mod === 'seri' || S.mod === 's60', iki = S.mod === 's60' || S.mod === 'p60', n = iki ? 2 : 3;
       // devre geometrisi (tahta düzleminde): üreteç solda, + ucu arkada (z = −1,2), − ucu önde (z = +1,2)
       const xs = iki ? [-0.9, 1.5] : [-1.1, 0.4, 1.9];
       let yol;
-      if (seri) { yol = [V3(-2.6, 0.1, -1.2), ...xs.map(x => V3(x, 0.1, -1.2)), V3(2.4, 0.1, -1.2), V3(2.4, 0.1, 1.2), V3(-2.6, 0.1, 1.2)]; FZ.setLine(o.tel, yol); o.tel2.forEach(t => t.visible = false); }
-      else { FZ.setLine(o.tel, [V3(xs[n - 1], 0.1, -1.2), V3(-2.6, 0.1, -1.2), V3(-2.6, 0.1, -0.8)]); o.tel.visible = true;
+      if (seri) { yol = [o.PA, V3(-2.6, 0.26, -1.2), V3(-2.6, 0.1, -1.2), ...xs.map(x => V3(x, 0.1, -1.2)), V3(2.4, 0.1, -1.2), V3(2.4, 0.1, 1.2), V3(-2.6, 0.1, 1.2), V3(-2.6, 0.26, 1.2), o.PE]; FZ.setLine(o.tel, yol); o.tel2.forEach(t => t.visible = false); }
+      else { FZ.setLine(o.tel, [V3(xs[n - 1], 0.1, -1.2), V3(-2.6, 0.1, -1.2), V3(-2.6, 0.26, -1.2), o.PA]);
         o.tel2.forEach((t, i) => { if (i >= n) { t.visible = false; return; } FZ.setLine(t, [V3(xs[i], 0.1, -1.2), V3(xs[i], 0.1, 1.2)]); });
         o.tel2[2].visible = n > 2; }
       // alt (−) ana hat paralelde
-      if (!seri) { if (!o.altHat) { o.altHat = FZ.cizgi(o.tel.parent, 0x1f2937); o.altHat.material.dashSize = 100; o.altHat.material.gapSize = 0; } FZ.setLine(o.altHat, [V3(-2.6, 0.1, 0.8), V3(-2.6, 0.1, 1.2), V3(xs[n - 1], 0.1, 1.2)]); }
-      else if (o.altHat) o.altHat.visible = false;
+      if (!seri) FZ.setLine(o.altHat, [o.PE, V3(-2.6, 0.26, 1.2), V3(-2.6, 0.1, 1.2), V3(xs[n - 1], 0.1, 1.2)]); else o.altHat.visible = false;
       // güçler
       const R = iki ? [806, 484] : [1, 1, 1], V = iki ? 220 : 1;
       let P = [];
@@ -159,7 +158,7 @@
         l.parla(Math.min(1, Math.sqrt(P[i] / Pmax))); FZ.setTag('dvL' + i, S.sok[i] ? 'söküldü' : iki ? `${i ? 100 : 60} W` : `L${i + 1}`); FZ.show('dvL' + i, V3(xs[i], 0.4, z + (iki ? (seri ? 1.0 : 0.65) : 0.6)), 1); });
       // elektronlar (−'den çıkıp +'ya) — seri devrede tek yol
       S.faz += dt * S.I * (iki ? 2.2 : 0.35) * (seri ? 1 : 0.4);
-      const ypath = seri ? [...yol].reverse() : [V3(-2.6, 0.1, 1.2), V3(xs[0], 0.1, 1.2), V3(xs[0], 0.1, -1.2), V3(-2.6, 0.1, -1.2)];
+      const ypath = seri ? [...yol].reverse() : [o.PE, V3(-2.6, 0.26, 1.2), V3(-2.6, 0.1, 1.2), V3(xs[0], 0.1, 1.2), V3(xs[0], 0.1, -1.2), V3(-2.6, 0.1, -1.2), V3(-2.6, 0.26, -1.2), o.PA];
       const uz = []; let T = 0; for (let i = 1; i < ypath.length; i++) { T += ypath[i].distanceTo(ypath[i - 1]); uz.push(T); }
       o.el.forEach((m, i) => { m.visible = S.I > 1e-6; if (!m.visible) return; let s = ((S.faz * 2 + i / o.el.length) % 1) * T; let k = 0; while (k < uz.length - 1 && s > uz[k]) k++; const s0 = k ? uz[k - 1] : 0, a = ypath[k], b = ypath[k + 1]; m.position.copy(a.clone().lerp(b, (s - s0) / (uz[k] - s0))).add(V3(0, 0.08, 0)); });
       // akım oku (+ → −, elektronlara zıt): arka hatta sağa

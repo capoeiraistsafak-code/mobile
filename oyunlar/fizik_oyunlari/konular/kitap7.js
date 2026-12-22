@@ -33,7 +33,7 @@
       // ses: hoparlör, hava tanecikleri, osilogram ekranı
       T.hop = new THREE.Group(); g.add(T.hop); kutu(T.hop, 1, 1.6, 1, 0x1f2937, 0, 0.8, 0); const kon = silindir(T.hop, 0.42, 0.18, 0.2, 0x9ca3af, 0.55, 0.85, 0, { edge: false }); kon.rotation.z = Math.PI / 2; top(T.hop, 0.1, 0x111827, 0.62, 0.85, 0);
       T.hava = []; for (let r = 0; r < 4; r++) for (let i = 0; i < 40; i++) T.hava.push(top(g, 0.045, 0x93c5fd, 0, 0, 0, { edge: false }));
-      T.ekran = kutu(g, 7, 2.2, 0.1, 0x0f172a, 0.6, 3.0, -0.6); T.egri = [0xfacc15, 0x22c55e].map(r => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: r })); l.visible = false; g.add(l); return l; });
+      T.ekran = FZ.tahta(g, 7, 2.2, 0.6, 3.0, -0.6, 'ayak'); T.egri = [0xfacc15, 0x22c55e].map(r => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: r })); l.visible = false; g.add(l); return l; });
       ['dlA', 'dlB', 'dlC', 'dlD'].forEach((id, i) => kart(id, '', ['#F5C400', '#22c55e', '#ef4444', '#3b82f6'][i]));
       return T;
     },

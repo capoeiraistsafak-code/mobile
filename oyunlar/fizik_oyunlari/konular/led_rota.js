@@ -110,5 +110,5 @@
   FZ.LEDROTA = LEDROTA;
   FZ.ledRota = (g, o) => LEDROTA.olustur(g, o);
   const eskiSetLine = FZ.setLine;   // FZ.setLine(rota, noktalar) LED rotada da çalışsın
-  FZ.setLine = (l, pts) => (l && l.isLedRota ? l.ciz(pts) : eskiSetLine(l, pts));
+  FZ.setLine = (l, pts) => (l && l.ciz ? l.ciz(pts) : eskiSetLine(l, pts));
 })();

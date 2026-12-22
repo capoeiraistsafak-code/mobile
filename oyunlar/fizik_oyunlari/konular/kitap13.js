@@ -96,7 +96,7 @@
   // ======================= 3) TABLO SORULARI =======================
   const sTb = sahne({ icon: '📋', cam: [[1.1, 2.4, 10], [1.1, 2.2, 0]], plate: [12, 5, 0, 0], data: [],
     S0: () => ({ tablo: '' }),
-    kur(g) { kutu(g, 7.4, 3.8, 0.1, 0x14532d, 0.2, 2.3, -1, { edge: false }); kutu(g, 7.7, 0.15, 0.3, 0x78350f, 0.2, 0.35, -0.9); FZ.etiket('tbT', '', 'transparent'); return {}; },
+    kur(g) { FZ.tahta(g, 7.4, 3.8, 0.2, 2.3, -1); FZ.etiket('tbT', '', 'transparent'); return {}; },
     tick(S) { FZ.setTag('tbT', S.tablo); FZ.show('tbT', V3(0.2, 2.35, -0.9), S.tablo ? 1 : 0); },
     qp: () => V3(0, 4, 0) });
   const TB = (bas, sat) => `<table style="font:700 24px Inter;border-collapse:collapse;color:#fff;background:rgba(0,0,0,.25)">${[bas, ...sat].map((r, i) => `<tr>${r.map(c => `<td style="border:2px solid #d1fae5;padding:4px 14px;text-align:center${i ? '' : ';color:#fde047'}">${c}</td>`).join('')}</tr>`).join('')}</table>`;

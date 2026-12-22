@@ -43,7 +43,7 @@
       const kup = FZ.maddeKup(g, 'aluminyum', 1); kup.position.set(TER_X, 0.56, 0);   // gerçek görünümlü madde küpü (alüminyum, tahta, buz …)
       const igne = silindir(g, 0.02, 0.02, 1.6, 0x111827, 0, 3, 0, { edge: false });
       // m–V grafiği (arka panoda)
-      const pano = kutu(g, 3.4, 2.8, 0.06, 0x111827, -1.3, 4.4, -1.6, { edge: false }); pano.visible = false;
+      const pano = FZ.tahta(g, 3.4, 2.8, -1.3, 4.4, -1.6); pano.visible = false;
       const eks = duz(g, 0xe5e7eb), cizg = [0xd4a72c, 0x3b82f6, 0xb08150].map(c => duz(g, c));
       kart('ozT', '', '#0f766e'); kart('ozV', '', '#2563eb'); kart('ozD', '', '#F5C400'); etiket('ozI', 'iğne', '#334155');
       ['ozg1', 'ozg2', 'ozg3'].forEach((id, i) => etiket(id, ['Alüminyum 2,7', 'Su 1', 'Tahta 0,5'][i], ['#a16207', '#2563eb', '#92400e'][i]));

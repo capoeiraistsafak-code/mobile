@@ -154,6 +154,24 @@
     cizgi(h * 0.14, h * 0.03, 0x111827, h * 0.3); cizgi(h * 0.03, h * 0.14, 0x111827, h * 0.3);   // + işareti (bakır bantta)
     cizgi(h * 0.14, h * 0.03, 0xf8fafc, -h * 0.32);                                              // − işareti (siyah gövdede)
     a.arti = V3(0, h * 0.56, 0); a.eksi = V3(0, -h * 0.5, 0); return a; };
+  // TAHTA: sahnenin grafik/tablo tahtası. tur 'duvar' → oda duvarındaki asıl tahta olur (çevre motoru duvarı arkasına getirir, arka plandaki tahtayı kaldırır); 'ayak' → ayaklı pano (açık hava ya da masa üstü)
+  FZ.tahta = (g, w, h, x, y, z, tur = 'duvar') => { const b = FZ.kutu(g, w, h, 0.05, 0x2f5e4b, x, y, z, { edge: false }); b.material.roughness = 0.92; b.userData.tahta = { w, h, tur };
+    const cer = (a, c, d, X, Y, Z) => FZ.kutu(b, a, c, d, tur === 'duvar' ? 0x9a6b40 : 0xaab2bb, X, Y, Z, { edge: false }), k = 0.09;
+    cer(w + 2 * k, k, 0.09, 0, h / 2 + k / 2, 0); cer(w + 2 * k, k, 0.09, 0, -h / 2 - k / 2, 0); cer(k, h, 0.09, -w / 2 - k / 2, 0, 0); cer(k, h, 0.09, w / 2 + k / 2, 0, 0); cer(w * 0.8, 0.035, 0.2, 0, -h / 2 - k, 0.1);
+    [[-0.12, 0xf8fafc], [0.02, 0xf5d76e], [0.14, 0xf8fafc]].forEach(([q, c]) => FZ.kutu(b, 0.13, 0.03, 0.03, c, w * q, -h / 2 - k + 0.03, 0.13, { edge: false })); FZ.kutu(b, 0.26, 0.07, 0.09, 0x3f4a56, w * 0.3, -h / 2 - k + 0.05, 0.12, { edge: false });   // tebeşirler ve silgi
+    if (tur === 'ayak') { const alt = y - h / 2; [-1, 1].forEach(q => { cer(0.09, alt + 0.1, 0.09, q * (w / 2 - 0.15), -h / 2 - alt / 2, -0.03); cer(0.12, 0.05, 0.8, q * (w / 2 - 0.15), -h / 2 - alt + 0.025, 0); }); }
+    return b; };
+  // TEL: plastik kaplı kalın bağlantı teli; verilen noktalardan birebir geçer, köşeleri yuvarlaktır. Kullanım: t.ciz(noktalar) ya da FZ.setLine(t, noktalar). Pil uçları için FZ.pilUc(pil, 'arti' | 'eksi')
+  const TELG = new THREE.CylinderGeometry(1, 1, 1, 10), TELK = new THREE.SphereGeometry(1, 10, 8), YUK = V3(0, 1, 0);
+  FZ.tel = (g, renk = 0x2b3644, r = 0.035) => { const a = new THREE.Group(), m = M(TELG, renk).material, S = [], K = []; g.add(a); let son = ''; m.roughness = 0.45;
+    a.ciz = P => { a.visible = true; const im = P.map(p => p.x.toFixed(3) + ',' + p.y.toFixed(3) + ',' + p.z.toFixed(3)).join(' '); if (im === son) return; son = im; const d = V3();
+      for (let i = 0; i < Math.max(P.length, K.length); i++) { if (!K[i]) { K[i] = ekle(a, new THREE.Mesh(TELK, m), 0, 0, 0); K[i].scale.setScalar(r); } K[i].visible = i < P.length; if (P[i]) K[i].position.copy(P[i]);
+        if (!S[i]) { S[i] = ekle(a, new THREE.Mesh(TELG, m), 0, 0, 0); S[i].castShadow = true; } const v = i < P.length - 1; S[i].visible = v; if (!v) continue; d.subVectors(P[i + 1], P[i]); const L = d.length(); if (L < 1e-5) { S[i].visible = false; continue; } S[i].position.copy(P[i]).addScaledVector(d, 0.5); S[i].scale.set(r, L, r); S[i].quaternion.setFromUnitVectors(YUK, d.multiplyScalar(1 / L)); } };
+    return a; };
+  FZ.pilUc = (p, uc) => { p.updateMatrix(); return p[uc].clone().applyMatrix4(p.matrix); };   // pil ucunun, pilin bulunduğu gruptaki yeri: tel her zaman tam uca değer
+  // ANAHTAR: tabanlı bıçak anahtar; a.ac(true) kolu indirir (devre kapanır). Uçları x = −0.22 ve +0.22
+  FZ.anahtar = g => { const a = new THREE.Group(); g.add(a); const kt = (h, w, y, d, c, x, Y) => FZ.kutu(h, w, y, d, c, x, Y, 0, { edge: false }); kt(a, 0.64, 0.06, 0.26, 0x374151, 0, 0.03); kt(a, 0.05, 0.12, 0.12, 0xd4a72c, -0.22, 0.1); kt(a, 0.05, 0.1, 0.12, 0xd4a72c, 0.22, 0.09);
+    const kol = new THREE.Group(); kol.position.set(-0.22, 0.14, 0); a.add(kol); kt(kol, 0.5, 0.03, 0.06, 0xc9912b, 0.24, 0); kt(kol, 0.12, 0.06, 0.08, 0x111827, 0.5, 0); a.kol = kol; a.kapat = v => { kol.rotation.z = v ? 0 : 0.6; }; return a; };
   // Yumuşak ışık halesi dokusu (ortası parlak, kenara doğru söner)
   let ISIK = null; const isikDoku = () => { if (ISIK) return ISIK; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.25, 'rgba(255,255,255,.35)'); gr.addColorStop(.6, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return ISIK = new THREE.CanvasTexture(c); };
   // Ampul: duy (vida dişli) altta y = 0, cam armut biçimli; a.parla(0..1)

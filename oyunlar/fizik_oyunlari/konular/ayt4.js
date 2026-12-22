@@ -140,16 +140,18 @@
     kur(g) {
       const c = 0x6b7280; kutu(g, 0.6, 3.6, 0.6, c, -1.5, 2.2, 0); kutu(g, 0.6, 3.6, 0.6, c, 1.5, 2.2, 0); kutu(g, 3.6, 0.6, 0.6, c, 0, 4.0, 0); kutu(g, 3.6, 0.6, 0.6, c, 0, 0.4, 0);
       const b1 = new THREE.Group(), b2 = new THREE.Group(); b1.position.set(-1.5, 2.2, 0); b2.position.set(1.5, 2.2, 0); g.add(b1, b2);
-      const lamba = FZ.ampul(g, 1.1); lamba.position.set(3.6, 1.95, 0);
-      const isik = new THREE.PointLight(0xfde68a, 0, 6); isik.position.set(3.6, 2.6, 0.6); g.add(isik);
+      const lamba = FZ.ampul(g, 1.1); lamba.position.set(3.7, 0.5, 0); kutu(g, 0.9, 0.5, 0.8, 0x8a5a33, 3.7, 0.25, 0); kutu(g, 1.1, 0.8, 0.8, 0xd3d8de, -3.9, 0.4, 0); FZ.levha(g, 'AC / DC kaynak', 0.95, 0.26, '#1f2937', '#fde047', -3.9, 0.58, 0.41); [0.3, 0.55].forEach((y, i) => { const v = silindir(g, 0.06, 0.06, 0.08, i ? 0xdc2626 : 0x111827, -3.33, y, 0, { edge: false }); v.rotation.z = Math.PI / 2; });
+      const uc = [0, 1, 2, 3].map(() => FZ.tel(g, 0xb4532a, 0.035));   // bobin uçları: birinci bobin kaynağa, ikinci bobin lambaya
+      const isik = new THREE.PointLight(0xfde68a, 0, 6); isik.position.set(3.7, 1.15, 0.6); g.add(isik);
       const dalga = FZ.cizgi(g, 0x2563eb); dalga.material.dashSize = 100; dalga.material.gapSize = 0;
       const nokta = top(g, 0.08, 0x2563eb, -4, 2, 0);
       kart('t15a', '', '#ef4444'); kart('t15b', '', '#3b82f6'); kart('t15t', '', '#F5C400');
-      return { b1, b2, lamba, isik, dalga, nokta, n1: -1, n2: -1 };
+      return { b1, b2, lamba, uc, isik, dalga, nokta, n1: -1, n2: -1 };
     },
     tick(S, dt, o) {
       const sar = (gr, n, renk) => { while (gr.children.length) gr.remove(gr.children[0]); const k = Math.max(2, Math.min(14, Math.round(n / 80))); for (let i = 0; i < k; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 24), FZ.metal(renk)); t.rotation.x = Math.PI / 2; t.position.y = -1.2 + 2.4 * (i + 0.5) / k; gr.add(t); } };
       if (o.n1 !== S.N1) { sar(o.b1, S.N1, 0xc77b3a); o.n1 = S.N1; } if (o.n2 !== S.N2) { sar(o.b2, S.N2, 0xa8612b); o.n2 = S.N2; }
+      [S.N1, S.N2].forEach((n, i) => { const k = Math.max(2, Math.min(14, Math.round(n / 80))), h = 1.2 - 1.2 / k, s = i ? 1 : -1, xk = i ? 3.27 : -3.3; FZ.setLine(o.uc[2 * i], [V3(s * 1.92, 2.2 + h, 0), V3(s * 2.45, 2.2 + h, 0), V3(s * 2.45, i ? 0.38 : 0.55, 0), V3(xk, i ? 0.38 : 0.55, 0)]); FZ.setLine(o.uc[2 * i + 1], [V3(s * 1.92, 2.2 - h, 0), V3(s * 2.2, 2.2 - h, 0), V3(s * 2.2, i ? 0.15 : 0.3, 0), V3(xk, i ? 0.15 : 0.3, 0)]); });
       const V2 = S.ac ? S.V1 * S.N2 / S.N1 : 0, ph = S.t * S.f * Math.PI * 2;
       const par = Math.min(1, V2 / 1100); o.lamba.parla(par * (0.6 + 0.4 * Math.abs(Math.sin(ph))));
       o.isik.intensity = par * 3;

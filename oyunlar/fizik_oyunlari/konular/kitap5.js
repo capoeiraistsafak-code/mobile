@@ -61,7 +61,7 @@
     [0x92400e, 0x111827, 0xdc2626, 0xd4a72c].forEach((c, i) => { const r = silindir(a, 0.105, 0.105, 0.04, c, -0.15 + i * 0.1, 0, 0, { edge: false }); r.rotation.z = Math.PI / 2; }); return a; };
   const olcer = (g, harf) => { const a = new THREE.Group(); g.add(a); const k = silindir(a, 0.28, 0.28, 0.15, 0x1f2937, 0, 0.075, 0); const y = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), new THREE.MeshBasicMaterial({ color: 0xfef9c3 })); y.rotation.x = -Math.PI / 2; y.position.y = 0.152; a.add(y);
     FZ.levha(a, harf, 0.22, 0.22, '#fef9c3', '#111827', 0, 0.16, 0).rotation.x = -Math.PI / 2; const ib = kutu(a, 0.01, 0.005, 0.18, 0xdc2626, 0, 0.16, -0.05, { edge: false }); a.ibre = ib; return a; };
-  const anahtar = g => { const a = new THREE.Group(); g.add(a); kutu(a, 0.6, 0.06, 0.25, 0x374151, 0, 0.03, 0); const kol = new THREE.Group(); kol.position.set(-0.22, 0.1, 0); a.add(kol); kutu(kol, 0.44, 0.03, 0.04, 0x9ca3af, 0.22, 0, 0); a.kol = kol; return a; };
+  const anahtar = FZ.anahtar;
   const miknatis = (g, L = 1.6) => { const a = new THREE.Group(); g.add(a); kutu(a, L / 2, 0.3, 0.3, 0xdc2626, L / 4, 0.15, 0); kutu(a, L / 2, 0.3, 0.3, 0x1d4ed8, -L / 4, 0.15, 0);
     FZ.levha(a, 'N', 0.2, 0.2, '#dc2626', '#fff', L / 2 - 0.15, 0.31, 0).rotation.x = -Math.PI / 2; FZ.levha(a, 'S', 0.2, 0.2, '#2563eb', '#fff', -L / 2 + 0.15, 0.31, 0).rotation.x = -Math.PI / 2; return a; };
   const pusula = g => { const a = new THREE.Group(); g.add(a); silindir(a, 0.22, 0.22, 0.06, 0xd1d5db, 0, 0.03, 0); const ig = new THREE.Group(); ig.position.y = 0.08; a.add(ig);
@@ -77,7 +77,7 @@
       const piller = [0, 1].map(i => { const p = FZ.pil(G.dev, 0.9); p.rotation.x = -Math.PI / 2; return p; });
       const L1 = FZ.ampul(G.dev, 0.9), L2 = FZ.ampul(G.dev, 0.9);
       const A = olcer(G.dev, 'A'), Vm = olcer(G.dev, 'V'), an = anahtar(G.dev);
-      const tel = []; for (let i = 0; i < 12; i++) { const l = FZ.cizgi(G.dev, 0x1f2937); l.material.dashSize = 100; l.material.gapSize = 0; tel.push(l); }
+      const tel = []; for (let i = 0; i < 12; i++) tel.push(FZ.tel(G.dev));
       const el = []; for (let i = 0; i < 18; i++) el.push(top(G.dev, 0.05, 0xef4444, 0, 0, 0, { edge: false, cast: false }));
       const m1 = miknatis(G.mikn), m2 = miknatis(G.mikn); const pus = []; for (let i = 0; i < 10; i++) pus.push(pusula(G.mikn));
       const cz = []; for (let i = 0; i < 12; i++) { const l = FZ.cizgi(G.mikn, 0x64748b); cz.push(l); }
@@ -94,20 +94,21 @@
         const Y1 = -1.2, Y2 = 1.2;
         if (par) { o.L1.position.set(0.6, y, Y1 + 0.6); o.L2.position.set(1.8, y, Y1 + 0.6); } else { o.L1.position.set(0, y, Y1); o.L2.position.set(1.4, y, Y1); }
         o.L1.parla(Math.min(1, P1 / 36)); o.L2.parla(Math.min(1, P2 / 36)); o.L2.visible = S.R2 < 1e6;
-        o.A.position.set(1.0, y, Y2); o.Vm.position.set(par ? 0.6 : 0, y, par ? 0.2 : -0.35); o.an.position.set(-0.8, y, Y2); o.an.kol.rotation.z = S.ac ? 0 : 0.6;
+        o.A.position.set(par ? -0.4 : 1.0, y, Y2); o.Vm.position.set(par ? -0.25 : 0, y, par ? -0.6 : -0.35); const xa = par ? -1.5 : -0.8; o.an.position.set(xa, y, Y2); o.an.kapat(S.ac);   // ampermetre ana kolda (üretece seri), voltmetre R₁'e paralel
         o.A.ibre.rotation.y = -0.8 + Math.min(1.6, I * 0.4); o.Vm.ibre.rotation.y = -0.8 + Math.min(1.6, S.V1 * 0.12);
-        const P = (a, b) => [V3(a[0], 0.08, a[1]), V3(b[0], 0.08, b[1])]; let segs;
-        if (par) segs = [P([-2.4, Y1], [2.6, Y1]), P([-2.4, Y2], [2.6, Y2]), P([0.6, Y1], [0.6, Y2]), P([1.8, Y1], [1.8, Y2]), P([-2.4, Y1], [-2.4, -0.2]), P([-2.4, 0.6], [-2.4, Y2])];
-        else segs = [P([-2.4, Y1], [2.6, Y1]), P([2.6, Y1], [2.6, Y2]), P([-2.4, Y2], [2.6, Y2]), P([-2.4, Y1], [-2.4, -0.2]), P([-2.4, (S.pil === 2 ? 1.0 : 0.6)], [-2.4, Y2]), P([-0.3, Y1], [-0.3, -0.35]), P([0.3, Y1], [0.3, -0.35])];
+        const P = (...L) => L.map(p => V3(p[0], 0.1, p[1])), sonP = o.piller[S.pil === 2 ? 1 : 0], bas = FZ.pilUc(o.piller[0], 'arti'), sonU = FZ.pilUc(sonP, S.pil === 2 && S.ters ? 'arti' : 'eksi'), x2 = o.L2.visible, xs = par ? (x2 ? 1.8 : 0.6) : 2.6; let segs;
+        const ust = [bas, V3(-2.4, 0.2, Y1), V3(-2.4, 0.1, Y1)], alt = [sonU, V3(-2.4, 0.2, Y2), ...P([-2.4, Y2], [xa - 0.22, Y2])], ara = S.pil === 2 ? [FZ.pilUc(o.piller[0], 'eksi'), FZ.pilUc(o.piller[1], S.ters ? 'eksi' : 'arti')] : null;   // teller pil uçlarına tam değer; anahtar açıkken hat orada kesiktir
+        if (par) segs = [[...ust, ...P([xs, Y1])], alt, P([xa + 0.22, Y2], [xs, Y2]), P([0.6, Y1], [0.6, Y2]), x2 && P([1.8, Y1], [1.8, Y2]), P([0.6, -1.0], [-0.25, -1.0], [-0.25, -0.86]), P([-0.25, -0.34], [-0.25, -0.2], [0.6, -0.2]), ara];
+        else segs = [[...ust, ...P(x2 ? [2.6, Y1] : [1.25, Y1])].concat(x2 ? P([2.6, Y2], [xa + 0.22, Y2]) : []), alt, x2 ? null : P([1.55, Y1], [2.6, Y1], [2.6, Y2], [xa + 0.22, Y2]), P([-0.3, Y1], [-0.3, -0.35], [-0.24, -0.35]), P([0.3, Y1], [0.3, -0.35], [0.24, -0.35]), ara];
         o.tel.forEach((l, i) => { if (segs[i]) FZ.setLine(l, segs[i]); else l.visible = false; });
-        S.u = (S.u || 0) + dt * I * 0.15; const yol = [V3(-2.4, 0.1, -0.2), V3(-2.4, 0.1, Y1), V3(2.6, 0.1, Y1), V3(2.6, 0.1, Y2), V3(-2.4, 0.1, Y2), V3(-2.4, 0.1, 0.6)].reverse(); let T = 0; const uz = []; for (let i = 1; i < yol.length; i++) { T += yol[i].distanceTo(yol[i - 1]); uz.push(T); }
+        S.u = (S.u || 0) + dt * I * 0.15; const yol = [bas, V3(-2.4, 0.2, Y1), V3(-2.4, 0.13, Y1), V3(2.6, 0.13, Y1), V3(2.6, 0.13, Y2), V3(-2.4, 0.13, Y2), V3(-2.4, 0.2, Y2), sonU].reverse(); let T = 0; const uz = []; for (let i = 1; i < yol.length; i++) { T += yol[i].distanceTo(yol[i - 1]); uz.push(T); }
         o.el.forEach((m, i) => { m.visible = I > 0 && !par; if (!m.visible) return; let s = ((S.u + i / o.el.length) % 1) * T, k = 0; while (k < uz.length - 1 && s > uz[k]) k++; const s0 = k ? uz[k - 1] : 0; m.position.copy(yol[k].clone().lerp(yol[k + 1], (s - s0) / (uz[k] - s0))); });
         FZ.setTag('k5a', `I = ${fs(I)} A`); FZ.show('k5a', o.A.position.clone().add(V3(0, 0.5, 0.45)), 1);
         FZ.setTag('k5b', `V<sub>1</sub> = ${fs(S.V1)} V`); FZ.show('k5b', o.Vm.position.clone().add(V3(0, 0.5, 0.45)), 1);
         FZ.setTag('k5c', `R<sub>1</sub> = ${S.R1} Ω`); FZ.show('k5c', o.L1.position.clone().add(V3(0, 1.0, 0)), 1);
         FZ.setTag('k5d', `R<sub>2</sub> = ${S.R2} Ω`); FZ.show('k5d', o.L2.position.clone().add(V3(0, 1.0, 0)), o.L2.visible ? 1 : 0);
         FZ.setTag('k5e', `ε = ${V} V`); FZ.show('k5e', V3(-3.0, 0.4, 0), 1);
-        FZ.setTag('k5K', `${par ? 'Paralel' : 'Seri'} · R<sub>eş</sub> = ${fs(Req)} Ω · ${S.ac ? 'anahtar kapalı' : 'anahtar açık'}`); FZ.show('k5K', V3(0, 0.4, -2.2), 1);
+        FZ.setTag('k5K', `${par ? 'Paralel' : 'Seri'} · R<sub>eş</sub> = ${fs(Req)} Ω · ${S.ac ? 'anahtar kapalı' : 'anahtar açık'}`); FZ.show('k5K', V3(0, 0.2, 2.5), 1);
       } else {
         const d = 1.2 + S.ayr; o.m1.position.set(-d / 2 - 0.8, 0, 0); o.m2.position.set(d / 2 + 0.8, 0, 0); o.m2.rotation.y = S.it ? Math.PI : 0;   // it: N–N karşı karşıya
         const q = []; const pm = m => { const R = m.rotation.y ? -1 : 1, x = m.position.x; q.push({ p: V3(x + R * 0.8, 0.15, 0), s: 1 }, { p: V3(x - R * 0.8, 0.15, 0), s: -1 }); }; pm(o.m1); pm(o.m2);

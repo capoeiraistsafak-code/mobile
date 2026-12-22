@@ -23,7 +23,7 @@
     S0: () => ({ eg: [], tur: 'v', tmax: 8, ymin: 0, ymax: 20, xEt: 't (s)', yEt: 'v (m/s)', tA: 2, yA: 5, etk: [], tt: 0, kos: 0, araba: 1, v0: 0, olc: 0.1 }),
     kur(g) {
       const T = {};
-      kutu(g, 8.0, 4.1, 0.08, 0x0f172a, 0.1, 2.5, -1.2, { edge: false });
+      FZ.tahta(g, 8.0, 4.1, 0.1, 2.5, -1.2);
       const cizgi = (renk, op = 1) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: renk, transparent: op < 1, opacity: op })); l.visible = false; g.add(l); return l; };
       T.ex = cizgi(0xffffff); T.ey = cizgi(0xffffff); T.sifir = cizgi(0x94a3b8, 0.7); T.izgara = []; for (let i = 0; i < 24; i++) T.izgara.push(cizgi(0x334155, 0.9));
       T.egri = RENK.map(r => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(), V3(1, 0, 0)]), 2, 0.035, 6), new THREE.MeshBasicMaterial({ color: r })); m.visible = false; g.add(m); return m; });
@@ -32,6 +32,7 @@
       T.araba = [FZ.araba(g, 0xef4444), FZ.araba(g, 0x2563eb)]; T.araba.forEach(a => { a.scale.setScalar(0.7); a.visible = false; });
       T.et = []; for (let i = 0; i < 26; i++) { FZ.etiket('gr' + i, '', '#1e293b'); T.et.push('gr' + i); }
       FZ.etiket('grX', '', '#334155'); FZ.etiket('grY', '', '#334155'); ['grA', 'grB', 'grC'].forEach((id, i) => FZ.etiket(id, '', ['#a16207', '#0e7490', '#be185d'][i]));
+      g.userData.tezgah = () => T.yol.visible;   // araba gitmiyorsa tahtanın önünde boş tezgâh durmaz
       return T;
     },
     tick(S, dt, T) {

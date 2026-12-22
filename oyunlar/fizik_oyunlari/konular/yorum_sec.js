@@ -45,7 +45,7 @@
           const pb = kutu(t, 1, .5, .5, 0xfecaca, -.5, .7, 0); const nb = kutu(t, 1, .5, .5, 0xbfdbfe, .5, .7, 0); const bb = kutu(t, .2, .52, .52, 0xe5e7eb, 0, .7, 0); bb.material.transparent = true; bb.material.opacity = .9;
           const hp = [], en = []; for (let j = 0; j < 10; j++) { hp.push(FZ.top(t, .045, 0xdc2626, 0, 0, 0, { edge: false })); en.push(FZ.top(t, .045, 0x1d4ed8, 0, 0, 0, { edge: false })); }
           const pil = FZ.pil(t, .6); pil.rotation.z = Math.PI / 2; pil.position.set(0, -.25, 0);
-          const tel = ipK(t, 0x111827); ipY(tel, [V3(-1, .7, 0), V3(-1.3, .7, 0), V3(-1.3, -.25, 0), V3(-.35, -.25, 0)]); const tel2 = ipK(t, 0x111827); ipY(tel2, [V3(1, .7, 0), V3(1.3, .7, 0), V3(1.3, -.25, 0), V3(.35, -.25, 0)]);
+          const tel = ipK(t, 0x111827); ipY(tel, [V3(-1, .7, 0), V3(-1.3, .7, 0), V3(-1.3, -.25, 0), V3(-.29, -.25, 0)]); const tel2 = ipK(t, 0x111827); ipY(tel2, [V3(1, .7, 0), V3(1.3, .7, 0), V3(1.3, -.25, 0), V3(.29, -.25, 0)]);
           const dr = kutu(t, .3, .1, .1, 0xd6b38a, 1.3, .25, 0); dr.rotation.z = Math.PI / 2; [-.06, 0, .06].forEach(y => kutu(t, .11, .02, .11, 0x7c2d12, 1.3, .25 + y, 0, { edge: false }));
           const ak = []; for (let j = 0; j < 10; j++) ak.push(FZ.top(t, .035, 0xdc2626, 0, 0, 0, { edge: false }));
           o.S.push({ t, bb, hp, en, pil, ak }); [['I', '#dc2626'], ['p', '#dc2626'], ['n', '#1d4ed8']].forEach(([q, c]) => etiket('SEC1' + q + i, '', c)); }
