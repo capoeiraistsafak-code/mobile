@@ -2775,18 +2775,36 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const trLower = s => String(s ?? '').toLocaleLowerCase('tr-TR');
 const trUpper = s => String(s ?? '').toLocaleUpperCase('tr-TR');
 /** Başlık eşleştirme için: küçük harf, Türkçe karakterler sadeleşmiş, yalnız harf/rakam. */
+// norm çok sık (aynı metinlerle) çağrılır: sonuçlar hatırlanır (bellek şişmesin diye sınırlı).
+const normOnb = new Map();
 function norm(s) {
+  const k = typeof s === 'string' ? s : String(s ?? '');
+  let r = normOnb.get(k);
+  if (r === undefined) { if (normOnb.size > 50000) normOnb.clear(); r = normHesapla(k); normOnb.set(k, r); }
+  return r;
+}
+function normHesapla(s) {
   return trLower(s).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
     .replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u')
     .replace(/[^a-z0-9]/g, '');
 }
 const TR_SIRA = new Intl.Collator('tr', { numeric: true });
 const cmpTr = (a, b) => TR_SIRA.compare(String(a), String(b));
-const bugun = () => new Date().toISOString().slice(0, 10);
+// Bugünün tarihi çok sık sorulur: saniyede bir yeniden hesaplanır.
+let bugunOnb = { t: 0, v: '' };
+const bugun = () => { const t = Date.now(); if (t - bugunOnb.t > 1000) bugunOnb = { t, v: new Date(t).toISOString().slice(0, 10) }; return bugunOnb.v; };
+// Tarih yazısı: biçimlendirici bir kez kurulur, aynı tarihin yazısı hatırlanır.
+const TARIH_BICIM = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const tarihTrOnb = new Map();
 function tarihTr(iso) {
   if (!iso) return '';
+  let r = tarihTrOnb.get(iso);
+  if (r === undefined) { if (tarihTrOnb.size > 5000) tarihTrOnb.clear(); r = tarihTrHesapla(iso); tarihTrOnb.set(iso, r); }
+  return r;
+}
+function tarihTrHesapla(iso) {
   const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return TARIH_BICIM.format(d);
 }
 function gunAdi(iso) {
   return new Date(iso + 'T00:00:00').toLocaleDateString('tr-TR', { weekday: 'long' });
@@ -2936,7 +2954,7 @@ let VK = null;          // açık oturumun anahtarı: { key, tuz }
 let KDF = null;         // kayıtlı şifreleme bilgisi: { tuz, tur, dog: {iv, ct} }
 let veriHazir = false;  // şifre girilip bilgiler açılana kadar yalnız düz tablolar yazılır, hiçbir tablo silinmez
 const sifreliMi = x => !!x && typeof x === 'object' && x.sifreli === 1;
-const b64 = u => { let s = ''; const b = new Uint8Array(u); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64 = u => { const b = new Uint8Array(u); if (typeof b.toBase64 === 'function') return b.toBase64(); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
 const b64Coz = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const kriptoVar = () => !!(globalThis.crypto && crypto.subtle && crypto.getRandomValues);
 async function anahtarTuret(sifre, tuz, tur = SIFRE_TUR) {
@@ -3087,14 +3105,19 @@ function kaydet() {
   clearTimeout(kaydetZaman);
   kaydetZaman = setTimeout(kaydetHemen, 250);
 }
+/** Kayıt sırasında tarayıcıya kısa bir sıra verir (tıklama ve çizim beklemesin). */
+const kayitNefes = () => new Promise(r => setTimeout(r, 0));
 async function kaydetHemen() {
   try {
     const db = await idbAc();
     const yazilacak = [];
     for (const ad of Object.keys(S)) {
       if (!veriHazir && !DUZ_TABLOLAR.has(ad)) continue;   // şifre girilmeden yalnız ayar / cihaz kaydı yazılır
-      const json = JSON.stringify(S[ad] ?? null), oz = metinOzeti([json]);
-      if (tabloOzet[ad] !== oz) yazilacak.push([ad, VK && !DUZ_TABLOLAR.has(ad) ? await sifrele(json) : json, oz]);
+      // Büyük tablolar arka arkaya işlenince ekran takılmasın: her adımdan sonra tarayıcıya sıra verilir.
+      const json = JSON.stringify(S[ad] ?? null);
+      if (json.length > 100000) await kayitNefes();
+      const oz = metinOzeti([json]);
+      if (tabloOzet[ad] !== oz) { yazilacak.push([ad, VK && !DUZ_TABLOLAR.has(ad) ? await sifrele(json) : json, oz]); if (json.length > 100000) await kayitNefes(); }
     }
     const silinecek = veriHazir ? Object.keys(tabloOzet).filter(ad => !(ad in S)) : [];
     if (!yazilacak.length && !silinecek.length) return;
@@ -10233,7 +10256,9 @@ function anAyarOlaylari() {
 function anYukle() { Object.assign(AN, S.ayarlar.analiz || {}); AN.ogr = ''; }
 function anKaydet() { const { ogr, ...k } = AN; S.ayarlar.analiz = k; kaydet(); }
 
-const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+// Sayı biçimi: her ondalık basamak sayısı için biçimlendirici bir kez kurulur.
+const fmtBicim = [];
+const fmt = (v, d = 1) => Number.isFinite(v) ? (fmtBicim[d] ||= new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })).format(v) : '—';
 const olcuAd = () => AN.olcu === 'oran' ? 'başarı %' : 'net';
 const olcuFmt = v => AN.olcu === 'oran' ? '%' + fmt(v, 0) : fmt(v, 1);
 function degisimHtml(v, d = 1) {
@@ -10246,9 +10271,20 @@ function degisimHtml(v, d = 1) {
 }
 
 const anOnbellek = { v: -1, m: new Map() };
+/** Bir sınavın işlenmiş konudan gelen soruları. Cevap öğrenciye göre değişmez: sınav başına bir kez hesaplanır,
+ *  veri ya da gün değişince yenilenir. */
+const sinavIslenmeOnb = { v: '', m: new Map() };
+function sinavIslenmisSorular(s) {
+  const v = veriSurum + '|' + bugun();
+  if (sinavIslenmeOnb.v !== v) { sinavIslenmeOnb.v = v; sinavIslenmeOnb.m.clear(); }
+  let set = sinavIslenmeOnb.m.get(s);
+  if (!set) { set = new Set(s.sorular.filter(q => soruKonuIslendiMi(s, q))); sinavIslenmeOnb.m.set(s, set); }
+  return set;
+}
 /** Öğrencinin bir sınavdaki doğru / yanlış / boş sayıları ve neti (toplam ve ders ders). */
 function sinavPuan(s, o, islenme = 'tum') {
-  if (anOnbellek.v !== veriSurum) { anOnbellek.v = veriSurum; anOnbellek.m.clear(); }
+  const anV = veriSurum + '|' + bugun();   // gün değişince de yenilenir (haftalık dağıtım bugüne göre)
+  if (anOnbellek.v !== anV) { anOnbellek.v = anV; anOnbellek.m.clear(); }
   const key = s.id + '|' + o.id + (islenme !== 'tum' ? '|' + islenme : '');
   if (anOnbellek.m.has(key)) return anOnbellek.m.get(key);
   const r = S.sonuclar[s.id]?.[o.id];
@@ -10257,10 +10293,11 @@ function sinavPuan(s, o, islenme = 'tum') {
   const bolen = /^[5-8]$/.test(sev) ? 3 : 4;
   const dersler = {};
   let D = 0, Y = 0, B = 0;
+  const islSet = islenme !== 'tum' ? sinavIslenmisSorular(s) : null;
   for (const q of s.sorular) {
     const v = r[q.no];
     if (v === 'X') continue;
-    if (islenme !== 'tum') { const isl = soruKonuIslendiMi(s, q); if (islenme === 'islenmis' ? !isl : isl) continue; }
+    if (islSet) { const isl = islSet.has(q); if (islenme === 'islenmis' ? !isl : isl) continue; }
     const x = dersler[q.ders || 'Diğer'] ||= { d: 0, y: 0, b: 0 };
     if (v === 'Y') { x.y++; Y++; } else if (v === 'B') { x.b++; B++; } else { x.d++; D++; }
   }
