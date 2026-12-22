@@ -1202,12 +1202,16 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .sirala-sonra { color: var(--muted); font-size: 12px; font-weight: 700; }
 .sirala-sifirla { margin-left: auto; border: 0; background: none; color: var(--primary); font: 700 12px var(--font-govde, inherit); cursor: pointer; text-decoration: underline; padding: 4px; }
 /* Dar kapsayıcıda (sınav listesi, telefon): her ölçüt kendi satırında, kutu satırı doldurur */
-.sirala-dar .sirala-adim, .sirala-dar .sirala-adimlar { flex-direction: column; align-items: stretch; }
-.sirala-dar .sirala-adim { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 5px; width: 100%; }
-.sirala-dar .sirala-sonra { grid-column: 1 / -1; }
-.sirala-dar .sirala-cubuk select { width: 100%; }
-.sirala-dar .sirala-yon { grid-column: 2; justify-self: start; }
-.sirala-dar .sirala-sifirla { margin-left: 0; }
+@container sirala (max-width: 559px) {
+.sirala-cubuk .sirala-adim, .sirala-cubuk .sirala-adimlar { flex-direction: column; align-items: stretch; }
+.sirala-cubuk .sirala-adim { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 5px; width: 100%; }
+.sirala-cubuk .sirala-sonra { grid-column: 1 / -1; }
+.sirala-cubuk select { width: 100%; }
+.sirala-cubuk .sirala-yon { grid-column: 2; justify-self: start; }
+.sirala-cubuk .sirala-sifirla { margin-left: 0; }
+}
+.sirala-yer { container: sirala / inline-size; margin-bottom: 10px; }
+.sirala-yer > .sirala-cubuk { margin-bottom: 0; }
 @media (max-width: 760px) {
   .sirala-adimlar { flex-direction: column; align-items: stretch; }
   .sirala-adim { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 5px; width: 100%; }

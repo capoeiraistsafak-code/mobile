@@ -59,24 +59,30 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const trLower = s => String(s ?? '').toLocaleLowerCase('tr-TR');
+/** Aynı girdiyle çok sık çağrılan saf metin fonksiyonlarının sonucunu hatırlar (bellek şişmesin diye sınırlı). */
+function hatirla(fn, sinir = 50000) {
+  const m = new Map();
+  return s => { const k = String(s ?? ''); let r = m.get(k); if (r === undefined) { if (m.size > sinir) m.clear(); r = fn(k); m.set(k, r); } return r; };
+}
+const trLower = hatirla(s => s.toLocaleLowerCase('tr-TR'));
 const trUpper = s => String(s ?? '').toLocaleUpperCase('tr-TR');
 /** Başlık eşleştirme için: küçük harf, Türkçe karakterler sadeleşmiş, yalnız harf/rakam. */
-function norm(s) {
-  return trLower(s).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+const norm = hatirla(s => trLower(s).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
     .replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u')
-    .replace(/[^a-z0-9]/g, '');
-}
+    .replace(/[^a-z0-9]/g, ''));
 const TR_SIRA = new Intl.Collator('tr', { numeric: true });
 const cmpTr = (a, b) => TR_SIRA.compare(String(a), String(b));
 const bugun = () => new Date().toISOString().slice(0, 10);
+// Biçimlendiriciler bir kez kurulur (toLocaleDateString her çağrıda yenisini kurar, yavaştır)
+const TR_TARIH = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const TR_GUN = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
+const tarihTrHatirla = hatirla(iso => TR_TARIH.format(new Date(iso + 'T00:00:00')), 5000);
 function tarihTr(iso) {
   if (!iso) return '';
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return tarihTrHatirla(iso);
 }
 function gunAdi(iso) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('tr-TR', { weekday: 'long' });
+  return TR_GUN.format(new Date(iso + 'T00:00:00'));
 }
 function addDays(iso, n) {
   const d = new Date(iso + 'T00:00:00');
@@ -3583,7 +3589,7 @@ function siralaYerlestir(liste, hedef) {
     yer = document.createElement('div'); yer.className = 'sirala-yer'; yer.dataset.siralaYer = liste;
     el.parentNode.insertBefore(yer, el);
   }
-  yer.classList.toggle('sirala-dar', (el.parentNode.clientWidth || 999) < 560);   // sınav listesi gibi dar alanlarda alt alta
+  // Dar alanlarda (ör. sınav listesi) alt alta dizilim CSS'teki kapsayıcı sorgusuyla yapılır; genişlik ölçülmez (sayfa yeniden hesaplanmaz)
   if (!yer.contains(document.activeElement)) yer.innerHTML = siralaHtml(liste);
   else { const odak = document.activeElement.dataset; yer.innerHTML = siralaHtml(liste); const s = odak.siralaK != null ? yer.querySelector(`[data-sirala-k="${odak.siralaK}"]`) : odak.siralaYon != null ? yer.querySelector(`[data-sirala-yon="${odak.siralaYon}"]`) : odak.siralaSayi != null ? yer.querySelector(`[data-sirala-sayi="${odak.siralaSayi}"]`) : null; s?.focus(); }
 }
