@@ -367,7 +367,13 @@
   // Dalgalar AYRI CİSİM DEĞİL: suyun kendi yüzeyi kabarır (tek yüzey, tek malzeme). Her karede yalnız dalgaların bulunduğu küçük bölgedeki noktalar güncellenir.
   // Köpük aynı yüzeyin üstünde saydam ikinci çizimdir. Dalga yaşamı: küçük doğar → büyür → aşağı yukarı dalgalanarak akıntıyla ilerler → küçülüp kaybolur → yeniden doğar.
   // g: grup, SX × SZ: su boyu (x akıntı yönü) ve eni, o: { ara (ızgara aralığı), sayi (dalga sayısı), olc (dalga boyut çarpanı) }. su.guncelle(dt, V, merkezX, merkezZ): V akıntı hızı (birim/s, +x); dalgalar merkezin (kameranın baktığı yer) çevresinde doğar
+  FZ.dalgaOrani = 0.5; try { const v = localStorage.getItem('ch_dalga'); if (v !== null && isFinite(+v)) FZ.dalgaOrani = Math.max(0, Math.min(1, +v)); } catch (e) {}   // Ayarlar → Dalga yoğunluğu (0–1)
   FZ.akanSu = (g, SX, SZ, o = {}) => { const ara = o.ara || 0.125, NX = Math.round(SX / ara), NZ = Math.round(SZ / ara), bo = o.olc || 1, sayi = o.sayi || 6, AX = o.alanX || 9 * bo, AZ = o.alanZ || 6 * bo;   // AX × AZ: dalgaların doğduğu alan
+    // DALGA YOĞUNLUĞU (Ayarlar): sayi = %100'deki dalga sayısı; etkin dalga sayısı = sayi × FZ.dalgaOrani
+    let N = 0, KX = 1, KZ = 1, NC = 1;
+    const izgara = () => { N = Math.max(0, Math.min(sayi, Math.round(sayi * FZ.dalgaOrani))); const n = Math.max(1, N);
+      KX = Math.max(1, Math.round(Math.sqrt(n * AX / AZ))); KZ = Math.max(1, Math.ceil(n / KX)); NC = KX * KZ; };   // homojen dağılım ızgarası: dalga sayısına ve alanın en–boy oranına göre KX × KZ hücre
+    izgara();
     let tohum = 11; const rnd = () => { tohum = (tohum * 9301 + 49297) % 233280; return tohum / 233280; };
     const suTuval = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
     const gok = (() => { const [c, x] = suTuval(128, 64); const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#5f9fd6'); gr.addColorStop(0.47, '#cfe6f7'); gr.addColorStop(0.53, '#1d4e6e'); gr.addColorStop(1, '#0a2033'); x.fillStyle = gr; x.fillRect(0, 0, 128, 64);
@@ -386,24 +392,27 @@
     for (let i = 0; i < P.count; i++) RENK.set([SU.r, SU.g, SU.b, 0], i * 4);
     geo.setAttribute('color', new THREE.BufferAttribute(RENK, 4));
     const su = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x04263f, specular: 0x8fb8dd, shininess: 80, normalMap: dalgacikN, normalScale: new THREE.Vector2(0.25, 0.25), envMap: gok, combine: THREE.MixOperation, reflectivity: 0.1 }));
-    su.rotation.x = -Math.PI / 2; su.receiveShadow = true; su.userData.dekor = true; g.add(su);
+    su.rotation.x = -Math.PI / 2; su.receiveShadow = true; su.castShadow = false; su.userData.dekor = true; su.userData.golgesiz = true; g.add(su);   // su kendi üstüne gölge düşürmez (dalgalarda şerit şerit gölge izi yapıyordu)
     [su.material].forEach(m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilWriteMask: 0 }));   // kayığın su girmez maskesinin olduğu yerde su çizilmez
     const kopuk = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: kopukTx, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); kopuk.rotation.x = -Math.PI / 2; kopuk.userData.dekor = true; Object.assign(kopuk.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilWriteMask: 0 }); su.add(kopuk); kopuk.rotation.x = 0;   // aynı yüzey: köpük ayrı cisim değil
     const D = []; let mx = 0, mz = 0, sonV = 0;
-    const dogur = (d, t0 = 0) => { d.t = t0; d.T = 4 + rnd() * 2; const hx = d.i % 4, hz = Math.floor(d.i / 4) % 3, ox = mx + ((hx + rnd()) / 4 - 0.5) * AX, oz = mz + ((hz + rnd()) / 3 - 0.5) * AZ; d.x0 = ox - sonV * d.T / 2; d.z = Math.max(-SZ / 2 + 1.2 * bo, Math.min(SZ / 2 - 1.2 * bo, oz)); d.EN = (1.6 + rnd()) * bo; d.Hh = (0.2 + rnd() * 0.08) * bo; d.L = (0.9 + rnd() * 0.3) * bo; d.faz = rnd() * 6.28; };   // x0: ömrünün ortasında kamera (merkez) hizasına gelir
+    const dogur = (d, t0 = 0) => { d.t = t0; d.T = 4 + rnd() * 2; d.k = d.k == null ? d.i % NC : (d.k + Math.max(1, N)) % NC; const hx = d.k % KX, hz = Math.floor(d.k / KX), ox = mx + ((hx + rnd()) / KX - 0.5) * AX, oz = mz + ((hz + rnd()) / KZ - 0.5) * AZ; d.x0 = ox - sonV * d.T / 2; d.z = Math.max(-SZ / 2 + 1.2 * bo, Math.min(SZ / 2 - 1.2 * bo, oz)); d.EN = (1.6 + rnd()) * bo; d.Hh = (0.2 + rnd() * 0.08) * bo; d.L = (0.9 + rnd() * 0.3) * bo; d.faz = rnd() * 6.28; };   // x0: ömrünün ortasında kamera (merkez) hizasına gelir
     for (let i = 0; i < sayi; i++) { const d = { i }; dogur(d, rnd()); D.push(d); }   // homojen dağılım: alan 4 × 3 hücreye bölünür, her dalga kendi hücresinin içinde rastgele bir noktada doğar (ömrünün ortasında oradadır); ömürler farklı uzunlukta ve farklı zamanda başlar, peş peşe çıkmaz
     const prof = u => { const s = u < 0.25 ? 0.55 : 0.2; return Math.exp(-(((u - 0.25) / s) ** 2)); };   // arkası yumuşak, önü (akıntı yönü) dik
     const uc = v => Math.max(0, 1 - v * v) ** 1.4 * (0.82 + 0.18 * Math.sin(4.3 * v + 1.2));          // uçlara doğru incelip suya karışır
     su.engeller = [];   // yüzen cisimler (kayık): {x, z, r} — çevresinde dalgalar söner, içine su girmez
     const sonum = (x, y) => { let f = 1; for (const e of su.engeller) { const dd = Math.hypot(x - e.x, y + e.z); if (dd < e.r * 1.6) { const q = Math.max(0, Math.min(1, (dd - e.r) / (0.6 * e.r))); f *= q * q * (3 - 2 * q); } } return f; };
-    const yuk = (x, y) => { let h = 0, kp = 0; for (const d of D) { if (!d.on) continue; const u = (x - d.cx) / (d.Lc / 2), v = (y - d.cy) / (d.ENc / 2); if (u < -1.6 || u > 1.2 || v <= -1 || v >= 1) continue;
+    const BW = 2 * bo, NB = Math.ceil(SX / BW) + 1, KOVA = Array.from({ length: NB }, () => []);   // hızlandırma: dalgalar x'e göre kovalara ayrılır
+    const yuk = (x, y) => { let h = 0, kp = 0; const kv = KOVA[Math.max(0, Math.min(NB - 1, Math.floor((x + SX / 2) / BW)))]; for (const d of kv) { const u = (x - d.cx) / (d.Lc / 2), v = (y - d.cy) / (d.ENc / 2); if (u < -1.6 || u > 1.2 || v <= -1 || v >= 1) continue;
         const hh = d.hc * prof(u) * uc(v); h += hh; if (u > 0.05) kp = Math.max(kp, Math.min(1, (hh / d.Hh - 0.25) * 2.6)); }   // köpük: tepe ve ön yüzde
       if (h > 0 && su.engeller.length) { const f = sonum(x, y); h *= f; kp *= f; } return [h, kp]; };
     let onceki = new Set(); const c = new THREE.Color(), e = 0.05;
     su.guncelle = (dt, V, merkezX = 0, merkezZ = 0) => { mx = merkezX; mz = merkezZ; sonV = V;
+      if (su._oran !== FZ.dalgaOrani) { const ilk = su._oran == null; su._oran = FZ.dalgaOrani; izgara(); if (!ilk) D.forEach(d => { d.k = null; dogur(d, 0.15 + rnd() * 0.7); }); }   // yoğunluk değişti: dalgalar yeni ızgaraya yeniden dağılır
       if (!su._ilk) { su._ilk = 1; D.forEach(d => dogur(d, 0.15 + rnd() * 0.7)); }   // ilk karede dalgalar merkezin çevresinde, ömürlerinin ortasında başlar (sahne beklerken de görünsün)
       for (const d of D) { d.t += dt / d.T; if (d.t >= 1) dogur(d); const t = d.t, s = Math.sin(Math.PI * t) ** 1.5, sek = 0.75 + 0.25 * Math.sin(d.faz + t * d.T * 4.2);   // zarf × aşağı yukarı dalgalanma
-        d.on = V > 1e-4 && s > 0.01; d.hc = d.Hh * s * sek; d.ENc = d.EN * (0.35 + 0.65 * s); d.Lc = d.L * (0.6 + 0.4 * s); d.cx = d.x0 + V * t * d.T; d.cy = -d.z; }   // akıntı yoksa dalga yok
+        d.on = d.i < N && V > 1e-4 && s > 0.01; d.hc = d.Hh * s * sek; d.ENc = d.EN * (0.35 + 0.65 * s); d.Lc = d.L * (0.6 + 0.4 * s); d.cx = d.x0 + V * t * d.T; d.cy = -d.z; }   // akıntı yoksa dalga yok
+      KOVA.forEach(k => { k.length = 0; }); for (const d of D) { if (!d.on) continue; const b0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / BW)), b1 = Math.min(NB - 1, Math.floor((d.cx + 0.6 * d.Lc + SX / 2) / BW)); for (let b = b0; b <= b1; b++) KOVA[b].push(d); }
       const simdi = new Set();
       for (const d of D) { if (!d.on) continue;
         const i0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / SX * NX)), i1 = Math.min(NX, Math.ceil((d.cx + 0.6 * d.Lc + SX / 2) / SX * NX));

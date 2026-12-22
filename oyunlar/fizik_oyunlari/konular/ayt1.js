@@ -76,7 +76,7 @@
     data: [['Nehir genişliği', 'görevde verilir'], ['İskele boyu', 'önemsiz']],
     S0: () => ({ vk: 4, va: 3, gen: 60, kos: 0, tt: 0, durT: 0 }),
     kur(g) {
-      const dalga = FZ.akanSu(g, 32, NW, { olc: 0.8, sayi: 12 }); dalga.position.y = 0.05;   // gerçekçi akan su: dalgalar suyun kendi kabarması, köpüklü; akıntı yönünde ilerler
+      const dalga = FZ.akanSu(g, 32, NW, { olc: 0.8, sayi: 100, alanX: 32, alanZ: NW }); dalga.position.y = 0.05;   // dalgalar bütün nehre homojen dağılır (yoğunluk: Ayarlar); gerçekçi akan su: dalgalar suyun kendi kabarması, köpüklü; akıntı yönünde ilerler
       const kiyi = [1, -1].map(k => kutu(g, 32, 1, 3, 0x4d8b3a, 0, 0.5, k * (NW / 2 + 1.5)));   // çimenli kıyılar (yüksekliği tick'te gerçek ölçeğe ayarlanır)
       kiyi.forEach(k => { k.material = FZ.kiyiMat(16, 1.5); k.receiveShadow = true; });   // üstü çim, suya bakan yüzü toprak ve çakıl
       const bitki = [FZ.agac(g, 1), FZ.cali(g, 1), FZ.agac(g, 1), FZ.cali(g, 1)];   // kıyıda birkaç ağaç ve çalı (boyları tick'te gerçek ölçeğe göre)
@@ -96,7 +96,7 @@
       [[-1.8, 1, 7], [1.3, 1, 1.3], [kay + 1.9, -1, 8], [kay - 1.4, -1, 1.1]].forEach(([dx, k, m], i) => { const b = o.bitki[i]; b.scale.setScalar(m * olc); b.position.set(x0 + dx, kh, k * (NW / 2 + 0.9)); });   // ağaç 7–8 m, çalı 1,1–1,3 m (gerçek boy × ölçek)
       if (S.kos) { S.tt += dt * 3; const son = S.durT > 0 ? S.durT : S.gen / S.vk; if (S.tt >= son) { S.tt = son; S.kos = 0; } o.kayik.cek(S.tt * 0.5); }
       const x = x0 + S.va * S.tt * olc, z = z0 - S.vk * S.tt * olc; o.kayik.position.set(x, 0.06, z);
-      o.dalga.engeller = [{ x: o.kayik.position.x, z: o.kayik.position.z, r: L * 0.6 }]; o.dalga.guncelle(dt, S.va * olc * 3, o.kayik.position.x, o.kayik.position.z - 1.5);   // dalgalar kayığın çevresinde doğar, akıntı hızıyla akıntı yönünde ilerler
+      o.dalga.engeller = [{ x: o.kayik.position.x, z: o.kayik.position.z, r: L * 0.6 }]; o.dalga.guncelle(dt, S.va * olc * 3, 0, 0);   // dalgalar bütün nehirde doğar, akıntı hızıyla akıntı yönünde ilerler
       o.iz.ayarla(V3(x0, 0.1, z0), V3(x, 0.1, z));
       const b = V3(x, 0.5, z), K = 0.16;   // ok ölçeği: 1 m/s → 0,16 birim (kayığı örtmesin)
       FZ.setArrow(o.ok_, b, V3(0, 0, -1), S.vk * K); FZ.show('b2k', b.clone().add(V3(-0.5, 0, -S.vk * K - 0.3)), 1);

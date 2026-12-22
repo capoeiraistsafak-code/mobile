@@ -290,6 +290,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 .m-logo i{width:92px;height:92px;border-radius:50%;border:6px solid #F5A300;background:url(logo.png) center/cover}
 #kilit{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#3a4150,#14171e)}
 #kilit .ov-k,#ayar .ov-k{width:900px}
+#ayar .ov-k{max-height:1040px;display:flex;flex-direction:column}#ayarIc{flex:1;min-height:0;overflow-y:auto;padding-right:26px;margin-right:-26px}   /* Ayarlar sığmazsa içi kayar, Kapat/Kaydet altta sabit kalır */
 
 .sf-in{display:block;width:100%;margin-top:10px;font:800 36px Inter;padding:12px 24px;border-radius:18px;border:3px solid #556070;background:#1f232c;color:#fff;text-align:center;letter-spacing:2px}
 .sf-in:focus{outline:none;border-color:#F5C400}
@@ -301,6 +302,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 .telif{margin:22px auto 0;max-width:820px;padding:12px 20px;background:#fff6c7;border:2px solid #e6c84f;border-radius:14px;color:#111;font:500 19px/1.45 Inter;text-align:center}
 #canlEt{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:6;background:rgba(17,24,39,.85);color:#fde047;border:3px solid #fde047;border-radius:30px;font:800 26px Inter;padding:10px 26px}
 .c-ac.kisa{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.dlgSatir{margin-top:14px;background:#1f232c;border:2px solid #4b5566;border-radius:18px;padding:10px 16px;display:flex;flex-direction:column;gap:8px}#dlgOn{width:100%;height:auto;aspect-ratio:4/1;border-radius:12px;background:#0e5d8f;display:block}.dlgNot{font:600 20px Inter;color:#94a3b8;text-align:left}
 .fxSatir{display:flex;flex-direction:column;gap:8px;margin-top:14px;background:#1f232c;border:2px solid #4b5566;border-radius:18px;padding:12px 18px;text-align:left}
 .fxSatir label{font:700 24px Inter;color:#e5e7eb;display:flex;align-items:center;gap:12px;cursor:pointer}.fxSatir input{width:30px;height:30px;accent-color:#22c55e}
 #konf{position:fixed;inset:0;pointer-events:none;z-index:60}
@@ -423,17 +425,19 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="m-ayar" id="bAyar">⚙ Ayarlar</button>
     <button class="m-fs" id="bFs2">⛶ Tam ekran</button>
     <canvas id="konf"></canvas><div id="flas"></div>
-    <div id="ayar" class="hide"><div class="ov-k" style="padding:30px 56px"><div class="ov-ic" style="font-size:64px">⚙️</div><div class="ov-b" style="font-size:46px;margin-top:4px">Ayarlar</div>
+    <div id="ayar" class="hide"><div class="ov-k" style="padding:30px 56px"><div id="ayarIc"><div class="ov-ic" style="font-size:64px">⚙️</div><div class="ov-b" style="font-size:46px;margin-top:4px">Ayarlar</div>
       <div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div>
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
+      <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
       <div class="sf-et" style="margin-top:10px">🛡️ Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em"></b> <button class="btn" id="ckKopya" style="font-size:22px;padding:6px 16px;margin-left:10px">Kopyala</button> <span id="ckDurum" style="color:#94a3b8;font-size:22px"></span></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">Şifre değiştir</div>
       <div class="sf-et">Mevcut şifre</div><input class="sf-in" id="sfEski" type="password" autocomplete="off">
       <div class="sf-et">Yeni şifre (en az 4 karakter)</div><input class="sf-in" id="sfYeni" type="password" autocomplete="off">
       <div class="sf-et">Yeni şifre (tekrar)</div><input class="sf-in" id="sfYeni2" type="password" autocomplete="off">
       <div class="sf-msj" id="sfMsj"></div>
-      <div class="ov-dg" style="margin-top:12px"><button class="btn" id="sfKapat">Kapat</button><button class="btn ana" id="sfKaydet">Kaydet</button></div>
-      <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p></div></div>
+      <p class="telif">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p></div>
+      <div class="ov-dg" style="margin-top:12px;flex:none"><button class="btn" id="sfKapat">Kapat</button><button class="btn ana" id="sfKaydet">Kaydet</button></div>
+      </div></div>
     <div id="yakinda" class="hide"><div class="ov-k" style="width:900px"><div class="ov-ic">🛠</div><div class="ov-b" id="ykAd" style="font-size:50px"></div>
       <div class="ov-t">Bu konunun oyunu henüz hazır değil. Yakında eklenecek.</div><div class="ov-dg"><button class="btn ana" id="ykTamam">Tamam</button></div></div></div>
     <p class="telifAlt">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
@@ -1487,8 +1491,8 @@ $('kSifre').addEventListener('keydown', e => { if (e.key === 'Enter') kilitGir()
 $('kGoster').onclick = () => { const i = $('kSifre'); i.type = i.type === 'password' ? 'text' : 'password'; $('kGoster').textContent = i.type === 'password' ? '👁 Göster' : '🙈 Gizle'; i.focus(); };
 setTimeout(() => { try { $('kSifre').focus(); } catch (e) {} }, 300);
 const sfMsj = (t, iyi) => { const m = $('sfMsj'); m.textContent = t; m.className = 'sf-msj ' + (iyi ? 'iyi' : 'hata'); };
-$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); setTimeout(() => $('sfEski').focus(), 50); };
-$('sfKapat').onclick = () => { SFX.click(); $('ayar').classList.add('hide'); };
+$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); dlgAc(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); setTimeout(() => $('sfEski').focus(), 50); };
+$('sfKapat').onclick = () => { SFX.click(); $('ayar').classList.add('hide'); DLG.acik = false; };
 $('ckKopya').onclick = () => { const k = cihazKodu(); try { navigator.clipboard.writeText(k).then(() => sfMsj('Cihaz kodu kopyalandı.', true), () => sfMsj('Kodu elle yazın: ' + k)); } catch (e) { sfMsj('Kodu elle yazın: ' + k); } };
 $('sfKaydet').onclick = () => { const e = $('sfEski').value, y = $('sfYeni').value, y2 = $('sfYeni2').value;
   if (!sifreDogru(e)) { SFX.bad(); return sfMsj('Mevcut şifre yanlış.'); }
@@ -1700,6 +1704,20 @@ function fxYanlis() { if (!FX.yanlis) return; const f = $('flas'); f.classList.a
 function fxAyarKur() { [['fxDogru', 'dogru', 'ch_fxDogru'], ['fxYanlis', 'yanlis', 'ch_fxYanlis']].forEach(([id, k, ls]) => { const c = $(id); if (!c) return; c.checked = FX[k];
   c.onchange = () => { FX[k] = c.checked; try { localStorage.setItem(ls, c.checked ? '1' : '0'); } catch (e) {} if (c.checked) (k === 'dogru' ? fxDogru : fxYanlis)(); }; }); }
 setTimeout(fxAyarKur);
+// ---- Dalga yoğunluğu (Ayarlar) + canlı ön izleme: küçük ayrı bir 3D sahnede akan nehir; yalnız Ayarlar açıkken çizilir ----
+const DLG = { r: null, sc: null, cam: null, su: null, son: 0, acik: false };
+function dlgOnKur() { if (DLG.r) return; const T = THREE, cv = $('dlgOn');
+  DLG.r = new T.WebGLRenderer({ canvas: cv, antialias: true }); DLG.r.setPixelRatio(1); DLG.r.setSize(760, 190, false); DLG.r.setClearColor(0x14171e);
+  DLG.sc = new T.Scene(); DLG.sc.add(new T.HemisphereLight(0xffffff, 0x445566, 1.1)); const gs = new T.DirectionalLight(0xffffff, 1.3); gs.position.set(4, 10, 6); DLG.sc.add(gs);
+  DLG.cam = new T.PerspectiveCamera(32, 4, 0.1, 100); DLG.cam.position.set(0, 9.5, 6.2); DLG.cam.lookAt(0, 0, 0.3);
+  const g = new T.Group(); DLG.sc.add(g);
+  DLG.su = FZ.akanSu(g, 20, 5, { olc: 0.8, sayi: 31, alanX: 20, alanZ: 5 });   // ayt1 nehriyle aynı yoğunluk (100 dalga / 32 × 10 m → 31 dalga / 20 × 5 m)
+  for (const z of [-3.2, 3.2]) { const k = new T.Mesh(new T.BoxGeometry(20, 0.5, 1.4), new T.MeshLambertMaterial({ color: 0x4d8a3a })); k.position.set(0, 0.05, z); g.add(k); } }   // iki yeşil kıyı
+function dlgDongu(t) { if (!DLG.acik) return; const dt = Math.min(0.05, (t - (DLG.son || t)) / 1000); DLG.son = t;
+  DLG.su.guncelle(dt, 1.6, 0, 0); DLG.r.render(DLG.sc, DLG.cam); requestAnimationFrame(dlgDongu); }
+function dlgYaz() { const v = Math.round(FZ.dalgaOrani * 100); $('dlgKay').value = v; $('dlgYuzde').textContent = '%' + v; }
+$('dlgKay').oninput = () => { FZ.dalgaOrani = +$('dlgKay').value / 100; dlgYaz(); try { localStorage.setItem('ch_dalga', String(FZ.dalgaOrani)); } catch (e) {} };
+function dlgAc() { try { dlgOnKur(); dlgYaz(); DLG.acik = true; DLG.son = 0; requestAnimationFrame(dlgDongu); } catch (e) { console.warn('dalga ön izleme', e); } }
 setTimeout(() => { const b = $('canlEt'); if (b) b.onclick = () => CANL.bitir && CANL.bitir(); const c = $('fxCanl'); if (c) { c.checked = CANL.acik; c.onchange = () => { CANL.acik = c.checked; try { localStorage.setItem('ch_canl', c.checked ? '1' : '0'); } catch (e) {} }; } });
 function answer(k) {
   const Q = GAME.q; if (!Q || Q.answered || Q._onizle) return; Q.answered = true;
@@ -2030,7 +2048,7 @@ window.kayCubuk = kayCubuk;
   for (const [t, gor, L, U, Y, B, TR] of is) { if (t.classList.contains('hide') === gor) t.classList.toggle('hide', !gor); if (!gor) continue;   // yalnız değişen değer yazılır
     const st = t.style, fs = t.firstChild.style; if (st.left !== L) st.left = L; if (st.top !== U) st.top = U; if (st.height !== Y) st.height = Y; if (fs.height !== B) fs.height = B; if (fs.transform !== TR) fs.transform = TR; }
   requestAnimationFrame(kcbDongu); })();
-kayCubuk($('qGovde'), 44, $('qc')); kayCubuk($('sol')); kayCubuk($('ntIc'), 0, $('notlar'));
+kayCubuk($('ayarIc'), 0, $('ayar').firstElementChild); kayCubuk($('qGovde'), 44, $('qc')); kayCubuk($('sol')); kayCubuk($('ntIc'), 0, $('notlar'));
 
 
 $('bNot').onclick = () => { SFX.click(); notAc(); };
