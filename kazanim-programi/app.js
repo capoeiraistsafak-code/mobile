@@ -12266,7 +12266,38 @@ function tamEkranGuncelle() {
   b.title = t ? 'Tam ekrandan çık (Esc)' : 'Tam ekran (çıkmak için Esc)';
   b.querySelector('span').textContent = t ? 'Tam ekrandan çık' : 'Tam ekran';
 }
+// --- Ekran döndürme kilidi: ekran o anki yönünde kalır. Tarayıcılar buna yalnız tam ekranda izin verir;
+//     gerekirse önce tam ekrana geçilir, tam ekrandan çıkınca kilit de kalkar. ---
+let yonKilitli = false;
+function yonKilitGuncelle() {
+  const b = $('#btnYonKilit');
+  if (!b) return;
+  b.classList.toggle('kilitli', yonKilitli);
+  b.setAttribute('aria-pressed', String(yonKilitli));
+  b.title = yonKilitli ? 'Ekran döndürme kilitli (açmak için dokunun)' : 'Ekran döndürmeyi kilitle';
+  b.setAttribute('aria-label', b.title);
+}
+async function yonKilitDegistir() {
+  const o = screen.orientation;
+  if (yonKilitli) {
+    try { o.unlock(); } catch { /* zaten açık */ }
+    yonKilitli = false; yonKilitGuncelle(); toast('Ekran döndürme serbest.');
+    return;
+  }
+  if (!o || !o.lock) { toast('Bu tarayıcı ekranı kilitleyemiyor. Cihazınızın kendi döndürme kilidini kullanın.', 4000); return; }
+  const yon = o.type;   // tam ekrana geçerken yön değişse bile basıldığı andaki yön esas alınır
+  try {
+    if (!tamEkranda()) { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+    await o.lock(yon);
+    yonKilitli = true; toast(`Ekran ${yon.startsWith('landscape') ? 'yatay' : 'dikey'} yönde kilitlendi.`);
+  } catch { yonKilitli = false; toast('Bu cihaz ekranı kilitlemeye izin vermedi. Cihazınızın kendi döndürme kilidini kullanın.', 4000); }
+  yonKilitGuncelle();
+}
 function tamEkranOlaylari() {
+  $('#btnYonKilit')?.addEventListener('click', yonKilitDegistir);
+  const kilitBirak = () => { if (!tamEkranda() && yonKilitli) { yonKilitli = false; yonKilitGuncelle(); } };
+  document.addEventListener('fullscreenchange', kilitBirak);
+  document.addEventListener('webkitfullscreenchange', kilitBirak);
   $('#btnTamEkran')?.addEventListener('click', tamEkranDegistir);
   document.addEventListener('fullscreenchange', tamEkranGuncelle);
   document.addEventListener('webkitfullscreenchange', tamEkranGuncelle);

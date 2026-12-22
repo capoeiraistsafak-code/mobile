@@ -1221,7 +1221,7 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .moduller { flex-wrap: nowrap; gap: 6px; }
 .moduller button { padding: 6px 12px 6px 6px; font-size: 14px; gap: 7px; flex: none; }
 .moduller button > span { display: block; white-space: nowrap; line-height: 1.15; text-align: left; }
-@media (max-width: 1250px) and (min-width: 861px) {
+@media (max-width: 1380px) and (min-width: 861px) {
   .ust-cubuk { flex-wrap: wrap; } .ust-sag { margin-left: auto; }
   .moduller { order: 3; flex-basis: 100%; justify-content: center; }
 }
@@ -1490,8 +1490,14 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 #btnTamEkran.acik .te-ac { display: none; }
 #btnTamEkran.acik .te-kapa { display: inline; }
 #btnTamEkran.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+/* Ekran döndürme kilidi */
+#btnYonKilit .yk-kilitli, #btnYonKilit.kilitli .yk-acik { display: none; }
+#btnYonKilit.kilitli .yk-kilitli { display: inline; }
+#btnYonKilit.kilitli { background: #F5C400; border-color: #F5C400; color: #141414; }
 @media (max-width: 1500px) { #btnTamEkran span { display: none; } }
-@media (max-width: 1400px) and (min-width: 1251px) { .ust-sag .ust-btn span { display: none; } }
+@media (max-width: 1640px) and (min-width: 1381px) { .ust-sag .ust-btn span { display: none; } }
+@media (max-width: 400px) { .ust-cubuk .ust-sag { gap: 4px; } .ust-cubuk .ust-sag .ust-btn { padding: 6px; } .ust-cubuk .brand { gap: 6px; } }
+@media (max-width: 350px) { .ust-cubuk .ust-sag { gap: 2px; } .ust-cubuk .ust-sag .ust-btn { padding: 4px; } }
 
 /* Çizim modu — Fizik oyunlarındaki kalem sistemi, Kritik teması + sağ kenar paneli */
 #btnCizim.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }

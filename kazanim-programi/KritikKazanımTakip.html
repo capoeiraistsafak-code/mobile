@@ -1249,7 +1249,7 @@ dialog { border-radius: 18px; border: 1px solid var(--line); }
 .moduller { flex-wrap: nowrap; gap: 6px; }
 .moduller button { padding: 6px 12px 6px 6px; font-size: 14px; gap: 7px; flex: none; }
 .moduller button > span { display: block; white-space: nowrap; line-height: 1.15; text-align: left; }
-@media (max-width: 1250px) and (min-width: 861px) {
+@media (max-width: 1380px) and (min-width: 861px) {
   .ust-cubuk { flex-wrap: wrap; } .ust-sag { margin-left: auto; }
   .moduller { order: 3; flex-basis: 100%; justify-content: center; }
 }
@@ -1518,8 +1518,14 @@ body[data-modul="analiz"] nav.an-alt-menu { display: flex; }
 #btnTamEkran.acik .te-ac { display: none; }
 #btnTamEkran.acik .te-kapa { display: inline; }
 #btnTamEkran.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+/* Ekran döndürme kilidi */
+#btnYonKilit .yk-kilitli, #btnYonKilit.kilitli .yk-acik { display: none; }
+#btnYonKilit.kilitli .yk-kilitli { display: inline; }
+#btnYonKilit.kilitli { background: #F5C400; border-color: #F5C400; color: #141414; }
 @media (max-width: 1500px) { #btnTamEkran span { display: none; } }
-@media (max-width: 1400px) and (min-width: 1251px) { .ust-sag .ust-btn span { display: none; } }
+@media (max-width: 1640px) and (min-width: 1381px) { .ust-sag .ust-btn span { display: none; } }
+@media (max-width: 400px) { .ust-cubuk .ust-sag { gap: 4px; } .ust-cubuk .ust-sag .ust-btn { padding: 6px; } .ust-cubuk .brand { gap: 6px; } }
+@media (max-width: 350px) { .ust-cubuk .ust-sag { gap: 2px; } .ust-cubuk .ust-sag .ust-btn { padding: 4px; } }
 
 /* Çizim modu — Fizik oyunlarındaki kalem sistemi, Kritik teması + sağ kenar paneli */
 #btnCizim.acik { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
@@ -1944,6 +1950,7 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
     <button type="button" id="btnAra" class="ust-btn" title="Hızlı arama: öğrenci, sınıf, sınav, personel, aday… (Ctrl + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg> <span>Ara</span></button>
     <button type="button" id="btnCizim" class="ust-btn" title="Çizim modu (kapatmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg> <span>Çizim</span></button>
     <button type="button" id="btnTamEkran" class="ust-btn" title="Tam ekran (çıkmak için Esc)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="te-ac" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="te-kapa" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg> <span>Tam ekran</span></button>
+    <button type="button" id="btnYonKilit" class="ust-btn" title="Ekran döndürmeyi kilitle" aria-label="Ekran döndürmeyi kilitle" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5A9 9 0 0 1 19 5.6M20.5 13.5A9 9 0 0 1 5 18.4M19.6 2v4h-4M4.4 22v-4h4"/><rect x="8.3" y="11" width="7.4" height="5.6" rx="1.2" fill="currentColor" stroke="none"/><path class="yk-acik" d="M9.8 11V8.8a2.2 2.2 0 0 1 4.2-.9"/><path class="yk-kilitli" d="M9.8 11V9.4a2.2 2.2 0 0 1 4.4 0V11"/></svg></button>
     <button type="button" id="btnAyarlar" class="ust-btn" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
     <button type="button" id="btnCikis" class="ust-btn cikis-btn" title="Şifre ekranına dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg> <span>Çıkış</span></button>
     </div>
@@ -14979,7 +14986,38 @@ function tamEkranGuncelle() {
   b.title = t ? 'Tam ekrandan çık (Esc)' : 'Tam ekran (çıkmak için Esc)';
   b.querySelector('span').textContent = t ? 'Tam ekrandan çık' : 'Tam ekran';
 }
+// --- Ekran döndürme kilidi: ekran o anki yönünde kalır. Tarayıcılar buna yalnız tam ekranda izin verir;
+//     gerekirse önce tam ekrana geçilir, tam ekrandan çıkınca kilit de kalkar. ---
+let yonKilitli = false;
+function yonKilitGuncelle() {
+  const b = $('#btnYonKilit');
+  if (!b) return;
+  b.classList.toggle('kilitli', yonKilitli);
+  b.setAttribute('aria-pressed', String(yonKilitli));
+  b.title = yonKilitli ? 'Ekran döndürme kilitli (açmak için dokunun)' : 'Ekran döndürmeyi kilitle';
+  b.setAttribute('aria-label', b.title);
+}
+async function yonKilitDegistir() {
+  const o = screen.orientation;
+  if (yonKilitli) {
+    try { o.unlock(); } catch { /* zaten açık */ }
+    yonKilitli = false; yonKilitGuncelle(); toast('Ekran döndürme serbest.');
+    return;
+  }
+  if (!o || !o.lock) { toast('Bu tarayıcı ekranı kilitleyemiyor. Cihazınızın kendi döndürme kilidini kullanın.', 4000); return; }
+  const yon = o.type;   // tam ekrana geçerken yön değişse bile basıldığı andaki yön esas alınır
+  try {
+    if (!tamEkranda()) { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+    await o.lock(yon);
+    yonKilitli = true; toast(`Ekran ${yon.startsWith('landscape') ? 'yatay' : 'dikey'} yönde kilitlendi.`);
+  } catch { yonKilitli = false; toast('Bu cihaz ekranı kilitlemeye izin vermedi. Cihazınızın kendi döndürme kilidini kullanın.', 4000); }
+  yonKilitGuncelle();
+}
 function tamEkranOlaylari() {
+  $('#btnYonKilit')?.addEventListener('click', yonKilitDegistir);
+  const kilitBirak = () => { if (!tamEkranda() && yonKilitli) { yonKilitli = false; yonKilitGuncelle(); } };
+  document.addEventListener('fullscreenchange', kilitBirak);
+  document.addEventListener('webkitfullscreenchange', kilitBirak);
   $('#btnTamEkran')?.addEventListener('click', tamEkranDegistir);
   document.addEventListener('fullscreenchange', tamEkranGuncelle);
   document.addEventListener('webkitfullscreenchange', tamEkranGuncelle);
