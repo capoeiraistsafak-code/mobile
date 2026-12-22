@@ -23,6 +23,7 @@
 // =====================================================================================
 (function () {
   const T = window.THREE, FZ = window.FZ;
+  const LED_ZAMAN = { value: 0 };   // bütün LED rotaların ortak zamanı (ekran kartına giden tek sayı)
   class LedRota {
     constructor(ayar) {
       this.ayar = Object.assign({
@@ -64,7 +65,17 @@
       const cek = new T.InstancedMesh(G.cek, new T.MeshBasicMaterial({ toneMapped: false, depthWrite: false, transparent: true, side: T.DoubleSide }), N);   // beyaz çekirdek
       const isik = (geo, tx, ek) => new T.InstancedMesh(geo, new T.MeshBasicMaterial({ map: tx, toneMapped: false, transparent: true, depthWrite: false, side: T.DoubleSide, blending: ek ? T.AdditiveBlending : T.NormalBlending }), N);   // iç hale normal karışım: renk açık zeminde de beyaza dönmez
       const ic = isik(G.ic, this.doku('ic', 1 / A.icOran, 1, [12, 6, 2]), false), dis = isik(G.dis, this.doku('dis', 1 / A.disOran, 1, [16, 8]), true);
-      [cek, ic, dis].forEach((m, j) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false;
+      // AKAN IŞIK EKRAN KARTINDA: her okun parlaklığı (k) ekran kartında, okun sıra numarası ve zamandan hesaplanır; işlemci her karede yalnız zamanı gönderir
+      const katman = [[0.8, 0.25], [0.85, 0.3], [0.6 * A.disGuc, 0.4 * A.disGuc]];   // parlaklık = a + b × k (çekirdek, iç hale, dış hale)
+      [cek, ic, dis].forEach((m, j) => { const [ka, kb] = katman[j];
+        m.material.onBeforeCompile = sh => { sh.uniforms.uLedT = LED_ZAMAN;
+          sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float uLedT;\nvoid main() {').replace('#include <color_vertex>', `#include <color_vertex>
+            #ifdef USE_COLOR
+            { float s = 0.5 + 0.5 * cos(6.2831853 * (float(gl_InstanceID) / ${A.dalgaBoy.toFixed(3)} - uLedT * ${A.akisHizi.toFixed(3)})), k = ${A.enAz.toFixed(3)} + ${(1 - A.enAz).toFixed(3)} * s * s;
+              vColor.rgb *= ${ka.toFixed(4)} + ${kb.toFixed(4)} * k; }
+            #endif`); };
+        m.material.customProgramCacheKey = () => 'ledRota' + j;
+        m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false;
         m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); d.add(m); });
       const M4 = new T.Matrix4(), P = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), nrm = new T.Vector3(), C = new T.Color(), beyaz = new T.Color(0xffffff);
       // lambaları yol boyunca diz: düzlemin normali yolun kendisinden bulunur (yatay yol → yukarı, düşey düzlemdeki atış → z)
@@ -84,12 +95,12 @@
         cek.count = ic.count = dis.count = say; [cek, ic, dis].forEach(m => { m.instanceMatrix.needsUpdate = true; }); return d;
       };
       d.ayarla = (a, b) => d.ciz([a, b]);
+      let sonRenk = -1;
       cek.onBeforeRender = () => {   // akan ışık: parlaklık dalgası gidiş yönünde ilerler (lazerdeki katman renkleriyle aynı)
-        const t = performance.now() / 1000, renk = d.material.color;
-        for (let i = 0; i < cek.count; i++) { const s = 0.5 + 0.5 * Math.cos(2 * Math.PI * (i / A.dalgaBoy - t * A.akisHizi)), k = A.enAz + (1 - A.enAz) * s * s;
-          C.copy(renk).lerp(beyaz, 0.75).multiplyScalar(0.8 + 0.25 * k); cek.setColorAt(i, C);    // çekirdek: bembeyaz
-          C.copy(renk).multiplyScalar(0.85 + 0.3 * k); ic.setColorAt(i, C);      // iç hale: okun renginde güçlü ışıltı
-          C.copy(renk).multiplyScalar(A.disGuc * (0.6 + 0.4 * k)); dis.setColorAt(i, C); }          // dış hale: az pırıltı
+        LED_ZAMAN.value = performance.now() / 1000;   // her karede yalnız zaman (parlaklığı ekran kartı hesaplar)
+        const renk = d.material.color, hx = renk.getHex(); if (hx === sonRenk) return; sonRenk = hx;   // temel renkler yalnız renk değişince yazılır
+        C.copy(renk).lerp(beyaz, 0.75); for (let i = 0; i < N; i++) cek.setColorAt(i, C);   // çekirdek: bembeyaz
+        for (let i = 0; i < N; i++) { ic.setColorAt(i, renk); dis.setColorAt(i, renk); }   // iç ve dış hale: okun renginde
         [cek, ic, dis].forEach(m => { m.instanceColor.needsUpdate = true; });
       };
       return d;
