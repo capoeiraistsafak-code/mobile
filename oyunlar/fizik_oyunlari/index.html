@@ -774,11 +774,7 @@ const G1 = new THREE.Group(); scene.add(G1);
 const R1 = 2.5, Y1 = 0.34, A_REL = -Math.PI / 2, D_REL = V3(1, 0, 0), P_REL = V3(0, Y1, -R1), TGT = 5.4;
 { const peg = mesh(new THREE.CylinderGeometry(0.18, 0.18, Y1 + 0.3, 20), 0x9ca3af); peg.position.y = (Y1 + 0.3) / 2; G1.add(peg); }
 const rocket = new THREE.Group(); G1.add(rocket);
-{ const body = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.8, 20), 0xf8fafc); rocket.add(body);
-  const nose = mesh(new THREE.ConeGeometry(0.2, 0.42, 20), 0xef4444); nose.position.y = 0.61; rocket.add(nose);
-  const win = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16), 0x38bdf8); win.rotation.x = Math.PI / 2; win.position.set(0, 0.12, 0.19); rocket.add(win);
-  for (let i = 0; i < 3; i++) { const fin = mesh(new THREE.BoxGeometry(0.04, 0.32, 0.22), 0xef4444); const a = i / 3 * TAU; fin.position.set(Math.sin(a) * 0.28, -0.32, Math.cos(a) * 0.28); fin.rotation.y = a; rocket.add(fin); }
-  const noz = mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.12, 16), 0x475569); noz.position.y = -0.46; rocket.add(noz); }
+(window.ARACLAR = window.ARACLAR || []).push(() => { const r = FZ.roket(rocket, 1.34, 0.2); r.position.y = 0.15; });
 const rope = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8), 0xf8fafc, { edge: false }); G1.add(rope);
 const ring1 = (() => { const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU; pts.push(V3(Math.cos(a) * R1, 0.02, Math.sin(a) * R1)); }
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.18, gapSize: 0.14 })); l.computeLineDistances(); return l; })(); G1.add(ring1);
@@ -861,21 +857,11 @@ const G2 = new THREE.Group(); scene.add(G2); G2.userData.cevre = 'pist';
 const LANES = [{ r: 1.4, R: 10, c: 0xef4444, hex: '#ef4444', ad: 'Kırmızı', w: '1', a: '10' }, { r: 2.8, R: 20, c: 0x22c55e, hex: '#22c55e', ad: 'Yeşil', w: F('1', '2'), a: '5' }, { r: 4.2, R: 30, c: 0x3b82f6, hex: '#3b82f6', ad: 'Mavi', w: F('1', '3'), a: '3,3' }];
 const A0 = Math.PI / 2, W_RED = TAU / 6;            // kırmızı bir turu 6 s'de atar (π = 3 ile T = 2πr/v = 6 s)
 LANES.forEach((L, i) => {
-  const road = mesh(new THREE.RingGeometry(L.r - 0.34, L.r + 0.34, 120), 0x4b5563, { cast: false, edge: false }); road.rotation.x = -Math.PI / 2; road.position.y = 0.01; G2.add(road);
+  const road = mesh(new THREE.RingGeometry(L.r - 0.34, L.r + 0.34, 120), 0xffffff, { cast: false, edge: false }); (window.ARACLAR = window.ARACLAR || []).push(() => { road.material.map = FZ.asfalt(); road.material.roughness = 0.95; const P = road.geometry.attributes.position, V = road.geometry.attributes.uv; for (let i = 0; i < V.count; i++) V.setXY(i, P.getX(i) * 0.9, P.getY(i) * 0.9); V.needsUpdate = true; road.material.needsUpdate = true; }); road.rotation.x = -Math.PI / 2; road.position.y = 0.01; G2.add(road);
   const pts = []; for (let j = 0; j <= 160; j++) { const a = j / 160 * TAU; pts.push(V3(Math.cos(a) * L.r, 0.02, Math.sin(a) * L.r)); }
   const cl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.16, gapSize: 0.16 })); cl.computeLineDistances(); G2.add(cl);
   const car = new THREE.Group(); G2.add(car); L.car = car;
-  { const P = (geo, c, x, y, z, o) => { const m = mesh(geo, c, o); m.position.set(x, y, z); car.add(m); return m; };   // yarış arabası (formula tipi), +x ileri
-    P(new THREE.BoxGeometry(0.62, 0.14, 0.26), L.c, -0.02, 0.2, 0);                               // gövde
-    const burun = P(new THREE.ConeGeometry(0.1, 0.36, 12), L.c, 0.46, 0.18, 0); burun.rotation.z = -Math.PI / 2;
-    P(new THREE.BoxGeometry(0.1, 0.03, 0.56), 0x111827, 0.6, 0.11, 0);                            // ön kanat
-    P(new THREE.BoxGeometry(0.1, 0.03, 0.46), 0x111827, -0.38, 0.42, 0); P(new THREE.BoxGeometry(0.04, 0.2, 0.03), 0x111827, -0.38, 0.32, 0.18); P(new THREE.BoxGeometry(0.04, 0.2, 0.03), 0x111827, -0.38, 0.32, -0.18); // arka kanat
-    P(new THREE.BoxGeometry(0.24, 0.12, 0.2), L.c, -0.18, 0.3, 0);                                // motor kapağı
-    P(new THREE.SphereGeometry(0.08, 14, 10), 0xf8fafc, 0.05, 0.33, 0);                           // kask
-    P(new THREE.BoxGeometry(0.05, 0.03, 0.12), 0x111827, 0.1, 0.34, 0, { edge: false });          // vizör
-    for (const [x, z, r] of [[0.32, 0.22, 0.09], [0.32, -0.22, 0.09], [-0.27, 0.23, 0.11], [-0.27, -0.23, 0.11]]) {
-      const wh = P(new THREE.CylinderGeometry(r, r, 0.1, 18), 0x111111, x, r, z, { edge: false }); wh.rotation.x = Math.PI / 2;
-      const jt = P(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.105, 12), 0xcbd5e1, x, r, z, { edge: false }); jt.rotation.x = Math.PI / 2; } }
+  (window.ARACLAR = window.ARACLAR || []).push(() => { FZ.arabaBoy(car, L.c, 1.05); });   // her yerdeki araba, +x ileri
   L.vA = arrow(0x22c55e); L.aA = arrow(0xa855f7); L.vA.tid = 'v' + i; L.aA.tid = 'a' + i; L.w_ = W_RED * LANES[0].R / L.R;
   L.wedge = mesh(new THREE.RingGeometry(L.r - 0.34, L.r + 0.34, 8, 1, 0, 0.1), L.c, { op: 0.45, cast: false, edge: false }); L.wedge.rotation.x = -Math.PI / 2; L.wedge.position.y = 0.025; G2.add(L.wedge);
   tag('c' + i, '', L.hex, '#fff', true); tag('cr' + i, `r = ${L.R} m`, L.hex, '#fff', true);
@@ -1062,14 +1048,21 @@ function coaster(s) {
   const f = V3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), u = V3(-f.y, f.x, 0).normalize();
   return { p, f, u };
 }
-{ for (const off of [-0.3, 0.3]) { const pts = ROLL.P.filter((_, i) => i % 3 === 0).map(q => V3(q[0], q[1], q[2] + off)); pts.push(V3(R_WALL, R_TY, -R_Z + off));
+{ const ayak = (x, y, z, r = 0.09) => { const po = mesh(new THREE.CylinderGeometry(r * 0.85, r, y - 0.2, 14), 0xf59e0b, { edge: false }); po.position.set(x, (y - 0.2) / 2, z); const kd = mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 14), 0xa8a39a, { edge: false }); kd.position.set(x, 0.06, z); G4.add(po, kd); };   // boru ayak ve beton kaide
+  { const oz = []; for (let i = 0; i < ROLL.P.length; i += 6) { const c = coaster(ROLL.S[i]); oz.push(c.p.clone().addScaledVector(c.u, -0.2)); } G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(oz), 900, 0.085, 10, false), 0xd97706, { edge: false }));   // alttaki kalın taşıyıcı boru
+    const son = ROLL.S[ROLL.S.length - 1], nB = Math.floor(son / 0.42), bg = new THREE.CylinderGeometry(0.026, 0.026, 1, 8), bag = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 }), nB * 3), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0);
+    for (let i = 0; i < nB; i++) { const c = coaster((i + 0.5) * 0.42), alt = c.p.clone().addScaledVector(c.u, -0.2), sol = c.p.clone().add(V3(0, 0, -0.3)), sag = c.p.clone().add(V3(0, 0, 0.3)); [[sol, sag], [sol, alt], [sag, alt]].forEach(([A, B], k) => { const d = B.clone().sub(A), L = d.length(); bag.setMatrixAt(i * 3 + k, m4.compose(A.clone().add(B).multiplyScalar(0.5), q.setFromUnitVectors(Y, d.normalize()), V3(1, L, 1))); }); }
+    bag.castShadow = true; G4.add(bag); }   // V biçimli bağlar: rayları taşıyıcı boruya bağlar
+  for (const off of [-0.3, 0.3]) { const pts = ROLL.P.filter((_, i) => i % 3 === 0).map(q => V3(q[0], q[1], q[2] + off)); pts.push(V3(R_WALL, R_TY, -R_Z + off));
     G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1400, 0.06, 8, false), 0x94a3b8, { edge: false })); }
-  for (let x = HX0 + 0.4; x <= HX1 - 0.6; x += 1.5) { const y = R_hill(x); const po = mesh(new THREE.BoxGeometry(0.18, y, 0.18), 0xf59e0b); po.position.set(x, y / 2, R_Z); G4.add(po); }
-  { const po = mesh(new THREE.BoxGeometry(0.18, R_TY, 0.18), 0xf59e0b); po.position.set(-1.0, R_TY / 2, R_Z); G4.add(po); }
-  for (const x of [-R_RC * 1.08, R_RC * 1.08]) { const po = mesh(new THREE.BoxGeometry(0.2, R_CY, 0.2), 0xf59e0b); po.position.set(x, R_CY / 2, x < 0 ? -0.2 : 0.2); G4.add(po); }
-  for (const x of [2.6, 4.6, 6.6, 8.4]) { const po = mesh(new THREE.BoxGeometry(0.18, R_TY, 0.18), 0xf59e0b); po.position.set(x, R_TY / 2, -R_Z); G4.add(po); }
+  for (let x = HX0 + 0.4; x <= HX1 - 0.6; x += 1.5) { ayak(x, R_hill(x), R_Z); }
+  ayak(-1.0, R_TY, R_Z);
+  for (const x of [-R_RC * 1.08, R_RC * 1.08]) ayak(x + Math.sign(x) * 0.12, R_CY + 0.2, x < 0 ? -0.2 : 0.2, 0.11);
+  for (const x of [2.6, 4.6, 6.6, 8.4]) ayak(x, R_TY, -R_Z);
   // başlangıç kulesi
-  const tw = mesh(new THREE.BoxGeometry(1.2, R_H0 - 0.05, 1.2), 0x64748b); tw.position.set(HX0 - 0.3, (R_H0 - 0.05) / 2, R_Z); G4.add(tw);
+  { const H = R_H0 - 0.35, cx = HX0 - 0.3, bg = (A, B, r) => { const d = B.clone().sub(A), L = d.length(), c = mesh(new THREE.CylinderGeometry(r, r, L, 8), 0xe5e7eb, { edge: false }); c.position.copy(A).add(B).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G4.add(c); }, K = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], nK = Math.round(H / 1.1);   // kafes çelik kule
+    K.forEach(([a, b], i) => { const [c, d] = K[(i + 1) % 4]; bg(V3(cx + a, 0, R_Z + b), V3(cx + a, H, R_Z + b), 0.05); for (let k = 0; k < nK; k++) { const y0 = H * k / nK, y1 = H * (k + 1) / nK; bg(V3(cx + a, y1, R_Z + b), V3(cx + c, y1, R_Z + d), 0.026); bg(V3(cx + a, y0, R_Z + b), V3(cx + c, y1, R_Z + d), 0.02); bg(V3(cx + c, y0, R_Z + d), V3(cx + a, y1, R_Z + b), 0.02); } });
+    const pl = mesh(new THREE.BoxGeometry(1.3, 0.08, 1.5), 0x64748b); pl.position.set(cx, H + 0.04, R_Z); G4.add(pl); }
   // istasyon: peron, çatı, tabela
   const pr = mesh(new THREE.BoxGeometry(5.2, 0.5, 1.3), 0xcbd5e1); pr.position.set(R_WALL - 2.6, 0.25, -1.55); G4.add(pr);
   for (const x of [R_WALL - 4.8, R_WALL - 0.4]) { const c = mesh(new THREE.BoxGeometry(0.16, 2.1, 0.16), 0x475569); c.position.set(x, 1.55, -1.95); G4.add(c); }
@@ -1087,7 +1080,7 @@ const rLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, R_C
 rLine.computeLineDistances(); G4.add(rLine);
 const cDot = mesh(new THREE.SphereGeometry(0.11, 16, 12), 0xF5C400, { cast: false }); cDot.position.set(0, R_CY, 0); G4.add(cDot);
 const wagon = new THREE.Group(); G4.add(wagon);
-const ARACLAR = window.ARACLAR = [() => { FZ.hizTreni(wagon); }];   // hız treni modeli kit.js yüklenince kurulur
+(window.ARACLAR = window.ARACLAR || []).push(() => { FZ.hizTreni(wagon); });   // hız treni modeli kit.js yüklenince kurulur
 const t4n = arrow(0xfb923c), t4g = arrow(0xef4444), t4v = arrow(0x22c55e), t4a = arrow(0xa855f7), t4t = arrow(0xa855f7);
 t4n.tid = 't4n'; t4g.tid = 't4g'; t4v.tid = 't4v'; t4a.tid = 't4a'; t4t.tid = 't4at';
 tag('t4n', 'N', '#ea580c'); tag('t4g', 'mg', '#dc2626'); tag('t4v', 'v', '#16a34a'); tag('t4a', 'a', '#9333ea'); tag('t4m', 'merkez', '#F5C400', '#1f232c');

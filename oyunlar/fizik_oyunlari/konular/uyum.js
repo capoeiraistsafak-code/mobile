@@ -113,7 +113,7 @@
     S0: () => ({ t: 0, kos: 1, x: -2.2, dal: [], son: 0, etk: '' }),
     kur(g) {
       const T = {};
-      kutu(g, 15, 0.04, 2.2, 0x374151, 0, 0.02, 0, { edge: false }); for (let i = -7; i <= 7; i++) kutu(g, 0.5, 0.01, 0.08, 0xf8fafc, i, 0.05, 0, { edge: false });
+      FZ.yol(g, 15, 2.2);
       T.amb = FZ.araba(g, 0xf8fafc); T.amb.scale.setScalar(0.8);
       const isik = kutu(T.amb, 0.25, 0.1, 0.5, 0xdc2626, -0.15, 1.02, 0, { edge: false }); isik.material.emissive = new THREE.Color(0xdc2626); isik.material.emissiveIntensity = 0.8; T.isik = isik;
       [-1, 1].forEach(s => { kutu(T.amb, 0.3, 0.08, 0.01, 0xdc2626, -0.3, 0.55, s * 0.47, { edge: false }); kutu(T.amb, 0.08, 0.3, 0.01, 0xdc2626, -0.3, 0.55, s * 0.47, { edge: false }); });   // kırmızı haç
@@ -202,15 +202,15 @@
   ]);
 
   // ================= G) Sahne doğru, soru başka düzeneği anlatıyordu → soru sahneye göre yeniden yazıldı =================
-  // AYT Momentum (vagon rayı): "topun duvara çarpması" → vagonların çarpışmasında itme
+  // AYT Momentum (araba yolu): "topun duvara çarpması" → arabaların çarpışmasında itme
   YAZ('AYT7-k', '0,5 kg\'lık top duvara', { do: S => Object.assign(S, { m1: 3, v1: 4, m2: 1, v2: 0, yapis: 1, x1: -5, x2: 1, kos: 0, carpti: 0 }),
     q: { goster: S => Object.assign(S, { m1: 3, v1: 4, m2: 1, v2: 0, yapis: 1, x1: -5, x2: 1, carpti: 0, kos: 1 }),
-      t: '3 kg\'lık vagon 4 m/s ile duran 1 kg\'lık vagona çarpıp yapışıyor; çarpışma 0,1 s sürüyor. 1 kg\'lık vagona etki eden ortalama kuvvet kaç N\'dur?', o: ['30', '40', '10', '120'],
+      t: '3 kg\'lık araba 4 m/s ile duran 1 kg\'lık arabaya çarpıp yapışıyor; çarpışma 0,1 s sürüyor. 1 kg\'lık arabaya etki eden ortalama kuvvet kaç N\'dur?', o: ['30', '40', '10', '120'],
       b: [FM('F · Δt = Δp = m (v<sub>son</sub> − v<sub>ilk</sub>)'), FM('m<sub>1</sub>v<sub>1</sub> + m<sub>2</sub>v<sub>2</sub> = (m<sub>1</sub> + m<sub>2</sub>) v')],
-      s: ['Ortak hız: 12 = 4v → v = 3 m/s', 'Δp = 1 · (3 − 0) = 3 kg·m/s', `F = ${F('3', '0,1')} = <em>30 N</em> ✓`], n: ['3 kg\'lık vagona da eşit büyüklükte, zıt yönlü 30 N etki eder (etki–tepki).'] } });
+      s: ['Ortak hız: 12 = 4v → v = 3 m/s', 'Δp = 1 · (3 − 0) = 3 kg·m/s', `F = ${F('3', '0,1')} = <em>30 N</em> ✓`], n: ['3 kg\'lık arabaya da eşit büyüklükte, zıt yönlü 30 N etki eder (etki–tepki).'] } });
   YAZ('AYT7-t', 'Top duvara 8 m/s', { do: S => Object.assign(S, { m1: 1, v1: 6, m2: 3, v2: 0, yapis: 0, x1: -5, x2: 1, kos: 0, carpti: 0 }),
     q: { goster: S => Object.assign(S, { m1: 1, v1: 6, m2: 3, v2: 0, yapis: 0, x1: -5, x2: 1, carpti: 0, kos: 1 }),
-      t: '1 kg\'lık vagon 6 m/s ile duran 3 kg\'lık vagona esnek çarpıyor ve 3 m/s ile geri dönüyor. 1 kg\'lık vagonun momentum değişiminin büyüklüğü kaç kg·m/s\'dir?', o: ['9', '3', '6', '0'],
+      t: '1 kg\'lık araba 6 m/s ile duran 3 kg\'lık arabaya esnek çarpıyor ve 3 m/s ile geri dönüyor. 1 kg\'lık arabanın momentum değişiminin büyüklüğü kaç kg·m/s\'dir?', o: ['9', '3', '6', '0'],
       b: ['Momentum vektöreldir: yön değişince işaret değişir.', FM('Δp = m (v<sub>son</sub> − v<sub>ilk</sub>)')],
       s: ['İlk yönü (+) al: v<sub>ilk</sub> = +6, v<sub>son</sub> = −3', 'Δp = 1 · (−3 − 6) = −9 → büyüklük <em>9 kg·m/s</em> ✓'], n: ['TUZAK: hızların büyüklüklerini çıkarıp 6 − 3 = 3 bulmak. Geri dönen cismin hızı ters işaretlidir.'] } });
   // AYT Bağıl hareket (nehirde kayık): karadaki araba ve yağmur soruları → kayık–akıntı
@@ -232,10 +232,10 @@
       b: ['Hareketli makarada yükü iki ip parçası taşır.'], s: ['2F = G → F = 120 / 2 = <em>60 N</em> ✓'], n: ['Kuvvetten kazanç: 2 kat; yoldan kayıp: ip, yükün iki katı kadar çekilir.'] } });
   YAZ('AYT10-k', 'Hareketli makarada ip 4 m', { q: { t: 'Hareketli makarada ip 2 m çekilirse yük kaç m yükselir?', o: ['1', '2', '4', '0,5'],
       s: ['İki ip parçası birlikte kısalır: yük 2 / 2 = <em>1 m</em> yükselir ✓'] } });
-  // AYT Momentum: "cisim iki parçaya ayrılıyor" → rayda iki vagon arasında sıkıştırılmış yay (sahnedeki düzenek)
+  // AYT Momentum: "cisim iki parçaya ayrılıyor" → yolda iki araba arasında sıkıştırılmış yay (sahnedeki düzenek)
   YAZ('AYT7-k', 'Duran 3 kg\'lık bir cisim iki parçaya', { do: S => Object.assign(S, { m1: 1, v1: 0, m2: 3, v2: 0, yapis: 0, x1: -5, x2: 1, kos: 0, carpti: 0 }),
-    q: { t: 'Rayda duran 1 kg ve 3 kg\'lık vagonlar, aralarına sıkıştırılmış hafif bir yayla birbirine itiliyor. Yay serbest kalınca 1 kg\'lık vagon 6 m/s ile sola gidiyor. 3 kg\'lık vagonun hızı nedir? (sürtünme yok)', o: ['2 m/s, sağa', '6 m/s, sağa', '2 m/s, sola', '18 m/s, sağa'],
-      b: ['Dış kuvvet yoksa toplam momentum korunur; başlangıçta vagonlar durgun olduğu için toplam momentum sıfırdır.'], s: ['0 = 1 · (−6) + 3 · v', 'v = <em>2 m/s, sağa</em> ✓'], n: ['Vagonlara etki eden yay kuvvetleri eşit ve zıttır (etki–tepki); kütlesi büyük olan daha yavaş gider.'] } });
+    q: { t: 'Yolda duran 1 kg ve 3 kg\'lık arabalar, aralarına sıkıştırılmış hafif bir yayla birbirine itiliyor. Yay serbest kalınca 1 kg\'lık araba 6 m/s ile sola gidiyor. 3 kg\'lık arabanın hızı nedir? (sürtünme yok)', o: ['2 m/s, sağa', '6 m/s, sağa', '2 m/s, sola', '18 m/s, sağa'],
+      b: ['Dış kuvvet yoksa toplam momentum korunur; başlangıçta arabalar durgun olduğu için toplam momentum sıfırdır.'], s: ['0 = 1 · (−6) + 3 · v', 'v = <em>2 m/s, sağa</em> ✓'], n: ['Arabalara etki eden yay kuvvetleri eşit ve zıttır (etki–tepki); kütlesi büyük olan daha yavaş gider.'] } });
   // TYT Enerji (rampa – sürtünmeli bölge – yay): "zıplayan top" → aynı düzenekte enerji kaybı
   YAZ('TYT4-k', 'Yerden 5 m yükseklikten serbest bırakılan top', { do: S => Object.assign(S, { mod: 'rampa', h: 2, mu: 0.375, m: 2, k: 200, X: -3.4, v: 0, Q: 0, kos: 0 }),
     q: { goster: S => { S.X = -3.4; S.v = 0; S.Q = 0; S.kos = 1; }, t: '2 kg\'lık blok 2 m yükseklikten sürtünmesiz rampadan bırakılıyor; yataydaki sürtünmeli bölgeden geçip yaya çarpıyor, geri dönerken aynı bölgeden yine geçiyor ve rampada en çok 0,5 m yükseliyor. Başlangıçtaki mekanik enerjinin yüzde kaçı ısıya dönüşmüştür? (g = 10 m/s²)', o: ['%75', '%25', '%50', '%80'],
@@ -245,7 +245,7 @@
     if (hep) st.q.hepGizle = (st.q.hepGizle || []).concat(hep); if (once) st.q.gizle = (st.q.gizle || []).concat(once); };
   KART('TYT7-g3', '12 V\'luk üretece 4 Ω ve 4 Ω\'luk ampuller seri', null, ['k5a', 'k5b']);   // ampermetre ve voltmetre değerleri cevaptır
   KART('AYT10-k', 'Hareketli makarayla 100 N', ['b10t']);          // kart ideal makarayı (F = 50 N) gösteriyor, soru sürtünmeli (60 N)
-  KART('AYT7-g1', 'Top duvara 0,02 s', ['m7t']);                   // kart vagonların momentumunu gösteriyor
+  KART('AYT7-g1', 'Top duvara 0,02 s', ['m7t']);                   // kart arabaların momentumunu gösteriyor
   KART('AYT16-g5', 'Yatay virajda (r = 50 m)', ['c5t']);           // kart ipe bağlı cismi (r = 2 m) gösteriyor
   KART('AYT20-g1', 'Aynı deney kırılma indisi 4/3', ['w20t']);     // kart su dalgası yol farkını gösteriyor
   KART('AYT21-g1', 'Yarı ömrü 5 gün olan 800', ['a21t']);          // kart hızlandırılmış 64 çekirdek / 2 günü gösteriyor

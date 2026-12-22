@@ -25,14 +25,7 @@
   // =====================================================================
   { const LV = 2.2;   // roketin özel boyunun görünür uzunluğu
     const hes = v => { const g = 1 / Math.sqrt(1 - v.b * v.b), t = g * v.t0; return { g, t, L: v.L0 / g, d: v.b * C * t * 1e-6, d0: v.b * C * v.t0 * 1e-6, Ek: g - 1 }; };
-    const roket = g => { const a = new THREE.Group(); g.add(a);
-      const gv = silindir(a, .2, .2, 1.5, 0xe5e7eb, 0, 0, 0); gv.rotation.z = Math.PI / 2;
-      const bur = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 20), new THREE.MeshPhongMaterial({ color: 0xdc2626 })); bur.rotation.z = -Math.PI / 2; bur.position.x = 1; a.add(bur);
-      [0, 1, 2].forEach(j => { const k = kutu(a, .35, .02, .28, 0xdc2626, -.62, 0, 0, { edge: false }); k.geometry.translate(0, 0, .2); k.rotation.x = j * 2.094; });
-      const nz = silindir(a, .14, .17, .14, 0x374151, -.82, 0, 0); nz.rotation.z = Math.PI / 2;
-      parla(FZ.top(a, .07, 0x60a5fa, .45, .06, .17, { edge: false }), 0x60a5fa, .6);
-      const alev = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 14), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: .8 })); alev.rotation.z = Math.PI / 2; alev.position.x = -1.1; a.add(alev);
-      a.scale.setScalar(LV / 2.2); return a; };
+    const roket = g => { const a = new THREE.Group(); g.add(a); const r = FZ.roket(a, LV, .24); r.rotation.z = -Math.PI / 2; r.rotation.order = 'ZYX'; a.scale.setScalar(LV / 2.2); return a; };   // burun +x
     yorumKonu({ sinav: 'UNI', konu: 'Özel Görelilik', kod: 'UNI1', icon: '🚀', baslik: 'Zaman genişlemesi ve boy kısalması',
       gorev: 'Roketin hızını (ışık hızı cinsinden), roketteki saatin ölçtüğü özel zamanı ve roketin özel boyunu değiştir; yerdeki gözlemcinin ölçtüğü süreyi ve boyu gözle. Roketin üstündeki ışık saatinde foton iki ayna arasında gider gelir.',
       v0: { b: .8, t0: 1, L0: 100 }, data: [['Işık hızı', 'c = 3 · 10⁸ m/s']], yukari: .5,

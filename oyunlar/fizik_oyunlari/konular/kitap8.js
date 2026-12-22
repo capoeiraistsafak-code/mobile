@@ -182,7 +182,7 @@
   // ---------------- MOMENTUM (m1, m2, v1, v2, yapis) ----------------
   const mo = (m1, v1, m2, v2, yapis) => S => Object.assign(S, { m1, v1, m2, v2, yapis, x1: -5, x2: 1, kos: 0, carpti: 0 }), mg_ = (m1, v1, m2, v2, yapis) => S => Object.assign(S, { m1, v1, m2, v2, yapis, x1: -5, x2: 1, carpti: 0, kos: 1 });
   bank('İtme ve Çizgisel Momentum', 'AYT7', '🚃', 'itme ve momentum', 'Yapışık ve esnek çarpışma, zıt yönlü çarpışma, itme–kuvvet, patlama, kinetik enerji kaybı.', [
-    { do: mo(3, 4, 1, 0, 1), sub: 'Rayda iki vagon.', go: '▶︎ Başla' },
+    { do: mo(3, 4, 1, 0, 1), sub: 'Yolda iki araba.', go: '▶︎ Başla' },
     { do: mo(3, 4, 1, 0, 1), q: { t: '3 kg\'lık araba 4 m/s ile duran 1 kg\'lık arabaya çarpıp yapışıyor. Ortak hızları kaç m/s\'dir?', o: ['3', '4', '1', '12', '6'], goster: mg_(3, 4, 1, 0, 1),
       b: [FM('m<sub>1</sub>v<sub>1</sub> + m<sub>2</sub>v<sub>2</sub> = (m<sub>1</sub> + m<sub>2</sub>) v')], s: ['12 = 4v → v = <em>3 m/s</em> ✓'] } },
     { do: mo(3, 4, 1, 0, 1), q: { t: 'Bu yapışık çarpışmada kaç J kinetik enerji ısıya ve sese dönüşür?', o: ['6', '24', '18', '0', '12'], goster: mg_(3, 4, 1, 0, 1),

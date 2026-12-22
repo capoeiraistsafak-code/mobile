@@ -28,10 +28,10 @@
       kutu(G.kutu, 9, 0.1, 2, 0x9ca3af, 0, 0.05, 0); const kz = kutu(G.kutu, 3, 0.11, 2, 0x7f1d1d, 2, 0.055, 0, { edge: false });
       const kl = koli(G.kutu); const ece = FZ.kiz(G.kutu, 0xdb2777, 1);
       const rp = []; for (let i = 0; i <= 120; i++) { const x = -4 + i / 15; rp.push(V3(x, RYs(x), 0)); }
-      [-0.3, 0.3].forEach(z => { const L = duz(G.ray, 0x6b7280); FZ.setLine(L, rp.map(p => V3(p.x, p.y, z))); });
+      [-0.3, 0.3].forEach(z => { G.ray.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp.map(p => V3(p.x, p.y, z))), 240, 0.03, 8), 0xb3bac3, { edge: false })); });
       for (let i = 0; i < 40; i++) { const x = -4 + i * 0.2; kutu(G.ray, 0.08, 0.05, 0.8, 0x78350f, x, RYs(x) - 0.04, 0, { edge: false }); if (RYs(x) > 0.5) kutu(G.ray, 0.06, RYs(x) - 0.1, 0.06, 0xf59e0b, x, (RYs(x) - 0.1) / 2, -0.35, { edge: false }); }
       kutu(G.ray, 1.5, 0.02, 1, 0x7f1d1d, 3.25, 0.36, 0, { edge: false });
-      const vg = new THREE.Group(); G.ray.add(vg); kutu(vg, 0.5, 0.3, 0.5, 0xdc2626, 0, 0.2, 0); [-0.17, 0.17].forEach(x => [-0.26, 0.26].forEach(z => { const t = silindir(vg, 0.07, 0.07, 0.04, 0x111827, x, 0.05, z, { edge: false }); t.rotation.x = Math.PI / 2; }));
+      const vg = new THREE.Group(); G.ray.add(vg); FZ.hizTreni(vg, 0xdc2626).scale.set(0.7, 0.7, 1);
       const bar = ['#16a34a', '#2563eb', '#dc2626'].map((c, i) => kutu(G.ray, 0.3, 1, 0.2, parseInt(c.slice(1), 16), 1.6 + i * 0.45, 2.5, -1.2, { edge: false }));
       const O = { F: ok(0xec4899, 'k4F'), f: ok(0xdc2626, 'k4f'), mg: ok(0x475569, 'k4g'), N: ok(0x0ea5e9, 'k4N'), v: ok(0x16a34a, 'k4v'), v1: ok(0xef4444, 'k4v1'), v2: ok(0x2563eb, 'k4v2') };
       [['k4F', 'F', '#db2777'], ['k4f', 'f<sub>s</sub>', '#dc2626'], ['k4g', 'mg', '#475569'], ['k4N', 'N', '#0284c7'], ['k4v', 'v', '#16a34a'], ['k4v1', '', '#dc2626'], ['k4v2', '', '#2563eb']].forEach(([i, h, c]) => etiket(i, h, c));

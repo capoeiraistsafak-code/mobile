@@ -158,14 +158,14 @@
   konuEkle('AYT', 'Enerji ve Hareket', { dersler: [d6], gorevler: [g6] });
 
   // =====================================================================
-  // AYT 7 · İTME VE ÇİZGİSEL MOMENTUM — rayda çarpışan iki araba
+  // AYT 7 · İTME VE ÇİZGİSEL MOMENTUM — yolda çarpışan iki araba
   // =====================================================================
   const s7 = sahne({ icon: '🎱', cam: [[3, 4.5, 19], [3, 1, 0]], plate: [18, 5, 0, 0],
     data: [['Momentum', 'p = m · v']],
     S0: () => ({ m1: 2, m2: 1, v1: 6, v2: 0, x1: -5, x2: 1, kos: 0, yapis: 1, carpti: 0 }),
     kur(g) {
-      kutu(g, 16, 0.1, 0.12, 0x64748b, 0, 0.05, 0.4); kutu(g, 16, 0.1, 0.12, 0x64748b, 0, 0.05, -0.4);
-      const A = FZ.labArabasi(g, 0x2563eb, 1.2), B = FZ.labArabasi(g, 0xdc2626, 1.0); A.position.y = B.position.y = 0.1;
+      FZ.yol(g, 16, 1.3);   // sürtünmesiz düz yol
+      const A = FZ.labArabasi(g, 0x2563eb, 1.2), B = FZ.labArabasi(g, 0xdc2626, 1.0); A.position.y = B.position.y = 0.032;
       etiket('m7a', 'v<sub>1</sub>', '#2563eb'); etiket('m7b', 'v<sub>2</sub>', '#dc2626'); kart('m7t', '', '#F5C400');
       return { A, B, oa: ok(0x3b82f6, 'm7a'), ob: ok(0xef4444, 'm7b') };
     },
@@ -197,7 +197,7 @@
     { do: S => { S.m2 = 1; S._m2 = 1; }, k: { tur: 'dikkat', b: 'Momentum vektöreldir', m: ['Top duvara 10 m/s ile çarpıp 10 m/s ile geri dönerse momentum değişimi <em>sıfır değildir</em>: Δp = m(10 − (−10)) = 20m.', 'Yön değişimi de momentum değişimidir.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM('p = m v')} · ${FM('F Δt = Δp')} · dış kuvvet yoksa toplam momentum korunur.`, 'Esnek: Ek de korunur. Yapışan: Ek azalır.'] } },
   ] });
-  const g7 = gorev(s7, { yk: 'AYT7-g1', no: 1, icon: '🚃', name: 'Vagonları birleştir', task: 'Momentum, itme ve çarpışma sonrası hızları hesaplayın.', steps: [
+  const g7 = gorev(s7, { yk: 'AYT7-g1', no: 1, icon: '🚗', name: 'Arabaları birleştir', task: 'Momentum, itme ve çarpışma sonrası hızları hesaplayın.', steps: [
     { do: S => { S.m1 = 4; S.v1 = 5; S.m2 = 1; }, sub: '4 kg\'lık araba 5 m/s ile 1 kg\'lık duran arabaya doğru gidiyor.', go: '▶︎ Başlat' },
     { q: { t: '3 kg\'lık bir cisim 4 m/s hızla gidiyor. Momentumu kaç kg·m/s\'dir?', o: ['12', '7', '24', '0,75', '6'],
       s: [`${FM('p = m · v')} = 3 · 4 = <em>12 kg·m/s</em> ✓`], n: ['Momentum hız yönündedir.'] } },

@@ -108,7 +108,7 @@
 (function () {
   const { F, SQ, s, k2, Y, ozelEkle: O } = FORMUL;
   const sifir = [`alanın sıfır olduğu noktada: k ${F(s('q', '1'), k2('x'))} = k ${F(s('q', '2'), k2('(d − x)'))}`, 'aynı işaretli yüklerde bu nokta iki yükün arasında, küçük yüke yakındır'];
-  O("Rayda duran 1 kg ve 3 kg'lık vagonlar, aralarına sıkıştırılmış hafif", ['başta toplam momentum sıfır → sonra da sıfır', `0 = ${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} → hızlar zıt yönlü, kütleyle ters orantılı`, `yay enerjisi: ${Y} k ${k2('x')} = ${Y} ${s('m', '1')} ${k2(s('v', '1'))} + ${Y} ${s('m', '2')} ${k2(s('v', '2'))}`]);
+  O("Yolda duran 1 kg ve 3 kg'lık arabalar, aralarına sıkıştırılmış hafif", ['başta toplam momentum sıfır → sonra da sıfır', `0 = ${s('m', '1')}${s('v', '1')} + ${s('m', '2')}${s('v', '2')} → hızlar zıt yönlü, kütleyle ters orantılı`, `yay enerjisi: ${Y} k ${k2('x')} = ${Y} ${s('m', '1')} ${k2(s('v', '1'))} + ${Y} ${s('m', '2')} ${k2(s('v', '2'))}`]);
   O("Bir halkanın (yüzük) kütle merkezi nerededir?", ['türdeş ve simetrik cisimde kütle merkezi simetri merkezindedir', 'kütle merkezi cismin dışında (boşlukta) olabilir: halka, at nalı']);
   O("+1 μC ve +4 μC'luk yükler 3 m aralıklı. Aralarında alanın sıfır olduğu", sifir);
   O("+4 μC ve +9 μC'luk yükler 5 m aralıklı. Aralarında bileşke alanın sıfı", sifir);

@@ -23,7 +23,7 @@
       if (q.roughness == null) q.roughness = pur(s); this.setValues(q);
       const sp = p.specular != null ? new T.Color(p.specular) : null, h = {}; this.color.getHSL(h, T.SRGBColorSpace);
       const altin = h.h > 0.06 && h.h < 0.17, gri = h.s < 0.35;
-      if (p.metalness == null && sp && Math.min(sp.r, sp.g, sp.b) > 0.8 && s >= 80 && h.l > 0.18 && (gri || altin) && !(p.transparent && (p.opacity ?? 1) < 0.9)) { this.metalness = 0.88; this.roughness = Math.max(0.2, this.roughness); this.emissiveIntensity = 0; } }
+      if (p.metalness == null && sp && Math.min(sp.r, sp.g, sp.b) > 0.8 && s >= 80 && h.l > 0.18 && (gri || altin) && !(p.transparent && (p.opacity ?? 1) < 0.9)) { this.metalness = 0.82; this.envMapIntensity = 2.1; this.roughness = Math.max(0.2, this.roughness); this.emissiveIntensity = 0; } }
     get shininess() { return this._s ?? 30; } set shininess(v) { this._s = v; this.roughness = pur(v); } }
   T.MeshLambertMaterial = Mat; T.MeshPhongMaterial = Parlak;
   const Bas = T.MeshBasicMaterial; T.MeshBasicMaterial = class extends Bas { constructor(p) { super(); this.toneMapped = false; if (p) this.setValues(p); } };   // yazı, ışın, etiket: rengi aynen

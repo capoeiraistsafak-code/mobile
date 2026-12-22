@@ -319,7 +319,7 @@
         return { w: 6.4, h: Math.max(hM, 1) + .5 + n0 * .6, cx: .2 }; } }); }
 
   // =====================================================================
-  // 7) İTME VE ÇİZGİSEL MOMENTUM — rayda iki laboratuvar arabası çarpışıyor
+  // 7) İTME VE ÇİZGİSEL MOMENTUM — yolda iki araba çarpışıyor
   // =====================================================================
   { const hes = v => { const m1 = v.m1, m2 = v.m2, p = m1 * v.v1 + m2 * v.v2, E0 = m1 * v.v1 ** 2 / 2 + m2 * v.v2 ** 2 / 2; let u1, u2, carp = v.v1 > v.v2 ? 1 : 0;
       if (!carp) { u1 = v.v1; u2 = v.v2; } else if (v.tur === 'yapisik') { u1 = u2 = p / (m1 + m2); } else { u1 = ((m1 - m2) * v.v1 + 2 * m2 * v.v2) / (m1 + m2); u2 = ((m2 - m1) * v.v2 + 2 * m1 * v.v1) / (m1 + m2); }
@@ -346,7 +346,7 @@
         { ad: 'Esnek çarpışma, hedefin kütlesi', L: [{ m1: 1, v1: 4, m2: .5, v2: 0, tur: 'esnek' }, { m1: 1, v1: 4, m2: 1, v2: 0, tur: 'esnek' }, { m1: 1, v1: 4, m2: 3, v2: 0, tur: 'esnek' }],
           y: `K (hafif hedef): v₁' = 1,33 m/s (ileri devam), v₂' = 5,33 m/s · L (eşit): v₁' = 0, v₂' = 4 m/s · M (ağır hedef): v₁' = −2 m/s (geri), v₂' = 2 m/s<br>→ <b>v₂'<sub>K</sub> > v₂'<sub>L</sub> > v₂'<sub>M</sub></b>`, n: ['Durmakta olan hafif hedef, gelen arabadan daha hızlı fırlar.'] }],
       kur(g) { adKur('AYT7'); const o = { S: [] };
-        for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); kutu(t, 4.2, .06, .9, 0x64748b, 0, .03, 0); [-1, 1].forEach(sz => kutu(t, 4.2, .05, .04, 0x334155, 0, .08, sz * .42, { edge: false }));
+        for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); FZ.yol(t, 4.2, .9);
           const a1 = FZ.labArabasi(t, 0xdc2626, .9), a2 = FZ.labArabasi(t, 0x2563eb, .9); a2.rotation.y = Math.PI;
           o.S.push({ t, a1, a2, o1: ok(0x7c3aed, 'AYT7a' + i), o2: ok(0x7c3aed, 'AYT7b' + i), s1: ok(0x16a34a, 'AYT7c' + i), s2: ok(0x16a34a, 'AYT7d' + i) });
           [['a', '#7c3aed'], ['b', '#7c3aed'], ['c', '#15803d'], ['d', '#15803d']].forEach(([q, c]) => etiket('AYT7' + q + i, '', c)); }
@@ -354,7 +354,7 @@
       ciz(o, L, Hs, S, ad) { const n0 = L.length, kv = .8 / Math.max(...L.map((v, i) => Math.max(Math.abs(v.v1), Math.abs(v.v2), Math.abs(Hs[i].u1), Math.abs(Hs[i].u2))), 1);
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = 0, Z = (i - (n0 - 1) / 2) * 1.9;
           const s1 = .85 + .05 * v.m1, s2 = .85 + .05 * v.m2, x1 = -(.14 + .53 * s1), x2 = .14 + .53 * s2;
-          n.t.position.set(X, 0, Z); n.a1.position.set(x1, .06, 0); n.a2.position.set(x2, .06, 0); n.a1.scale.setScalar(s1); n.a2.scale.setScalar(s2);
+          n.t.position.set(X, 0, Z); n.a1.position.set(x1, .032, 0); n.a2.position.set(x2, .032, 0); n.a1.scale.setScalar(s1); n.a2.scale.setScalar(s2);
           const okc = (a, id, x, y, u, lab, dxx) => { if (Math.abs(u) > 1e-9) YP.ok(S, a, V3(X + x - Math.sign(u) * kv * Math.abs(u) / 2, y, Z), V3(Math.sign(u), 0, 0), kv * Math.abs(u)); YP.tag(S, id, et(S, lab, `${fs(u, 2)} m/s`), V3(X + x, y, Z), dxx, -16); };
           okc(n.o1, 'AYT7a' + i, x1, .75, v.v1, 'v₁', -50); okc(n.o2, 'AYT7b' + i, x2, .75, v.v2, 'v₂', 50);
           if (S.goster) { okc(n.s1, 'AYT7c' + i, x1, 1.45, H.u1, 'v₁\'', -50); okc(n.s2, 'AYT7d' + i, x2, 1.45, H.u2, 'v₂\'', 50); }
