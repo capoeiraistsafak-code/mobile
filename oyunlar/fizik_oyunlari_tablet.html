@@ -1116,7 +1116,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <div class="a-bas">FİZİK OYUNLARI</div>
     <div class="a-alt">3D Görev Oyunu · <b>Lise (TYT · AYT) ve üniversite konuları tek programda</b></div>
     <div id="sekmeler"><div id="duzey"><button data-d="lise">🎒 Lise</button><button data-d="uni">🎓 Üniversite</button></div><div id="sekme"></div></div>
-    <div id="konular"></div>
+    <div id="konular"><div style="grid-column:1/-1;text-align:center;padding:90px 0;font-size:34px;font-weight:800;color:#e2e8f0">Konular yükleniyor…</div></div>
     <div class="a-acik"><span><i style="background:#00E05A"></i>Hazır</span><span><i style="background:#FF1A1A"></i>Yakında</span></div>
     <div class="m-logo"><i></i>Şafak Hoca · Fizik</div>
     <button class="m-ayar" id="bAyar">⚙ Ayarlar</button>
@@ -2100,7 +2100,10 @@ let SINAV = 'AYT'; try { SINAV = localStorage.getItem('ch_sinav') || 'AYT'; } ca
 let KONU = null;
 const YK = M => M.yk || M.no;                                            // yıldız/ders anahtarı (çembersel hareket: 1–4, diğer konular: 'TYT1-g1' gibi)
 function konuYildiz(h) { let y = 0, t = 0; h.gorevler.forEach(M => { t += M.steps.filter(s => s.q).length; y += done[YK(M)] || 0; }); return [y, t]; }
+// Menü, bütün konu dosyaları yüklendikten sonra çizilir; yoksa en son eklenen laboratuvarlar açılışta kırmızı (hazır değil) kalır
+document.addEventListener('DOMContentLoaded', () => anaKur());
 function anaKur() {
+  if (document.readyState === 'loading') return;
   const dz = duzeyOf(SINAV);
   document.querySelectorAll('#duzey button').forEach(b => b.classList.toggle('on', b.dataset.d === dz));
   $('sekme').innerHTML = DUZEY[dz].map(([k, ad, alt]) => `<button data-s="${k}" class="${k === SINAV ? 'on' : ''}">${ad}<small>${alt}</small></button>`).join('');
