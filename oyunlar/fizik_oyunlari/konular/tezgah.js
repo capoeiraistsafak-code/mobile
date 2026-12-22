@@ -129,6 +129,7 @@
       const u = new THREE.Shape(); u.moveTo(-.15, -.13); u.lineTo(.12, 0); u.lineTo(-.15, .13); const o = koy(a, new THREE.ShapeGeometry(u), YM(0x111827, .6, 0, { side: THREE.DoubleSide }), -.36, .185, 0); o.rotation.x = -Math.PI / 2; o.castShadow = false; koy(a, new THREE.BoxGeometry(.025, .004, .28), YM(0x111827), -.225, .186, 0); }   // plakadaki diyot sembolü: ok, akımın geçebileceği yönü gösterir
     return a; }
   const orta = (a, b) => dug(a).add(dug(b)).multiplyScalar(.5);
+  Object.assign(FZ.TEZGAH, { _yap: yap, _LED: LED, _hale: hale, _bant: bantlar });
   function yerlestir(p) { p.g.position.copy(orta(p.a, p.b)).setY(UST); const y = Math.abs(p.a - p.b) === 1 ? 0 : -Math.PI / 2; p.g.rotation.y = y + (p.yon < 0 ? Math.PI : 0); }
 
   // Tepsideki küçük çizimler (gerçek parçanın görünüşü)
