@@ -13,6 +13,10 @@
 #ozelPanel .lbT{font:700 23px/1.42 Inter}#ozelPanel .lbT b{color:#F5C400}
 #ozelPanel .raf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:9px}
 #ozelPanel .raf button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:112px;padding:10px 6px;border-radius:14px;background:#3a2c1e;border:2px solid #8a6238;color:#fff;font:800 18px/1.15 Inter;text-align:center}
+#ozelPanel .raf button{touch-action:pan-y;cursor:grab}
+#lbMasa{position:absolute;left:60px;top:250px;width:1040px;height:560px;z-index:3;border:5px dashed #F5C400;border-radius:30px;background:rgba(31,35,44,.72);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:20px;padding:30px;box-sizing:border-box;transition:background .2s}#lbMasa.uz{background:rgba(20,83,45,.85);border-color:#22c55e}
+#lbMasa div{width:170px;height:150px;border-radius:20px;background:#efe6d6;color:#1f2937;font:800 19px/1.15 Inter;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 6px 0 #b59b78;animation:lbDus .35s;padding:0 6px;box-sizing:border-box}#lbMasa div i{font-style:normal;font-size:58px;line-height:1.1}#lbMasa div.bos{background:none;box-shadow:none;border:3px dashed rgba(255,255,255,.35);animation:none}#lbMasa span{width:100%;text-align:center;font:900 30px Inter;color:#F5C400}
+@keyframes lbDus{0%{transform:translateY(-60px) scale(1.2)}70%{transform:translateY(6px)}100%{transform:none}}
 #ozelPanel .raf button i{font-style:normal;font-size:38px;line-height:1.05}
 #ozelPanel .raf button.al{background:#14532d;border-color:#22c55e}#ozelPanel .raf button.yan{background:#7f1d1d;border-color:#ef4444;animation:lbSal .35s}
 @keyframes lbSal{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -50,7 +54,8 @@
   const uydur = P => { const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n; let sxx = 0, sxy = 0, syy = 0; P.forEach(([x, y]) => { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; }); const m = sxx ? sxy / sxx : 0, b = my - m * mx; return { m, b, r2: syy > 1e-30 && sxx ? sxy * sxy / (sxx * syy) : 1, my, yay: Math.abs(my) > 1e-30 ? Math.sqrt(syy / n) / Math.abs(my) : 0 }; };
 
   let AKTIF = null;   // açık deney: { M, S, etiketler }
-  const kapat = () => { alet.classList.add('hide'); stage.classList.remove('labKur'); if (AKTIF) { AKTIF.M.group.scale.setScalar(1); (AKTIF.gz || []).forEach(d => { d.style.visibility = ''; }); (AKTIF.sr || []).forEach(d => d.classList.remove('lbSor')); clearTimeout(AKTIF.z); AKTIF = null; } };
+  const masaSil = () => { const e = document.getElementById('lbMasa'); if (e) e.remove(); };
+  const kapat = () => { masaSil(); alet.classList.add('hide'); stage.classList.remove('labKur'); if (AKTIF) { AKTIF.M.group.scale.setScalar(1); (AKTIF.gz || []).forEach(d => { d.style.visibility = ''; }); (AKTIF.sr || []).forEach(d => d.classList.remove('lbSor')); clearTimeout(AKTIF.z); AKTIF = null; } };
   let KAYIT = {}; try { KAYIT = JSON.parse(localStorage.getItem('ch_lab') || '{}'); } catch (e) {}
 
   function labPanel(S, sp, D, M) {
@@ -77,14 +82,21 @@
         ${D.veri ? `<div class="kut lbT"><b>Bilinenler:</b> ${D.veri}</div>` : ''}`, '<button class="btn ana" id="lbI">Malzemeleri seç ▶</button>'); dugme('lbI', malzeme); }
 
     // ---------- 2) MALZEME ----------
+    let malHata = 0;
     function malzeme() { const say_ = x => x.replace(/^\S+\s/, '').toLocaleLowerCase('tr'), ben = D.mal.map(say_), yan = kar(RAF.filter(r => !ben.some(b => b.includes(say_(r).split(' ')[0]) || say_(r).includes(b.split(' ')[0])) && !(D.yakin || []).some(q => r.includes(q)))).slice(0, D.mal.length > 5 ? 3 : 4), L = kar([...D.mal, ...yan]); let al = 0;
-      panelAc(S, `${ust(1)}<div class="lbB">Malzeme rafı</div><div class="lbM" id="lbMs">Bu deney için gerekli <b style="color:#F5C400">${D.mal.length}</b> malzemeye dokunun.</div>
+      panelAc(S, `${ust(1)}<div class="lbB">Malzeme rafı</div><div class="lbM" id="lbMs">Bu deney için gerekli <b style="color:#F5C400">${D.mal.length}</b> malzemeyi masaya sürükleyin (ya da dokunun).</div>
         <div class="raf">${L.map((m, i) => `<button data-i="${i}"><i>${m.split(' ')[0]}</i>${m.replace(/^\S+\s/, '')}</button>`).join('')}</div>`, '<button class="btn" id="lbG">◀ Görev</button><button class="btn ana" id="lbI" disabled style="opacity:.4">Düzeneği kur ▶</button>');
-      dugme('lbG', gorev);
-      pan.querySelectorAll('.raf button').forEach(b => b.onclick = () => { const m = L[+b.dataset.i]; if (b.classList.contains('al')) return; const ms = $p('lbMs');
-        if (D.mal.includes(m)) { sfx('ding'); b.classList.add('al'); al++; ms.className = 'lbM y'; ms.innerHTML = al === D.mal.length ? 'Malzemeler tamam. Düzeneği kurabilirsiniz.' : `${m} alındı. Kalan: ${D.mal.length - al}`; if (al === D.mal.length) { const k = $p('lbI'); k.disabled = false; k.style.opacity = ''; } }
-        else { sfx('yanlis'); b.classList.remove('yan'); void b.offsetWidth; b.classList.add('yan'); setTimeout(() => b.classList.remove('yan'), 900); ms.className = 'lbM k'; ms.innerHTML = `${m.replace(/^\S+\s/, '')} bu deneyde kullanılmaz.`; } });
-      dugme('lbI', () => { stage.classList.remove('labKur'); let t0 = null; const buyu = t => { if (!AKTIF || AKTIF.M !== M) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / 650); M.group.scale.setScalar(Math.max(1e-4, 1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(buyu); }; requestAnimationFrame(buyu); sfx('whoosh'); olcum(); }); }
+      dugme('lbG', () => { masaSil(); gorev(); });
+      // Deney masası: raftan alınan malzemeler buraya bırakılır
+      masaSil(); const masa = document.createElement('div'); masa.id = 'lbMasa'; stage.appendChild(masa); const alinan = [], masaYaz = () => { masa.innerHTML = `<span>DENEY MASASI</span>${D.mal.map((q, i) => alinan[i] ? `<div${i === alinan.length - 1 ? '' : ' style="animation:none"'}><i>${alinan[i].split(' ')[0]}</i>${alinan[i].replace(/^\S+\s/, '')}</div>` : '<div class="bos"></div>').join('')}`; }; masaYaz();
+      pan.querySelectorAll('.raf button').forEach(b => { b.onpointerdown = e => { if (b.classList.contains('al')) return; const id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let h = null; const ic = q => { const k = masa.getBoundingClientRect(); return q.clientX > k.left && q.clientX < k.right && q.clientY > k.top && q.clientY < k.bottom; };
+          const g = q => { if (q.pointerId !== id) return; if (!h && Math.hypot(q.clientX - x0, q.clientY - y0) > 10) { h = document.createElement('div'); h.className = 'tzHay'; h.textContent = L[+b.dataset.i].split(' ')[0]; document.body.appendChild(h); } if (h) { h.style.left = q.clientX + 'px'; h.style.top = q.clientY + 'px'; masa.classList.toggle('uz', ic(q)); } };
+          const u = q => { if (q.pointerId !== id) return; removeEventListener('pointermove', g); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); masa.classList.remove('uz'); if (!h) return; h.remove(); b._sur = 1; setTimeout(() => { b._sur = 0; }, 60); if (q.type === 'pointerup' && ic(q)) sec(b); };
+          addEventListener('pointermove', g); addEventListener('pointerup', u); addEventListener('pointercancel', u); }; b.onclick = () => { if (!b._sur) sec(b); }; });
+      const sec = (b => { const m = L[+b.dataset.i]; if (b.classList.contains('al')) return; const ms = $p('lbMs');
+        if (D.mal.includes(m)) { sfx('snap'); b.classList.add('al'); al++; alinan.push(m); masaYaz(); ms.className = 'lbM y'; ms.innerHTML = al === D.mal.length ? 'Malzemeler tamam. Düzeneği kurabilirsiniz.' : `${m} alındı. Kalan: ${D.mal.length - al}`; if (al === D.mal.length) { const k = $p('lbI'); k.disabled = false; k.style.opacity = ''; } }
+        else { malHata++; sfx('yanlis'); b.classList.remove('yan'); void b.offsetWidth; b.classList.add('yan'); setTimeout(() => b.classList.remove('yan'), 900); ms.className = 'lbM k'; ms.innerHTML = `${m.replace(/^\S+\s/, '')} bu deneyde kullanılmaz.`; } });
+      dugme('lbI', () => { masaSil(); stage.classList.remove('labKur'); let t0 = null; const buyu = t => { if (!AKTIF || AKTIF.M !== M) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / 650); M.group.scale.setScalar(Math.max(1e-4, 1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(buyu); }; requestAnimationFrame(buyu); sfx('whoosh'); olcum(); }); }
 
     // ---------- 3) ÖLÇÜM ----------
     const karisik = r => VER.length && tum.find(k => !serb.includes(k.k) && !(D.gizli && k.k in D.gizli) && String(r.v[k.k]) !== String(VER[0].v[k.k]));
@@ -147,10 +159,11 @@
       dugme('lbY', () => { const e = $p('lbYt'); e.style.display = e.style.display ? '' : 'none'; }); dugme('lbG', grafik);
       const oku = () => { const t = $p('lbS').value.trim().replace(/\s/g, '').replace(',', '.'); return t === '' ? NaN : +t; };
       const mes = (h, c) => { const e = $p('lbMs'); e.className = 'lbM ' + c; e.innerHTML = h; e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-      const bitti = (goster) => { tamam = true; S.goster = true; (AKTIF && AKTIF.sr || []).forEach(d => d.classList.remove('lbSor')); const d = DOGRU(), g = oku(), c = $p('lbC2').value.trim(); KAYIT[M.yk] = { c, d: new Date().toISOString().slice(0, 10) }; try { localStorage.setItem('ch_lab', JSON.stringify(KAYIT)); } catch (e) {}
+      const bitti = (goster) => { tamam = true; S.goster = true; (AKTIF && AKTIF.sr || []).forEach(d => d.classList.remove('lbSor')); const d = DOGRU(), g = oku(), c = $p('lbC2').value.trim(); const yd = 1 + (goster || deneme ? 0 : 1) + (malHata ? 0 : 1); KAYIT[M.yk] = { c, y: Math.max(yd, (kay.y || 0)), d: new Date().toISOString().slice(0, 10) }; try { localStorage.setItem('ch_lab', JSON.stringify(KAYIT)); } catch (e) {}
         pan.querySelectorAll('[data-i]').forEach(b => { b.classList.remove('on', 'yn'); b.classList.toggle('dog', b.dataset.i === D.rel); }); if (!goster) sfx('win');
         $p('lbMs').className = 'lbM'; $p('lbMs').innerHTML = '';
-        $p('lbSn').innerHTML = `<div class="kut" style="border-color:#22c55e"><div class="lbB" style="color:#4ade80">${goster ? 'Deneyin sonucu' : '✓ Deney başarıyla tamamlandı'}</div><div class="lbT">Beklenen değer: <b>${sAd} = ${say(d)}${br(sB)}</b>${isFinite(g) && !goster ? `<br>Sizin sonucunuz: <b>${say(g)}${br(sB)}</b> · Yüzde hata: <b>% ${fs(Math.abs(d) > 1e-30 ? Math.abs(g - d) / Math.abs(d) * 100 : 0, 1)}</b>` : ''}<br>${D.acik}</div></div><div class="kut lbT"><b>Ölçümler neden tam çıkmaz?</b> Her aletin bir okuma hatası vardır. Çok sayıda ölçüm alıp grafiğin eğimini kullanmak bu hataları azaltır.</div>`;
+        if (!goster) try { fxDogru(); } catch (e) { /* konfeti kapalı */ }
+        $p('lbSn').innerHTML = `<div class="kut" style="text-align:center"><div style="font-size:54px;line-height:1">${YILDIZLAR(yd, 3)}</div><div class="lbT" style="text-align:left;margin-top:8px">★ Deney bitti<br>${goster || deneme ? '☆' : '★'} Rapor ilk denemede doğru<br>${malHata ? '☆' : '★'} Malzemeler hatasız seçildi</div></div><div class="kut" style="border-color:#22c55e"><div class="lbB" style="color:#4ade80">${goster ? 'Deneyin sonucu' : '✓ Deney başarıyla tamamlandı'}</div><div class="lbT">Beklenen değer: <b>${sAd} = ${say(d)}${br(sB)}</b>${isFinite(g) && !goster ? `<br>Sizin sonucunuz: <b>${say(g)}${br(sB)}</b> · Yüzde hata: <b>% ${fs(Math.abs(d) > 1e-30 ? Math.abs(g - d) / Math.abs(d) * 100 : 0, 1)}</b>` : ''}<br>${D.acik}</div></div><div class="kut lbT"><b>Ölçümler neden tam çıkmaz?</b> Her aletin bir okuma hatası vardır. Çok sayıda ölçüm alıp grafiğin eğimini kullanmak bu hataları azaltır.</div>`;
         const k = $p('lbI'); k.textContent = 'Deneyi bitir ✓'; k.onclick = () => { kapat(); bitir(); }; $p('lbSn').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
       const kontrol = () => { sfx('click'); if (!il) return mes('1. bölümde bir seçenek işaretleyin.', 'k'); const g = oku(); if (!isFinite(g)) return mes('2. bölüme sonucu sayı olarak yazın (ör. 4,2).', 'k');
         const d = DOGRU(), iy = il === D.rel, tol = D.tol || .1, sy = Math.abs(g - d) <= Math.max(Math.abs(d) * tol, D.tolM || 1e-9); if (iy && sy) return bitti(false);
@@ -168,5 +181,5 @@
     FZ.konuEk(sp.sinav, sp.konu, { lab: L.map((D, i) => { const M = FZ.ders(sp.sahne, { yk: kod + '-l' + (i + 1), no: bas + i + 1, lab: true, etiketAd: 'DENEY', etiketRenk: '#16a34a', icon: D.ikon || sp.icon || '🧪', name: D.ad, task: D.gorev.replace(/<[^>]+>/g, ''), data: D.vb || [['Deneyin amacı', D.ad]],
       notlar: [`<b>Değişkenler:</b> Bir deneyde yalnız bir nicelik (bağımsız değişken) değiştirilir, sonuç (bağımlı değişken) ölçülür, öbür nicelikler sabit tutulur (kontrol değişkenleri).`, `<b>Bu deneyde:</b> değişen ${D.X ? D.X[0] : [].concat(D.x).map(k => ([...(sp.ibre || []), ...(sp.secim || [])].find(q => q.k === k) || {}).ad).join(', ')}; ölçülen ${D.y[0]}.`, '<b>Grafikten sonuç:</b> Noktalar bir doğru üzerindeyse eğim, iki nicelik arasındaki sabiti verir. Doğru çıkmıyorsa yatay eksene kare, ters ya da karekök konup yeniden bakılır.', ...(D.not || [])],
       steps: [{ sub: '', ozel: S => labPanel(S, sp, D, M) }] }); return M; }) }); };
-  FZ.LAB = { kapat, alet, ILISKI };
+  FZ.LAB = { kapat, alet, ILISKI, yildiz: yk => KAYIT[yk] ? KAYIT[yk].y || (KAYIT[yk].sf ? 0 : 1) : 0, sifirla: () => { Object.values(KAYIT).forEach(k => { k.y = 0; k.sf = 1; }); try { localStorage.setItem('ch_lab', JSON.stringify(KAYIT)); } catch (e) { /* yok say */ } } };
 })();
