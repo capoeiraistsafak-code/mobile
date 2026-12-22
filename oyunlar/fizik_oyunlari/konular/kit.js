@@ -400,9 +400,10 @@
     // TUR saniyelik tekrar eden bir döngü olarak program açılırken (ve dalga yoğunluğu değişince) BİR KEZ hesaplanıp dokuya yazılır:
     // her karede yükseklik, eğim (dikme yönü) ve köpük. Ekran kartı her karede yalnız dokuyu akıntı kadar kaydırır, iki kareyi
     // karıştırır ve kayığın çevresinde dalgayı söndürür. İşlemcide her karede dalga hesabı yoktur.
-    const TUR = 12, KR = 48, TW = NX, TH = NZ + 1, HMAX = 0.45 * bo, GMAX = 4;   // döngü süresi (s), döngüdeki kare sayısı, doku boyu, kodlama aralıkları
-    const dokuVeri = new Uint8Array(TW * TH * KR * 4), doku = new THREE.DataTexture(dokuVeri, TW, TH * KR, THREE.RGBAFormat);
-    doku.wrapS = THREE.RepeatWrapping; doku.wrapT = THREE.ClampToEdgeWrapping; doku.magFilter = doku.minFilter = THREE.LinearFilter; doku.generateMipmaps = false;
+    const TUR = 12, KR = 72, TW = NX, TH = NZ + 1, HMAX = 0.45 * bo, GMAX = 2.5;   // döngü süresi (s), döngüdeki kare sayısı, bir karenin doku boyu, kodlama aralıkları
+    const SUT = Math.max(1, Math.min(KR, Math.floor(2048 / TW))), SAT = Math.ceil(KR / SUT), AW = TW * SUT, AH = TH * SAT;   // kareler satır satır dizilir: doku en eski cihazların sınırına (2048) da sığar
+    const dokuVeri = new Uint8Array(AW * AH * 4), doku = new THREE.DataTexture(dokuVeri, AW, AH, THREE.RGBAFormat);
+    doku.magFilter = doku.minFilter = THREE.NearestFilter; doku.generateMipmaps = false;   // ara değerleri ekran kartı kendisi karıştırır (kare sınırında taşma olmaz)
     const pisir = () => {   // döngüyü hesapla (yalnız açılışta ve yoğunluk değişince)
       tohum = 11; izgara(); const omur = [];
       for (let i = 0; i < N; i++) { const m = 2 + (rnd() < 0.5 ? 1 : 0), T = TUR / m, p0 = rnd() * m, yas = [];   // her dalga yuvası döngüde m kez doğar; ömrü 4–6 s
@@ -412,18 +413,18 @@
       const H = new Float32Array(TW * TH), GX = new Float32Array(TW * TH), GY = new Float32Array(TW * TH), KP = new Float32Array(TW * TH), dx = SX / TW, dz = SZ / NZ;
       for (let f = 0; f < KR; f++) { H.fill(0); GX.fill(0); GY.fill(0); KP.fill(0); const tau = f / KR * TUR;
         for (const o of omur) { const Lr = tau / o.T + o.p0, r = Math.floor(Lr) % o.m, t = Lr - Math.floor(Lr), d = o.yas[r];
-          const s = Math.sin(Math.PI * t) ** 1.5; if (s <= 0.01) continue; const sek = 0.75 + 0.25 * Math.sin(d.faz + t * o.T * 4.2);   // zarf × aşağı yukarı dalgalanma
+          const s = Math.sin(Math.PI * t) ** 1.5; if (s <= 0.01) continue; const sek = 0.85 + 0.15 * Math.sin(d.faz + t * o.T * 2.6);   // zarf × yavaş, küçük inip çıkma (hızlısı titreme gibi görünüyordu)
           const hc = d.Hh * s * sek, yE = d.EN * (0.35 + 0.65 * s) / 2, yL = d.L * (0.6 + 0.4 * s) / 2, cy = -d.z;
-          const i0 = Math.floor((d.x - 1.6 * yL + SX / 2) / dx), i1 = Math.ceil((d.x + 1.2 * yL + SX / 2) / dx);
+          const i0 = Math.floor((d.x - 1.6 * yL + SX / 2) / dx), i1 = Math.ceil((d.x + 1.6 * yL + SX / 2) / dx);
           const j0 = Math.max(0, Math.floor((SZ / 2 - (cy + yE)) / dz)), j1 = Math.min(NZ, Math.ceil((SZ / 2 - (cy - yE)) / dz));
           for (let j = j0; j <= j1; j++) { const y = SZ / 2 - j * dz, v = (y - cy) / yE; if (v <= -1 || v >= 1) continue;
             const aa = 1 - v * v, a4 = Math.pow(aa, 0.4), b14 = a4 * aa, ag = 4.3 * v + 1.2, mm = 0.82 + 0.18 * Math.sin(ag), ucv = b14 * mm, duc = 1.4 * a4 * (-2 * v) * mm + b14 * 0.774 * Math.cos(ag);   // uçlara doğru incelme ve türevi
-            for (let ii = i0; ii <= i1; ii++) { const x = -SX / 2 + ii * dx, u = (x - d.x) / yL; if (u < -1.6 || u > 1.2) continue;
-              const ss = u < 0.25 ? 0.55 : 0.2, w = (u - 0.25) / ss, pr = Math.exp(-w * w), dpr = pr * (-2 * w / ss);   // profil (arkası yumuşak, önü dik) ve türevi
+            for (let ii = i0; ii <= i1; ii++) { const x = -SX / 2 + ii * dx, u = (x - d.x) / yL; if (u < -1.6 || u > 1.6) continue;
+              const ss = u < 0.25 ? 0.55 : 0.4, w = (u - 0.25) / ss, pr = Math.exp(-w * w), dpr = pr * (-2 * w / ss);   // profil (arkası yumuşak, önü daha dik ama su noktaları arasına düşmeyecek kadar geniş) ve türevi
               const q = j * TW + ((ii % TW) + TW) % TW, hh = hc * pr * ucv;   // nehir boyunca sarmal (akıntıyla çıkan dalga baştan girer)
               H[q] += hh; GX[q] += hc * dpr * ucv / yL; GY[q] += hc * pr * duc / yE; if (u > 0.05) KP[q] = Math.max(KP[q], Math.min(1, (hh / d.Hh - 0.25) * 2.6)); } } }   // köpük: tepe ve ön yüzde
-        const o0 = f * TW * TH * 4;
-        for (let q = 0; q < TW * TH; q++) { const z = o0 + q * 4; dokuVeri[z] = Math.round(Math.min(1, H[q] / HMAX) * 255); dokuVeri[z + 1] = Math.round(Math.max(0, KP[q]) * 255);
+        const c0 = (f % SUT) * TW, r0 = Math.floor(f / SUT) * TH;
+        for (let q = 0; q < TW * TH; q++) { const z = ((r0 + Math.floor(q / TW)) * AW + c0 + q % TW) * 4; dokuVeri[z] = Math.round(Math.min(1, H[q] / HMAX) * 255); dokuVeri[z + 1] = Math.round(Math.max(0, KP[q]) * 255);
           dokuVeri[z + 2] = Math.round((Math.max(-1, Math.min(1, GX[q] / GMAX)) * 0.5 + 0.5) * 255); dokuVeri[z + 3] = Math.round((Math.max(-1, Math.min(1, GY[q] / GMAX)) * 0.5 + 0.5) * 255); } }
       doku.needsUpdate = true; };
     pisir();
@@ -432,9 +433,11 @@
     const GLSL_UST = `uniform sampler2D uDal; uniform float uOff, uKare, uGuc; uniform vec3 uEng[4], uSU, uTEPE, uBEYAZ;
       float dH, dK; vec2 dG;
       void dalga(vec2 p) {
-        float u = (p.x + ${(SX / 2).toFixed(5)} - uOff) / ${SX.toFixed(5)} + ${(0.5 / TW).toFixed(6)}, j = (${(SZ / 2).toFixed(5)} - p.y) / ${SZ.toFixed(5)} * ${NZ.toFixed(1)};
-        float f0 = floor(uKare), fk = uKare - f0, f1 = mod(f0 + 1.0, ${KR.toFixed(1)});
-        vec4 a = texture2D(uDal, vec2(u, (f0 * ${TH.toFixed(1)} + j + 0.5) / ${(TH * KR).toFixed(1)})), b = texture2D(uDal, vec2(u, (f1 * ${TH.toFixed(1)} + j + 0.5) / ${(TH * KR).toFixed(1)}));
+        float xi = (p.x + ${(SX / 2).toFixed(5)} - uOff) / ${SX.toFixed(5)} * ${TW.toFixed(1)}, i0f = floor(xi), ax = xi - i0f;   // doku noktası (nehir boyunca sarmal)
+        int i0 = int(mod(i0f, ${TW.toFixed(1)})), i1 = int(mod(i0f + 1.0, ${TW.toFixed(1)})), j = clamp(int(floor((${(SZ / 2).toFixed(5)} - p.y) / ${SZ.toFixed(5)} * ${NZ.toFixed(1)} + 0.5)), 0, ${NZ});
+        int f0 = int(floor(uKare)) % ${KR}, f1 = (f0 + 1) % ${KR}; float fk = fract(uKare);
+        ivec2 k0 = ivec2((f0 % ${SUT}) * ${TW}, (f0 / ${SUT}) * ${TH} + j), k1 = ivec2((f1 % ${SUT}) * ${TW}, (f1 / ${SUT}) * ${TH} + j);
+        vec4 a = mix(texelFetch(uDal, k0 + ivec2(i0, 0), 0), texelFetch(uDal, k0 + ivec2(i1, 0), 0), ax), b = mix(texelFetch(uDal, k1 + ivec2(i0, 0), 0), texelFetch(uDal, k1 + ivec2(i1, 0), 0), ax);
         vec4 c = mix(a, b, fk); float h = c.r * ${HMAX.toFixed(5)} * uGuc, k = c.g * uGuc; vec2 g = (c.ba * 2.0 - 1.0) * ${GMAX.toFixed(1)} * uGuc;
         for (int i = 0; i < 4; i++) { vec3 e = uEng[i]; if (e.z <= 0.0) continue; vec2 dd = vec2(p.x - e.x, p.y + e.y); float L = length(dd); if (L >= e.z * 1.6) continue;   // kayığın çevresinde dalga söner
           float q = clamp((L - e.z) / (0.6 * e.z), 0.0, 1.0), fs = q * q * (3.0 - 2.0 * q), df = (q > 0.0 && q < 1.0) ? 6.0 * q * (1.0 - q) / (0.6 * e.z) : 0.0;
