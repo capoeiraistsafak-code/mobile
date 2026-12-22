@@ -2062,7 +2062,7 @@ window.kayCubukSil = el => { if (!el || !el._kcb) return; el._kcb.remove(); el._
 (function kcbDongu() {   // hızlandırma: önce bütün ölçümler (okuma), sonra bütün yazmalar — okuma/yazma iç içe geçip her kutuda sayfa yerleşimini yeniden hesaplatmasın
   for (let i = KCB.length - 1; i >= 0; i--) if (!KCB[i].isConnected) { KCB[i]._kcb.remove(); KCB.splice(i, 1); }   // silinen kutunun çubuğu da gider
   const is = [];
-  for (const el of KCB) { const t = el._kcb; if (!el.offsetParent) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
+  for (const el of KCB) { const t = el._kcb; if (!el.offsetParent || el.closest('#sbF') && !$('notlar').classList.contains('hide') || el.closest('#sb') && document.getElementById('sbB')) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
     const r = el.getBoundingClientRect(), tas = el.scrollHeight > el.clientHeight + 4;
     let gor = tas && r.height > 60 && r.width > 60; if (!gor) { is.push([t, false]); continue; }
     const K = el._kcbKutu || el, kr = K.getBoundingClientRect(), bw = el._kcbKutu ? parseFloat(getComputedStyle(K).borderRightWidth) || 0 : 0, sx = kr.right - bw - 21;
@@ -2369,7 +2369,7 @@ function frame(now) {
   const UST = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '−', 'ⁿ': 'n' };
   const ALT = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '−', 'ₙ': 'n', 'ₘ': 'm', 'ₖ': 'k', 'ₛ': 's', 'ₜ': 't', 'ₑ': 'e', 'ₓ': 'x' };
   const RE = new RegExp('[' + Object.keys(UST).join('') + ']+|[' + Object.keys(ALT).join('') + ']+', 'g'), VAR = new RegExp(RE.source);
-  const cevir = n => { const t = n.nodeValue; if (!VAR.test(t)) return; const p = n.parentNode; if (!p || p.namespaceURI === 'http://www.w3.org/2000/svg' || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SUP|SUB)$/.test(p.nodeName)) return;
+  const cevir = n => { const t = n.nodeValue; if (!VAR.test(t)) return; const p = n.parentNode; if (!p || p.namespaceURI === 'http://www.w3.org/2000/svg' || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SUP|SUB)$/.test(p.nodeName)) return;
     const f = document.createDocumentFragment(); let son = 0; t.replace(RE, (m, i) => { if (i > son) f.appendChild(document.createTextNode(t.slice(son, i)));
       const ust = m[0] in UST, e = document.createElement(ust ? 'sup' : 'sub'); e.textContent = [...m].map(c => (ust ? UST : ALT)[c]).join(''); f.appendChild(e); son = i + m.length; return m; });
     if (son < t.length) f.appendChild(document.createTextNode(t.slice(son))); p.replaceChild(f, n); };
@@ -2449,8 +2449,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/yorum_uni2.js"></script>
 <script src="konular/yorum_sec.js"></script>
 <script src="konular/lab.js"></script>
-<script src="konular/lab_duzenek.js"></script>
-<script src="konular/lab_deney.js"></script>
 <script src="konular/tezgah.js"></script>
 <script src="konular/tezgah_alan.js"></script>
 <script src="konular/serbest.js"></script>
@@ -2462,4 +2460,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/s_alan.js"></script>
 <script src="konular/s_optik.js"></script>
 <script src="konular/s_set.js"></script>
+<script src="konular/s_set2.js"></script>
+<script src="konular/s_set3.js"></script>
+<script src="konular/s_set4.js"></script>
 </body></html>

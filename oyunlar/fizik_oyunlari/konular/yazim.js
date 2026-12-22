@@ -67,7 +67,7 @@
     H.forEach((v, k) => { o = o.replace(new RegExp('(^|[^A-Za-zÇĞİÖŞÜçğıöşüΑ-Ωα-ω<&])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÇĞİÖŞÜçğıöşü0-9])', 'g'), (m, a) => a + v); }); return o; }
   // gözlemci: sahneye yeni gelen her yazı (etiket, not, laboratuvar, menü) düzeltilir
   const SATIR = /^(SUB|SUP|B|I|EM|U|SPAN|BR|SMALL|STRONG)$/;
-  function duzelt(e) { if (!e || e.nodeType !== 1 || e.namespaceURI !== 'http://www.w3.org/1999/xhtml' || /^(SCRIPT|STYLE|TEXTAREA|INPUT|CANVAS)$/.test(e.tagName) || e.id === 'qn' || e.id === 'tYil') return;
+  function duzelt(e) { if (!e || e.nodeType !== 1 || e.namespaceURI !== 'http://www.w3.org/1999/xhtml' || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CANVAS)$/.test(e.tagName) || e.id === 'qn' || e.id === 'tYil') return;
     let var_ = false, blok = false; for (const c of e.childNodes) { if (c.nodeType === 3) { if (/[/½¼¾⅓⅔⅛⅙⅕]/.test(c.data)) var_ = true; } else if (c.nodeType === 1 && (!SATIR.test(c.tagName) || c.onclick || c.id)) blok = true; }
     if (var_ && !blok) { const a = e.innerHTML, b = kes(a); if (a !== b) e.innerHTML = b; }
     else if (var_) for (const c of [...e.childNodes]) if (c.nodeType === 3 && /[/½¼¾⅓⅔⅛⅙⅕]/.test(c.data)) { const a = c.data.replace(/&/g, '&amp;').replace(/</g, '&lt;'), b = kes(a); if (a !== b) { const s = document.createElement('span'); s.innerHTML = b; c.replaceWith(s); } }

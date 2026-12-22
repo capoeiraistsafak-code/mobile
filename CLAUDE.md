@@ -99,12 +99,18 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 # 🧭 KONU MODLARI (yalnız Fizik Oyunları programı)
 
 Her konuda 5 düğme vardır: **Konu anlatımı · Hikâye (şimdilik pasif) · Laboratuvar · Sistemi yorumla · Soru çözümü**.
-- **Laboratuvar:** `konular/lab.js` (motor), `lab_duzenek.js` (düzenekler), `lab_deney.js` (deneyler). Akış: Görev → Malzeme → Ölçüm → Grafik → Rapor. Bilinmeyen değer sahnede "= ?" görünür. Her konuda en az bir deney bulunur.
+- **Laboratuvar (Tinkercad gibi serbest masa):** motor `konular/serbest.js` (`FZ.SERBEST`). Malzemeler sağdaki dolaptan sürüklenip bırakılır, sınırsız eklenir, dolaba geri atılınca kalkar; hiçbir işlem engellenmez, zorunlu sıra yoktur. Her deneyin dolabında **yalnız kendi malzemeleri**, ama her çeşidiyle bol bulunur.
+  - **Föy (sol panel)** üniversite deney föyü düzenindedir: amaç, kuramsal bilgi, malzemeler, **Deneyin yapılışı**, ölçümlerin alınması, grafiğin çizilmesi, yapılacaklar, sonuç. Yalnız yol gösterir, kısıtlamaz. **Defter** (ölçüm çizelgesi, hesap sütunu) ve **Grafik** (eksen seçimi, 1/x, x²…, en uygun doğru) sekmeleri vardır.
+  - **Ölçü aleti paneli:** masaya ölçü aleti konunca ekranda büyük göstergesi ve ÖLÇ düğmesi açılır; alet kalkınca kapanır.
+  - Föy ve dolabın yanında tutup sürüklenen kaydırma çubuğu bulunur.
+  - **Masalar** `s_*.js` dosyalarındadır: `s_mekanik`, `s_sivi`, `s_elektro`, `s_devre`, `s_alan`, `s_optik`; gerçek deney setleri `s_set`, `s_set2`, `s_set3`, `s_set4`. Yeni masa `SB.masa(kod, W)`, yeni deney `SB.deney(masa, sınav, konu, D)` ile eklenir; `SB.hazirla()` en son yüklenen dosyanın sonundadır.
+  - **Gerçek deney setleri:** hava masası, hava rayı, Millikan, Franck–Hertz, Cavendish… ilgili konuda adı **"SET: …"** ile başlayan ayrı kutudur, kendi deneylerimizin **arkasına** ek olarak dizilir. Hangi setin hangi konuya konacağı gerçek ürün ve üniversite föyleri incelenerek belirlenir.
+  - Bilinmeyen (X) değer etikette "= ?" görünür. Rastgele seçilen X her açılışta değişebilir.
 - **Sistemi yorumla:** `konular/yorum_motor.js`. Gözlem: ibreyle değiştir, gözle. Sistem: K/L/M verilir, öğretmen kalemle yorumlar, düğmeyle sonuç gösterilir. Soru yoktur.
 - **Panel kuralı (Akış Motoru):** animasyon oynarken paneller kenarlara kayarak gizlenir, sahne tam ekran görünür; sahne bitince geri açılır. Tekrarda da aynıdır.
 - **Cevap sızmaz:** soru cevaplanana kadar doğru cevabın değerini taşıyan sahne etiketi motor tarafından "= ?" yazılır (`cevapSakla`, index.html).
-- **Oyun tezgâhları (laboratuvarın ilk kartları):** `konular/tezgah.js` devre tezgâhı (TYT Elektrik, SEC Yarı İletkenler) ve ortak oyun kabuğu (görev, süre, 3 yıldız, kazanma ekranı); `konular/tezgah_alan.js` manyetik alan tezgâhı (gausmetre, pusula, bobin). Parçalar tepsiden sürüklenip takılır, tel parmakla çekilir; akım ve gerilim düğüm denklemleriyle gerçekten hesaplanır (LED 30 mA üstünde yanar, ampermetre sigortası atar, kısa devrede kaynak akımı sınırlar). Yeni görev `DEVRE` / `YARI` / `ALAN` listesine eklenir. Görev bitmeden ipucu ve formül gösterilmez.
-- **Deneylerde** malzemeler raftan deney masasına sürüklenir; her deney 3 yıldızdır (bitti / rapor ilk denemede doğru / malzemeler hatasız).
+- **Devre hesabı:** `konular/tezgah.js` (düğüm denklemleri, LED, sigorta, kısa devre) ve `konular/tezgah_alan.js` ortak araçlardır; eski görevli tezgâh oyunları menüde gösterilmez, yerlerini serbest masalar almıştır.
+- **Yıldız:** föydeki yapılacaklar ve sonuç tamamlandıkça deney 3 yıldıza kadar dolar.
 - **Ekran döndürme kilidi:** `konular/ekran_kilidi.js` (`EKRANKILIT.bagla(düğme…)`). "Tam ekran" düğmesinin hemen yanındadır (ana menü, konu menüsü, oyun üst bandı). Değişiklik yalnız bu dosyada yapılır.
 
 
