@@ -213,13 +213,13 @@ function kazanimOzeti(satirlar) {
     })
     .sort((a, b) => a.oran - b.oran);
 }
-const ogrenciSatirlari = (id) => list("gonderimler", (g) => g.ogrenciId === id).flatMap(degerlendir);
+const ogrenciSatirlari = (id) => (grupla("gonderimler", "ogr", (g) => g.ogrenciId).get(id) || []).flatMap(degerlendir);
 
 const DURUM = { yapti: "Yaptı", eksik: "Eksik sayfa", gec: "Geç teslim", yapmadi: "Yapmadı", bos: "Boş sayfa", isleniyor: "Okunuyor" };
 const DURUM_RENK = { yapti: "green", eksik: "orange", gec: "orange", yapmadi: "red", bos: "red", isleniyor: "gray" };
 const durumCip = (s) => `<span class="chip ${DURUM_RENK[s]}">${DURUM[s]}</span>`;
 function odevDurumu(odev, ogrId) {
-  const gs = list("gonderimler", (g) => g.odevId === odev.id && g.ogrenciId === ogrId).sort((a, b) => a.tarih.localeCompare(b.tarih));
+  const gs = [...(grupla("gonderimler", "odevOgr", (g) => g.odevId + "|" + g.ogrenciId).get(odev.id + "|" + ogrId) || [])].sort((a, b) => a.tarih.localeCompare(b.tarih));
   const bitti = gs.filter((g) => g.durum === "bitti");
   const sayfa = new Set(bitti.map((g) => g.sayfaId)).size;
   let durum = "yapmadi";

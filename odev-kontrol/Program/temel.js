@@ -66,6 +66,7 @@ const DB = {
       r.onerror = () => rej(r.error);
     });
     for (const s of STORES) for (const o of await this.req(s, "readonly", (st) => st.getAll())) D[s].set(o.id, o);
+    STORES.forEach(degisti);
     A = { ...VARSAYILAN_AYARLAR, ...((await this.req("kv", "readonly", (st) => st.get("ayarlar"))) || {}) };
   },
   req(store, mode, fn) {
@@ -79,11 +80,13 @@ const DB = {
   async put(store, obj) {
     obj.id = await this.req(store, "readwrite", (st) => st.put(obj));
     D[store].set(obj.id, obj);
+    degisti(store);
     return obj;
   },
   async del(store, id) {
     await this.req(store, "readwrite", (st) => st.delete(id));
     D[store].delete(id);
+    degisti(store);
   },
   /** Çok kaydı TEK işlemde yazar (yüzlerce ayrı işlemden çok daha hızlı). */
   async putCok(store, objs) {
@@ -96,6 +99,7 @@ const DB = {
       tx.onerror = () => rej(tx.error);
     });
     for (const o of objs) D[store].set(o.id, o);
+    degisti(store);
     return objs;
   },
   /** Çok kaydı TEK işlemde siler. */
@@ -109,6 +113,7 @@ const DB = {
       tx.onerror = () => rej(tx.error);
     });
     for (const id of ids) D[store].delete(id);
+    degisti(store);
   },
   saveAyarlar() {
     return this.req("kv", "readwrite", (st) => st.put({ ...A }, "ayarlar"));
@@ -117,19 +122,42 @@ const DB = {
     for (const s of STORES) {
       await this.req(s, "readwrite", (st) => st.clear());
       D[s].clear();
+      degisti(s);
     }
     await this.req("kv", "readwrite", (st) => st.clear());
     A = { ...VARSAYILAN_AYARLAR };
   },
 };
 const list = (s, f = () => true) => [...D[s].values()].filter(f);
+// Veri sürümü: her kayıt/silmede o deponun sayacı artar. Önbellekler { v, Map } tutar; sürüm değişince yenilenir.
+const SURUM = Object.fromEntries(STORES.map((s) => [s, 0]));
+function degisti(s) {
+  SURUM[s]++;
+}
+const GRUPLAR = {};
+/** Depoyu bir anahtara göre gruplar (ör. gönderimler → ödev+öğrenci). Sıra list() ile aynıdır.
+    Aynı ekran çiziminde binlerce kez tüm kayıtları taramak yerine bir kez gruplanır. */
+function grupla(s, ad, anahtar) {
+  const c = (GRUPLAR[s + ":" + ad] ||= { v: -1, m: null });
+  if (c.v !== SURUM[s]) {
+    c.v = SURUM[s];
+    c.m = new Map();
+    for (const o of D[s].values()) {
+      const k = anahtar(o);
+      const l = c.m.get(k);
+      l ? l.push(o) : c.m.set(k, [o]);
+    }
+  }
+  return c.m;
+}
 const simdi = () => new Date().toISOString();
 
 // ---------------------------------------------------------------------------
 // Yardımcılar
 // ---------------------------------------------------------------------------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const trSirala = (a, b) => String(a).localeCompare(String(b), "tr", { numeric: true });
+const TR_SIRA = new Intl.Collator("tr", { numeric: true }); // bir kez kurulur (localeCompare her çağrıda kurar)
+const trSirala = (a, b) => TR_SIRA.compare(String(a), String(b));
 const sinifAdi = (s) => (s ? s.ad + (s.ornek ? " (örnek)" : "") : "");
 const ogrAd = (o) => [o.ad, o.soyad].filter(Boolean).join(" ");
 const ogrSirala = (a, b) => trSirala(a.no || "", b.no || "") || trSirala(ogrAd(a), ogrAd(b));

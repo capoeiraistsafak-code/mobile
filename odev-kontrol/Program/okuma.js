@@ -547,6 +547,52 @@ function ocrKur() {
   }
 }
 
+/** Ekrana nefes aldırır: ağır resim işleri parça parça yapılır, arada ekran çizilebilir (takılma olmaz). */
+const nefes = () => new Promise((r) => setTimeout(r, 0));
+/** scope'un adım adım (await ile) çalışan hâli: aradaki adımlarda ekran donmaz. */
+async function scopeAdim(fn) {
+  const mats = [];
+  const keep = (m) => (mats.push(m), m);
+  try {
+    return await fn(keep);
+  } catch (e) {
+    if (typeof e === "number" && cv.exceptionFromPtr) throw new Error(`OpenCV: ${cv.exceptionFromPtr(e).msg}`);
+    throw e;
+  } finally {
+    for (const m of mats) if (m && !m.isDeleted?.()) m.delete();
+  }
+}
+// Boş sayfa (şablon) hazırlığı her öğrenci için aynıdır: gri resim + ORB öznitelikleri sayfa başına BİR KEZ
+// hesaplanır ve saklanır. Şablon değişirse (başka Blob) yeniden hesaplanır. En çok 8 sayfa tutulur.
+const SABLON_ON = new Map(); // sayfaId → { blob, gray, kp, des }
+async function sablonHazir(p) {
+  const c = SABLON_ON.get(p.id);
+  if (c && c.blob === p.sablon) {
+    SABLON_ON.delete(p.id); // en son kullanılan sona
+    SABLON_ON.set(p.id, c);
+    return c;
+  }
+  if (c) sablonBirak(p.id);
+  const gray = await griMat(p.sablon, { width: PAGE_WIDTH });
+  const orb = new cv.ORB(4000);
+  const kp = new cv.KeyPointVector();
+  const des = new cv.Mat();
+  const bos = new cv.Mat();
+  orb.detectAndCompute(gray, bos, kp, des);
+  orb.delete();
+  bos.delete();
+  const yeni = { blob: p.sablon, gray, kp, des };
+  SABLON_ON.set(p.id, yeni);
+  while (SABLON_ON.size > 8) sablonBirak(SABLON_ON.keys().next().value);
+  return yeni;
+}
+function sablonBirak(id) {
+  const c = SABLON_ON.get(id);
+  if (!c) return;
+  for (const m of [c.gray, c.kp, c.des]) if (m && !m.isDeleted?.()) m.delete();
+  SABLON_ON.delete(id);
+}
+
 function scope(fn) {
   const mats = [];
   const keep = (m) => (mats.push(m), m);
@@ -625,10 +671,11 @@ function ozellikler(img, keep) {
   orb.detectAndCompute(img, keep(new cv.Mat()), kp, des);
   return { kp, des };
 }
-/** Fotoğrafı şablona oturtan dönüşüm; inliers = resim benzerliği (ortak nokta sayısı). */
-function oturt(tmpl, stud, keep) {
-  const a = ozellikler(tmpl, keep);
-  const b = ozellikler(stud, keep);
+/** Fotoğrafı şablona oturtan dönüşüm; inliers = resim benzerliği (ortak nokta sayısı).
+    tmpl: gri Mat ya da önceden hazırlanmış şablon ({ kp, des }). b: öğrencinin öznitelikleri verilirse yeniden hesaplanmaz. */
+function oturt(tmpl, stud, keep, b = null) {
+  const a = tmpl.des ? tmpl : ozellikler(tmpl, keep);
+  b ||= ozellikler(stud, keep);
   if (a.des.rows < 10 || b.des.rows < 10) return null;
   const bf = keep(new cv.BFMatcher(cv.NORM_HAMMING, false));
   const knn = keep(new cv.DMatchVectorVector());
@@ -661,15 +708,16 @@ async function enBenzerSayfa(foto, sayfalar) {
   await cvHazir;
   const img = await griMat(foto, { width: PAGE_WIDTH });
   let best = { id: null, puan: 0 };
-  for (const p of sayfalar) {
-    const tm = await griMat(p.sablon, { width: PAGE_WIDTH });
-    scope((keep) => {
-      keep(tm);
-      const h = oturt(tm, img, keep);
+  await scopeAdim(async (keep) => {
+    keep(img);
+    const oz = ozellikler(img, keep); // fotoğrafın öznitelikleri bir kez
+    for (const p of sayfalar) {
+      const sb = await sablonHazir(p);
+      const h = oturt(sb, img, keep, oz);
       if (h?.inliers > best.puan) best = { id: p.id, puan: h.inliers };
-    });
-  }
-  img.delete();
+      await nefes();
+    }
+  });
   return best;
 }
 
@@ -709,19 +757,25 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
   await cvHazir;
   const studGray = await griMat(foto, { maxSide: STUDENT_MAX_SIDE });
   const tmpls = [];
-  for (const p of sayfalar) tmpls.push(await griMat(p.sablon, { width: PAGE_WIDTH }));
-  const r = scope((keep) => {
+  for (const p of sayfalar) tmpls.push(await sablonHazir(p)); // boş sayfalar: bir kez hazırlanır, saklanır
+  // Adım adım: her ağır adımdan sonra ekran çizilebilir (fotoğraf okunurken program donmaz).
+  const r = await scopeAdim(async (keep) => {
     keep(studGray);
-    tmpls.forEach(keep);
+    await nefes();
     const stud = keep(duzle(studGray, keep));
+    await nefes();
+    const oz = ozellikler(stud, keep); // fotoğrafın öznitelikleri bir kez (her sayfa için yeniden değil)
+    await nefes();
     let best = null;
-    sayfalar.forEach((p, i) => {
-      const h = oturt(tmpls[i], stud, keep);
-      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { p, h, tmpl: tmpls[i] };
-    });
+    for (let i = 0; i < sayfalar.length; i++) {
+      const h = oturt(tmpls[i], stud, keep, oz);
+      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { p: sayfalar[i], h, tmpl: tmpls[i].gray };
+      await nefes();
+    }
     if (!best || best.h.inliers < T.minPageMatch) return { eslesti: false };
     const { p, h, tmpl } = best;
     const { warped, ink } = elYazisiAyir(stud, tmpl, h.H, keep);
+    await nefes();
     const sayfaMurekkep = cv.countNonZero(ink) / (ink.rows * ink.cols);
 
     // Yapay zekâ için: her şıkkın görüntüsü ve yazılı cevap alanlarındaki rakamlar.

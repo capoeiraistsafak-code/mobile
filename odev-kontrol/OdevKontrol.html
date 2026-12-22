@@ -2861,6 +2861,7 @@ const DB = {
       r.onerror = () => rej(r.error);
     });
     for (const s of STORES) for (const o of await this.req(s, "readonly", (st) => st.getAll())) D[s].set(o.id, o);
+    STORES.forEach(degisti);
     A = { ...VARSAYILAN_AYARLAR, ...((await this.req("kv", "readonly", (st) => st.get("ayarlar"))) || {}) };
   },
   req(store, mode, fn) {
@@ -2874,11 +2875,13 @@ const DB = {
   async put(store, obj) {
     obj.id = await this.req(store, "readwrite", (st) => st.put(obj));
     D[store].set(obj.id, obj);
+    degisti(store);
     return obj;
   },
   async del(store, id) {
     await this.req(store, "readwrite", (st) => st.delete(id));
     D[store].delete(id);
+    degisti(store);
   },
   /** Çok kaydı TEK işlemde yazar (yüzlerce ayrı işlemden çok daha hızlı). */
   async putCok(store, objs) {
@@ -2891,6 +2894,7 @@ const DB = {
       tx.onerror = () => rej(tx.error);
     });
     for (const o of objs) D[store].set(o.id, o);
+    degisti(store);
     return objs;
   },
   /** Çok kaydı TEK işlemde siler. */
@@ -2904,6 +2908,7 @@ const DB = {
       tx.onerror = () => rej(tx.error);
     });
     for (const id of ids) D[store].delete(id);
+    degisti(store);
   },
   saveAyarlar() {
     return this.req("kv", "readwrite", (st) => st.put({ ...A }, "ayarlar"));
@@ -2912,19 +2917,42 @@ const DB = {
     for (const s of STORES) {
       await this.req(s, "readwrite", (st) => st.clear());
       D[s].clear();
+      degisti(s);
     }
     await this.req("kv", "readwrite", (st) => st.clear());
     A = { ...VARSAYILAN_AYARLAR };
   },
 };
 const list = (s, f = () => true) => [...D[s].values()].filter(f);
+// Veri sürümü: her kayıt/silmede o deponun sayacı artar. Önbellekler { v, Map } tutar; sürüm değişince yenilenir.
+const SURUM = Object.fromEntries(STORES.map((s) => [s, 0]));
+function degisti(s) {
+  SURUM[s]++;
+}
+const GRUPLAR = {};
+/** Depoyu bir anahtara göre gruplar (ör. gönderimler → ödev+öğrenci). Sıra list() ile aynıdır.
+    Aynı ekran çiziminde binlerce kez tüm kayıtları taramak yerine bir kez gruplanır. */
+function grupla(s, ad, anahtar) {
+  const c = (GRUPLAR[s + ":" + ad] ||= { v: -1, m: null });
+  if (c.v !== SURUM[s]) {
+    c.v = SURUM[s];
+    c.m = new Map();
+    for (const o of D[s].values()) {
+      const k = anahtar(o);
+      const l = c.m.get(k);
+      l ? l.push(o) : c.m.set(k, [o]);
+    }
+  }
+  return c.m;
+}
 const simdi = () => new Date().toISOString();
 
 // ---------------------------------------------------------------------------
 // Yardımcılar
 // ---------------------------------------------------------------------------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const trSirala = (a, b) => String(a).localeCompare(String(b), "tr", { numeric: true });
+const TR_SIRA = new Intl.Collator("tr", { numeric: true }); // bir kez kurulur (localeCompare her çağrıda kurar)
+const trSirala = (a, b) => TR_SIRA.compare(String(a), String(b));
 const sinifAdi = (s) => (s ? s.ad + (s.ornek ? " (örnek)" : "") : "");
 const ogrAd = (o) => [o.ad, o.soyad].filter(Boolean).join(" ");
 const ogrSirala = (a, b) => trSirala(a.no || "", b.no || "") || trSirala(ogrAd(a), ogrAd(b));
@@ -3570,6 +3598,52 @@ function ocrKur() {
   }
 }
 
+/** Ekrana nefes aldırır: ağır resim işleri parça parça yapılır, arada ekran çizilebilir (takılma olmaz). */
+const nefes = () => new Promise((r) => setTimeout(r, 0));
+/** scope'un adım adım (await ile) çalışan hâli: aradaki adımlarda ekran donmaz. */
+async function scopeAdim(fn) {
+  const mats = [];
+  const keep = (m) => (mats.push(m), m);
+  try {
+    return await fn(keep);
+  } catch (e) {
+    if (typeof e === "number" && cv.exceptionFromPtr) throw new Error(`OpenCV: ${cv.exceptionFromPtr(e).msg}`);
+    throw e;
+  } finally {
+    for (const m of mats) if (m && !m.isDeleted?.()) m.delete();
+  }
+}
+// Boş sayfa (şablon) hazırlığı her öğrenci için aynıdır: gri resim + ORB öznitelikleri sayfa başına BİR KEZ
+// hesaplanır ve saklanır. Şablon değişirse (başka Blob) yeniden hesaplanır. En çok 8 sayfa tutulur.
+const SABLON_ON = new Map(); // sayfaId → { blob, gray, kp, des }
+async function sablonHazir(p) {
+  const c = SABLON_ON.get(p.id);
+  if (c && c.blob === p.sablon) {
+    SABLON_ON.delete(p.id); // en son kullanılan sona
+    SABLON_ON.set(p.id, c);
+    return c;
+  }
+  if (c) sablonBirak(p.id);
+  const gray = await griMat(p.sablon, { width: PAGE_WIDTH });
+  const orb = new cv.ORB(4000);
+  const kp = new cv.KeyPointVector();
+  const des = new cv.Mat();
+  const bos = new cv.Mat();
+  orb.detectAndCompute(gray, bos, kp, des);
+  orb.delete();
+  bos.delete();
+  const yeni = { blob: p.sablon, gray, kp, des };
+  SABLON_ON.set(p.id, yeni);
+  while (SABLON_ON.size > 8) sablonBirak(SABLON_ON.keys().next().value);
+  return yeni;
+}
+function sablonBirak(id) {
+  const c = SABLON_ON.get(id);
+  if (!c) return;
+  for (const m of [c.gray, c.kp, c.des]) if (m && !m.isDeleted?.()) m.delete();
+  SABLON_ON.delete(id);
+}
+
 function scope(fn) {
   const mats = [];
   const keep = (m) => (mats.push(m), m);
@@ -3648,10 +3722,11 @@ function ozellikler(img, keep) {
   orb.detectAndCompute(img, keep(new cv.Mat()), kp, des);
   return { kp, des };
 }
-/** Fotoğrafı şablona oturtan dönüşüm; inliers = resim benzerliği (ortak nokta sayısı). */
-function oturt(tmpl, stud, keep) {
-  const a = ozellikler(tmpl, keep);
-  const b = ozellikler(stud, keep);
+/** Fotoğrafı şablona oturtan dönüşüm; inliers = resim benzerliği (ortak nokta sayısı).
+    tmpl: gri Mat ya da önceden hazırlanmış şablon ({ kp, des }). b: öğrencinin öznitelikleri verilirse yeniden hesaplanmaz. */
+function oturt(tmpl, stud, keep, b = null) {
+  const a = tmpl.des ? tmpl : ozellikler(tmpl, keep);
+  b ||= ozellikler(stud, keep);
   if (a.des.rows < 10 || b.des.rows < 10) return null;
   const bf = keep(new cv.BFMatcher(cv.NORM_HAMMING, false));
   const knn = keep(new cv.DMatchVectorVector());
@@ -3684,15 +3759,16 @@ async function enBenzerSayfa(foto, sayfalar) {
   await cvHazir;
   const img = await griMat(foto, { width: PAGE_WIDTH });
   let best = { id: null, puan: 0 };
-  for (const p of sayfalar) {
-    const tm = await griMat(p.sablon, { width: PAGE_WIDTH });
-    scope((keep) => {
-      keep(tm);
-      const h = oturt(tm, img, keep);
+  await scopeAdim(async (keep) => {
+    keep(img);
+    const oz = ozellikler(img, keep); // fotoğrafın öznitelikleri bir kez
+    for (const p of sayfalar) {
+      const sb = await sablonHazir(p);
+      const h = oturt(sb, img, keep, oz);
       if (h?.inliers > best.puan) best = { id: p.id, puan: h.inliers };
-    });
-  }
-  img.delete();
+      await nefes();
+    }
+  });
   return best;
 }
 
@@ -3732,19 +3808,25 @@ async function ogrenciSayfasiOku(foto, sayfalar) {
   await cvHazir;
   const studGray = await griMat(foto, { maxSide: STUDENT_MAX_SIDE });
   const tmpls = [];
-  for (const p of sayfalar) tmpls.push(await griMat(p.sablon, { width: PAGE_WIDTH }));
-  const r = scope((keep) => {
+  for (const p of sayfalar) tmpls.push(await sablonHazir(p)); // boş sayfalar: bir kez hazırlanır, saklanır
+  // Adım adım: her ağır adımdan sonra ekran çizilebilir (fotoğraf okunurken program donmaz).
+  const r = await scopeAdim(async (keep) => {
     keep(studGray);
-    tmpls.forEach(keep);
+    await nefes();
     const stud = keep(duzle(studGray, keep));
+    await nefes();
+    const oz = ozellikler(stud, keep); // fotoğrafın öznitelikleri bir kez (her sayfa için yeniden değil)
+    await nefes();
     let best = null;
-    sayfalar.forEach((p, i) => {
-      const h = oturt(tmpls[i], stud, keep);
-      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { p, h, tmpl: tmpls[i] };
-    });
+    for (let i = 0; i < sayfalar.length; i++) {
+      const h = oturt(tmpls[i], stud, keep, oz);
+      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { p: sayfalar[i], h, tmpl: tmpls[i].gray };
+      await nefes();
+    }
     if (!best || best.h.inliers < T.minPageMatch) return { eslesti: false };
     const { p, h, tmpl } = best;
     const { warped, ink } = elYazisiAyir(stud, tmpl, h.H, keep);
+    await nefes();
     const sayfaMurekkep = cv.countNonZero(ink) / (ink.rows * ink.cols);
 
     // Yapay zekâ için: her şıkkın görüntüsü ve yazılı cevap alanlarındaki rakamlar.
@@ -5214,13 +5296,13 @@ function kazanimOzeti(satirlar) {
     })
     .sort((a, b) => a.oran - b.oran);
 }
-const ogrenciSatirlari = (id) => list("gonderimler", (g) => g.ogrenciId === id).flatMap(degerlendir);
+const ogrenciSatirlari = (id) => (grupla("gonderimler", "ogr", (g) => g.ogrenciId).get(id) || []).flatMap(degerlendir);
 
 const DURUM = { yapti: "Yaptı", eksik: "Eksik sayfa", gec: "Geç teslim", yapmadi: "Yapmadı", bos: "Boş sayfa", isleniyor: "Okunuyor" };
 const DURUM_RENK = { yapti: "green", eksik: "orange", gec: "orange", yapmadi: "red", bos: "red", isleniyor: "gray" };
 const durumCip = (s) => `<span class="chip ${DURUM_RENK[s]}">${DURUM[s]}</span>`;
 function odevDurumu(odev, ogrId) {
-  const gs = list("gonderimler", (g) => g.odevId === odev.id && g.ogrenciId === ogrId).sort((a, b) => a.tarih.localeCompare(b.tarih));
+  const gs = [...(grupla("gonderimler", "odevOgr", (g) => g.odevId + "|" + g.ogrenciId).get(odev.id + "|" + ogrId) || [])].sort((a, b) => a.tarih.localeCompare(b.tarih));
   const bitti = gs.filter((g) => g.durum === "bitti");
   const sayfa = new Set(bitti.map((g) => g.sayfaId)).size;
   let durum = "yapmadi";
