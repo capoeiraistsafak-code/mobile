@@ -75,8 +75,8 @@
     S0: () => ({ W: 80, mod: 'sabit', cek: 0, kos: 0 }),
     kur(g) {
       kutu(g, 7, 0.25, 1, 0x64748b, 0, 6.6, 0);
-      const sab = silindir(g, 0.5, 0.5, 0.2, 0x94a3b8, 1, 6, 0); sab.rotation.x = Math.PI / 2;
-      const har = silindir(g, 0.5, 0.5, 0.2, 0xcbd5e1, 0, 3, 0); har.rotation.x = Math.PI / 2;
+      const sab = FZ.makara(g, 0.5, 0.18, { yon: 1, kol: 0.55 }); sab.position.set(1, 6, 0);
+      const har = FZ.makara(g, 0.5, 0.18, { yon: -1, kol: 0.3 }); har.position.set(0, 3, 0);
       const yuk = new THREE.Group(); g.add(yuk); FZ.agirlik(yuk, 0x9ca3af, 0.9, 0.36).position.y = -0.45; const el = top(g, 0.1, 0xf1c27d, 1.5, 3, 0, { edge: false });
       kutu(g, 1.2, 1, 1.2, 0x78716c, 2.3, 0.5, 0).material = FZ.dokuMat('beton');   // beton iskele
       const isci = FZ.insan(g, 0x0ea5e9, 1.5); isci.position.set(2.3, 1, 0); isci.rotation.y = Math.PI;   // ipi çeken kişi
@@ -88,7 +88,7 @@
     tick(S, dt, o) {
       const h = S.mod === 'har'; if (S.kos) { S.cek = Math.min(2, S.cek + dt * 0.6); if (S.cek >= 2) S.kos = 0; }
       const yk = h ? S.cek / 2 : S.cek, Fk = h ? S.W / 2 : S.W;
-      o.har.visible = h; const yy = 1.0 + yk; o.yuk.position.set(h ? 0 : 0.5, yy, 0);
+      o.har.visible = h; FZ.makaraDondur(o.sab, S.cek / 0.5); FZ.makaraDondur(o.har, -yk / 0.5); const yy = 1.0 + yk; o.yuk.position.set(h ? 0 : 0.5, yy, 0);
       const elY = 4.2 - S.cek; o.el.position.set(1.5, elY, 0); [0, 1].forEach(i => FZ.koluUzat(o.isci, i, V3(1.55, elY, i ? -0.06 : 0.06)));
       o.ip.forEach(l => l.visible = false);
       if (h) { const hy = yy + 1; o.har.position.set(0, hy, 0);

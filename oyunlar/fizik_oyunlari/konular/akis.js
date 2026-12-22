@@ -80,7 +80,11 @@
       const st = $('stage'); if (st) st.classList.toggle('akisAcik', !!(gec || bitir));   // alt yazı sağ alttaki düğmelerin altına girmesin
       $('akisTekrar2').classList.toggle('hide', !(bitir && this._sonraOyna));
       const r = $('akisRozet'); r.classList.toggle('hide', !rozet); if (rozet) r.textContent = rozet; }
-    _paneller(gizli) { ['board', 'tabQ', 'tabB', 'cards'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; }); }
+    // KURAL — SAHNE TAM EKRAN: animasyon oynarken (soru öncesi, soru sonrası, tekrar) üst menü ve oynatma şeridi DIŞINDAKİ bütün paneller kapanır
+    // (sol değer paneli, soru kartı, çizim paleti, Notlar, sekmeler, kartlar); sahne ekranın ortasına alınır. Animasyon bitince hepsi geri açılır.
+    _paneller(gizli) { this._tamEkran = !!gizli;
+      ['board', 'tabQ', 'tabB', 'cards', 'qc', 'palet', 'paletMini', 'notlar'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; });
+      if (gizli) CAM.gvo = 0; else if (typeof panelDuzen === 'function') panelDuzen(); }   // kamera: paneller kapalıyken sahne tam ortada
     _acik() { return typeof CANL === 'undefined' || CANL.acik; }
     _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }
 
@@ -266,10 +270,10 @@
       const h = this.hazirlik; if (st && st.q && h && h.M === GAME.M && h.son === GAME.i - 1 && h.bitis == null) h.bitis = this._sayi(GAME.M.S); }   // olayın bittiği an (sorunun do'sundan önce)
 
     // ---------- KAMERA: hareket eden cismi izler (nesne tabanlı, bütün sahnelerde otomatik) ----------
-    kamSifirla(geriDon, tam) { const k = this.kam; if (tam) k.kutu = null;   // damla kadrajı görev boyunca saklanır (aşama başında kaymasın)
+    kamSifirla(geriDon, tam) { const k = this.kam; if (tam) { k.kutu = null; k.sonIzlenen = null; this.kamMod = 'odak'; this._gp = new Map(); this._har = new Set(); }   // yeni görev: kamera yine Odakla durumunda başlar   // damla kadrajı görev boyunca saklanır (aşama başında kaymasın)
       const sc = this._sc && GAME.M && this._sc.S === GAME.M.S ? this._sc : null;
       if (geriDon && sc && sc.takipFn) { try { sc.takipFn(sc.S, sc.nes); } catch (e) {} }   // sahne kendi kamerasını yönetir: cisim nerede durduysa oraya bakılır (ilerle → sor)
-      else if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
+      else if (geriDon && k.base) camGoal(k.base[0].toArray(), k.base[1].toArray(), false, true); k.izlenen = null; k.base = null; k.onceki.clear(); k.sessiz = 0; k.sonT = undefined; k.dongu = new Set(); }
     _adaylar(g) { const L = []; const ekle = (o, d) => { if (!o.visible) return;
         const m = o.isMesh ? o.material : null; if (o.isLine || o.isPoints) return;
         if (o.userData && o.userData.dekor) return;   // dekor (akan su çizgisi, bulut…): kamera İZLEMEZ, yoksa kamera titrer
@@ -277,9 +281,53 @@
         if (o.isMesh || (o.isGroup && d > 0)) L.push(o);
         if (o.isGroup && d < 2) o.children.forEach(c => ekle(c, d + 1)); };
       g.children.forEach(c => ekle(c, 1)); return L; }
-    kamera(sc) {
-      this._sc = sc; const k = this.kam, tS = (sc.S && sc.S.t) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
-      if (!this.ayar.takip || GAME.mode !== 'game' || !sc.group || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;
+    // ---------- KAMERA DURUMLARI (bütün konularda, bütün örneklerde, Sistemi Yorumla'da) ----------
+    //   'odak'    🎯 Odakla : hareket eden cismi izler (varsayılan; her yeni görevde buna döner)
+    //   'genel'   ⌖ Ortala  : bütün sahneyi kadraja alır; cisim hareket etse de sahnenin tamamı görünür kalır
+    //   'serbest' (elle)    : kullanıcı kamerayı çevirdi/yaklaştırdı/kaydırdı → kamera bıraktığı yerde kalır, sahne kamerayı kaydırmaz
+    kamDurum(m) { const k = this.kam; if (typeof ortala === 'function') ortala(false); this.kamMod = m;
+      const sc = this._sc && GAME.M && this._sc.S === GAME.M.S ? this._sc : null; if (!sc) return;
+      if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];   // sahnenin kendi bakış açısı (yön buradan alınır)
+      if (m === 'genel') { this._gs = 0; this._genel(sc); return; }
+      k.izlenen = null; k.sessiz = 0; const o = k.sonIzlenen, P = V3();
+      if (o && o.parent && o.visible) { o.getWorldPosition(P); this._bak(P); } else camGoal(k.base[0].toArray(), k.base[1].toArray(), false, true); }
+    _bak(hedef) { const k = this.kam, ofs = k.base[0].clone().sub(k.base[1]).normalize().multiplyScalar(k.base[0].distanceTo(k.base[1]) * 0.8), bak = hedef.clone().add(V3(0, 0.4, 0));
+      camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false, true); }
+    _genel(sc) {   // ORTALA: öğrencinin rahat göreceği kadraj
+      // 1) görünen bütün cisimleri (zemin gibi çok büyük yüzeyler hariç) saran kutu bulunur ve sahnenin kendi bakış yönünden sığdırılır;
+      // 2) hareket eden asıl cisim o kadrajda çok küçük kalıyorsa (ekran yüksekliğinin %7'sinden az), kadraj OLAYIN GEÇTİĞİ BÖLGEYE daraltılır:
+      //    hareket eden cisimler + rotaları (LED rota) — cisim seçilebilir boyda, yolu da kadrajda kalır.
+      const T = FZ.THREE, k = this.kam, b = new T.Box3(), S = V3(), hepsi = new T.Box3(), eylem = new T.Box3(), P = V3();
+      const gp = this._gp || (this._gp = new Map()), har = this._har || (this._har = new Set());
+      sc.group.updateMatrixWorld(true);
+      sc.group.traverseVisible(o => {
+        if (o.isInstancedMesh && o.parent && o.parent.isLedRota) { if (o.count) { o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); hepsi.union(b); eylem.union(b); } return; }   // rota: olayın yolu
+        if (!o.isMesh || !o.geometry || o.isInstancedMesh || (o.userData && o.userData.dekor)) return; const m = o.material; if (m && m.transparent && (m.opacity ?? 1) < 0.2) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.getSize(S);
+        if (!isFinite(S.x) || Math.max(S.x, S.y, S.z) > 60) return; hepsi.union(b);   // zemin gibi çok büyük yüzeyler sayılmaz
+        o.getWorldPosition(P); const e = gp.get(o); if (e && e.distanceToSquared(P) > 0.0025) har.add(o); gp.set(o, P.clone()); });   // hareket edeni yakala
+      if (hepsi.isEmpty()) return; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
+      let ana = 0; const ekle = o => { if (!o || !o.parent || !o.visible) return; const bb = new T.Box3().setFromObject(o), sz = bb.getSize(V3()); if (Math.max(sz.x, sz.y, sz.z) > 30) return; eylem.union(bb); ana = Math.max(ana, Math.max(sz.x, sz.y, sz.z)); };
+      har.forEach(ekle); if (k.sonIzlenen && !har.has(k.sonIzlenen)) ekle(k.sonIzlenen);
+      const vf = cam.fov * Math.PI / 180, ty = Math.tan(vf / 2), tx = ty * cam.aspect, yon = k.base[0].clone().sub(k.base[1]).normalize();
+      const sag = V3().crossVectors(Math.abs(yon.y) > 0.999 ? V3(0, 0, -1) : V3(0, 1, 0), yon).normalize(), yuk = V3().crossVectors(yon, sag);
+      // güvenli alan: üst menü bandı ile alttaki oynatma şeridi arasında, yanlarda pay bırakılarak (ekran yarısı = 1)
+      const UST = 0.74, ALT = 0.66, YAN = 0.9;
+      const sigdir = B => { const c = B.getCenter(V3()), p = V3(); let d = 1.5; let y0, y1, x0, x1;   // kutunun 8 köşesinin gerçek izdüşümü güvenli alana sığana kadar
+        for (let t = 0; t < 24; t++) { y0 = x0 = 9; y1 = x1 = -9; let kotu = false;
+          for (let i = 0; i < 8; i++) { p.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).sub(c); const z = d - p.dot(yon); if (z < 0.2) { kotu = true; break; } const X = p.dot(sag) / (z * tx), Y = p.dot(yuk) / (z * ty); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+          const o = kotu ? 2 : Math.max((x1 - x0) / (2 * YAN), (y1 - y0) / (UST + ALT)); if (!kotu && o <= 1.01 && o > 0.97) break; d = Math.max(0.5, d * (kotu ? 1.8 : o)); }
+        c.addScaledVector(sag, (x0 + x1) / 2 * d * tx).addScaledVector(yuk, ((y0 + y1) / 2 - (UST - ALT) / 2) * d * ty); return [c, d]; };
+      let [c, d] = sigdir(hepsi);
+      if (ana > 0 && ana / (2 * d * ty) < 0.07 && !eylem.isEmpty()) {   // asıl cisim çok küçük kalıyor: olayın geçtiği bölgeye yaklaş
+        eylem.expandByScalar(ana * 0.6); const r2 = sigdir(eylem); if (r2[1] < d) [c, d] = r2; d = Math.max(d, ana / (2 * ty * 0.35)); }
+      camGoal(c.clone().addScaledVector(yon, d).toArray(), c.toArray(), false, true); }
+    kamera(sc, eski) {   // eski: programın içindeki eski sahne (kendi kamerasını kendisi yönetir; motor yalnız Ortala/Serbest'i uygular)
+      this._sc = sc; const k = this.kam, tS = (sc.S && sc.S.t != null ? sc.S.t : sc._akisT) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
+      const mod = this.kamMod || 'odak';
+      if (GAME.mode !== 'game' || !sc.group || mod === 'serbest' || (eski && mod === 'odak')) return;   // serbest: kamera kullanıcının bıraktığı yerde
+      if (mod === 'genel') { if (dt > 0 && dt < 0.5 && (this._gs = (this._gs || 0) + dt) > 0.4) { this._gs = 0; this._genel(sc); } return; }   // ortala: hareket eden cisim kadrajdan çıkmasın diye ara ara yeniden sığdırılır
+      if (!this.ayar.takip || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;
       let hedef = null;
       let kamSabit = false;
       if (sc.takipFn) { const h = sc.takipFn(sc.S, sc.nes); if (h === false) kamSabit = true; else hedef = h || null; }   // sahne kendi izleme noktasını verir; false: kamera sabit (hareket yine algılanır)
@@ -296,14 +344,14 @@
           if (h > enHiz && h < 60) { enHiz = h; en = o; } }
         // TİTREME OLMASIN: izlenen cisim hâlâ hareket ediyorsa öbürü belirgin hızlı olmadıkça kamera cisim değiştirmez
         if (eskiHiz > 0 && en !== k.izlenen && enHiz < eskiHiz * 1.5) en = k.izlenen;
-        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; }
+        if (en) { hedef = V3(); en.getWorldPosition(hedef); k.izlenen = en; k.sonIzlenen = en; }
         else if (damla && k.kutu) { hedef = k.kutu.getCenter(V3()); sabit = true; k.izlenen = 'damla'; } }
       if (kamSabit) { if (hedef) { k.sessiz = 0; } else { k.sessiz += dt; if (k.sessiz > 0.3) k.izlenen = null; } return; }
       if (hedef) { k.sessiz = 0; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
         const boy = sabit ? Math.max(2.6, k.kutu.getSize(V3()).length()) : 0;   // damla yolu + boru ucu + kap kadrajda
         const ofs = k.base[0].clone().sub(k.base[1]).normalize().multiplyScalar(sabit ? boy * 2.2 : k.base[0].distanceTo(k.base[1]) * 0.8), bak = hedef.clone().add(V3(0, sabit ? 0.25 : 0.4, 0));
-        camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false); }
-      else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
+        camGoal(bak.clone().add(ofs).toArray(), bak.toArray(), false, true); }
+      else { k.sessiz += dt; if (k.sessiz > 1.2 && k.base) { camGoal(k.base[0].toArray(), k.base[1].toArray(), false, true); k.base = null; k.izlenen = null; } if (k.sessiz > 0.3) k.izlenen = null; }
     }
   }
 

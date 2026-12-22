@@ -74,8 +74,8 @@
     data: [['G', '6,67 · 10⁻¹¹ N·m²/kg²']],
     S0: () => ({ aAU: 3, M: 0, alan: 0, iz: [] }),
     kur(g) {
-      const gunes = top(g, 0.45, 0xfbbf24, 0, 0.5, 0), gez = top(g, 0.2, 0x3b82f6, 2, 0.5, 0);
-      const yorunge = FZ.ledRota(g, { renk: 0x64748b, en: 0.18 });   // gezegenin yörüngesi: LED oklar
+      const gunes = FZ.gunes(g, 0.45, 0, 0.5, 0), gez = FZ.dunya(g, 0.24, 2, 0.5, 0, V3(0, 0.5, 0));   // gezegenin aydınlık yüzü hep Güneş'e bakar
+      const yorunge = FZ.ledRota(g, { renk: 0x60a5fa, en: 0.18 });   // gezegenin yörüngesi: LED oklar
       const N = 24, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3));
       const fan = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); g.add(fan);
       etiket('k18F', 'F', '#dc2626'); etiket('k18v', 'v', '#16a34a'); kart('k18t', '', '#F5C400'); kart('k18s', 'Güneş', '#ca8a04');
@@ -86,14 +86,14 @@
       S.M += n * dt;
       const kep = M => { let E = M; for (let i = 0; i < 8; i++) E = E - (E - E18 * Math.sin(E) - M) / (1 - E18 * Math.cos(E)); return E; };
       const pos = E => V3(a * (Math.cos(E) - E18), 0.5, -b * Math.sin(E));
-      const pts = []; for (let i = 0; i <= 80; i++) pts.push(pos(i / 80 * Math.PI * 2).setY(0.05)); FZ.setLine(o.yorunge, pts);
-      const E = kep(S.M), p = pos(E); o.gez.position.copy(p);
+      const pts = []; for (let i = 0; i <= 80; i++) pts.push(pos(i / 80 * Math.PI * 2)); FZ.setLine(o.yorunge, pts);
+      const E = kep(S.M), p = pos(E); o.gez.position.copy(p); o.gez.don(dt * 1.2);
       const r = Math.hypot(p.x, p.z), dEdt = n / (1 - E18 * Math.cos(E)), vel = V3(-a * Math.sin(E) * dEdt, 0, -b * Math.cos(E) * dEdt), sp = vel.length();
       FZ.setArrow(o.ov, p, vel, sp * 0.35); FZ.show('k18v', p.clone().add(vel.clone().normalize().multiplyScalar(sp * 0.35 + 0.35)), 1);
       const Fl = Math.min(3, 4 / (r * r)); FZ.setArrow(o.oF, p, V3(-p.x, 0, -p.z), Fl); FZ.show('k18F', p.clone().add(V3(-p.x, 0, -p.z).normalize().multiplyScalar(Fl + 0.3)).add(V3(0, 0, 0.3)), 1);
       // Kepler 2: son T/8 sürede taranan alan
       const arr = o.fan.geometry.attributes.position.array, M0 = S.M - T / 8 * n;
-      for (let i = 0; i < o.N; i++) { const q1 = pos(kep(M0 + (S.M - M0) * i / o.N)), q2 = pos(kep(M0 + (S.M - M0) * (i + 1) / o.N)); arr.set([0, 0.06, 0, q1.x, 0.06, q1.z, q2.x, 0.06, q2.z], i * 9); }
+      for (let i = 0; i < o.N; i++) { const q1 = pos(kep(M0 + (S.M - M0) * i / o.N)), q2 = pos(kep(M0 + (S.M - M0) * (i + 1) / o.N)); arr.set([0, 0.5, 0, q1.x, 0.5, q1.z, q2.x, 0.5, q2.z], i * 9); }
       o.fan.geometry.attributes.position.needsUpdate = true; o.fan.geometry.computeBoundingSphere(); o.fan.visible = !!S.alan;
       FZ.show('k18s', V3(0, 0.5, 0.9), 1);
       FZ.setTag('k18t', `a = ${fs(S.aAU)} AB · T = ${fs(Math.pow(S.aAU, 1.5))} yıl · v = ${fs(sp / 1.2 * 6 / (2 * Math.PI))} (bağıl)`); FZ.show('k18t', V3(-3, 0.5, -4.2), 1);

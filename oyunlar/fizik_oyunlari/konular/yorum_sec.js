@@ -324,7 +324,7 @@
       ibre: [{ k: 'M', ad: 'Kütle (M)', min: 1, max: 30, adim: 1, yaz: v => `${fs(v)} M<sub>☉</sub>`, tb: 'M (M☉)' }, { k: 'r', ad: 'Saatin uzaklığı (r ÷ R<sub>s</sub>)', min: 1.1, max: 10, adim: .1, yaz: v => `${fs(v, 1)} R<sub>s</sub>`, tb: 'r', tf: v => `${fs(v, 1)} R<sub>s</sub>` }],
       hesap: hes,
       kartlar: (v, H) => [['Olay ufku (R<sub>s</sub>)', `${fs(H.Rs, 2)} km`, 'R<sub>s</sub> = 2GM ÷ c²', 'p'], ['Saatin uzaklığı', `${fs(H.r, 1)} km`, 'merkezden'], ['Zaman yavaşlama çarpanı', `${fs(H.f, 3)}`, '1 ÷ √(1 − R<sub>s</sub> ÷ r)', 'g'],
-        ['Uzakta 1 dakikada', `${fs(H.t, 1)} s`, 'saatin işlediği süre'], ['Foton küresi', `${fs(H.ps, 2)} km`, '1,5 · R<sub>s</sub>'], ['Kaçış', 'ışık bile kaçamaz', 'olay ufkunun içinden']],
+        ['Uzakta 1 dakikada', `${fs(H.t, 1)} s`, 'saatin işlediği süre'], ['Foton küresi', `${fs(H.ps, 2)} km`, '1,5 · R<sub>s</sub>'], ['Kaçış', 'ışık da kaçamaz', 'olay ufkunun içinden']],
       izle: [['Rs', 'olay ufku'], ['f', 'zaman çarpanı']],
       cubuk: ['zaman çarpanı', H => H.f, x => fs(x, 3)],
       bilgiEk: k => k === 'M' ? 'Olay ufkunun yarıçapı kütleyle doğru orantılıdır.' : 'Saat olay ufkuna yaklaştıkça uzaktaki gözlemciye göre giderek daha yavaş işler.',
@@ -339,15 +339,14 @@
           y: `Çarpan: 3,317 · 1,414 · 1,155 → r → R<sub>s</sub> iken çarpan → ∞<br>Uzaktaki gözlemci olay ufkuna düşen saatin durduğunu görür.`, n: ['Düşen kişi ise kendi saatini normal işliyor görür.'] }],
       kur(g) { adKur('SEC8'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
-          const kd = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), new THREE.MeshBasicMaterial({ color: 0x000000 })); t.add(kd);
-          const ds = new THREE.Mesh(new THREE.RingGeometry(1.3, 2.6, 64), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); ds.rotation.x = -Math.PI / 2 + .15; t.add(ds);
+          const kd = FZ.karaDelik(t);
           const fk = new THREE.Mesh(new THREE.TorusGeometry(1.5, .02, 6, 72), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); fk.rotation.x = Math.PI / 2; t.add(fk);
           const sa = new THREE.Group(); t.add(sa); silindir(sa, .14, .14, .05, 0xe5e7eb, 0, 0, 0).rotation.x = Math.PI / 2; const ib = kutu(sa, .015, .11, .02, 0x111827, 0, .05, .03, { edge: false }); ib.geometry.translate(0, .0, 0);
-          o.S.push({ t, kd, ds, fk, sa, ib, a: 0 }); [['f', '#a16207']].forEach(([q, c]) => etiket('SEC8' + q + i, '', c)); }
+          o.S.push({ t, kd, fk, sa, ib, a: 0 }); [['f', '#a16207']].forEach(([q, c]) => etiket('SEC8' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad, dt) { const sk = .55 / Math.cbrt(Math.max(...L.map(v => v.M))), Rv = v => Math.max(.12, .5 * Math.cbrt(v.M) * sk * 1.6), D = YP.diz(L.map(v => Math.max(Rv(v) * 2.6, Rv(v) * v.r) + .2), .5);
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], R = Rv(v);
-          n.t.position.set(X, 1.3, 0); n.kd.scale.setScalar(R); n.ds.scale.setScalar(R); n.ds.rotation.z = S.t * .3; n.fk.scale.setScalar(R);
+          n.t.position.set(X, 1.3, 0); n.kd.scale.setScalar(R); n.fk.scale.setScalar(R);
           n.sa.position.set(v.r * R, 0, 0); n.a -= (dt || 0) * 2 / H.f; n.ib.rotation.z = n.a;   // saatin ibresi çarpan kadar yavaş döner
           YP.tag(S, 'SEC8f' + i, S._kisa ? `${fs(H.Rs, 2)} km<br>× ${fs(H.f, 3)}` : `R<sub>s</sub> = ${fs(H.Rs, 2)} km<br>çarpan ${fs(H.f, 3)}`, V3(X, 1.3 - Math.max(R * 1.6, .4), .4), 0, 24);
           adYaz('SEC8', i, ad[i], '', V3(X, 1.3 + Math.max(R * 1.3, .4), 0), -26); });

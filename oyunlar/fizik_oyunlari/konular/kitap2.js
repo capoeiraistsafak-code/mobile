@@ -57,7 +57,7 @@
       // raylar
       const ray = [-1.55, 1.55].map(x => { const r = kutu(G.ray, 3, 0.18, 0.12, 0x6b7280, x, 0.3, 0); r.material = FZ.metal(0x6b7280); return r; });
       for (let i = 0; i < 12; i++) kutu(G.ray, 0.18, 0.1, 1, 0x78350f, -2.9 + i * 0.52, 0.12, 0);
-      const gunes = top(G.ray, 0.35, 0xfacc15, 2.6, 3, -1, { edge: false });
+      const gunes = FZ.gunes(G.ray, 0.35, 2.6, 3, -1);
       ['k2a', 'k2b', 'k2c', 'k2d'].forEach(i => etiket(i, '', '#1e3a8a')); kart('k2K', '', '#F5C400');
       return { G, oc, tn, tm, bh, kks, ktm, tt, halka, kure, lev, ray, gunes };
     },

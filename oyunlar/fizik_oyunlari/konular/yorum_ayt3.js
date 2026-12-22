@@ -82,14 +82,13 @@
         { ad: 'Kepler\'in 3. yasası', L: [{ k: 1.5, m: 1000 }, { k: 3, m: 1000 }, { k: 6, m: 1000 }],
           y: `r: 1 : 2 : 4 → T² ∝ r³ → T: 1 : 2,83 : 8<br>T: 2,58 · 7,30 · 20,66 saat · T² ÷ r³ hepsinde aynı (≈ 9,9 · 10⁻¹⁴ s²/m³)`, n: ['Bu oran yalnız merkezdeki cismin (Dünya) kütlesine bağlıdır.'] }],
       kur(g) { adKur('AYT18'); const o = { S: [] };
-        const dun = new THREE.Mesh(new THREE.SphereGeometry(SE, 40, 28), new THREE.MeshPhongMaterial({ color: 0x1d4ed8, shininess: 30 })); dun.position.y = .9; g.add(dun);
-        for (let j = 0; j < 7; j++) { const k = new THREE.Mesh(new THREE.SphereGeometry(SE * (.25 + .1 * (j % 3)), 12, 8), new THREE.MeshLambertMaterial({ color: 0x15803d })); const a = j * 2.1, b = (j % 4 - 1.5) * .5; k.position.set(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(SE * .82); k.scale.set(1, .35, 1); k.lookAt(V3()); dun.add(k); }
+        const dun = FZ.dunya(g, SE, 0, .9, 0);
         o.dun = dun;
-        for (let i = 0; i < 3; i++) { const u = new THREE.Group(); g.add(u); kutu(u, .16, .16, .16, 0xd1d5db, 0, 0, 0); [-1, 1].forEach(sx => kutu(u, .28, .01, .12, 0x1e3a8a, sx * .24, 0, 0, { edge: false }));
+        for (let i = 0; i < 3; i++) { const u = new THREE.Group(); g.add(u); FZ.uydu(u, .8);
           const cz = FZ.ledRota(g, { renk: RENK[i], en: .12 }); o.S.push({ u, cz, th: i * 2, ov: ok(0x7c3aed, 'AYT18v' + i), oF: ok(0xdc2626, 'AYT18F' + i) }); [['v', '#7c3aed'], ['F', '#dc2626']].forEach(([q, c]) => etiket('AYT18' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad, dt) { const kM = Math.max(...L.map(v => v.k)), sc = Math.min(SE, 3.6 / kM), vM = Math.max(...Hs.map(H => H.v)), fM = Math.max(...Hs.map(H => H.F));
-        o.dun.scale.setScalar(sc / SE); o.dun.rotation.y += (dt || 0) * .2;
+        o.dun.scale.setScalar(sc / SE); o.dun.don((dt || 0) * .2);
         o.S.forEach((n, i) => { const v = L[i]; n.u.visible = !!v; if (!v) { n.cz.visible = false; return; } const H = Hs[i], R = v.k * sc;
           n.th += (dt || 0) * (2 * Math.PI / H.T) * 3000;   // çok hızlandırılmış (3000 kat)
           const pts = []; for (let j = 0; j <= 72; j++) { const a = j / 72 * Math.PI * 2; pts.push(V3(R * Math.cos(a), .9, -R * Math.sin(a))); } FZ.setLine(n.cz, pts);

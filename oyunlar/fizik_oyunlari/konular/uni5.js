@@ -127,7 +127,7 @@
     data: [['H₀', '70 km/s/Mpc'], ['c', '3 · 10⁵ km/s']],
     S0: () => ({ a: 1, kos: 0, sec: 12 }),
     kur(g) {
-      const gal = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const m = FZ.gokada(g, (i === 0 && j === 0) ? 0xfacc15 : 0x93c5fd, 1); m.rotation.y = Math.random() * 6; m.material = m.disk.material; m.userData.p = [i * 1.2 + (Math.random() - 0.5) * 0.3, j * 1.0 + (Math.random() - 0.5) * 0.3]; gal.push(m); }
+      const gal = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const m = FZ.gokada(g, (i === 0 && j === 0) ? 0xfacc15 : 0x93c5fd, 1); m.rotation.set((Math.random() - .5) * 1.3, Math.random() * 6, (Math.random() - .5) * 1.3, 'XZY'); m.material = m.disk.material; m.userData.p = [i * 1.2 + (Math.random() - 0.5) * 0.3, j * 1.0 + (Math.random() - 0.5) * 0.3]; gal.push(m); }
       const oklar = gal.map(() => ok(0xef4444, 'akv'));
       etiket('akv', 'v', '#dc2626'); kart('akt', '', '#F5C400'); kart('akb', 'Biz', '#ca8a04');
       return { gal, oklar };
@@ -175,8 +175,8 @@
     S0: () => ({ M: 1, kd: 0 }),
     kur(g) {
       const geo = new THREE.PlaneGeometry(10, 8, 60, 48); geo.rotateX(-Math.PI / 2);
-      const lev = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true })); lev.position.y = 1.8; g.add(lev); // ızgara tabanın üstünde dursun
-      const kut = top(g, 0.4, 0xfacc15, 0, 0, 0, { edge: false }), ufuk = FZ.mesh(new THREE.SphereGeometry(1, 32, 20), 0x000000, { edge: false }); g.add(ufuk);
+      const lev = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x3f6fae, wireframe: true })); lev.position.y = 1.8; g.add(lev); // ızgara tabanın üstünde dursun
+      const kut = FZ.gunes(g, 0.4, 0, 0, 0), ufuk = FZ.karaDelik(g);
       const isin = duz(g, 0xef4444), duzIsin = FZ.cizgi(g, 0x94a3b8);
       kart('ggt', '', '#F5C400'); etiket('ggi', 'ışık', '#dc2626');
       return { lev, kut, ufuk, isin, duzIsin, y0: geo.attributes.position.array.slice() };
@@ -185,7 +185,7 @@
       const pos = o.lev.geometry.attributes.position, d = S.kd ? 2.5 : 1.2 * S.M;
       for (let i = 0; i < pos.count; i++) { const x = o.y0[i * 3], z = o.y0[i * 3 + 2], r = Math.hypot(x, z); pos.setY(i, -d / Math.sqrt(r * r / (S.kd ? 0.5 : 1) + 0.6) + 0.3); }
       pos.needsUpdate = true;
-      o.kut.visible = !S.kd; o.ufuk.visible = !!S.kd; o.kut.position.y = 1.8 - d / Math.sqrt(0.6) + 0.7; o.ufuk.position.y = o.kut.position.y; o.ufuk.scale.setScalar(0.8);
+      o.kut.visible = !S.kd; o.ufuk.visible = !!S.kd; o.kut.position.y = 1.8 - d / Math.sqrt(0.6) + 0.7; o.ufuk.position.y = o.kut.position.y; o.ufuk.scale.setScalar(0.6);
       const b = 1.6, sap = (S.kd ? 0.9 : 0.25 * S.M), pts = [];
       for (let i = 0; i <= 100; i++) { const x = -5 + i / 10; const aci = sap * (Math.atan(x / b) / (Math.PI / 2) + 1) / 2; pts.push(V3(x, 2.4, b - aci * (x + 5) * 0.25)); }
       FZ.setLine(o.isin, pts); FZ.setLine(o.duzIsin, [V3(-5, 2.4, b), V3(5, 2.4, b)]); FZ.show('ggi', V3(-4.3, 2.7, b), 1);
