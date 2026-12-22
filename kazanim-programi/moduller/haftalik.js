@@ -97,6 +97,60 @@ const HaftalikModul = {
   },
   _sevAd(s) { return /^(TYT|AYT)/.test(s) ? s : (typeof seviyeAdi === 'function' ? seviyeAdi(s) : s); },
 
+  // --- Ayarlar kartı ---
+  _AYLAR: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
+  /** "14–18 Eylül" ya da "28 Eylül – 2 Ekim" (Pazartesi–Cuma). */
+  haftaYazi(pzt) {
+    const g = this._gun(pzt); if (isNaN(g)) return '';
+    const a = new Date(g), c = new Date(g + 4 * 864e5), ay = d => this._AYLAR[d.getUTCMonth()];
+    return a.getUTCMonth() === c.getUTCMonth() ? `${a.getUTCDate()}–${c.getUTCDate()} ${ay(c)}` : `${a.getUTCDate()} ${ay(a)} – ${c.getUTCDate()} ${ay(c)}`;
+  },
+  _onizlemeHtml() {
+    const p = this.plan(), W = p.haftalar.length;
+    if (!W) return '<p class="muted small">Henüz ders haftası yok (açılış tarihi bugünden sonra ya da geçersiz).</p>';
+    if (!p.hatlar.length) return `<p class="muted small">${W} ders haftası var; Eşleştirme'de “işlendi” işaretlenen konu yok.</p>`;
+    const sira = new Map(p.haftalar.map((h, i) => [h, i + 1]));
+    return p.hatlar.map(h => {
+      const gr = new Map(); h.konular.forEach(({ t, hafta }) => { if (!gr.has(hafta)) gr.set(hafta, []); gr.get(hafta).push(t.ad); });
+      return `<p class="small"><b>${esc(h.ders)} · ${esc(h.ad)}:</b> ${[...gr].map(([hf, l]) => `${sira.get(hf)}. hafta (${this.haftaYazi(hf)}) ${esc(l.join(', '))}`).join('; ')}</p>`;
+    }).join('');
+  },
+  /** Program Ayarlar'ı çizerken çağırır; kart el'in içine çizilir. */
+  ayarCiz(el) {
+    const a = this.ayar(), acikOnz = !!el.querySelector('#hfOnizleme')?.open;
+    // TYT ve AYT konusu olan dersler (ayrı ayrı / birleşik seçimi bunlar için)
+    const sv = new Map();
+    S.konular.forEach(t => { if (t.ornek) return; const d = norm(t.ders); if (!sv.has(d)) sv.set(d, { ders: t.ders, tyt: false, ayt: false }); const x = sv.get(d); if (t.seviye === 'TYT') x.tyt = true; if (/^AYT/.test(String(t.seviye))) x.ayt = true; });
+    const dersler = [...sv].filter(([, x]) => x.tyt && x.ayt).sort((x, y) => cmpTr(x[1].ders, y[1].ders));
+    const p = a.acik ? this.plan() : null;
+    el.innerHTML = `<h3>${esc(this.ad)}</h3>
+      <p class="muted">İşlendi işaretlenen konuları okulların açılışından bugüne kadarki haftalara, listedeki sırasıyla eşit dağıtır.
+      Öğrenci Gelişim Analizi'nde “Haftalık” açıkken her sınav, sınav haftasından önceki haftalarda işlenen konulara göre değerlendirilir.</p>
+      <label class="toggle" for="hfAcik"><input type="checkbox" id="hfAcik" role="switch"${a.acik ? ' checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Modülü aç</span></label>
+      ${!a.acik ? '' : `<div class="ayar-form">
+        <label>Okulların açılış tarihi<input type="date" id="hfAcilis" value="${esc(a.acilis)}"></label>
+      </div>
+      <p class="small"><b>Tatiller</b> (bu haftalara konu dağıtılmaz) · ${p.haftalar.length} ders haftası</p>
+      ${a.tatiller.map((t, i) => `<div class="ayar-form"><label>Başlangıç<input type="date" data-hf-tatil-bas="${i}" value="${esc(t.bas)}"></label><label>Bitiş<input type="date" data-hf-tatil-bit="${i}" value="${esc(t.bit)}"></label><button type="button" class="btn small danger" style="align-self:end;justify-self:start;margin-bottom:4px" data-hf-tatil-sil="${i}">Sil</button></div>`).join('')}
+      <button type="button" class="btn small" id="hfTatilEkle">Tatil ekle</button>
+      ${dersler.length ? `<p class="small" style="margin-top:10px"><b>TYT ve AYT</b> (ders ders)</p><div class="ayar-form">${dersler.map(([d, x]) => `<label>${esc(x.ders)}<select data-hf-ders="${esc(d)}"><option value="ayri"${a.birlesik[d] ? '' : ' selected'}>Ayrı ayrı (paralel)</option><option value="birlesik"${a.birlesik[d] ? ' selected' : ''}>Birleşik (önce TYT, sonra AYT)</option></select></label>`).join('')}</div>` : ''}
+      <details id="hfOnizleme"${acikOnz ? ' open' : ''}><summary>Önizleme: hangi hafta hangi konu</summary>${this._onizlemeHtml()}</details>`}`;
+    const yenile = () => { kaydet(); this.ayarCiz(el); };
+    el.onchange = e => {
+      const x = e.target;
+      if (x.id === 'hfAcik') { a.acik = x.checked; if (a.acik) a.gelisim = true; return yenile(); }
+      if (x.id === 'hfAcilis') { a.acilis = x.value; return yenile(); }
+      if (x.dataset.hfTatilBas != null) { a.tatiller[+x.dataset.hfTatilBas].bas = x.value; return yenile(); }
+      if (x.dataset.hfTatilBit != null) { a.tatiller[+x.dataset.hfTatilBit].bit = x.value; return yenile(); }
+      if (x.dataset.hfDers != null) { if (x.value === 'birlesik') a.birlesik[x.dataset.hfDers] = true; else delete a.birlesik[x.dataset.hfDers]; return yenile(); }
+    };
+    el.onclick = e => {
+      const sil = e.target.closest('[data-hf-tatil-sil]');
+      if (sil) { a.tatiller.splice(+sil.dataset.hfTatilSil, 1); return yenile(); }
+      if (e.target.closest('#hfTatilEkle')) { const g = bugun(); a.tatiller.push({ bas: g, bit: g }); return yenile(); }
+    };
+  },
+
   /** Program sorar: bu sınavda bu soru işlenmiş konudan mı? Modül devrede değilse undefined (program kendi cevabını verir).
    *  Kural: konu, haftasının Pazartesisi sınav haftasının Pazartesisinden önceyse işlenmiş sayılır. */
   soruIslendi(s, q, bugunISO = bugun()) {
