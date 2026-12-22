@@ -44,7 +44,7 @@
     const gizle = (q.hepGizle || []).map(id => TAG[id]).filter(Boolean);    // bu soruda sahnenin çelişen kartı hiç gösterilmez
     Object.values(TAG).forEach(d => { if (+d.style.opacity <= 0.02 || d === TAG.qlab) return;
       const chip = d.classList.contains('chip'), tx = d.textContent; if (!chip && !/[=:]/.test(tx)) return;   // düz etiketlerde yalnız "x = …" türü değer etiketleri
-      const ns = (tx.match(NUM) || []).map(NRM); if (!ns.length) return;
+      if (d._uTx !== tx) { d._uTx = tx; d._uNs = (tx.match(NUM) || []).map(NRM); } const ns = d._uNs; if (!ns.length) return;   // hızlandırma: etiketin yazısı değişmedikçe sayıları yeniden taranmaz
       const cvp = chip ? q._cevap : q._cevap.filter(x => x.replace(/[-,]/g, '').length >= 2);       // düz etikette tek haneli sayılar verilen değer olabilir
       if (!cevaplandi && cvp.some(x => ns.includes(x))) { gizle.push(d); return; }                // cevabı önceden veriyor
       const yab = ns.filter(x => !q._ilgili.has(x) && !ONEMSIZ.has(x));

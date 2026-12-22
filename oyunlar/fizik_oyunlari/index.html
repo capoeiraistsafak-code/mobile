@@ -645,14 +645,14 @@ function setSeviye(v) { AU.sev = Math.max(0, Math.min(1, v)); if (AU.sev > 0) AU
 // ======================= 3D TEMEL (Tinkercad tarzı) =======================
 const R3 = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true });
 R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); scene.matrixAutoUpdate = false;   // kök sahne hiç taşınmaz: her karede bütün alt sahneleri zorla yeniden hesaplatmasın (gizli sahneler atlanır)
 const cam = new THREE.PerspectiveCamera(36, 1920 / 1080, 0.1, 200);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7a90, 0.95));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(5, 12, 7); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 0.5, far: 60 }); sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3; scene.add(sun); scene.add(sun.target);
 // Bütün sahnelerde gölge: sonradan eklenen her katı cisim gölge düşürür ve gölge alır (yarı saydam cam/sıvı ve çizgiler hariç)
-function golgeTara() { scene.traverse(o => { if (!o.isMesh || o.userData.golgesiz) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.isMeshBasicMaterial && !o.userData.golgeli) { o.receiveShadow = false; return; }
+function golgeTara() { scene.traverseVisible(o => {   /* hızlandırma: yalnız görünen nesneler (gizli sahneler açılınca en geç 0,7 s içinde ayarlanır) */ if (!o.isMesh || o.userData.golgesiz) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.isMeshBasicMaterial && !o.userData.golgeli) { o.receiveShadow = false; return; }
   const saydam = m.transparent && (m.opacity ?? 1) < 0.55; o.castShadow = !saydam; o.receiveShadow = true; }); }
 setInterval(golgeTara, 700); setTimeout(golgeTara, 50);
 const EDGE = new THREE.LineBasicMaterial({ color: 0x1f2937 });
@@ -2016,16 +2016,19 @@ function kayCubuk(el, ust = 0, kutu = null) { if (!el || el._kcb) return; el._kc
   t.addEventListener('pointerdown', e => { if (e.target !== t) return; e.preventDefault(); const r = t.getBoundingClientRect(); el.scrollTo({ top: ((e.clientY - r.top) / r.height) * el.scrollHeight - el.clientHeight / 2, behavior: 'smooth' }); });
 }
 window.kayCubuk = kayCubuk;
-(function kcbDongu() {
+(function kcbDongu() {   // hızlandırma: önce bütün ölçümler (okuma), sonra bütün yazmalar — okuma/yazma iç içe geçip her kutuda sayfa yerleşimini yeniden hesaplatmasın
   for (let i = KCB.length - 1; i >= 0; i--) if (!KCB[i].isConnected) { KCB[i]._kcb.remove(); KCB.splice(i, 1); }   // silinen kutunun çubuğu da gider
-  for (const el of KCB) { const t = el._kcb, r = el.getBoundingClientRect(), tas = el.scrollHeight > el.clientHeight + 4;
-    let gor = tas && el.isConnected && el.offsetParent && r.height > 60 && r.width > 60;
+  const is = [];
+  for (const el of KCB) { const t = el._kcb; if (!el.offsetParent) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
+    const r = el.getBoundingClientRect(), tas = el.scrollHeight > el.clientHeight + 4;
+    let gor = tas && r.height > 60 && r.width > 60; if (!gor) { is.push([t, false]); continue; }
     const K = el._kcbKutu || el, kr = K.getBoundingClientRect(), bw = el._kcbKutu ? parseFloat(getComputedStyle(K).borderRightWidth) || 0 : 0, sx = kr.right - bw - 21;
-    if (gor) { const ust = document.elementFromPoint(sx + 9, r.top + r.height / 2); gor = !!ust && (K.contains(ust) || ust === t || t.contains(ust)); }
-    t.classList.toggle('hide', !gor); if (!gor) continue;
-    t.style.left = sx + 'px'; const u = el._kcbUst || 0; t.style.top = (r.top + 4 + u) + 'px'; t.style.height = (r.height - 8 - u) + 'px';
-    const H = t.clientHeight, bh = Math.max(46, H * el.clientHeight / el.scrollHeight), y = (H - bh) * el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
-    t.firstChild.style.height = bh + 'px'; t.firstChild.style.transform = `translateY(${y}px)`; }
+    const ust = document.elementFromPoint(sx + 9, r.top + r.height / 2); gor = !!ust && (K.contains(ust) || ust === t || t.contains(ust));
+    if (!gor) { is.push([t, false]); continue; }
+    const u = el._kcbUst || 0, H = r.height - 8 - u, Hi = H - 2, bh = Math.max(46, Hi * el.clientHeight / el.scrollHeight), y = (Hi - bh) * el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+    is.push([t, true, sx + 'px', (r.top + 4 + u) + 'px', H + 'px', bh + 'px', `translateY(${y}px)`]); }
+  for (const [t, gor, L, U, Y, B, TR] of is) { if (t.classList.contains('hide') === gor) t.classList.toggle('hide', !gor); if (!gor) continue;   // yalnız değişen değer yazılır
+    const st = t.style, fs = t.firstChild.style; if (st.left !== L) st.left = L; if (st.top !== U) st.top = U; if (st.height !== Y) st.height = Y; if (fs.height !== B) fs.height = B; if (fs.transform !== TR) fs.transform = TR; }
   requestAnimationFrame(kcbDongu); })();
 kayCubuk($('qGovde'), 44, $('qc')); kayCubuk($('sol')); kayCubuk($('ntIc'), 0, $('notlar'));
 
@@ -2309,6 +2312,7 @@ function frame(now) {
     cDot.visible = false; const a = menuT * 0.08; camGoal([-3 + Math.sin(a) * 15, 7, Math.cos(a) * 15], [-3, 2.2, 0], false);
   }
   for (const k in TAG) if (!TAG[k]._on) TAG[k].style.opacity = 0;
+  for (const c of scene.children) c.matrixWorldAutoUpdate = c.visible;   // hızlandırma: gizli sahnelerin (binlerce nesne) konum hesabı her karede yapılmaz; görünür olunca kendiliğinden yeniden hesaplanır
   camStep(rdt); etiketYerles(); R3.render(scene, cam); cizCiz();
   requestAnimationFrame(frame);
 }

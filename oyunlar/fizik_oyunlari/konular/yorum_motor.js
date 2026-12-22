@@ -74,11 +74,11 @@
     const isim = ad => ad.replace(/\s*\(.*\)\s*$/, '');
     const yon = (a, b) => { const e = 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); return a > b + e ? 'arttı' : a < b - e ? 'azaldı' : 'değişmedi'; };
     // AD ETİKETLERİ (K, L, M, Referans, Şimdiki): cismin önünü kapatmasın — ekranda cismin (ve öbür etiketlerin) üstüne, biraz arkasına kaydırılır
-    let GR = null; const _b = new THREE.Box3(), _v = new THREE.Vector3();
+    let GR = null, cisimEngel = [], adSay = 0; const _b = new THREE.Box3(), _v = new THREE.Vector3();   // cisimEngel: cisimlerin ekran kutuları (3 karede bir hesaplanır)
     function adKaldir() {
       const adT = []; for (const k in TAG) { const d = TAG[k]; if (d._on && /ad\d$/.test(k)) adT.push(d); }
       if (!adT.length || !GR) return;
-      GR.updateMatrixWorld(true); cam.updateMatrixWorld(); const engel = [];
+      if (adSay++ % 3 === 0) { GR.updateMatrixWorld(true); cam.updateMatrixWorld(); const engel = cisimEngel = [];   // hızlandırma: cisim kutuları 3 karede bir hesaplanır (en fazla 2 kare gecikme, gözle fark edilmez)
       GR.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; const gm = m.geometry; if (/Tube|Plane/.test(gm.type)) return;
         const mt = m.material; if (mt && mt.transparent && mt.opacity < .25) return;
         if (!gm.boundingBox) gm.computeBoundingBox(); _b.copy(gm.boundingBox).applyMatrix4(m.matrixWorld);
@@ -86,7 +86,8 @@
         for (let i = 0; i < 8; i++) { _v.set(i & 1 ? _b.max.x : _b.min.x, i & 2 ? _b.max.y : _b.min.y, i & 4 ? _b.max.z : _b.min.z).project(cam);
           if (_v.z > 1) { arka = true; break; } const X = (_v.x + 1) / 2 * 1920, Y = (1 - _v.y) / 2 * 1080; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
         if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > 1920) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
-        engel.push([x0, x1, y0, y1]); });
+        engel.push([x0, x1, y0, y1]); }); }
+      const engel = cisimEngel.slice();
       for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = d.offsetWidth / 2, h = d.offsetHeight / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
       adT.sort((a, b) => parseFloat(b.style.getPropertyValue('--y')) - parseFloat(a.style.getPropertyValue('--y')));
       for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = d.offsetWidth / 2 + 4, h = d.offsetHeight / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;

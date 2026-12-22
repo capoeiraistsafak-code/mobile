@@ -14,18 +14,20 @@
   const { THREE, V3, mesh, setPlate, camGoal, scene, loopSnd } = FZ;
   FZ.sahne = function (o) {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    const nes = o.kur ? o.kur(g) || {} : {};
+    // hızlandırma: sahne (binlerce nesne) program açılırken değil, konu İLK KEZ açıldığında kurulur; sonra saklanıp yeniden kullanılır
+    let _nes = null; const kurulu = () => _nes || (_nes = (o.kur ? o.kur(g) || {} : {}));
     return {
-      group: g, icon: o.icon || '🔬', data: o.data || [], notlar: o.notlar, nes,
-      reset() {
+      group: g, icon: o.icon || '🔬', data: o.data || [], notlar: o.notlar,
+      get nes() { return kurulu(); },
+      reset() { const nes = kurulu();
         this.S = Object.assign({ t: 0 }, o.S0 ? o.S0() : {});
         const pl = o.plate || [12, 8, 0, 0]; setPlate(...pl);
         const c = o.cam || [[0, 6, 14], [0, 1.5, 0]]; camGoal(c[0], c[1], true);
         this.sesTur = o.ses || null; this.snd = o.ses ? loopSnd(o.ses) : { set() {}, stop() {} };
         if (o.basla) o.basla(this.S, nes);
       },
-      tick(dt) { const S = this.S; S.t += dt; S.ses = null; if (o.tick) o.tick(S, dt, nes); const z = S.ses || [0, 0]; this.snd.set(z[0], z[1]); this.camFor(); },
-      qp(at) { return o.qp ? o.qp(at, this.S, nes) : V3(0, 3, 0); },
+      tick(dt) { const S = this.S, nes = kurulu(); S.t += dt; S.ses = null; if (o.tick) o.tick(S, dt, nes); const z = S.ses || [0, 0]; this.snd.set(z[0], z[1]); this.camFor(); },
+      qp(at) { return o.qp ? o.qp(at, this.S, kurulu()) : V3(0, 3, 0); },
       takipFn: o.takip || null,
       camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } if (FZ.AKIS) FZ.AKIS.kamera(this); },   // AKIŞ MOTORU: kamera takibi
     };
