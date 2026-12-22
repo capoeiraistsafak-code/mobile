@@ -151,6 +151,20 @@ const HaftalikModul = {
     };
   },
 
+  // --- Öğrenci Gelişim Analizi ---
+  /** Program Gelişim araç çubuğunu çizerken çağırır: modül açıksa "Haftalık" tuşu. */
+  gelisimAracCiz(el) {
+    const a = this.ayar();
+    if (!a.acik) return;
+    el.innerHTML = `<span class="seg" role="group" aria-label="Haftalık dağıtım"><button type="button" id="hfGelisim" class="${a.gelisim ? 'active' : ''}" aria-pressed="${a.gelisim}" title="Açıkken her sınav, o sınavın haftasından önceki haftalarda işlenen konulara göre değerlendirilir (Ayarlar → ${esc(this.ad)}).">Haftalık${a.gelisim ? ' ✓' : ''}</button></span>`;
+    el.onclick = e => { if (!e.target.closest('#hfGelisim')) return; a.gelisim = !a.gelisim; kaydet(); cizAnalizModul(); };
+  },
+  /** Grafiğin altındaki küçük not. */
+  gelisimNot() {
+    const a = this.ayar();
+    return a.acik && a.gelisim && AN.islenme && AN.islenme !== 'tum' ? ' <span class="soru-notu">İşlenmiş konular sınav tarihine göre (haftalık dağıtım).</span>' : '';
+  },
+
   /** Program sorar: bu sınavda bu soru işlenmiş konudan mı? Modül devrede değilse undefined (program kendi cevabını verir).
    *  Kural: konu, haftasının Pazartesisi sınav haftasının Pazartesisinden önceyse işlenmiş sayılır. */
   soruIslendi(s, q, bugunISO = bugun()) {
