@@ -18,14 +18,19 @@
   // =====================================================================
   const RL = 8, RH = 4;                                                   // rampa: 8 birim uzun, 4 birim yüksek (1 birim = 1,25 m → h = 5 m)
   const ry = x => x < RL ? RH * (1 + Math.cos(Math.PI * x / RL)) / 2 : 0;
+  // İKİ RAYLI YOL: top iki rayın arasına oturur. Ray ekseni yoldan 0,1 yukarıda; topun merkezi ray eksenlerinden √((R + r)² − a²) kadar (yola dik) yukarıdadır.
+  const RA = 0.2, RR = 0.05, TR = 0.35, TY = Math.sqrt((TR + RR) ** 2 - RA ** 2);
+  const rNor = x => { const e = 0.02, m = (ry(x + e) - ry(x - e)) / (2 * e), k = Math.hypot(1, m); return V3(-m / k, 1 / k, 0); };
+  const topYer = x => V3(x - 6, ry(x) + 0.1, 0).addScaledVector(rNor(x), TY);
   const s4 = sahne({ icon: '⚡', cam: [[0.8, 5.5, 17.5], [0.8, 2, 0]], plate: [20, 6, 2, 0],
     data: [['Topun kütlesi', 'm = 4 kg'], ['Rampa yüksekliği', 'h = 5 m'], ['g', '10 m/s²']],
     S0: () => ({ x: 0, kos: 0, kayip: 0, m: 4, h: 5, vYer: 0 }),
     kur(g) {
-      const pts = []; for (let i = 0; i <= 60; i++) { const x = 13 * i / 60; pts.push(V3(x - 6, ry(x), 0)); }
-      g.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.08, 8, false), 0x94a3b8, { edge: false }));
-      for (let x = 0.5; x < RL; x += 1.5) kutu(g, 0.15, ry(x), 0.15, 0xf59e0b, x - 6, ry(x) / 2, -0.2);
-      const t = top(g, 0.35, 0xef4444, -6, RH + 0.35, 0);
+      const bagR = (A, B, q, c) => { const d = B.clone().sub(A), L = d.length(), m = silindir(g, q, q, L, c, 0, 0, 0, { edge: false }); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); return m; };
+      [-RA, RA].forEach(z => { const pts = []; for (let i = 0; i <= 60; i++) { const x = -0.35 + 13.35 * i / 60; pts.push(V3(x - 6, ry(Math.max(0, x)) + 0.1, z)); } g.add(FZ.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, RR, 12, false), 0xb3bac3, { edge: false })); });
+      for (let x = 0; x <= 12.9; x += 0.5) { const n = rNor(x), a = V3(x - 6, ry(x) + 0.1, 0).addScaledVector(n, -0.078); bagR(a.clone().setZ(-RA - 0.05), a.clone().setZ(RA + 0.05), 0.028, 0x64748b); }   // iki rayı birbirine bağlayan çubuklar (topun altında kalır)
+      for (let x = 0; x < RL - 1; x += 1.5) { const y = ry(x) + 0.02; [-1, 1].forEach(k => bagR(V3(x - 6, 0, k * 0.42), V3(x - 6, y, k * RA), 0.05, 0xf59e0b)); }                                                        // iki yana açılan ayaklar
+      const t = top(g, TR, 0xef4444, 0, 0, 0); t.position.copy(topYer(0));
       const cub = ['Ep', 'Ek', 'Isı'].map((a, i) => { const m = kutu(g, 0.7, 1, 0.7, [0xef4444, 0x22c55e, 0xf97316][i], 6 + i * 1.1, 0.5, -1.5); etiket('e4b' + i, a, ['#dc2626', '#16a34a', '#ea580c'][i]); return m; });
       kutu(g, 3.6, 0.08, 0.08, 0xffffff, 7.1, 4.02, -1.5); etiket('e4t', 'Toplam enerji', '#1f232c');
       kart('e4h', 'h = 5 m', '#F5C400'); kart('e4v', '', '#22c55e');
@@ -36,9 +41,9 @@
       const Ep = S.m * 10 * yH, isi = S.kayip * (S.h - yH) / S.h * E, Ek = Math.max(0, E - Ep - isi);
       const v = Math.sqrt(2 * Ek / S.m);
       if (S.kos) { S.x += Math.max(v, 0.4) * dt * 0.45; if (S.x >= S.hedef) { S.x = S.hedef; S.kos = 0; } }
-      const p = V3(S.x - 6, ry(S.x) + 0.35, 0); o.t.position.copy(p); o.t.rotation.z = -S.x * 1.5;
-      [Ep, Ek, isi].forEach((e, i) => { const hh = Math.max(0.02, 4 * e / E); o.cub[i].scale.y = hh; o.cub[i].position.y = hh / 2; FZ.show('e4b' + i, V3(6 + i * 1.1, hh + 0.4, -1.5), 1); FZ.setTag('e4b' + i, `${['Ep', 'Ek', 'Isı'][i]} ${fs(e)} J`); });
-      FZ.show('e4t', V3(7.1, 4.4, -1.5), 1); FZ.show('e4h', V3(-6.8, 2, 0), S.x < 0.3 ? 1 : 0); FZ.setTag('e4h', `h = ${fs(S.h)} m`);
+      const p = topYer(S.x); o.t.position.copy(p);   // sürtünmesiz rayda top dönmeden kayar (dönme enerjisi yok)
+      let on = -9; [Ep, Ek, isi].forEach((e, i) => { const hh = Math.max(0.02, 4 * e / E), et = Math.abs(hh - on) < 0.6 ? on + 0.6 : hh; on = et;   /* yan yana iki etiket aynı yükseklikteyse biri yukarı alınır */ o.cub[i].scale.y = hh; o.cub[i].position.y = hh / 2; FZ.show('e4b' + i, V3(6 + i * 1.1, et + 0.4, -1.5), 1); FZ.setTag('e4b' + i, `${['Ep', 'Ek', 'Isı'][i]} ${fs(e)} J`); });
+      FZ.show('e4t', V3(7.1, 5.15, -1.5), 1); FZ.show('e4h', V3(-6.8, 2, 0), S.x < 0.3 ? 1 : 0); FZ.setTag('e4h', `h = ${fs(S.h)} m`);
       if (v > 0.3) { const d = V3(1, (ry(S.x + 0.05) - ry(S.x)) / 0.05, 0).normalize(); FZ.setArrow(o.ov, p.clone().add(V3(0, 0.5, 0.5)), d, v / 8); }
       FZ.setTag('e4v', `v = ${fs(v)} m/s`); FZ.show('e4v', p.clone().add(V3(0, 1.4, 0)), S.x > 0.2 ? 1 : 0);
     },

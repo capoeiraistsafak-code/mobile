@@ -83,7 +83,7 @@
     // KURAL — SAHNE TAM EKRAN: animasyon oynarken (soru öncesi, soru sonrası, tekrar) üst menü ve oynatma şeridi DIŞINDAKİ bütün paneller kapanır
     // (sol değer paneli, soru kartı, çizim paleti, Notlar, sekmeler, kartlar); sahne ekranın ortasına alınır. Animasyon bitince hepsi geri açılır.
     _paneller(gizli) { this._tamEkran = !!gizli;
-      ['board', 'tabQ', 'tabB', 'cards', 'qc', 'palet', 'paletMini', 'notlar'].forEach(id => { const e = $(id); if (e) e.style.visibility = gizli ? 'hidden' : ''; });
+      { const e = $('cards'); if (e) e.style.visibility = gizli ? 'hidden' : ''; } if (typeof panelTam === 'function') panelTam(gizli);   // paneller sağa, sola ve yukarı kayar; kenarda ince sekmeleri kalır
       if (gizli) CAM.gvo = 0; else if (typeof panelDuzen === 'function') panelDuzen(); }   // kamera: paneller kapalıyken sahne tam ortada
     _acik() { return typeof CANL === 'undefined' || CANL.acik; }
     _dur(d) { if (d) { setDur(true); $('durRozet').classList.add('hide'); } else if (CTL.dur) setDur(false); }

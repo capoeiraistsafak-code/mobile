@@ -47,7 +47,7 @@
       // prizma
       T.prizma = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 3), new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.5, shininess: 120, side: THREE.DoubleSide })); T.prizma.position.set(0, Y0, 0); T.prizma.rotation.x = Math.PI / 2; g.add(T.prizma);   // üçgen cam prizma
       // renkli ışık altında cisim
-      T.fener = FZ.fener(g); T.konik = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); g.add(T.konik);
+      T.fener = FZ.fener(g, undefined, { kol: 1.5 }); T.konik = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); g.add(T.konik);
       T.top = top(g, 0.55, 0xef4444, 0, 0.6, 0); T.masa = kutu(g, 3.4, 0.14, 2, 0x92400e, 0, 0, 0);
       // gölge: kaynak, engel, perde
       T.amp = FZ.ampul(g, 0.9); T.kaynak = top(g, 0.4, 0xfde047, 0, Y0, 0, { edge: false }); T.kaynak.material.emissive = new THREE.Color(0xfacc15); T.kaynak.material.emissiveIntensity = 0.9;

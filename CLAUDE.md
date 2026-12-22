@@ -77,3 +77,29 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 - **Kamera takibi** otomatiktir (sahnede en hızlı hareket eden cisim); sahne isterse `takip: (S, nes) => Vector3` ile izlenecek noktayı kendisi verir.
 - **Kamera durumları** (bütün konularda, örneklerde ve Sistemi Yorumla'da; `FZ.AKIS.kamMod`, `AKIS.kamDurum(m)`): **🎯 Odakla** (`odak`, varsayılan, F tuşu) hareket eden cismi izler; **⌖ Ortala** (`genel`, O tuşu) görünen bütün cisimleri kadraja sığdırır, cisim hareket etse de sahnenin tamamı görünür kalır; **Serbest** (`serbest`) kullanıcı kamerayı elle çevirince/yaklaştırınca/kaydırınca başlar, kamera bıraktığı yerde kalır ve sahne kamerayı kaydırmaz (`camGoal` yalnız Odakla'da çalışır). Yeni görevde Odakla'ya dönülür. Programın içindeki eski sahneler de (`takipFn` olmayanlar) Ortala/Serbest'e bağlıdır.
 - Soru ayarı (isteğe bağlı): `q.hikaye = { sure }` / `q.durT` (öncesi süresi, 0 = hikâye yok), `q.sure` (sonrası en fazla), `q.canlandir(S, M)` (özel canlandırma).
+
+
+# 🛡️ GÜVENLİK (yalnız Fizik Oyunları programı — Kritik'teki sistemin aynısı)
+
+Şifre, cihaz kaydı ve CROW karga ekranı `oyunlar/fizik_oyunlari/konular/guvenlik.js` dosyasındadır (kaynak: Kritik Kazanım Takip `app.js` "CİHAZ KAYDI (sürüm 2)"). Değişiklik yalnız burada yapılır; `index.html`'de yalnız ekran bağlantıları vardır.
+- Şifre PBKDF2-SHA256 (200 000 tekrar) özetiyle denetlenir; düz yazı hiçbir yerde durmaz. İlk girişte "Bu cihaz kaydedilsin mi?" sorulur.
+- Kayıt başka cihazda bulunursa doğru şifrede ya da 3. yanlış denemede oyun kayıtları o cihazda silinir ve yalnız CROW görünür. Doğru cihazda sürücü/tarayıcı güncellemesi kilitlemez (ikinci özet: cihaz anahtarı).
+- **Dosya kilidi** (isteğe bağlı ek): `python3 oyunlar/araclar/cihaz_ekle.py KOD` ile IZIN listesine cihaz eklenince dosya yalnız o cihazlarda açılır. Liste boşken kapalıdır. Sonra tablet dosyası ve ZIP yenilenir.
+
+
+# 🖥️ GRAFİK MOTORU, ÇEVRE, GÖK (yalnız Fizik Oyunları programı)
+
+- `konular/grafik.js`: ışık, malzeme, yansıma, ton, kenar yumuşatma. Görünüm değişecekse yalnız burası değişir.
+- `konular/cevre.js`: sahneye uygun gerçekçi ortam (`group.userData.cevre = 'uzay' | 'lab' | 'sinif' | 'pist' | 'lunapark' …`). Ortam gerçek ölçülüdür; sahnedeki tahta/grafik odanın duvar tahtasıdır, arkada ikinci tahta olmaz; benzer sahneler aynı ortamı paylaşır.
+- `konular/gok.js`: Güneş, Dünya, gezegen, uydu, kara delik.
+- **Tek tip modeller:** araba, roket, gemi, kayık, hız treni her sahnede kit'teki aynı modeldir. Top iki rayın ortasından yuvarlanır. Tel pile, anahtara ve lambaya kopuksuz bağlanır. El fenerinin kaidesi vardır (`FZ.fener(g, renk, { kaide, kol })`).
+- Fizik hesabı işlemcide, yalnız görsel hareket ekran kartında yapılır.
+
+
+# 🧭 KONU MODLARI (yalnız Fizik Oyunları programı)
+
+Her konuda 5 düğme vardır: **Konu anlatımı · Hikâye (şimdilik pasif) · Laboratuvar · Sistemi yorumla · Soru çözümü**.
+- **Laboratuvar:** `konular/lab.js` (motor), `lab_duzenek.js` (düzenekler), `lab_deney.js` (deneyler). Akış: Görev → Malzeme → Ölçüm → Grafik → Rapor. Bilinmeyen değer sahnede "= ?" görünür. Her konuda en az bir deney bulunur.
+- **Sistemi yorumla:** `konular/yorum_motor.js`. Gözlem: ibreyle değiştir, gözle. Sistem: K/L/M verilir, öğretmen kalemle yorumlar, düğmeyle sonuç gösterilir. Soru yoktur.
+- **Panel kuralı (Akış Motoru):** animasyon oynarken paneller kenarlara kayarak gizlenir, sahne tam ekran görünür; sahne bitince geri açılır. Tekrarda da aynıdır.
+- **Cevap sızmaz:** soru cevaplanana kadar doğru cevabın değerini taşıyan sahne etiketi motor tarafından "= ?" yazılır (`cevapSakla`, index.html).

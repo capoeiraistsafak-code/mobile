@@ -48,7 +48,7 @@
       // kuvvet okları aynı ölçekte (G, F, N gerçek oranlı); G ağırlık merkezinden, F üst yüzeyden, N tabandan
       const fMax = Math.max(...hs.map(x => Math.max(x.N, 0.01)));
       const k = Math.min(4.5 / fMax, ...hs.map((x, i) => (hh[i] / 2 - 0.08) / x.G), ...hs.filter(x => x.F > 0).map(x => (hh[hs.indexOf(x)] - 0.1) / x.F));
-      const gen = rs.map((r, i) => Math.max(r, yb[i].R)), ara = 7; let x = 0; const xs = [];
+      const gen = rs.map((r, i) => Math.max(r, yb[i].R)), ara = L.length > 2 ? 2.9 : 4; let x = 0; const xs = [];
       gen.forEach((r, i) => { if (i) x += gen[i - 1] + ara + r; xs.push(x); }); const orta = x / 2;
       o.S.forEach((n, i) => { const v = L[i], vis = !!v; n.cyl.visible = vis; n.yuk.visible = vis && yb[i].H > 0; if (!vis) return;
         const X = xs[i] - orta, r = rs[i], h = hh[i], z = r + 0.04, H = hs[i];
@@ -57,7 +57,7 @@
           const hr = Math.min(yb[i].R * .35, .22); n.halka.scale.set(hr, hr, hr); n.halka.position.set(X, h + yb[i].H + hr * .9, 0); }
         const ust = h + yb[i].H + (yb[i].H ? .3 : 0);
         const ad = S.adlar ? S.adlar[i] : (L.length > 1 ? (i ? 'Şimdiki' : 'Referans') : malzAd(v.d));
-        FZ.setTag('yrAd' + i, `${ad ? `<b>${ad}</b><br>` : ''}h = ${fs(v.h)} cm · A = ${fs(v.A)} cm²${S.adlar ? `<br>d = ${fs(v.d)} g/cm³` : ''}`);
+        FZ.setTag('yrAd' + i, L.length > 2 ? `<b>${ad}</b>` : `${ad ? `<b>${ad}</b><br>` : ''}h = ${fs(v.h)} cm · A = ${fs(v.A)} cm²${S.adlar ? `<br>d = ${fs(v.d)} g/cm³` : ''}`);
         FZ.show('yrAd' + i, V3(X, ust, 0), 1, 0, -70);
         if (!S.goster) return;
         FZ.setArrow(n.oG, V3(X, h / 2, z), V3(0, -1, 0), k * H.G); FZ.setTag('yrG' + i, `G = ${fs(H.G, 1)} N`); FZ.show('yrG' + i, V3(X + r, h / 2 - k * H.G / 2, z), 1, 70, 0);
@@ -65,7 +65,7 @@
         if (H.F > 0) { FZ.setArrow(n.oF, V3(X + r * .62, h, z), V3(0, -1, 0), k * H.F); FZ.setTag('yrF' + i, `F = ${fs(H.F)} N`); FZ.show('yrF' + i, V3(X + r + yb[i].R * .3, h + yb[i].H / 2, z), 1, 80, 0); }
         FZ.setTag('yrP' + i, `P = ${fs(H.P, 0)} Pa`); FZ.show('yrP' + i, V3(X, 0, z), 1, 0, 46); });
       // kamera: düzenek sığsın
-      const uz = Math.max(x + gen[0] + gen[gen.length - 1] + 3, Math.max(...hh.map((v, i) => v + yb[i].H)) * 2.1 + 3) * 1.9, kx = S.panel ? uz * .2 : 0;
+      const uz = Math.max(x + gen[0] + gen[gen.length - 1] + 3, Math.max(...hh.map((v, i) => v + yb[i].H)) * 2.1 + 3) * 1.9, kx = S.panel ? uz * .25 : 0;
       const key = [L.length, ...L.map(v => `${v.h}|${v.A}|${v.F || 0}`)].join(',');
       if (key !== S._camKey) { S._camKey = key; S._cam = [[kx, Math.max(...hh) * .55 + 1.6, uz], [kx, Math.max(...hh) * .42, 0]]; S._camYeni = true; }
     },
@@ -73,54 +73,6 @@
     takip: () => false,                                              // kamera sabit: ibre değişince silindir izlenmez (öğretmen yakınlaştırır/döndürür)
     qp: () => V3(0, 3, 0) });
 
-  // panel, kaydırma ve ortak düğmeler: konular/yorum_motor.js (FZ.YP)
-  const { pan, $p, sfx, panelAc, bitir } = FZ.YP;
-
-  // ---------- 1) GÖZLEMLE: ibreleri değiştir, basıncın neye bağlı olduğunu gör ----------
-  const ESAS = { d: 2.7, h: 20, A: 50, F: 0 };
-  const KAY = [['d', 'Yoğunluk (d)', 0.5, 19.3, 0.1, v => `${fs(v, 1)} g/cm³`], ['h', 'Yükseklik (h)', 5, 50, 1, v => `${fs(v)} cm`],
-    ['A', 'Taban alanı (A)', 10, 200, 5, v => `${fs(v)} cm²`], ['F', 'Üstteki yük (F)', 0, 200, 5, v => `${fs(v)} N`]];
-  function gozlemPanel(S) {
-    S.L = null; S.adlar = null; S.goster = true; let ONCE = null, SON = '';
-    panelAc(S, `<div class="ust"><span>🔍 İbreleri değiştir, gözle</span></div>
-      <div class="kut">${KAY.map(([k, ad, a, b, st]) => `<div class="sat">${ad}<input type="range" id="oz_${k}" min="${a}" max="${b}" step="${st}"><b id="oz_${k}v"></b></div>` +
-        (k === 'd' ? `<div class="hz">${MAD.filter(m => m[0] !== 'Kurşun').map(([a, v]) => `<button data-d="${v}">${a} ${fs(v)}</button>`).join('')}</div>` : '')).join('')}</div>
-      <div class="kut dg">g: <button data-g="10">10 m/s²</button><button data-g="9.81">9,81 m/s²</button><span style="flex:1"></span><button id="ozSif">↺ Sıfırla</button><button id="ozRef">📌 Referans sabitle</button></div>
-      <div class="kartlar"><div class="kart" id="kV"></div><div class="kart" id="kM"></div><div class="kart g" id="kG"></div><div class="kart" id="kA"></div><div class="kart" id="kT"></div><div class="kart p" id="kP"></div></div>
-      <div class="kut" id="ozCub"></div><div class="kut bilgi" id="ozBilgi"></div><div class="kut form" id="ozForm"></div>`, '<button class="btn ana" id="ozBit">Bitir ✓</button>');
-    const guncelle = () => { const v = S.v, H = hesap(v, S.g), R = S.refAcik && S.ref ? hesap(S.ref, S.g) : null;
-      KAY.forEach(([k, , , , , y]) => { $p('oz_' + k + 'v').textContent = y(v[k]); if (+$p('oz_' + k).value !== v[k]) $p('oz_' + k).value = v[k]; });
-      pan.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', +b.dataset.g === S.g));
-      pan.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === v.d));
-      $p('ozRef').textContent = S.refAcik ? '✖ Referansı kaldır' : '📌 Referans sabitle'; $p('ozRef').classList.toggle('on', S.refAcik);
-      const kart = (id, et, deg, alt) => { const e = $p(id), yeni = `<i>${et}</i><b>${deg}</b><span>${alt}</span>`; if (e.innerHTML !== yeni) { e.innerHTML = yeni; e.classList.remove('dg1'); void e.offsetWidth; e.classList.add('dg1'); } };
-      kart('kV', 'Hacim (V)', `${fs(H.V)} cm³`, `= ${fs(H.V / 1e6, 5)} m³`); kart('kM', 'Kütle (m)', `${fs(H.m / 1000, 2)} kg`, `= ${fs(H.m, 0)} g`);
-      kart('kG', 'Ağırlık (G)', `${fs(H.G, 1)} N`, 'G = m · g'); kart('kA', 'Taban alanı (A)', `${fs(v.A)} cm²`, `= ${fs(v.A / 1e4, 4)} m²`);
-      kart('kT', 'Zemine dik kuvvet', `${fs(H.N, 1)} N`, H.F ? `G + F = ${fs(H.G, 1)} + ${fs(H.F)}` : 'yük yok: yalnız G'); kart('kP', 'Taban basıncı (P)', `${fs(H.P, 0)} Pa`, `= ${fs(H.P / 1000, 2)} kPa`);
-      const pm = Math.max(H.P, R ? R.P : 0), cub = (ad, P, renk) => `<div class="cubuk">${ad}<i><u style="width:${(P / pm * 100).toFixed(1)}%;background:${renk}"></u></i><b>${fs(P / 1000, 2)} kPa</b></div>`;
-      $p('ozCub').innerHTML = cub('Şimdiki basınç', H.P, '#4ade80') + (R ? cub('Referans basınç', R.P, '#94a3b8') + `<div style="font:800 20px Inter;margin-top:4px">P / P<sub>ref</sub> = <b style="color:#F5C400">${fs(H.P / R.P, 2)}</b></div>` : '');
-      const o = ONCE, b = $p('ozBilgi'), yon = (a, c) => a > c ? 'arttı' : 'azaldı'; let t = '', vurgu = false;
-      if (o && SON === 'A' && !v.F && o.d === v.d && o.h === v.h && o.g === S.g) { t = 'Taban alanı değiştiğinde ağırlık da aynı oranda değiştiği için taban basıncı (P = h · d · g) sabit kalır.'; vurgu = true; }
-      else if (o && SON === 'A' && v.F) t = `Üstte yük varken taban alanı ${yon(v.A, o.A)}: silindirin ağırlığı alanla birlikte değişti ama F aynı kaldı → basınç ${v.A > o.A ? 'azaldı' : 'arttı'}.`;
-      else if (o && SON === 'h') t = `Yükseklik ${yon(v.h, o.h)} → ağırlık ${yon(v.h, o.h)}, alan aynı → basınç ${yon(v.h, o.h)}.`;
-      else if (o && SON === 'd') t = `Yoğunluk ${yon(v.d, o.d)} → ağırlık ${yon(v.d, o.d)}, alan aynı → basınç ${yon(v.d, o.d)}.`;
-      else if (o && SON === 'F') t = `Üstteki yük ${yon(v.F, o.F)} → zemine dik kuvvet ${yon(v.F, o.F)}, alan aynı → basınç ${yon(v.F, o.F)}.`;
-      else if (SON === 'g') t = 'Yerçekimi ivmesi değişince ağırlık da basınç da değişir.';
-      else if (SON === 'ref') t = 'Referans silindir solda sabitlendi. İbreleri değiştirip sağdakiyle karşılaştırın.';
-      b.innerHTML = t; b.classList.toggle('vurgu', vurgu); ONCE = { ...v, g: S.g };
-      $p('ozForm').innerHTML = H.F ? `<span class="fm">P = ${F('G + F', 'A')}</span> &nbsp; <span class="fm">G = d · A · h · g</span><br>P = ${F(`${fs(H.G, 1)} N + ${fs(H.F)} N`, `${fs(v.A / 1e4, 4)} m²`)} = <b style="color:#4ade80">${fs(H.P, 0)} Pa</b>`
-        : `<span class="fm">G = m · g = d · A · h · g</span><br><span class="fm">P = ${F('G', 'A')} = ${F('d · <s>A</s> · h · g', '<s>A</s>')} = h · d · g</span><br>P = ${fs(v.h / 100)} m · ${fs(v.d * 1000, 0)} kg/m³ · ${fs(S.g)} m/s² = <b style="color:#4ade80">${fs(H.P, 0)} Pa</b>`; };
-    KAY.forEach(([k]) => { $p('oz_' + k).oninput = e => { S.v[k] = +e.target.value; SON = k; guncelle(); }; });
-    pan.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx('click'); S.v.d = +b.dataset.d; SON = 'd'; guncelle(); });
-    pan.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { sfx('click'); S.g = +b.dataset.g; SON = 'g'; guncelle(); });
-    $p('ozSif').onclick = () => { sfx('click'); S.v = { ...ESAS }; S.g = 10; S.refAcik = false; S.ref = null; SON = ''; ONCE = null; guncelle(); };
-    $p('ozRef').onclick = () => { sfx('click'); S.refAcik = !S.refAcik; S.ref = S.refAcik ? { ...S.v } : null; SON = S.refAcik ? 'ref' : ''; guncelle(); };
-    $p('ozBit').onclick = bitir;
-    guncelle(); }
-  const yG = ders(sY, { yk: 'TYT8-y0', no: 1, etiketAd: 'GÖZLEM', etiketRenk: '#0891b2', icon: '🔍', name: 'Basınç neye bağlı?', task: 'İbreleri (yoğunluk, yükseklik, taban alanı, üstteki yük) değiştir; ağırlık ve basıncın nasıl değiştiğini gözle.',
-    steps: [{ sub: '', ozel: gozlemPanel }] });
-
-  // ---------- 2) SİSTEMİ YORUMLA: soru yok; sistem verilir, öğretmen kalemle yorumlar ----------
   const PK = 'P<sub>K</sub>', PL = 'P<sub>L</sub>', PM = 'P<sub>M</sub>', GK = 'G<sub>K</sub>', GL = 'G<sub>L</sub>', GM = 'G<sub>M</sub>';
   const SISTEM = [
     { ad: 'Aynı malzeme, farklı boyutlar', L: [{ d: 2, h: 10, A: 40 }, { d: 2, h: 20, A: 20 }, { d: 2, h: 30, A: 10 }],
@@ -136,26 +88,16 @@
       y: `K: yük yok → ${FM('P = h · d · g')} = 4000 Pa<br>L: ${F('8 N + 20 N', '0,002 m²')} = 14000 Pa · M: ${F('16 N + 20 N', '0,004 m²')} = 9000 Pa → <b>${PL} > ${PM} > ${PK}</b>`,
       n: [`Üstte yük varken ${FM(`P = ${F('G + F', 'A')}`)}; P = h · d · g tek başına kullanılmaz.`, 'N (zeminin tepkisi) burada G + F kadardır; yüzeye dik ve zeminden cisme doğrudur.'] },
   ];
-  function sistemPanel(S) {
-    let SI = 0, NOT = false;
-    const ciz = () => { const Y = SISTEM[SI], yuklu = Y.L.some(v => v.F), satir = (et, f) => `<tr><th>${et}</th>${Y.L.map(f).join('')}</tr>`;
-      S.L = Y.L.map(v => ({ ...v })); S.adlar = ['K', 'L', 'M']; S.g = 10; S.goster = false; NOT = false; try { cizTemizle(); } catch (e) {}
-      panelAc(S, `<div class="ust"><span>Sistem ${SI + 1} / ${SISTEM.length} · ${Y.ad}</span></div>
-        <div class="kut"><table>${satir('', (_, i) => `<th>${'KLM'[i]}</th>`)}${satir('d (g/cm³)', v => `<td>${fs(v.d)}</td>`)}${satir('h (cm)', v => `<td>${fs(v.h)}</td>`)}${satir('A (cm²)', v => `<td>${fs(v.A)}</td>`)}${yuklu ? satir('Yük F (N)', v => `<td>${fs(v.F || 0)}</td>`) : ''}</table>
-          <div style="font:700 19px Inter;color:#94a3b8;margin-top:4px">Düzgün silindirler yatay zeminde · g = 10 m/s²</div></div>
-        <div class="kut yorumla">✏️ Sistemi yorumlayın.</div>
-        <div class="kut form" id="ozYor" style="display:none">${Y.y}</div>
-        <div class="kut not-ic" id="ozNot" style="display:none">${Y.n.map(x => `<div>${x}</div>`).join('')}</div>
-`, `<button class="btn" id="ozOnc" ${SI ? '' : 'disabled'}>◀ Önceki</button>${SI < SISTEM.length - 1 ? '<button class="btn ana" id="ozSon">Sonraki ▶</button>' : '<button class="btn ana" id="ozBit">Bitir ✓</button>'}`,
-        '<button class="btn" id="ozKalem">✏️ Kalem</button><button class="btn" id="ozGos">👁 Göster</button><button class="btn" id="ozNotB">📝 Notlar</button>');
-      $p('ozKalem').onclick = () => { sfx('click'); try { cizAc(); } catch (e) {} };
-      $p('ozGos').onclick = () => { sfx('click'); S.goster = !S.goster; $p('ozYor').style.display = S.goster ? '' : 'none'; $p('ozGos').textContent = S.goster ? '🙈 Gizle' : '👁 Göster'; $p('ozGos').classList.toggle('ana', S.goster); if (S.goster) $p('ozYor').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-      $p('ozNotB').onclick = () => { sfx('click'); NOT = !NOT; $p('ozNot').style.display = NOT ? '' : 'none'; $p('ozNotB').classList.toggle('ana', NOT); };
-      $p('ozOnc').onclick = () => { sfx('click'); SI = Math.max(0, SI - 1); ciz(); };
-      if ($p('ozSon')) $p('ozSon').onclick = () => { sfx('click'); SI++; ciz(); };
-      if ($p('ozBit')) $p('ozBit').onclick = bitir; };
-    ciz(); }
-  const yS = ders(sY, { yk: 'TYT8-y1', no: 2, etiketAd: 'SİSTEM', etiketRenk: '#D62828', icon: '✏️', name: 'Sistemi yorumla', task: 'Değerleri verilmiş silindir sistemlerini kalemle yorumlayın.',
-    steps: [{ sub: '', ozel: sistemPanel }] });
-  FZ.konuEk('TYT', 'Basınç ve Kaldırma Kuvveti', { yorum: [yG, yS] });
+  // Paneller ortak motordan (yorum_motor.js): değiştir–gözle ve sistemi yorumla bütün konularda aynıdır
+  FZ.yorumKonu({ hazirSahne: sY, sinav: 'TYT', konu: 'Basınç ve Kaldırma Kuvveti', kod: 'TYT8', icon: '🧱', v0: { d: 2.7, h: 20, A: 50, F: 0, g: 10 }, baslik: 'Basınç neye bağlı?',
+    gorev: 'İbreleri (yoğunluk, yükseklik, taban alanı, üstteki yük) değiştir; ağırlık ve basıncın nasıl değiştiğini gözle.', uygula: (S, v) => { S.g = v.g || 10; },
+    ibre: [{ k: 'd', ad: 'Yoğunluk (d)', min: .5, max: 20, adim: .1, yaz: v => `${fs(v)} g/cm³`, tb: 'd (g/cm³)', tf: fs, hizli: MAD.filter(m => m[0] !== 'Kurşun') }, { k: 'h', ad: 'Yükseklik (h)', min: 5, max: 40, adim: 5, yaz: v => `${fs(v)} cm`, tb: 'h (cm)', tf: fs },
+      { k: 'A', ad: 'Taban alanı (A)', min: 10, max: 200, adim: 10, yaz: v => `${fs(v)} cm²`, tb: 'A (cm²)', tf: fs }, { k: 'F', ad: 'Üstteki yük (F)', min: 0, max: 100, adim: 10, yaz: v => `${fs(v)} N`, tb: 'Yük F (N)', tf: fs }],
+    secim: [{ k: 'g', ad: 'g', secenek: [[10, '10 m/s²'], [9.81, '9,81 m/s²']] }], hesap: v => hesap(v, v.g || 10),
+    kartlar: (v, H) => [['Hacim (V)', `${fs(H.V)} cm³`, 'V = A · h'], ['Kütle (m)', `${fs(H.m / 1000, 2)} kg`, 'm = d · V'], ['Ağırlık (G)', `${fs(H.G, 1)} N`, 'G = m · g', 'g'], ['Taban alanı (A)', `${fs(v.A)} cm²`, `= ${fs(v.A / 1e4, 4)} m²`], ['Zemine dik kuvvet', `${fs(H.N, 1)} N`, H.F ? 'G + F' : 'yük yok: yalnız G'], ['Taban basıncı (P)', `${fs(H.P, 0)} Pa`, `= ${fs(H.P / 1000, 2)} kPa`, 'p']],
+    izle: [['G', 'Ağırlık'], ['N', 'Zemine dik kuvvet'], ['P', 'Basınç']], cubuk: ['basınç', H => H.P, x => `${fs(x / 1000, 2)} kPa`],
+    bilgiEk: (k, v) => k === 'A' ? (v.F ? 'Üstte yük varken silindirin ağırlığı alanla değişir, F aynı kalır; bu yüzden basınç değişir.' : 'Taban alanı değişince ağırlık da aynı oranda değişir; bu yüzden P = h · d · g sabit kalır.') : '',
+    form: (v, H) => H.F ? `<span class="fm">P = ${F('G + F', 'A')}</span> &nbsp; <span class="fm">G = d · A · h · g</span><br>P = ${F(`${fs(H.G, 1)} N + ${fs(H.F)} N`, `${fs(v.A / 1e4, 4)} m²`)} = <b style="color:#4ade80">${fs(H.P, 0)} Pa</b>`
+      : `<span class="fm">G = m · g = d · A · h · g</span><br><span class="fm">P = ${F('G', 'A')} = ${F('d · <s>A</s> · h · g', '<s>A</s>')} = h · d · g</span><br>P = ${fs(v.h / 100)} m · ${fs(v.d * 1000, 0)} kg/m³ · ${fs(v.g || 10)} m/s² = <b style="color:#4ade80">${fs(H.P, 0)} Pa</b>`,
+    sistemNot: 'Düzgün silindirler yatay zeminde · g = 10 m/s²', sistemGorev: 'Değerleri verilmiş silindir sistemlerini kalemle yorumlayın.', sistemler: SISTEM });
 })();
