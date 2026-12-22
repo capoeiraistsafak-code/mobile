@@ -15612,23 +15612,25 @@ const HaftalikModul = {
     const p = a.acik ? this.plan() : null;
     el.innerHTML = `<h3>${esc(this.ad)}</h3>
       <p class="muted">İşlendi işaretlenen konuları okulların açılışından bugüne kadarki haftalara, listedeki sırasıyla eşit dağıtır.
-      Öğrenci Gelişim Analizi'nde “Haftalık” açıkken her sınav, sınav haftasından önceki haftalarda işlenen konulara göre değerlendirilir.</p>
+      Öğrenci Gelişim Analizi'nde “Haftalık” açıkken her sınav, sınav haftasından önceki haftalarda işlenen konulara göre değerlendirilir (cumartesi ya da pazar sınavında o haftanın konuları da sayılır).</p>
       <label class="toggle" for="hfAcik"><input type="checkbox" id="hfAcik" role="switch"${a.acik ? ' checked' : ''}><span class="toggle-bar" aria-hidden="true"></span><span>Modülü aç</span></label>
       ${!a.acik ? '' : `<div class="ayar-form">
         <label>Okulların açılış tarihi<input type="date" id="hfAcilis" value="${esc(a.acilis)}"></label>
       </div>
-      <p class="small"><b>Tatiller</b> (bu haftalara konu dağıtılmaz) · ${p.haftalar.length} ders haftası</p>
+      <p class="small"><b>Tatiller</b> (bu haftalara konu dağıtılmaz) · <span id="hfHaftaSay">${p.haftalar.length}</span> ders haftası</p>
       ${a.tatiller.map((t, i) => `<div class="ayar-form"><label>Başlangıç<input type="date" data-hf-tatil-bas="${i}" value="${esc(t.bas)}"></label><label>Bitiş<input type="date" data-hf-tatil-bit="${i}" value="${esc(t.bit)}"></label><button type="button" class="btn small danger" style="align-self:end;justify-self:start;margin-bottom:4px" data-hf-tatil-sil="${i}">Sil</button></div>`).join('')}
       <button type="button" class="btn small" id="hfTatilEkle">Tatil ekle</button>
       ${dersler.length ? `<p class="small" style="margin-top:10px"><b>TYT ve AYT</b> (ders ders)</p><div class="ayar-form">${dersler.map(([d, x]) => `<label>${esc(x.ders)}<select data-hf-ders="${esc(d)}"><option value="ayri"${a.birlesik[d] ? '' : ' selected'}>Ayrı ayrı (paralel)</option><option value="birlesik"${a.birlesik[d] ? ' selected' : ''}>Birleşik (önce TYT, sonra AYT)</option></select></label>`).join('')}</div>` : ''}
-      <details id="hfOnizleme"${acikOnz ? ' open' : ''}><summary>Önizleme: hangi hafta hangi konu</summary>${this._onizlemeHtml()}</details>`}`;
+      <details id="hfOnizleme"${acikOnz ? ' open' : ''}><summary>Önizleme: hangi hafta hangi konu</summary><div id="hfOnizlemeIc">${this._onizlemeHtml()}</div></details>`}`;
     const yenile = () => { kaydet(); this.ayarCiz(el); };
+    // Tarih kutuları: kart yeniden çizilmez (klavyeyle yazarken odak kaybolmasın); yalnız hafta sayısı ve önizleme güncellenir
+    const tarihYenile = () => { kaydet(); const n = el.querySelector('#hfHaftaSay'), o = el.querySelector('#hfOnizlemeIc'); if (n) n.textContent = this.plan().haftalar.length; if (o) o.innerHTML = this._onizlemeHtml(); };
     el.onchange = e => {
       const x = e.target;
       if (x.id === 'hfAcik') { a.acik = x.checked; if (a.acik) a.gelisim = true; return yenile(); }
-      if (x.id === 'hfAcilis') { a.acilis = x.value; return yenile(); }
-      if (x.dataset.hfTatilBas != null) { a.tatiller[+x.dataset.hfTatilBas].bas = x.value; return yenile(); }
-      if (x.dataset.hfTatilBit != null) { a.tatiller[+x.dataset.hfTatilBit].bit = x.value; return yenile(); }
+      if (x.id === 'hfAcilis') { a.acilis = x.value; return tarihYenile(); }
+      if (x.dataset.hfTatilBas != null) { a.tatiller[+x.dataset.hfTatilBas].bas = x.value; return tarihYenile(); }
+      if (x.dataset.hfTatilBit != null) { a.tatiller[+x.dataset.hfTatilBit].bit = x.value; return tarihYenile(); }
       if (x.dataset.hfDers != null) { if (x.value === 'birlesik') a.birlesik[x.dataset.hfDers] = true; else delete a.birlesik[x.dataset.hfDers]; return yenile(); }
     };
     el.onclick = e => {
@@ -15653,12 +15655,15 @@ const HaftalikModul = {
   },
 
   /** Program sorar: bu sınavda bu soru işlenmiş konudan mı? Modül devrede değilse undefined (program kendi cevabını verir).
-   *  Kural: konu, haftasının Pazartesisi sınav haftasının Pazartesisinden önceyse işlenmiş sayılır. */
+   *  Kural: konu, haftasının Pazartesisi sınav haftasının Pazartesisinden önceyse işlenmiş sayılır.
+   *  Cumartesi / Pazar sınavı, biten ders haftasından sonradır: o haftanın konuları da işlenmiş sayılır. */
   soruIslendi(s, q, bugunISO = bugun()) {
     const a = this.ayar();
     if (!a.acik || !a.gelisim || !s || !s.tarih || s.tarihBelirsiz) return undefined;
-    const sp = this.pazartesi(s.tarih);
+    let sp = this.pazartesi(s.tarih);
     if (!sp) return undefined;
+    const gun = new Date(this._gun(s.tarih)).getUTCDay();
+    if (gun === 6 || gun === 0) sp = this._iso(this._gun(sp) + 7 * 864e5);
     const p = this.plan(bugunISO), once = h => !!h && h < sp;
     const konu = (ders, ad) => once(p.konuHafta.get(norm(ders) + '|' + norm(ad)));
     const dersVar = (ders, svSet) => { const d = norm(ders) + '|'; for (const [k, h] of p.dersHafta) if (k.startsWith(d) && (!svSet || svSet.has(k.slice(d.length))) && once(h)) return true; return false; };
