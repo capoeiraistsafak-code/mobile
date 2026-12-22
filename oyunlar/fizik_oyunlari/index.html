@@ -1582,7 +1582,7 @@ function startMission(M) {
   $('qc').classList.add('hide'); $('go').classList.add('hide'); $('sub').classList.remove('q'); sub(''); CAM.gvo = -200; CAM.vo = -200;
   const nq = M.steps.filter(s => s.q).length, nk = M.steps.filter(s => s.k || s.p || s.x).length;
   overlay(`<div class="ov-ic">${M.icon}</div><div class="pill" style="margin-top:18px${M.ders ? ';background:' + (M.etiketRenk || '#2563eb') : ''}">${M.tezgah ? 'LABORATUVAR · OYUN TEZGÂHI' : M.lab ? 'LABORATUVAR · DENEY' : M.etiketAd ? 'SİSTEMİ YORUMLA · ' + M.etiketAd : M.ders ? 'KONU ANLATIMI · DERS' : 'GÖREV'} ${M.no}</div><div class="ov-b">${M.name}</div><div class="ov-t">${M.task}</div>
-    <div class="ov-s">${M.tezgah ? 'Sürükle · Tak · Ölç · Görevi tamamla · ⭐⭐⭐ topla' : M.lab ? 'Görevi oku · Malzemeleri sürükle · Ölç · Grafiği çiz · Sonucu yaz' : M.etiketAd ? (M.etiketAd === 'SİSTEM' ? 'Sistem verilir · Kalemle yorumlayın · Göster ile kontrol edin' : 'İbreleri değiştir · Ağırlığı ve basıncı gözle · Referansla karşılaştır') : M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.etiketAd ? 'Başla' : M.ders ? 'Derse başla' : 'Göreve başla'}</button></div>`);
+    <div class="ov-s">${M.serbest ? 'Malzemeyi dolaptan al · Kendi düzeneğini kur · Ölç · Deftere yaz · Grafiğini çiz' : M.tezgah ? 'Sürükle · Tak · Ölç · Görevi tamamla · ⭐⭐⭐ topla' : M.lab ? 'Görevi oku · Malzemeleri sürükle · Ölç · Grafiği çiz · Sonucu yaz' : M.etiketAd ? (M.etiketAd === 'SİSTEM' ? 'Sistem verilir · Kalemle yorumlayın · Göster ile kontrol edin' : 'İbreleri değiştir · Ağırlığı ve basıncı gözle · Referansla karşılaştır') : M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.etiketAd ? 'Başla' : M.ders ? 'Derse başla' : 'Göreve başla'}</button></div>`);
   $('ovGo').onclick = () => { SFX.start(); closeOverlay(); next(); };
 }
 /** Görev adı üst bantta tam görünsün: gerekirse iki satıra iner, yazı küçülür */
@@ -2046,6 +2046,7 @@ function kayCubuk(el, ust = 0, kutu = null) { if (!el || el._kcb) return; el._kc
   t.addEventListener('pointerdown', e => { if (e.target !== t) return; e.preventDefault(); const r = t.getBoundingClientRect(); el.scrollTo({ top: ((e.clientY - r.top) / r.height) * el.scrollHeight - el.clientHeight / 2, behavior: 'smooth' }); });
 }
 window.kayCubuk = kayCubuk;
+window.kayCubukSil = el => { if (!el || !el._kcb) return; el._kcb.remove(); el._kcb = null; const i = KCB.indexOf(el); if (i >= 0) KCB.splice(i, 1); };
 // ALT YAZI YERLEŞİMİ: alt yazı soldaki kontrol şeridi (Duraklat, Çiz, Odakla, Ortala, hız) ile sağ alttaki düğmeler (Başlat, Devam…) ARASINDAKİ boşluğa ortalanır; hiçbirinin altında kalmaz
 (function altYazi() {
   const sub = $('sub'), ctl = $('ctl');
@@ -2452,4 +2453,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/lab_deney.js"></script>
 <script src="konular/tezgah.js"></script>
 <script src="konular/tezgah_alan.js"></script>
+<script src="konular/serbest.js"></script>
+<script src="konular/s_elektro.js"></script>
+<script src="konular/s_mekanik.js"></script>
+<script src="konular/s_deney_mek.js"></script>
 </body></html>
