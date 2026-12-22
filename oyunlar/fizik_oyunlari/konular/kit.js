@@ -403,27 +403,36 @@
     su.engeller = [];   // yüzen cisimler (kayık): {x, z, r} — çevresinde dalgalar söner, içine su girmez
     const sonum = (x, y) => { let f = 1; for (const e of su.engeller) { const dd = Math.hypot(x - e.x, y + e.z); if (dd < e.r * 1.6) { const q = Math.max(0, Math.min(1, (dd - e.r) / (0.6 * e.r))); f *= q * q * (3 - 2 * q); } } return f; };
     const BW = 2 * bo, NB = Math.ceil(SX / BW) + 1, KOVA = Array.from({ length: NB }, () => []);   // hızlandırma: dalgalar x'e göre kovalara ayrılır
-    const yuk = (x, y) => { let h = 0, kp = 0; const kv = KOVA[Math.max(0, Math.min(NB - 1, Math.floor((x + SX / 2) / BW)))]; for (const d of kv) { const u = (x - d.cx) / (d.Lc / 2), v = (y - d.cy) / (d.ENc / 2); if (u < -1.6 || u > 1.2 || v <= -1 || v >= 1) continue;
-        const hh = d.hc * prof(u) * uc(v); h += hh; if (u > 0.05) kp = Math.max(kp, Math.min(1, (hh / d.Hh - 0.25) * 2.6)); }   // köpük: tepe ve ön yüzde
-      if (h > 0 && su.engeller.length) { const f = sonum(x, y); h *= f; kp *= f; } return [h, kp]; };
-    let onceki = new Set(); const c = new THREE.Color(), e = 0.05;
+    // AKICILIK: dalga yüksekliği, eğimi (dikme yönü) ve köpük tek geçişte, formülden doğrudan hesaplanır; her karede geçici dizi/küme oluşturulmaz (çöp toplama takılması olmaz)
+    const PA = P.array, NA = NRM.array, SAY = P.count, isaret = new Uint32Array(SAY); let kare = 1, listA = new Int32Array(SAY), listB = new Int32Array(SAY), nA = 0;
+    let _h = 0, _gx = 0, _gy = 0, _kp = 0;   // yuk() sonucu: yükseklik, x ve y yönünde eğim, köpük
+    const yuk = (x, y) => { let h = 0, gx = 0, gy = 0, kp = 0; const kv = KOVA[Math.max(0, Math.min(NB - 1, Math.floor((x + SX / 2) / BW)))];
+      for (let q = 0; q < kv.length; q++) { const d = kv[q], yL = d.Lc / 2, yE = d.ENc / 2, u = (x - d.cx) / yL, v = (y - d.cy) / yE; if (u < -1.6 || u > 1.2 || v <= -1 || v >= 1) continue;
+        const s = u < 0.25 ? 0.55 : 0.2, w = (u - 0.25) / s, pr = Math.exp(-w * w), dpr = pr * (-2 * w / s);   // profil (arkası yumuşak, önü dik) ve türevi
+        const a = 1 - v * v, a4 = Math.pow(a, 0.4), b14 = a4 * a, ag = 4.3 * v + 1.2, m = 0.82 + 0.18 * Math.sin(ag), ucv = b14 * m, duc = 1.4 * a4 * (-2 * v) * m + b14 * 0.774 * Math.cos(ag);   // uçlara doğru incelme ve türevi
+        const hh = d.hc * pr * ucv; h += hh; gx += d.hc * dpr * ucv / yL; gy += d.hc * pr * duc / yE;
+        if (u > 0.05) kp = Math.max(kp, Math.min(1, (hh / d.Hh - 0.25) * 2.6)); }   // köpük: tepe ve ön yüzde
+      if (h > 0 && su.engeller.length) { const f = sonum(x, y); if (f < 1) { const fx = (sonum(x + e, y) - sonum(x - e, y)) / (2 * e), fy = (sonum(x, y + e) - sonum(x, y - e)) / (2 * e); gx = gx * f + h * fx; gy = gy * f + h * fy; h *= f; kp *= f; } }   // kayığın çevresinde söner
+      _h = h; _gx = gx; _gy = gy; _kp = kp; };
+    const c = new THREE.Color(), e = 0.05;
     su.guncelle = (dt, V, merkezX = 0, merkezZ = 0) => { mx = merkezX; mz = merkezZ; sonV = V;
       if (su._oran !== FZ.dalgaOrani) { const ilk = su._oran == null; su._oran = FZ.dalgaOrani; izgara(); if (!ilk) D.forEach(d => { d.k = null; dogur(d, 0.15 + rnd() * 0.7); }); }   // yoğunluk değişti: dalgalar yeni ızgaraya yeniden dağılır
-      if (!su._ilk) { su._ilk = 1; D.forEach(d => dogur(d, 0.15 + rnd() * 0.7)); }   // ilk karede dalgalar merkezin çevresinde, ömürlerinin ortasında başlar (sahne beklerken de görünsün)
+      if (!su._ilk) { su._ilk = 1; D.forEach(d => dogur(d, 0.15 + rnd() * 0.7)); }   // ilk karede dalgalar ömürlerinin ortasında başlar (sahne beklerken de görünsün)
       for (const d of D) { d.t += dt / d.T; if (d.t >= 1) dogur(d); const t = d.t, s = Math.sin(Math.PI * t) ** 1.5, sek = 0.75 + 0.25 * Math.sin(d.faz + t * d.T * 4.2);   // zarf × aşağı yukarı dalgalanma
         d.on = d.i < N && V > 1e-4 && s > 0.01; d.hc = d.Hh * s * sek; d.ENc = d.EN * (0.35 + 0.65 * s); d.Lc = d.L * (0.6 + 0.4 * s); d.cx = d.x0 + V * t * d.T; d.cy = -d.z; }   // akıntı yoksa dalga yok
-      KOVA.forEach(k => { k.length = 0; }); for (const d of D) { if (!d.on) continue; const b0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / BW)), b1 = Math.min(NB - 1, Math.floor((d.cx + 0.6 * d.Lc + SX / 2) / BW)); for (let b = b0; b <= b1; b++) KOVA[b].push(d); }
-      const simdi = new Set();
+      for (let b = 0; b < NB; b++) KOVA[b].length = 0;
+      for (const d of D) { if (!d.on) continue; const b0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / BW)), b1 = Math.min(NB - 1, Math.floor((d.cx + 0.6 * d.Lc + SX / 2) / BW)); for (let b = b0; b <= b1; b++) KOVA[b].push(d); }
+      kare++; let nB = 0;   // bu karede dalganın değdiği su noktaları (her nokta bir kez)
       for (const d of D) { if (!d.on) continue;
         const i0 = Math.max(0, Math.floor((d.cx - 0.8 * d.Lc + SX / 2) / SX * NX)), i1 = Math.min(NX, Math.ceil((d.cx + 0.6 * d.Lc + SX / 2) / SX * NX));
         const j0 = Math.max(0, Math.floor((SZ / 2 - (d.cy + d.ENc / 2)) / SZ * NZ)), j1 = Math.min(NZ, Math.ceil((SZ / 2 - (d.cy - d.ENc / 2)) / SZ * NZ));
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) simdi.add(j * (NX + 1) + i); }
-      for (const k of onceki) if (!simdi.has(k)) { P.setZ(k, 0); NRM.setXYZ(k, 0, 0, 1); RENK.set([SU.r, SU.g, SU.b, 0], k * 4); }   // dalga geçti: düz suya dön
-      for (const k of simdi) { const x = P.getX(k), y = P.getY(k), [h, kp] = yuk(x, y);
-        const dx = (yuk(x + e, y)[0] - yuk(x - e, y)[0]) / (2 * e), dy = (yuk(x, y + e)[0] - yuk(x, y - e)[0]) / (2 * e), n = Math.hypot(dx, dy, 1);
-        P.setZ(k, h); NRM.setXYZ(k, -dx / n, -dy / n, 1 / n);
-        c.copy(SU).lerp(TEPE, Math.min(1, h / bo * 5)); if (kp > 0) c.lerp(BEYAZ, kp * 0.85); RENK.set([c.r, c.g, c.b, kp * 0.95], k * 4); }
-      if (simdi.size || onceki.size) { P.needsUpdate = NRM.needsUpdate = geo.attributes.color.needsUpdate = true; } onceki = simdi;
+        for (let j = j0; j <= j1; j++) for (let i = i0, k = j * (NX + 1) + i0; i <= i1; i++, k++) if (isaret[k] !== kare) { isaret[k] = kare; listB[nB++] = k; } }
+      for (let q = 0; q < nA; q++) { const k = listA[q]; if (isaret[k] === kare) continue; PA[k * 3 + 2] = 0; NA[k * 3] = 0; NA[k * 3 + 1] = 0; NA[k * 3 + 2] = 1; RENK[k * 4] = SU.r; RENK[k * 4 + 1] = SU.g; RENK[k * 4 + 2] = SU.b; RENK[k * 4 + 3] = 0; }   // dalga geçti: düz suya dön
+      for (let q = 0; q < nB; q++) { const k = listB[q]; yuk(PA[k * 3], PA[k * 3 + 1]); const h = _h, kp = _kp, n = Math.hypot(_gx, _gy, 1);
+        PA[k * 3 + 2] = h; NA[k * 3] = -_gx / n; NA[k * 3 + 1] = -_gy / n; NA[k * 3 + 2] = 1 / n;
+        c.copy(SU).lerp(TEPE, Math.min(1, h / bo * 5)); if (kp > 0) c.lerp(BEYAZ, kp * 0.85); RENK[k * 4] = c.r; RENK[k * 4 + 1] = c.g; RENK[k * 4 + 2] = c.b; RENK[k * 4 + 3] = kp * 0.95; }
+      if (nA || nB) { P.needsUpdate = NRM.needsUpdate = geo.attributes.color.needsUpdate = true; }
+      const tl = listA; listA = listB; listB = tl; nA = nB;
       kopukTx.offset.x -= V * dt / 1.4; dalgacikN.offset.x -= V * dt; };   // köpük ve dalgacıklar akıntıyla kayar
     su.yokEt = () => { su.parent && su.parent.remove(su); geo.dispose(); su.material.dispose(); kopuk.material.dispose(); [gok, dalgacikN, kopukTx].forEach(t => t.dispose()); };   // boyut değişince eskisini bellekten sil
     return su; };
