@@ -612,6 +612,27 @@
       return d; };
     return d; };
 
+  // ---------- IŞIN DEMETİ (çok sayıda ışın kılıcı tek seferde) ----------
+  // lazerIsini ile aynı üç katman (beyaz çekirdek, renkli iç ve dış hale); yüzlerce parça yalnız üç çizimle ekrana gelir. Laboratuvardaki BÜTÜN ışınlar bundan çizilir.
+  // Açık renkli zeminde de rengi kaybolmaz: çekirdek ve iç hale zemini kısmen örter.
+  // d.ciz(noktalar) kırık ya da eğri yol · d.ayarla(A, B) düz ışın · d.parcalar([[A, B, parlaklık, renk, kalınlık oranı]…]) ayrı ayrı (çok ince parçada çekirdek de renklidir: prizma renkleri) · d.material.color / .opacity ortak ayar
+  FZ.isinDemeti = (g, o = {}) => { const d = new THREE.Group(); g.add(d); const r = o.r || 0.035, K = [[0.4, 0, 1, 0.75, 1.1], [2.2, 1.2, 0.55, 0.15, 1], [7, 2.2, 0, 0, 0.85]]; let N = 0, geo = null, L = [], im = [];
+    d.material = new THREE.MeshBasicMaterial({ color: o.renk ?? 0xff1a1a, transparent: true, opacity: 1 });   // yalnız ayar tutucu, çizilmez
+    const mal = K.map(([k, us, ort]) => new THREE.ShaderMaterial({ uniforms: { R: { value: r * k } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'uniform float R; attribute vec4 aR; varying float f; varying float w; varying vec4 c; void main(){ c = aR; w = smoothstep(0.35, 0.55, length(instanceMatrix[0].xyz)); mat4 mi = modelViewMatrix * instanceMatrix; vec4 mv = mi * vec4(position.x * R, position.y, position.z * R, 1.0); vec3 n = normalize(mat3(mi) * vec3(normal.x, 0.0, normal.z)); f = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float f; varying float w; varying vec4 c; void main(){ float a = pow(f, ' + us.toFixed(1) + ') * min(1.0, c.a * ' + K.find(q => q[1] === us)[4].toFixed(2) + '); vec3 r = mix(c.rgb, vec3(1.0), ' + K.find(q => q[1] === us)[3].toFixed(2) + ' * w); gl_FragColor = vec4(r * a, a * ' + ort.toFixed(2) + '); }' }));
+    const yer = n => { im.forEach(m => { d.remove(m); m.dispose(); }); if (geo) geo.dispose(); N = n; geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); geo.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4));
+      im = mal.map((mt, i) => { const m = new THREE.InstancedMesh(geo, mt, N); if (i) m.instanceMatrix = im0.instanceMatrix; else im0 = m; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.renderOrder = 5 - i; m.count = 0; d.add(m); return m; }); }; let im0 = null;
+    const M = new THREE.Matrix4(), v = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    d.parcalar = P => { L = P; if (P.length > N) yer(Math.max(8, P.length + (P.length >> 1))); let i = 0; const A = geo && geo.attributes.aR; P.forEach(([a, b, op = 1, renk, kal = 1]) => { v.subVectors(b, a); const l = v.length(); if (l < 1e-4) return; v.divideScalar(l); q.setFromUnitVectors(Y, v); im0.setMatrixAt(i, M.compose(p.addVectors(a, b).multiplyScalar(0.5), q, s.set(kal, l + r * 0.4 * kal, kal))); if (renk == null) c.copy(d.material.color); else c.set(renk); A.setXYZW(i++, c.r, c.g, c.b, op * d.material.opacity); });
+      im.forEach(m => { m.count = i; }); if (i) { im0.instanceMatrix.needsUpdate = true; A.needsUpdate = true; } d.visible = i > 0; return d; };
+    let son = ''; d.ciz = P => { const k = P.map(w => w.x.toFixed(3) + ',' + w.y.toFixed(3) + ',' + w.z.toFixed(3)).join() + d.material.color.getHex() + '/' + d.material.opacity.toFixed(3); if (k === son) { d.visible = P.length > 1; return d; } son = k; return d.parcalar(P.slice(1).map((w, i) => [P[i], w])); };
+    d.ayarla = (A, B) => d.ciz([A, B]); d.sil = () => { g.remove(d); im.forEach(m => m.dispose()); if (geo) geo.dispose(); mal.forEach(m => m.dispose()); }; d.visible = false; return d; };
+
+  // Laboratuvar lazeri: namlusunun ucu x = 0'da, ekseni y'de, ışını +x yönüne gider; altında dy boyunda kaide. Gövdedeki bilezik ışının rengindedir.
+  FZ.lazerKaideli = (g, renk, o = {}) => { const a = new THREE.Group(), s = o.s || 0.7, y = o.y || 0; g.add(a); const lz = FZ.lazerCihazi(a, undefined, 0); lz.scale.setScalar(s); lz.position.set(-0.97 * s, y, 0);
+    const b = FZ.silindir(lz, 0.335, 0.335, 0.14, renk, 0.55, 0, 0, { edge: false }); b.rotation.z = Math.PI / 2; if (o.dy) { FZ.kutu(a, 0.5 * s, 0.1 * s, 0.5 * s, 0x111827, -0.97 * s, y - 0.33 * s, 0, { edge: false }); const k = FZ.kaide(a, o.dy - 0.38 * s + (o.ust || 0)); k.position.set(-0.97 * s, y - 0.38 * s, 0); } return a; };
+
   // ---------- LAZER NOKTASI (ışının düştüğü yerde parlayan benek) ----------
   // Kameraya dönük iki parıltı: ortada beyaza yakın sıcak benek, çevresinde yumuşak sönen renkli hale (ışın kılıcı ışıltısıyla aynı tarz).
   // nok.material.color / .opacity ayar tutucudur. o: { r (hale yarıçapı), renk }
@@ -1062,7 +1083,7 @@
 (function () {
   ['araba', 'labArabasi', 'roket', 'hizTreni', 'lazerCihazi', 'elektronTabancasi', 'dedektor', 'pil', 'ampul', 'insan', 'kiz', 'tren', 'ucak', 'kamera', 'tus', 'metalTop', 'gulle', 'topArabasi',
     'mum', 'goz', 'ocak', 'terazi', 'mercek', 'kureselAyna', 'dereceliSilindir', 'tasirmaKabi', 'esitTerazi', 'pazarAgirligi', 'agirlik', 'fener', 'dambil', 'tugla', 'gemi',
-    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini', 'lazerNoktasi', 'perde']
+    'iskele', 'kaleBurcu', 'kayik', 'suSinegi', 'yalitkanAyak', 'takoz', 'maddeKup', 'kaide', 'optikRay', 'akanSu', 'agac', 'cali', 'lazerIsini', 'isinDemeti', 'lazerKaideli', 'lazerNoktasi', 'perde']
     .forEach(ad => { const f = FZ[ad]; if (typeof f !== 'function') return;
       FZ[ad] = function () { const r = f.apply(this, arguments); if (r && r.isObject3D && !r.userData.kit) r.userData.kit = ad; return r; }; });
 })();

@@ -57,6 +57,16 @@
       const on = d.y < -0.9; a.sap.material.depthTest = !on; a.uc.material.depthTest = !on;
       a.visible = true;
     }
+    // Alan haritası için yüzlerce ok tek seferde: h.koy(sıra, kuyruk, yön, boy, renk) · h.bitir(). Ok biçimi tek okla aynıdır.
+    cogul(N) {
+      const A = this.ayar, g = new T.Group(), M = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), d = new T.Vector3(), Y = this.YUKARI;
+      const sap = new T.InstancedMesh(this._sapGeo, new T.MeshLambertMaterial({ transparent: true, opacity: A.sapSaydam, depthWrite: false }), N), uc = new T.InstancedMesh(this._ucGeo, new T.MeshPhongMaterial({ specular: 0xffffff, shininess: A.parlaklik }), N);
+      sap.renderOrder = 5; uc.renderOrder = 6; [sap, uc].forEach(m => { m.frustumCulled = false; m.castShadow = false; g.add(m); });
+      g.koy = (i, bas, yon, boy, renk) => { d.copy(yon).normalize(); q.setFromUnitVectors(Y, d); const k = Math.min(1, Math.max(boy, 0.05) / (A.ucBoy * 1.7)), L = Math.max(boy - A.ucBoy * k, 0.01);
+        sap.setMatrixAt(i, M.compose(p.copy(bas).addScaledVector(d, L / 2), q, s.set(k, L, k))); uc.setMatrixAt(i, M.compose(p.copy(bas).addScaledVector(d, L + A.ucBoy / 2 * k), q, s.set(k, k, k))); sap.setColorAt(i, renk); uc.setColorAt(i, renk); };
+      g.bitir = () => [sap, uc].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+      return g;
+    }
     vurgu(a, sonuk) {
       const A = this.ayar;
       a.sap.material.opacity = sonuk ? A.sonukSap : A.sapSaydam; a.sap.material.depthWrite = false;
