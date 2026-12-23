@@ -359,11 +359,12 @@
     // ÖZEL KAMERA (yalnız isteyen sahne, ör. hız treni): sahne `kamOzel(mod, dt, dokunuldu)` verirse Odakla/Ortala'nın ne göstereceğini kendisi söyler.
     //   { l, p }              : l noktası ortada tutulur, p kameranın yeridir; kullanıcı döndürse de izleme sürer
     //   { goz: { p, q }, fov } : bir gözün içinden bakış; ekranı sürüklemek başı çevirir
-    ozelKam() { return this._oz && GAME.mode === 'game' && GAME.M && this._ozS === GAME.M.S ? this._oz : null; }
+    // Hesap, cisimler o karede yerini aldıktan SONRA (camStep içinde) yapılır; önce yapılırsa göz bir kare geride kalır, hızlıyken koltuğun içine girer.
+    ozelKam() { const sc = this._ozSc; if (!sc || GAME.mode !== 'game' || !GAME.M || sc.S !== GAME.M.S) return null; const m = this.kamMod || 'odak'; return sc.kamOzel(m === 'serbest' ? 'genel' : m, 0) || null; }
     kamera(sc, eski) {   // eski: programın içindeki eski sahne (kendi kamerasını kendisi yönetir; motor yalnız Ortala/Serbest'i uygular)
       this._sc = sc; const k = this.kam, tS = (sc.S && sc.S.t != null ? sc.S.t : sc._akisT) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
       const mod = this.kamMod || 'odak';
-      if (sc.kamOzel) { this._oz = sc.kamOzel(mod === 'serbest' ? 'genel' : mod, dt); this._ozS = sc.S; return; }
+      this._ozSc = sc.kamOzel ? sc : null; if (sc.kamOzel) return;
       if (GAME.mode !== 'game' || !sc.group || mod === 'serbest' || (eski && mod === 'odak')) return;   // serbest: kamera kullanıcının bıraktığı yerde
       if (mod === 'genel') { if (dt > 0 && dt < 0.5 && (this._gs = (this._gs || 0) + dt) > 0.4) { this._gs = 0; this._genel(sc); } return; }   // ortala: hareket eden cisim kadrajdan çıkmasın diye ara ara yeniden sığdırılır
       if (!this.ayar.takip || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;

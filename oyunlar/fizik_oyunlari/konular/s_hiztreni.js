@@ -26,11 +26,11 @@
   // ===================== VAGONLAR =====================
   const YUK = { bos: ['Boş vagon', 0, 0x64748b], cocuk: ['Çocuklu vagon', 120, 0xf5b301], yetiskin: ['Dolu vagon', 300, 0xd7141a], su: ['Su bidonlu vagon', 700, 0x1d4ed8], demir: ['Demir yüklü vagon', 1600, 0x2b2f37] };
   const KAL = {}, kg = p => BOS + (p.yuk === 'bos' ? 0 : p.m);
-  /** Kit'teki hız treninden parçalar: gövde + koltuklar, yolcular, ön sol yolcunun başı (gözünden bakarken gizlenir) */
+  /** Kit'teki hız treninden parçalar: gövde + koltuklar, yolcular, ön sol yolcunun başı ve yanındaki yolcu (gözünden bakarken yolu kapatmasınlar diye gizlenir) */
   function kalip(renk) { if (KAL[renk]) return KAL[renk]; const g = new THREE.Group(), a = FZ.hizTreni(g, renk); a.scale.setScalar(BO); const kol = a.children.filter(o => o.isGroup), icinde = o => kol.findIndex(k => { for (let q = o; q; q = q.parent) if (q === k) return true; return false; });
-    const koltuk = o => o.geometry.type === 'BoxGeometry' || o.geometry.type === 'TubeGeometry' || o.material.color.getHex() === 0x2b2f37, bas = o => o.position.y > .26 && !koltuk(o);
-    return KAL[renk] = { govde: birlestir(g, o => icinde(o) < 0 || koltuk(o)), yolcu: birlestir(g, o => icinde(o) >= 0 && !koltuk(o) && !(icinde(o) === 0 && bas(o))), bas: birlestir(g, o => icinde(o) === 0 && !koltuk(o) && bas(o)) }; }
-  function vagonKur(g, p, n) { const k = kalip(YUK[p.yuk][2]); dok(g, k.govde); n.bas = [];
+    const koltuk = o => o.geometry.type === 'BoxGeometry' || o.geometry.type === 'TubeGeometry' || o.material.color.getHex() === 0x2b2f37, bas = o => o.position.y > .26 && !koltuk(o), omuz = o => (icinde(o) === 0 || icinde(o) === 1) && o.geometry.type === 'TubeGeometry';
+    return KAL[renk] = { govde: birlestir(g, o => (icinde(o) < 0 || koltuk(o)) && !omuz(o)), omuz: birlestir(g, omuz), yolcu: birlestir(g, o => icinde(o) >= 0 && icinde(o) !== 1 && !koltuk(o) && !(icinde(o) === 0 && bas(o))), bas: birlestir(g, o => !koltuk(o) && (icinde(o) === 1 || icinde(o) === 0 && bas(o))) }; }
+  function vagonKur(g, p, n) { const k = kalip(YUK[p.yuk][2]); dok(g, k.govde); n.omuz = dok(g, k.omuz); n.bas = [];
     if (p.yuk === 'yetiskin') { dok(g, k.yolcu); n.bas = dok(g, k.bas); }
     if (p.yuk === 'cocuk') { const c = new THREE.Group(); c.scale.setScalar(.8); c.position.set(-.012, .33 * BO * .24, 0); g.add(c); dok(c, k.yolcu); n.bas = dok(c, k.bas); }
     // gerçek trenler açılıştan önce su dolu mankenlerle ve ağırlıklarla denenir
@@ -177,8 +177,9 @@
   // ===================== KAMERA: treni ortala / yolcunun gözü =====================
   const KM = { l: V3(), ofs: V3(0, 5, 14), hata: V3(), q: null }, aci = (Q, s) => { const f = (a, b) => Math.max(0, Math.min(1, (s - a) / (b - a))); return s < Q.at.b0 ? -PI * f(Q.at.z1 - 4, Q.at.tepe + 8) : -PI + PI * f(Q.at.b0 - 4, Q.at.son - 8); };   // kamera hep pistin dışında kalır: önünden başka ray geçmez
   function kamOzel(mod, dt, dokun) { const A = SB.acik(), E = A && A.W === W ? A.E : null; if (!E || !E.GL) return null; if (dokun) { E.butun = false; KM.zipla = true; } const q = aktif(E), Q = E.Q; const goz = mod === 'odak' && !!q && !E.butun; if (goz !== !!E.goz) { E.goz = goz; KM.zipla = true; E.ayarAc(null); } KM.mod = mod;
-    E.N.forEach(n => { if (n.bas) { const g = goz && q.W[0] === n; n.bas.forEach(b => { b.visible = !g; }); } });
-    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), X = new THREE.Matrix4().makeBasis(r, u, t.clone().negate()); return { goz: { p, q: new THREE.Quaternion().setFromRotationMatrix(X).multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), -.17)) }, fov: 74 }; }
+    E.N.forEach(n => { if (n.bas) { const g = goz && q.W[0] === n; [...n.bas, ...n.omuz].forEach(b => { b.visible = !g; }); } });
+    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), i = Q.al(q.s + 9), h = v3(i.p).addScaledVector(yon(i.u), .3 * BO).sub(p).normalize();   // yolcu 9 m ilerideki raya bakar: inişte, döngüde ve virajda yol görünür
+      const sg = V3().crossVectors(h, u).normalize(), X = new THREE.Matrix4().makeBasis(sg, V3().crossVectors(sg, h), h.clone().negate()); return { goz: { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }, fov: 78 }; }
     let l, ofs; if (E.butun) { l = V3(6, 5.5, -5); ofs = V3(8, 34, 62); } else if (q) { const s = q.s - (q.W.length - 1) * P.ADIM / 2, a = q.mod === 'park' ? 0 : aci(Q, s), d = 13 + q.W.length * 1.1; l = v3(Q.al(s).p).add(V3(0, .6, 0)); ofs = V3(Math.sin(a) * d, d * (q.mod === 'park' ? .34 : .42), Math.cos(a) * d); } else { l = V3(xs(E.Q.park) - 4, 1.4, IZ0 + 1); ofs = V3(0, 5.6, 15); }
     const im = E.butun ? 'b' : q || 'yok'; if (KM.im !== im) { KM.hata.copy(KM.l).sub(l); KM.im = im; if (KM.ilk) { KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); KM.ilk = false; } } if (KM.zipla) { KM.zipla = false; KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); }
     const zm = performance.now(), g = Math.min(.5, (zm - (KM.zm || zm)) / 1000); KM.zm = zm; KM.hata.multiplyScalar(Math.exp(-3 * g)); KM.ofs.lerp(ofs, 1 - Math.exp(-1.6 * g)); KM.l.copy(l).add(KM.hata); return { l: KM.l, p: KM.l.clone().add(KM.ofs) }; }
