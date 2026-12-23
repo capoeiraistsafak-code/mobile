@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:radial-gradient(circle at 50% 45%,#3a4150,#1f232c);overflow:hidden}
 #gl{position:absolute;left:0;top:0;width:1920px;height:1080px;touch-action:none;cursor:grab}
 #gl.surukle{cursor:grabbing}
-#bOrt.on{background:#F5A300;color:#1f232c;border-color:#F5A300;animation:nabiz 1.4s infinite}
+/* kamera seçici ve hız seçici: ◀ ad ▶ (GRAFIK.KAMERA, setHiz) */
 .hide{display:none!important}
 
 /* üst bant */
@@ -58,17 +58,24 @@ button{font-family:inherit;cursor:pointer;border:none}
 #sub.q{left:24px;bottom:120px;transform:none;max-width:700px;font-size:30px}
 
 /* devam düğmesi */
-#ctl{position:absolute;left:24px;bottom:24px;z-index:6;display:flex;gap:10px;align-items:center;background:rgba(36,41,52,.94);border:3px solid #4b5566;border-radius:20px;padding:8px}
-#ctl button{height:68px;min-width:64px;border-radius:14px;background:#3a4150;color:#fff;font:800 26px Inter;border:2px solid #556070;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
-#ctl button.on{background:#F5A300;color:#1f232c;border-color:#F5A300}
+#ctl{position:absolute;left:24px;bottom:18px;z-index:6;display:flex;gap:12px;align-items:center;background:linear-gradient(180deg,rgba(38,45,60,.96),rgba(19,23,32,.96));border:2px solid rgba(255,255,255,.14);border-radius:48px;padding:8px 11px;box-shadow:0 14px 32px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16)}
+#ctl button{height:68px;padding:0;border:0;background:none;color:#fff;font:800 26px Inter;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+#ctl svg{flex:none;width:30px;height:30px;fill:currentColor}
+#ctl .yv{width:68px;border-radius:50%;background:rgba(255,255,255,.1);font-size:32px}
+#ctl .sec{display:flex;align-items:stretch;background:rgba(6,9,15,.55);border-radius:37px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+#ctl .sec .ok{width:62px;border-radius:37px;color:#fbbf24}#ctl .sec .ok svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#ctl .sec .ok.son{color:#475063}
+#ctl .sec .ad{flex-direction:column;gap:3px;padding:0 4px;white-space:nowrap}#ctl .sec .ad small{font:800 13px/1 Inter;letter-spacing:.16em;color:#93a0b8}#ctl .sec .ad b{height:32px;font:800 26px/1 Inter;display:flex;align-items:center;justify-content:center;color:#8b95a8}#ctl .sec .ad.on b{color:#fff}
+#ctl .sec .ad i{display:flex;gap:6px;height:7px;align-items:center}#ctl .sec .ad i u{width:7px;height:7px;border-radius:4px;background:#4b5568;transition:width .2s}#ctl .sec .ad i u.v{width:20px;background:#fbbf24}
+#ctl #bKam{width:150px}#ctl #bHiz{width:84px}#ctl #bHiz b.kck{font-size:17px;font-weight:900}
+#ctl .yv.on{background:#F5A300;color:#1f232c}
 #ctl button:active{transform:scale(.94)}
-#bDur{width:190px}
-#bDur svg{flex:none;width:28px;height:28px;fill:currentColor}
-#bDur.dur{background:#22c55e;color:#0b2b16;border-color:#22c55e;animation:nabiz 1.4s infinite}
+#ctl #bDur{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1f232c}
+
+#ctl #bDur.dur{background:linear-gradient(180deg,#4ade80,#16a34a);color:#06230f;animation:nabiz 1.4s infinite}
 #ciz{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none;touch-action:none}
 #ciz.acik{pointer-events:auto;cursor:crosshair}
 #ciz.lazer{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23ff2d2d' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 12 12,crosshair}
-#bCiz.on{background:#ec4899;border-color:#ec4899;color:#fff}
+#ctl #bCiz.on{background:#ec4899;color:#fff}
 #palet{position:absolute;left:540px;top:132px;z-index:7;display:flex;flex-direction:column;width:max-content;max-width:620px;gap:5px;background:rgba(36,41,52,.97);border:3px solid #ec4899;border-radius:20px;padding:8px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 #palet button{height:54px;min-width:50px;border-radius:12px;background:#3a4150;color:#fff;font:800 12.5px/1.05 Inter;border:2px solid #556070;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 5px}
 #palet button i{font-style:normal;font-size:21px;line-height:1}
@@ -405,8 +412,10 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
   <div id="sub"></div>
   <button id="go" class="hide">▶︎ Başlat</button>
   <div id="ctl" class="hide">
-    <button id="bDur" title="Duraklat / Devam et (P)"></button>
-    <button id="bCiz" title="Kalem / lazer ile çiz (K)">✏︎ Çiz</button><button id="bOdak" title="Hareket eden cisme odaklan (F)">🎯 Odakla</button><button id="bOrt" title="Bütün sahneyi göster (O)">⌖ Ortala</button><button data-h="0.25">¼×</button><button data-h="0.5">½×</button><button data-h="1" class="on">1×</button><button data-h="2">2×</button>
+    <button id="bDur" class="yv" title="Duraklat / Devam et (P)"></button>
+    <button id="bCiz" class="yv" title="Kalem / lazer ile çiz (K)"><svg viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L18 9.8 14.2 6 3 17.2ZM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.9 20.7 7Z"/></svg></button>
+    <div class="sec"><button class="ok" id="bKamG" title="Önceki kamera"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button class="ad on" id="bKam" title="Seçili kamera: elle çevirdiyseniz dokununca geri döner (F: Odakla, O: Ortala)"><small>KAMERA</small><b>Odakla</b><i></i></button><button class="ok" id="bKamI" title="Sonraki kamera"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+    <div class="sec"><button class="ok" id="bHizG" title="Yavaşlat (−)"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button class="ad on" id="bHiz" title="Olağan hıza dön"><small>HIZ</small><b>1×</b><i></i></button><button class="ok" id="bHizI" title="Hızlandır (+)"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
   </div>
   <div id="durRozet" class="hide">DURAKLATILDI</div>
   <button id="sesRozet" class="hide">🔇 Ses durdu · açmak için dokunun</button>
@@ -683,7 +692,7 @@ function camStep(dt) {
   cam.setViewOffset(1920, 1080, CAM.vo, 0, 1920, 1080); cam.updateMatrixWorld();
   if (window.AKIS && AKIS.soruKadraj) AKIS.soruKadraj(dt);   // AKIŞ MOTORU: sorulan nicelik ve okları soru kartının altında kalmasın
   if (window.AKIS) { if (usrDegisti() && GAME.mode === 'game' && !oz) AKIS.kamMod = 'serbest';   // kamerayı elle çevirdi: SERBEST (bıraktığı yerde kalır)
-    const m = AKIS.kamMod || 'odak', a = $('bOdak'), b = $('bOrt'); if (a) a.classList.toggle('on', m === 'odak'); if (b) b.classList.toggle('on', m === 'genel'); }
+    GRAFIK.KAMERA.yaz(); }
 }
 { const gl = $('gl'), P = new Map(); let son = null;
   const mesafe = () => { const a = [...P.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
@@ -1893,7 +1902,7 @@ addEventListener('keydown', e => {
   if (GAME.mode === 'game' && k === 'n') return notAc();
   if (GAME.mode === 'game' && (k === 'arrowdown' || k === 'arrowup' || k === 'pagedown' || k === 'pageup')) { e.preventDefault();
     const el = !$('notlar').classList.contains('hide') ? $('ntIc') : $('sol'); return kaydir(el, k.includes('down') ? 1 : -1); }
-  if (GAME.mode === 'game' && (k === '+' || k === '-' || k === '=')) { const L = [0.25, 0.5, 1, 2], i = L.indexOf(CTL.hiz); return setHiz(L[clamp(i + (k === '-' ? -1 : 1), 0, 3)]); }
+  if (GAME.mode === 'game' && (k === '+' || k === '-' || k === '=')) return hizSec(k === '-' ? -1 : 1);
   if (GAME.mode !== 'game') return;
   if (!$('ov').classList.contains('hide')) { if (k === ' ' || k === 'enter') { e.preventDefault(); const b = $('ovGo') || $('ovN'); b && b.click(); } return; }
   const idx = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 }[k];
@@ -2336,18 +2345,19 @@ function setDur(d) {
   const durdu = CTL.dur;
   if (durdu && !d) { CTL.dur = false; sesYenile(); cizTemizle(); }          // devam: temiz ses motoru + çizimler silinir
   oyunSesKanali(!d);                                        // tekrar başlatınca çizimler silinir
-  CTL.dur = d; $('bDur').innerHTML = d ? IC_DEV + 'Devam' : IC_DUR + 'Duraklat'; $('bDur').classList.toggle('dur', d);
+  CTL.dur = d; $('bDur').innerHTML = d ? IC_DEV : IC_DUR; $('bDur').classList.toggle('dur', d);
   $('durRozet').classList.toggle('hide', !d); hizRozet();
 }
+const HIZLAR = [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']];   // hız seçicideki basamaklar
 function setHiz(h) {
-  CTL.hiz = h; [...document.querySelectorAll('#ctl button[data-h]')].forEach(b => b.classList.toggle('on', +b.dataset.h === h)); hizRozet();
+  CTL.hiz = h; const i = HIZLAR.findIndex(q => q[0] === h), b = $('bHiz'); b.children[1].innerHTML = HIZLAR[i < 0 ? 2 : i][1]; b.children[1].classList.toggle('kck', h < 1); b.children[2].innerHTML = HIZLAR.map((q, j) => `<u class="${j === i ? 'v' : ''}"></u>`).join(''); $('bHizG').classList.toggle('son', i === 0); $('bHizI').classList.toggle('son', i === HIZLAR.length - 1); hizRozet();
 }
+function hizSec(y) { const i = HIZLAR.findIndex(q => q[0] === CTL.hiz); setHiz(HIZLAR[clamp((i < 0 ? 2 : i) + y, 0, HIZLAR.length - 1)][0]); }
 function hizRozet() { const r = $('hizRozet'); const t = { 0.25: 'Yavaş çekim ¼×', 0.5: 'Yavaş çekim ½×', 2: 'Hızlı 2×' }[CTL.hiz];
   r.textContent = t || ''; r.classList.toggle('hide', !t || CTL.dur || GAME.mode !== 'game'); }
 $('bDur').onclick = () => { SFX.click(); setDur(!CTL.dur); };
-$('bOrt').onclick = () => { SFX.click(); AKIS.kamDurum('genel'); };   // bütün sahne
-$('bOdak').onclick = () => { SFX.click(); AKIS.kamDurum('odak'); };   // hareket eden cisim
-document.querySelectorAll('#ctl button[data-h]').forEach(b => b.onclick = () => { SFX.click(); setHiz(+b.dataset.h); });
+$('bKamG').onclick = () => { SFX.click(); GRAFIK.KAMERA.sec(-1); }; $('bKamI').onclick = () => { SFX.click(); GRAFIK.KAMERA.sec(1); }; $('bKam').onclick = () => { SFX.click(); GRAFIK.KAMERA.sec(0); };   // kamera seçici: ◀ ad ▶
+setHiz(CTL.hiz || 1); $('bHizG').onclick = () => { SFX.click(); hizSec(-1); }; $('bHizI').onclick = () => { SFX.click(); hizSec(1); }; $('bHiz').onclick = () => { SFX.click(); setHiz(1); };
 setDur(false);
 
 // ======================= ANA DÖNGÜ =======================
@@ -2469,6 +2479,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/s_makara.js"></script>
 <script src="konular/s_deney_mek.js"></script>
 <script src="konular/pist.js"></script>
+<script src="konular/kamera_modul.js"></script>
 <script src="konular/s_hiztreni.js"></script>
 <script src="konular/s_sivi.js"></script>
 <script src="konular/s_devre.js"></script>

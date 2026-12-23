@@ -7,6 +7,8 @@
   const K = FZ.SERBEST.KUL;
   K.hiztreni = {
     vagon: 'İstasyon rayına sürükleyin: ilk vagon raya konur, sonrakiler trenin önüne ya da arkasına <b>kenetlenir</b>. Tutup çekince ayrılır. Bakım alanına da bırakabilirsiniz.',
+    kam1: 'Gözünden bakmak istediğiniz trenin üstüne sürükleyin; alttaki <b>◀ ▶</b> kamera seçicisine <b>1. Şahıs</b> eklenir. En önde, solda oturan yolcunun gözünden gösterir; ekranı sürükleyince baş döner. Çıkarmak için tren istasyondayken tutup çekin ya da dokunup <b>Kamerayı çıkar</b>’a basın.',
+    kam3: 'İzlemek istediğiniz trenin üstüne sürükleyin; alttaki <b>◀ ▶</b> kamera seçicisine <b>3. Şahıs</b> eklenir. Treni arkasından ve yukarıdan izler; ekranı sürükleyince trenin çevresinde döner. Kamera bir tanedir: öbürünü takmak için önce bunu çıkarıp dolaba atın.',
     kumanda: 'Pistin ve trenin bütün ayarları buradadır. Tepe ve döngü yüksekliği yalnız tren istasyondayken değişir. Hız motoru, döngüden önce treni seçtiğiniz hıza <b>çıkarır ya da indirir</b>.',
     hizolc: 'Bakım alanına koyun. Trenin hızını canlı gösterir.',
     golc: 'Rayın vagona uyguladığı kuvvetin ağırlığa oranını gösterir. Eksi değer, vagonu emniyet tekerleklerinin tuttuğunu anlatır. Hangi vagonun ölçüleceğini seçin.',

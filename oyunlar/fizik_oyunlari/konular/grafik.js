@@ -199,6 +199,16 @@ vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; const float
   //     durum: sahnenin sakladığı boş nesne ({}); yumuşatma burada tutulur, durum.zipla = true ise kamera anında yerine geçer.
   const sinirla = (v, a, b) => Math.max(a, Math.min(b, v)), YY = new T.Vector3(0, 1, 0);
   const KAM = G.KAMERA = {
+    // ---- KAMERA SEÇİCİ (◀ kamera adı ▶): bütün sahnelerde aynıdır ----
+    // Her sahnede iki kamera hazırdır: Odakla (hareket eden cismi izler) ve Ortala (bütün sahne). Sahne kendi kameralarını kamListe() ile ekler: [{ id, ad }]
+    // (ör. hız trenine takılan 1. ya da 3. şahıs). Yeni bir ortak kamera gerekirse HAZIR listesine eklenir.
+    HAZIR: [{ id: 'odak', ad: 'Odakla' }, { id: 'genel', ad: 'Ortala' }], son: 'odak',
+    sahne: () => { const A = window.AKIS, sc = A && A._sc; return sc && typeof GAME !== 'undefined' && GAME.M && sc.S === GAME.M.S ? sc : null; },
+    liste() { const sc = KAM.sahne(); return sc && sc.kamListe ? [...KAM.HAZIR, ...sc.kamListe()] : KAM.HAZIR; },
+    /** yon: −1 önceki, +1 sonraki kamera; 0: seçili kameraya geri dön (elle çevrildikten sonra) */
+    sec(yon) { const L = KAM.liste(), i = Math.max(0, L.findIndex(k => k.id === KAM.son)); AKIS.kamDurum(L[(i + yon + L.length) % L.length].id); KAM.yaz(); },
+    /** Seçicideki ad her karede denetlenir; yalnız değişince yazılır. Elle çevrilmiş (serbest) kamerada ad sönük durur */
+    yaz() { const m = AKIS.kamMod || 'odak', ser = m === 'serbest'; if (!ser) KAM.son = m; const L = KAM.liste(), k = L.find(q => q.id === KAM.son) || L[0], y = k.ad + ser + L.length; if (y === KAM.yazi) return; const b = document.getElementById('bKam'); if (!b) return; KAM.yazi = y; b.children[1].textContent = k.ad; b.children[2].innerHTML = L.map(q => `<u class="${q === k ? 'v' : ''}"></u>`).join(''); b.classList.toggle('on', !ser); },
     birinci({ goz, bak, yukari = YY, fov = 78 }) { return { tur: 1, p: goz, bak, u: yukari, fov, yakin: 0.03 }; },
     ucuncu({ hedef, ileri, yukari = YY, uzak = 5, yuksek = 1.8, fov = 55, durum = {}, yer = null }) { const d = durum, z = performance.now(), dt = Math.min(0.5, (z - (d.z || z)) / 1000); d.z = z;
       if (!d.i || d.zipla || d.h.distanceTo(hedef) > 8) { d.i = ileri.clone(); d.u = yukari.clone(); d.zipla = false; } else { const k = 1 - Math.exp(-5 * dt); d.i.lerp(ileri, k); d.u.lerp(yukari, k); if (d.i.lengthSq() < 1e-3) d.i.copy(ileri); if (d.u.lengthSq() < 1e-3) d.u.copy(yukari); d.i.normalize(); d.u.normalize(); } d.h = hedef.clone();   // yön ve yatış yumuşakça izlenir, cismin yeri gecikmez
