@@ -8,6 +8,7 @@
 // =====================================================================================================
 (() => {
   const AYAR = {
+    "Aytaç;özdeşçiviler,yalıtılmıştellerveiçdirenciönemsiz": {"acik": ["msK", "msL", "msP", "msR"]},
     "Aşağıdakilerdenhangisivektörelbirbüyüklüktür?": {"gizle": ["f1b5", "f1F"]},
     "Birotomobil54km/hhızlagidiyor.Buhızkaçm/s'dir?": {"gizle": ["f1b5", "f1F"]},
     "I.KuvvetII.ElektrikakımıIII.ÖzkütleIV.Maddemiktarıbüyüklükle": {"gizle": ["k3K"]},
