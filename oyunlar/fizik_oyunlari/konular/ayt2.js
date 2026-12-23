@@ -24,7 +24,7 @@
     kur(g) {
       const namlu = FZ.topArabasi(g, TOP5); const masa = FZ.kaleBurcu(g, 2.4, 1.4); masa.position.x = -9.1; masa.visible = false;   // yatay atış: taş kale burcu
       const t1 = FZ.gulle(g, R5, -8, 0.6, 0), t2 = top(g, R5, 0x3b82f6, -8, 0.6, 0.6);
-      const iz = FZ.ledRota(g, { renk: 0xb45309, en: 0.22 });   // topun rotası: LED oklar
+      const iz = FZ.ledRota(g, { renk: 0xff7a00, en: 0.22 });   // topun rotası: LED oklar
       // atış efekti: namlu ağzında alev + barut dumanı
       const alev = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, depthWrite: false })); alev.visible = false; g.add(alev);
       const duman = []; for (let i = 0; i < 10; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: i % 3 ? 0xd4d4d8 : 0xa1a1aa, transparent: true, depthWrite: false })); d.visible = false; d.userData.golgesiz = true; g.add(d); duman.push(d); }

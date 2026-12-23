@@ -85,7 +85,7 @@
       bul: tip => E.N.filter(n => n.tip === tip), var: (tip, f) => E.N.some(n => n.tip === tip && (!f || f(n))),
       /** Masaya malzeme koyar */
       ekle(tip, p = {}, a = 0, b = 0, ek_ = {}) { const T = W.tur[tip]; if (!T) return console.error('laboratuvar: malzeme türü yok ' + tip); if (T.tek) E.bul(tip).forEach(q => E.sil(q)); const n = Object.assign({ tip, T, p: Object.assign({}, T.p0, par(p)), x: a, y: dik ? b : 0, z: dik ? (T.z || 0) : b, aci: 0, id: ++E.no }, ek_); n.g = new THREE.Group(); E.g.add(n.g); T.kur(n.g, n.p, n, E); E.N.push(n); n.d = document.createElement('div'); n.d.className = 'sbE' + (T.alet ? ' al' : ''); n.d.style.display = 'none'; kok.prepend(n.d); if (T.koy) T.koy(n, E); yerlestir(n); return n; },
-      no: 0, sil(n, sessiz) { const i = E.N.indexOf(n); if (i < 0) return; E.N.splice(i, 1); if (n.T.sil && !sessiz) n.T.sil(n, E); E.g.remove(n.g); n.d.remove(); n.g.traverse(m => { if (m.isMesh && m.geometry) m.geometry.dispose(); }); if (sec === n) ayarAc(null); },
+      no: 0, sil(n, sessiz) { const i = E.N.indexOf(n); if (i < 0) return; E.N.splice(i, 1); if (n.T.sil && !sessiz) n.T.sil(n, E); FZ.izSil(n); E.g.remove(n.g); n.d.remove(); n.g.traverse(m => { if (m.isMesh && m.geometry) m.geometry.dispose(); }); if (sec === n) ayarAc(null); },
       yenile(n) { E.g.remove(n.g); n.g = new THREE.Group(); E.g.add(n.g); n.T.kur(n.g, n.p, n, E); yerlestir(n); }, yerlestir: n => yerlestir(n),
       mesaj(h, c = '') { let m = kok.querySelector('#sbM'); if (!m) { m = document.createElement('div'); m.id = 'sbM'; kok.appendChild(m); } m.className = c; m.innerHTML = h; clearTimeout(mz); mz = setTimeout(() => m.remove(), 4800); },
       ses, fs, sayi: say, olay: (k, n = 1) => { E.say[k] = (E.say[k] || 0) + n; },

@@ -144,7 +144,7 @@
     kur(g) {
       const G = {}; ['yol', 'kars'].forEach(k => { G[k] = new THREE.Group(); g.add(G[k]); });
       const a1 = FZ.araba(G.yol, 0xef4444); a1.scale.setScalar(0.6);
-      const iz = FZ.ledRota(G.yol, { renk: 0x111827, en: 0.22 }); FZ.setLine(iz, YOLP);   // arabanın yolu: LED oklar
+      const iz = FZ.ledRota(G.yol, { renk: 0xff2020, en: 0.22 }); FZ.setLine(iz, YOLP);   // arabanın yolu: LED oklar
       const yd = ok(0x7c3aed, 'hrD');
       FZ.yol(G.kars, 10, 1.6);
       const k1 = FZ.araba(G.kars, 0xef4444), k2 = FZ.araba(G.kars, 0x2563eb); k1.scale.setScalar(0.5); k2.scale.setScalar(0.5);

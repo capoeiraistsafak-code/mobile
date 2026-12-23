@@ -164,7 +164,7 @@
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const ayak = silindir(t, .06, .06, 1, 0x6b7280, 0, .5, -.25, { edge: false }), raf = kutu(t, 1.1, .08, .7, 0x9a6b3f, .2, 1, 0, { edge: false });
           const top = FZ.metalTop(t, .2, 0, 1, 0, 0xef4444), hay = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshLambertMaterial({ color: 0xef4444, transparent: true, opacity: .25, depthWrite: false })); t.add(hay);
-          const yol = FZ.ledRota(t, { renk: 0x64748b, en: .11 });
+          const yol = FZ.ledRota(t, { renk: 0xff7a00, en: .11 });
           o.S.push({ t, ayak, raf, top, hay, yol, oG: ok(0xdc2626, 'TYT4G' + i), oN: ok(0x16a34a, 'TYT4N' + i), ov: ok(0x7c3aed, 'TYT4v' + i) });
           [['G', '#dc2626'], ['N', '#16a34a'], ['v', '#7c3aed'], ['E', '#0369a1']].forEach(([q, c]) => etiket('TYT4' + q + i, q, c)); }
         return o; },

@@ -366,7 +366,7 @@
       kur(g) { adKur('AYT16'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t);
           const ms = silindir(t, 1, 1, .08, 0xe2e8f0, 0, .04, 0, { edge: false }); const ck = silindir(t, .05, .05, .2, 0x374151, 0, .14, 0, { edge: false });
-          const top = FZ.metalTop(t, .15, 0, .23, 0, 0xef4444), yip = ip(t), cz = FZ.ledRota(t, { renk: 0x64748b, en: .12 });
+          const top = FZ.metalTop(t, .15, 0, .23, 0, 0xef4444), yip = ip(t), cz = FZ.ledRota(t, { renk: 0xff2020, en: .12 });
           o.S.push({ t, ms, top, yip, cz, ov: ok(0x7c3aed, 'AYT16v' + i), oF: ok(0x2563eb, 'AYT16F' + i), oa: ok(0xfacc15, 'AYT16a' + i) });
           [['v', '#7c3aed'], ['F', '#2563eb'], ['a', '#a16207']].forEach(([q, c]) => etiket('AYT16' + q + i, '', c)); }
         return o; },

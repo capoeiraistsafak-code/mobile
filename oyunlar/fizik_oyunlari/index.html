@@ -774,8 +774,8 @@ const R1 = 2.5, Y1 = 0.34, A_REL = -Math.PI / 2, D_REL = V3(1, 0, 0), P_REL = V3
 const rocket = new THREE.Group(); G1.add(rocket);
 (window.ARACLAR = window.ARACLAR || []).push(() => { const r = FZ.roket(rocket, 1.5, 0.19); r.position.y = 0.12; uzayUssu(); });
 const rope = mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), 0xf1d9a0, { edge: false }); G1.add(rope);
-const ring1 = (() => { const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU; pts.push(V3(Math.cos(a) * R1, Y1, Math.sin(a) * R1)); }
-  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.18, gapSize: 0.14 })); l.computeLineDistances(); return l; })(); G1.add(ring1);
+(() => { const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU; pts.push(V3(Math.cos(a) * R1, Y1, Math.sin(a) * R1)); }
+  addEventListener('load', () => FZ.ledRota(G1, { renk: 0x38bdf8, en: 0.22 }).ciz(pts)); })();   // roketin çembersel yolu: LED oklar
 const guide1 = dashLine(0xfacc15, .22, .14); G1.add(guide1);
 const hoop = new THREE.Group(); hoop.position.copy(P_REL.clone().add(D_REL.clone().multiplyScalar(TGT))).setY(Y1); G1.add(hoop);
 const hoopR = mesh(new THREE.TorusGeometry(0.8, 0.045, 12, 56), 0xef4444, { edge: false }); hoopR.rotation.y = Math.PI / 2; hoop.add(hoopR); hoopR.material.emissive = new THREE.Color(0xef4444); hoopR.material.emissiveIntensity = 0.55;   // hedef halkasının ışıklı şeridi
