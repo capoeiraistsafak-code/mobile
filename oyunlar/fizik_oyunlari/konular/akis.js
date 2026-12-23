@@ -358,7 +358,7 @@
       for (let i = 1; i < L.length; i++) { const b = L[i]; for (let t = 0; t < 3; t++) { let k = false; for (let j = 0; j < i; j++) { const a = L[j], dx = (a.w + b.w) / 2 + 4 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 4 - Math.abs(a.y - b.y); if (dx > 6 && dy > 4 && dy < 90) { b.y = a.y + (a.h + b.h) / 2 + 4; k = true; } } if (!k) break; } b.d.style.setProperty('--y', b.y.toFixed(2) + 'px'); } }
     // ÖZEL KAMERA (yalnız isteyen sahne, ör. hız treni): sahne `kamOzel(mod, dt, dokunuldu)` verirse Odakla/Ortala'nın ne göstereceğini kendisi söyler.
     //   { l, p }              : l noktası ortada tutulur, p kameranın yeridir; kullanıcı döndürse de izleme sürer
-    //   { goz: { p, q }, fov } : bir gözün içinden bakış; ekranı sürüklemek başı çevirir
+    //   GRAFIK.KAMERA.birinci({…}) ya da GRAFIK.KAMERA.ucuncu({…}) : 1. ve 3. şahıs kamerası (grafik.js)
     // Hesap, cisimler o karede yerini aldıktan SONRA (camStep içinde) yapılır; önce yapılırsa göz bir kare geride kalır, hızlıyken koltuğun içine girer.
     ozelKam() { const sc = this._ozSc; if (!sc || GAME.mode !== 'game' || !GAME.M || sc.S !== GAME.M.S) return null; const m = this.kamMod || 'odak'; return sc.kamOzel(m === 'serbest' ? 'genel' : m, 0) || null; }
     kamera(sc, eski) {   // eski: programın içindeki eski sahne (kendi kamerasını kendisi yönetir; motor yalnız Ortala/Serbest'i uygular)

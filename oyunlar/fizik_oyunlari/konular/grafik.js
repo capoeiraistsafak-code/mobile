@@ -191,6 +191,24 @@ vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; const float
     const te = M.group.userData.tezgah, ye = te ? !te() : (y.o && y.o.yer) || 0, im = t + (y.o ? y.o.m : '') + '/' + ye + y.e.yok + (y.e.tahta ? y.e.tahta.x + ',' + y.e.tahta.z : ''); if (im !== G._im || bs !== bosluk) { G._im = im; esya = y.e; olcu = Object.assign({ m: G.ORTAM[t].m || 1 }, y.o, { yer: ye }); bosluk = bs; cevreKur(t); } };
   G.cevre = () => simdi;
 
+  // ---------- KAMERA SİSTEMİ: oyunlardaki 1. şahıs ve 3. şahıs kamerası ----------
+  // Yalnız isteyen sahnede çalışır (sahnenin kamOzel'i bunlardan birini döndürür); öbür sahnelerin kamerası değişmez.
+  //   birinci({ goz, bak, yukari, fov })                : gözün içinden bakış. Ekranı sürüklemek başı çevirir.
+  //   ucuncu({ hedef, ileri, yukari, uzak, yuksek, fov, durum }) : cismin arkasından ve üstünden izler. Ekranı sürüklemek cismin çevresinde döndürür, yaklaştırma çalışır.
+  //     yer (isteğe bağlı): kameranın yeri; kıvrılan yolda (döngü) cismin arkasındaki yol noktası verilir ki kamera yolun dışına çıkmasın
+  //     durum: sahnenin sakladığı boş nesne ({}); yumuşatma burada tutulur, durum.zipla = true ise kamera anında yerine geçer.
+  const sinirla = (v, a, b) => Math.max(a, Math.min(b, v)), YY = new T.Vector3(0, 1, 0);
+  const KAM = G.KAMERA = {
+    birinci({ goz, bak, yukari = YY, fov = 78 }) { return { tur: 1, p: goz, bak, u: yukari, fov, yakin: 0.03 }; },
+    ucuncu({ hedef, ileri, yukari = YY, uzak = 5, yuksek = 1.8, fov = 55, durum = {}, yer = null }) { const d = durum, z = performance.now(), dt = Math.min(0.5, (z - (d.z || z)) / 1000); d.z = z;
+      if (!d.i || d.zipla || d.h.distanceTo(hedef) > 8) { d.i = ileri.clone(); d.u = yukari.clone(); d.zipla = false; } else { const k = 1 - Math.exp(-5 * dt); d.i.lerp(ileri, k); d.u.lerp(yukari, k); if (d.i.lengthSq() < 1e-3) d.i.copy(ileri); if (d.u.lengthSq() < 1e-3) d.u.copy(yukari); d.i.normalize(); d.u.normalize(); } d.h = hedef.clone();   // yön ve yatış yumuşakça izlenir, cismin yeri gecikmez
+      return { tur: 3, bak: hedef.clone().addScaledVector(d.i, uzak * 0.35), h: hedef, ofs: yer ? yer.clone().sub(hedef) : d.i.clone().multiplyScalar(-uzak).addScaledVector(d.u, yuksek), u: d.u.clone(), fov, yakin: 0.1 }; },
+    /** Seçilen görünüşü kameraya uygular; k yoksa false döner ve olağan kamera sürer. usr: kullanıcının döndürme/yaklaştırma ayarı */
+    uygula(cam, k, usr) { const kisi = k && k.tur, fov = !kisi ? 36 : kisi === 1 ? sinirla(k.fov * usr.zoom, 30, 95) : k.fov, yakin = kisi ? k.yakin : 0.1; if (cam.fov !== fov || cam.near !== yakin) { cam.fov = fov; cam.near = yakin; cam.updateProjectionMatrix(); } if (!kisi) return false;
+      cam.up.copy(k.u); if (kisi === 1) { cam.position.copy(k.p); cam.lookAt(k.bak); cam.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(sinirla(usr.pitch, -1.1, 1.1), -usr.yaw, 0, 'YXZ'))); }
+      else { const s = new T.Vector3().crossVectors(k.u, k.ofs).normalize(), y = new T.Vector3().crossVectors(k.ofs, s).normalize(), a = Math.atan2(k.ofs.dot(k.u), k.ofs.length()), o = k.ofs.clone().applyAxisAngle(s, -sinirla(usr.pitch, -0.3 - a, 1.3 - a)).applyAxisAngle(k.u, usr.yaw).multiplyScalar(usr.zoom), g = Math.min(1, Math.abs(usr.yaw)); cam.up.copy(usr.pitch > 0.6 ? y : k.u); cam.position.copy(k.h).add(o); cam.lookAt(k.bak.clone().lerp(k.h, g)); }   // çevresinde dönünce bakış cismin kendisine gelir
+      cam.up.set(0, 1, 0); return true; } };
+
   // ---------- 5) Hız: kare süresi uzarsa kademe düşer ----------
   let top = 0, say = 0;
   G.olc = dt => { if (!(dt > 0) || dt > 0.5 || G.sabit) return; top += dt; if (++say < 120) return; const o = top / say; top = say = 0;

@@ -72,7 +72,6 @@
       [[d.bas, d.tepe], [d.tepe, d.son]].forEach(([a, b]) => { let e = -1, m = 9; for (let i = Math.round(a / Q.ds); i < b / Q.ds; i++) { const q = Math.abs(Q.U[i][1]); if (Q.R[i][1] > 5 && q < m) { m = q; e = i; } } if (e < 0) return; const k = cer(Q, e), A = k.p.clone().addScaledVector(k.u, OMU - .1), D = A.clone().addScaledVector(V3(k.u.x, 0, k.u.z), -1.6).setY(0); if (temiz(A, D, e)) kol(A, D, .13); }); });
     dizi(new THREE.CylinderGeometry(1, 1, 1, 12), M.ayak, B); dizi(new THREE.CylinderGeometry(.3, .36, .14, 14), M.beton, BT);
     o.Q = Q; o.ayakSay = BT.length; }
-  const _c = V3(), _q = new THREE.Quaternion();
   /** Zincir baklaları yukarı doğru akar */
   function zincirKay(o, yol) { const Q = o.Q, k = o.zin; for (let i = 0; i < k.count; i++) { const s = o.zinS[0] + ((i * o.zinAra + yol) % (o.zinN * o.zinAra)), c = Q.al(s), t = yon(c.t), u = yon(c.u); KT.makeBasis(t, u, V3().crossVectors(t, u)).setPosition(v3(c.p).addScaledVector(u, -.02)); k.setMatrixAt(i, KT); } k.instanceMatrix.needsUpdate = true; }
 
@@ -174,17 +173,18 @@
     const yl = !!E.pan && kosan(E).length > 0; if (yl !== E.yl) { E.yl = yl; const e = document.getElementById('sb'); if (e) e.classList.toggle('yol', yl); }
     kareCiz(E, dt); }
 
-  // ===================== KAMERA: treni ortala / yolcunun gözü =====================
+  // ===================== KAMERA: treni ortala / 1. ya da 3. şahıs (GRAFIK.KAMERA) =====================
   const KM = { l: V3(), ofs: V3(0, 5, 14), hata: V3(), q: null }, aci = (Q, s) => { const f = (a, b) => Math.max(0, Math.min(1, (s - a) / (b - a))); return s < Q.at.b0 ? -PI * f(Q.at.z1 - 4, Q.at.tepe + 8) : -PI + PI * f(Q.at.b0 - 4, Q.at.son - 8); };   // kamera hep pistin dışında kalır: önünden başka ray geçmez
-  function kamOzel(mod, dt, dokun) { const A = SB.acik(), E = A && A.W === W ? A.E : null; if (!E || !E.GL) return null; if (dokun) { E.butun = false; KM.zipla = true; } const q = aktif(E), Q = E.Q; const goz = mod === 'odak' && !!q && !E.butun; if (goz !== !!E.goz) { E.goz = goz; KM.zipla = true; E.ayarAc(null); } KM.mod = mod;
+  function kamOzel(mod, dt, dokun) { const A = SB.acik(), E = A && A.W === W ? A.E : null; if (!E || !E.GL) return null; if (dokun) { E.butun = false; KM.zipla = true; } const q = aktif(E), Q = E.Q; const odak = mod === 'odak' && !!q && !E.butun, goz = odak && W.odakKam === 1; if (goz !== !!E.goz) { E.goz = goz; KM.zipla = true; E.ayarAc(null); }
+    if (odak && W.odakKam === 3) { const c = Q.al(q.s - (q.W.length - 1) * P.ADIM / 2), D = KM.ucuncu = KM.ucuncu || {}, b = q.W.length * P.ADIM * U; if (KM.zipla) { D.zipla = true; KM.zipla = false; } KM.im = null; return GRAFIK.KAMERA.ucuncu({ hedef: v3(c.p).addScaledVector(yon(c.u), .5), ileri: yon(c.t), yukari: yon(c.u), uzak: 3.4 + b * .5, durum: D, yer: (k => v3(k.p).addScaledVector(yon(k.u), 1.75 + b * .08))(Q.al(P.arka(q) - 5.5)) }); } KM.mod = mod;
     E.N.forEach(n => { if (n.bas) { const g = goz && q.W[0] === n; [...n.bas, ...n.omuz].forEach(b => { b.visible = !g; }); } });
-    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), i = Q.al(q.s + 9), h = v3(i.p).addScaledVector(yon(i.u), .3 * BO).sub(p).normalize();   // yolcu 9 m ilerideki raya bakar: inişte, döngüde ve virajda yol görünür
-      const sg = V3().crossVectors(h, u).normalize(), X = new THREE.Matrix4().makeBasis(sg, V3().crossVectors(sg, h), h.clone().negate()); return { goz: { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }, fov: 78 }; }
+    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), i = Q.al(q.s + 9), h = v3(i.p).addScaledVector(yon(i.u), .3 * BO); return GRAFIK.KAMERA.birinci({ goz: p, bak: h, yukari: u, fov: 78 }); }   // yolcu 9 m ilerideki raya bakar: inişte, döngüde ve virajda yol görünür
     let l, ofs; if (E.butun) { l = V3(6, 5.5, -5); ofs = V3(8, 34, 62); } else if (q) { const s = q.s - (q.W.length - 1) * P.ADIM / 2, a = q.mod === 'park' ? 0 : aci(Q, s), d = 13 + q.W.length * 1.1; l = v3(Q.al(s).p).add(V3(0, .6, 0)); ofs = V3(Math.sin(a) * d, d * (q.mod === 'park' ? .34 : .42), Math.cos(a) * d); } else { l = V3(xs(E.Q.park) - 4, 1.4, IZ0 + 1); ofs = V3(0, 5.6, 15); }
     const im = E.butun ? 'b' : q || 'yok'; if (KM.im !== im) { KM.hata.copy(KM.l).sub(l); KM.im = im; if (KM.ilk) { KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); KM.ilk = false; } } if (KM.zipla) { KM.zipla = false; KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); }
     const zm = performance.now(), g = Math.min(.5, (zm - (KM.zm || zm)) / 1000); KM.zm = zm; KM.hata.multiplyScalar(Math.exp(-3 * g)); KM.ofs.lerp(ofs, 1 - Math.exp(-1.6 * g)); KM.l.copy(l).add(KM.hata); return { l: KM.l, p: KM.l.clone().add(KM.ofs) }; }
 
-  const W = SB.masa('hiztreni', { ortam: 'lunapark', icon: '🎢', duzlem: 'masa', cam: [[4, 7, 27], [2, 1.4, IZ0 + 1]], plate: [90, 60, 6, -4], sinir: [-8.6, 13, IZ0 - .3, IZ0 + 6.2], zeminY: .07, zemin, tur: TUR, adim,
+  // odakKam: 🎯 Odakla'nın kamerası. 1: 1. şahıs (ön sol yolcunun gözü), 3: 3. şahıs (trenin arkasından)
+  const W = SB.masa('hiztreni', { odakKam: 1, ortam: 'lunapark', icon: '🎢', duzlem: 'masa', cam: [[4, 7, 27], [2, 1.4, IZ0 + 1]], plate: [90, 60, 6, -4], sinir: [-8.6, 13, IZ0 - .3, IZ0 + 6.2], zeminY: .07, zemin, tur: TUR, adim,
     basla(E) { E.GL = []; E.Q = E.o.Q; E.oklar = true; E.enF = 0; E.butun = false; E.goz = false; E.son = null; KM.im = null; KM.ilk = true; E.o.ses = FZ.loopSnd('rumble'); if (window.AKIS) AKIS.kamMod = 'genel'; const k = E.ekle('kumanda', {}, 11.4, IZ0 + 3.2); k.p.H = E.Q.H; k.p.D = E.Q.D; },
     bitir(E) { if (E.o.ses) E.o.ses.stop(); const sn = window.GRAFIK && GRAFIK.sun; if (sn) { sn.position.set(5, 12, 7); sn.target.position.set(0, 0, 0); sn.target.updateMatrixWorld(); } for (const k in E.o.ok) E.o.ok[k].visible = false; E.o.kapi.visible = false; },
     topla(E) { E.GL = []; E.son = null; panelKay(E, false); },

@@ -671,15 +671,15 @@ const USR = { yaw: 0, pitch: 0, zoom: 1, pan: V3(), t: { yaw: 0, pitch: 0, zoom:
 const usrDegisti = () => Math.abs(USR.t.yaw) > 1e-3 || Math.abs(USR.t.pitch) > 1e-3 || Math.abs(USR.t.zoom - 1) > 1e-3 || USR.t.pan.lengthSq() > 1e-6;
 function ortala(ani) { USR.t.yaw = USR.t.pitch = 0; USR.t.zoom = 1; USR.t.pan.set(0, 0, 0); if (ani) { USR.yaw = USR.pitch = 0; USR.zoom = 1; USR.pan.set(0, 0, 0); } }
 function camStep(dt) {
-  const oz = window.AKIS && AKIS.ozelKam ? AKIS.ozelKam() : null, gz = oz && oz.goz;   // sahnenin kendi kamerası (hız treni: treni ortala / yolcunun gözü)
+  const oz = window.AKIS && AKIS.ozelKam ? AKIS.ozelKam() : null;   // sahnenin kendi kamerası (hız treni: treni ortala / 1. şahıs)
   const k = 1 - Math.exp(-2.2 * dt); CAM.p.lerp(CAM.gp, k); CAM.l.lerp(CAM.gl, k); if (oz && oz.l) { CAM.l.copy(oz.l); CAM.p.copy(oz.p); CAM.gl.copy(oz.l); CAM.gp.copy(oz.p); }
-  const fv = gz ? clamp((oz.fov || 70) * USR.zoom, 30, 95) : 36, yk = gz ? 0.03 : 0.1; if (cam.fov !== fv || cam.near !== yk) { cam.fov = fv; cam.near = yk; cam.updateProjectionMatrix(); }
+  const kisi = GRAFIK.KAMERA.uygula(cam, oz, USR);   // 1. ve 3. şahıs kamerası: GRAFİK MOTORU
   CAM.vo += (CAM.gvo - CAM.vo) * (1 - Math.exp(-5 * dt));
   const u = 1 - Math.exp(-14 * dt); USR.yaw += (USR.t.yaw - USR.yaw) * u; USR.pitch += (USR.t.pitch - USR.pitch) * u; USR.zoom += (USR.t.zoom - USR.zoom) * u; USR.pan.lerp(USR.t.pan, u);
   const d = CAM.p.clone().sub(CAM.l), r = d.length(), th = Math.atan2(d.x, d.z) + USR.yaw, ph = clamp(Math.acos(clamp(d.y / r, -1, 1)) - USR.pitch, 0.06, 1.55), rr = r * USR.zoom;
   const look = CAM.l.clone().add(USR.pan);
-  cam.position.set(look.x + rr * Math.sin(ph) * Math.sin(th), look.y + rr * Math.cos(ph), look.z + rr * Math.sin(ph) * Math.cos(th));
-  if (gz) { cam.position.copy(gz.p); cam.quaternion.copy(gz.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(USR.pitch, -1.1, 1.1), -USR.yaw, 0, 'YXZ'))); } else cam.lookAt(look);   // yolcunun gözü: ekranı sürüklemek başı çevirir
+  if (!kisi) cam.position.set(look.x + rr * Math.sin(ph) * Math.sin(th), look.y + rr * Math.cos(ph), look.z + rr * Math.sin(ph) * Math.cos(th));
+  if (!kisi) cam.lookAt(look);
   cam.setViewOffset(1920, 1080, CAM.vo, 0, 1920, 1080); cam.updateMatrixWorld();
   if (window.AKIS && AKIS.soruKadraj) AKIS.soruKadraj(dt);   // AKIŞ MOTORU: sorulan nicelik ve okları soru kartının altında kalmasın
   if (window.AKIS) { if (usrDegisti() && GAME.mode === 'game' && !oz) AKIS.kamMod = 'serbest';   // kamerayı elle çevirdi: SERBEST (bıraktığı yerde kalır)

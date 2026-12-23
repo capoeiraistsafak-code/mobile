@@ -326,6 +326,24 @@ vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; const float
     const te = M.group.userData.tezgah, ye = te ? !te() : (y.o && y.o.yer) || 0, im = t + (y.o ? y.o.m : '') + '/' + ye + y.e.yok + (y.e.tahta ? y.e.tahta.x + ',' + y.e.tahta.z : ''); if (im !== G._im || bs !== bosluk) { G._im = im; esya = y.e; olcu = Object.assign({ m: G.ORTAM[t].m || 1 }, y.o, { yer: ye }); bosluk = bs; cevreKur(t); } };
   G.cevre = () => simdi;
 
+  // ---------- KAMERA SİSTEMİ: oyunlardaki 1. şahıs ve 3. şahıs kamerası ----------
+  // Yalnız isteyen sahnede çalışır (sahnenin kamOzel'i bunlardan birini döndürür); öbür sahnelerin kamerası değişmez.
+  //   birinci({ goz, bak, yukari, fov })                : gözün içinden bakış. Ekranı sürüklemek başı çevirir.
+  //   ucuncu({ hedef, ileri, yukari, uzak, yuksek, fov, durum }) : cismin arkasından ve üstünden izler. Ekranı sürüklemek cismin çevresinde döndürür, yaklaştırma çalışır.
+  //     yer (isteğe bağlı): kameranın yeri; kıvrılan yolda (döngü) cismin arkasındaki yol noktası verilir ki kamera yolun dışına çıkmasın
+  //     durum: sahnenin sakladığı boş nesne ({}); yumuşatma burada tutulur, durum.zipla = true ise kamera anında yerine geçer.
+  const sinirla = (v, a, b) => Math.max(a, Math.min(b, v)), YY = new T.Vector3(0, 1, 0);
+  const KAM = G.KAMERA = {
+    birinci({ goz, bak, yukari = YY, fov = 78 }) { return { tur: 1, p: goz, bak, u: yukari, fov, yakin: 0.03 }; },
+    ucuncu({ hedef, ileri, yukari = YY, uzak = 5, yuksek = 1.8, fov = 55, durum = {}, yer = null }) { const d = durum, z = performance.now(), dt = Math.min(0.5, (z - (d.z || z)) / 1000); d.z = z;
+      if (!d.i || d.zipla || d.h.distanceTo(hedef) > 8) { d.i = ileri.clone(); d.u = yukari.clone(); d.zipla = false; } else { const k = 1 - Math.exp(-5 * dt); d.i.lerp(ileri, k); d.u.lerp(yukari, k); if (d.i.lengthSq() < 1e-3) d.i.copy(ileri); if (d.u.lengthSq() < 1e-3) d.u.copy(yukari); d.i.normalize(); d.u.normalize(); } d.h = hedef.clone();   // yön ve yatış yumuşakça izlenir, cismin yeri gecikmez
+      return { tur: 3, bak: hedef.clone().addScaledVector(d.i, uzak * 0.35), h: hedef, ofs: yer ? yer.clone().sub(hedef) : d.i.clone().multiplyScalar(-uzak).addScaledVector(d.u, yuksek), u: d.u.clone(), fov, yakin: 0.1 }; },
+    /** Seçilen görünüşü kameraya uygular; k yoksa false döner ve olağan kamera sürer. usr: kullanıcının döndürme/yaklaştırma ayarı */
+    uygula(cam, k, usr) { const kisi = k && k.tur, fov = !kisi ? 36 : kisi === 1 ? sinirla(k.fov * usr.zoom, 30, 95) : k.fov, yakin = kisi ? k.yakin : 0.1; if (cam.fov !== fov || cam.near !== yakin) { cam.fov = fov; cam.near = yakin; cam.updateProjectionMatrix(); } if (!kisi) return false;
+      cam.up.copy(k.u); if (kisi === 1) { cam.position.copy(k.p); cam.lookAt(k.bak); cam.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(sinirla(usr.pitch, -1.1, 1.1), -usr.yaw, 0, 'YXZ'))); }
+      else { const s = new T.Vector3().crossVectors(k.u, k.ofs).normalize(), y = new T.Vector3().crossVectors(k.ofs, s).normalize(), a = Math.atan2(k.ofs.dot(k.u), k.ofs.length()), o = k.ofs.clone().applyAxisAngle(s, -sinirla(usr.pitch, -0.3 - a, 1.3 - a)).applyAxisAngle(k.u, usr.yaw).multiplyScalar(usr.zoom), g = Math.min(1, Math.abs(usr.yaw)); cam.up.copy(usr.pitch > 0.6 ? y : k.u); cam.position.copy(k.h).add(o); cam.lookAt(k.bak.clone().lerp(k.h, g)); }   // çevresinde dönünce bakış cismin kendisine gelir
+      cam.up.set(0, 1, 0); return true; } };
+
   // ---------- 5) Hız: kare süresi uzarsa kademe düşer ----------
   let top = 0, say = 0;
   G.olc = dt => { if (!(dt > 0) || dt > 0.5 || G.sabit) return; top += dt; if (++say < 120) return; const o = top / say; top = say = 0;
@@ -1384,15 +1402,15 @@ const USR = { yaw: 0, pitch: 0, zoom: 1, pan: V3(), t: { yaw: 0, pitch: 0, zoom:
 const usrDegisti = () => Math.abs(USR.t.yaw) > 1e-3 || Math.abs(USR.t.pitch) > 1e-3 || Math.abs(USR.t.zoom - 1) > 1e-3 || USR.t.pan.lengthSq() > 1e-6;
 function ortala(ani) { USR.t.yaw = USR.t.pitch = 0; USR.t.zoom = 1; USR.t.pan.set(0, 0, 0); if (ani) { USR.yaw = USR.pitch = 0; USR.zoom = 1; USR.pan.set(0, 0, 0); } }
 function camStep(dt) {
-  const oz = window.AKIS && AKIS.ozelKam ? AKIS.ozelKam() : null, gz = oz && oz.goz;   // sahnenin kendi kamerası (hız treni: treni ortala / yolcunun gözü)
+  const oz = window.AKIS && AKIS.ozelKam ? AKIS.ozelKam() : null;   // sahnenin kendi kamerası (hız treni: treni ortala / 1. şahıs)
   const k = 1 - Math.exp(-2.2 * dt); CAM.p.lerp(CAM.gp, k); CAM.l.lerp(CAM.gl, k); if (oz && oz.l) { CAM.l.copy(oz.l); CAM.p.copy(oz.p); CAM.gl.copy(oz.l); CAM.gp.copy(oz.p); }
-  const fv = gz ? clamp((oz.fov || 70) * USR.zoom, 30, 95) : 36, yk = gz ? 0.03 : 0.1; if (cam.fov !== fv || cam.near !== yk) { cam.fov = fv; cam.near = yk; cam.updateProjectionMatrix(); }
+  const kisi = GRAFIK.KAMERA.uygula(cam, oz, USR);   // 1. ve 3. şahıs kamerası: GRAFİK MOTORU
   CAM.vo += (CAM.gvo - CAM.vo) * (1 - Math.exp(-5 * dt));
   const u = 1 - Math.exp(-14 * dt); USR.yaw += (USR.t.yaw - USR.yaw) * u; USR.pitch += (USR.t.pitch - USR.pitch) * u; USR.zoom += (USR.t.zoom - USR.zoom) * u; USR.pan.lerp(USR.t.pan, u);
   const d = CAM.p.clone().sub(CAM.l), r = d.length(), th = Math.atan2(d.x, d.z) + USR.yaw, ph = clamp(Math.acos(clamp(d.y / r, -1, 1)) - USR.pitch, 0.06, 1.55), rr = r * USR.zoom;
   const look = CAM.l.clone().add(USR.pan);
-  cam.position.set(look.x + rr * Math.sin(ph) * Math.sin(th), look.y + rr * Math.cos(ph), look.z + rr * Math.sin(ph) * Math.cos(th));
-  if (gz) { cam.position.copy(gz.p); cam.quaternion.copy(gz.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(USR.pitch, -1.1, 1.1), -USR.yaw, 0, 'YXZ'))); } else cam.lookAt(look);   // yolcunun gözü: ekranı sürüklemek başı çevirir
+  if (!kisi) cam.position.set(look.x + rr * Math.sin(ph) * Math.sin(th), look.y + rr * Math.cos(ph), look.z + rr * Math.sin(ph) * Math.cos(th));
+  if (!kisi) cam.lookAt(look);
   cam.setViewOffset(1920, 1080, CAM.vo, 0, 1920, 1080); cam.updateMatrixWorld();
   if (window.AKIS && AKIS.soruKadraj) AKIS.soruKadraj(dt);   // AKIŞ MOTORU: sorulan nicelik ve okları soru kartının altında kalmasın
   if (window.AKIS) { if (usrDegisti() && GAME.mode === 'game' && !oz) AKIS.kamMod = 'serbest';   // kamerayı elle çevirdi: SERBEST (bıraktığı yerde kalır)
@@ -15622,7 +15640,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
       for (let i = 1; i < L.length; i++) { const b = L[i]; for (let t = 0; t < 3; t++) { let k = false; for (let j = 0; j < i; j++) { const a = L[j], dx = (a.w + b.w) / 2 + 4 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 4 - Math.abs(a.y - b.y); if (dx > 6 && dy > 4 && dy < 90) { b.y = a.y + (a.h + b.h) / 2 + 4; k = true; } } if (!k) break; } b.d.style.setProperty('--y', b.y.toFixed(2) + 'px'); } }
     // ÖZEL KAMERA (yalnız isteyen sahne, ör. hız treni): sahne `kamOzel(mod, dt, dokunuldu)` verirse Odakla/Ortala'nın ne göstereceğini kendisi söyler.
     //   { l, p }              : l noktası ortada tutulur, p kameranın yeridir; kullanıcı döndürse de izleme sürer
-    //   { goz: { p, q }, fov } : bir gözün içinden bakış; ekranı sürüklemek başı çevirir
+    //   GRAFIK.KAMERA.birinci({…}) ya da GRAFIK.KAMERA.ucuncu({…}) : 1. ve 3. şahıs kamerası (grafik.js)
     // Hesap, cisimler o karede yerini aldıktan SONRA (camStep içinde) yapılır; önce yapılırsa göz bir kare geride kalır, hızlıyken koltuğun içine girer.
     ozelKam() { const sc = this._ozSc; if (!sc || GAME.mode !== 'game' || !GAME.M || sc.S !== GAME.M.S) return null; const m = this.kamMod || 'odak'; return sc.kamOzel(m === 'serbest' ? 'genel' : m, 0) || null; }
     kamera(sc, eski) {   // eski: programın içindeki eski sahne (kendi kamerasını kendisi yönetir; motor yalnız Ortala/Serbest'i uygular)
@@ -20056,7 +20074,6 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
       [[d.bas, d.tepe], [d.tepe, d.son]].forEach(([a, b]) => { let e = -1, m = 9; for (let i = Math.round(a / Q.ds); i < b / Q.ds; i++) { const q = Math.abs(Q.U[i][1]); if (Q.R[i][1] > 5 && q < m) { m = q; e = i; } } if (e < 0) return; const k = cer(Q, e), A = k.p.clone().addScaledVector(k.u, OMU - .1), D = A.clone().addScaledVector(V3(k.u.x, 0, k.u.z), -1.6).setY(0); if (temiz(A, D, e)) kol(A, D, .13); }); });
     dizi(new THREE.CylinderGeometry(1, 1, 1, 12), M.ayak, B); dizi(new THREE.CylinderGeometry(.3, .36, .14, 14), M.beton, BT);
     o.Q = Q; o.ayakSay = BT.length; }
-  const _c = V3(), _q = new THREE.Quaternion();
   /** Zincir baklaları yukarı doğru akar */
   function zincirKay(o, yol) { const Q = o.Q, k = o.zin; for (let i = 0; i < k.count; i++) { const s = o.zinS[0] + ((i * o.zinAra + yol) % (o.zinN * o.zinAra)), c = Q.al(s), t = yon(c.t), u = yon(c.u); KT.makeBasis(t, u, V3().crossVectors(t, u)).setPosition(v3(c.p).addScaledVector(u, -.02)); k.setMatrixAt(i, KT); } k.instanceMatrix.needsUpdate = true; }
 
@@ -20158,17 +20175,18 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
     const yl = !!E.pan && kosan(E).length > 0; if (yl !== E.yl) { E.yl = yl; const e = document.getElementById('sb'); if (e) e.classList.toggle('yol', yl); }
     kareCiz(E, dt); }
 
-  // ===================== KAMERA: treni ortala / yolcunun gözü =====================
+  // ===================== KAMERA: treni ortala / 1. ya da 3. şahıs (GRAFIK.KAMERA) =====================
   const KM = { l: V3(), ofs: V3(0, 5, 14), hata: V3(), q: null }, aci = (Q, s) => { const f = (a, b) => Math.max(0, Math.min(1, (s - a) / (b - a))); return s < Q.at.b0 ? -PI * f(Q.at.z1 - 4, Q.at.tepe + 8) : -PI + PI * f(Q.at.b0 - 4, Q.at.son - 8); };   // kamera hep pistin dışında kalır: önünden başka ray geçmez
-  function kamOzel(mod, dt, dokun) { const A = SB.acik(), E = A && A.W === W ? A.E : null; if (!E || !E.GL) return null; if (dokun) { E.butun = false; KM.zipla = true; } const q = aktif(E), Q = E.Q; const goz = mod === 'odak' && !!q && !E.butun; if (goz !== !!E.goz) { E.goz = goz; KM.zipla = true; E.ayarAc(null); } KM.mod = mod;
+  function kamOzel(mod, dt, dokun) { const A = SB.acik(), E = A && A.W === W ? A.E : null; if (!E || !E.GL) return null; if (dokun) { E.butun = false; KM.zipla = true; } const q = aktif(E), Q = E.Q; const odak = mod === 'odak' && !!q && !E.butun, goz = odak && W.odakKam === 1; if (goz !== !!E.goz) { E.goz = goz; KM.zipla = true; E.ayarAc(null); }
+    if (odak && W.odakKam === 3) { const c = Q.al(q.s - (q.W.length - 1) * P.ADIM / 2), D = KM.ucuncu = KM.ucuncu || {}, b = q.W.length * P.ADIM * U; if (KM.zipla) { D.zipla = true; KM.zipla = false; } KM.im = null; return GRAFIK.KAMERA.ucuncu({ hedef: v3(c.p).addScaledVector(yon(c.u), .5), ileri: yon(c.t), yukari: yon(c.u), uzak: 3.4 + b * .5, durum: D, yer: (k => v3(k.p).addScaledVector(yon(k.u), 1.75 + b * .08))(Q.al(P.arka(q) - 5.5)) }); } KM.mod = mod;
     E.N.forEach(n => { if (n.bas) { const g = goz && q.W[0] === n; [...n.bas, ...n.omuz].forEach(b => { b.visible = !g; }); } });
-    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), i = Q.al(q.s + 9), h = v3(i.p).addScaledVector(yon(i.u), .3 * BO).sub(p).normalize();   // yolcu 9 m ilerideki raya bakar: inişte, döngüde ve virajda yol görünür
-      const sg = V3().crossVectors(h, u).normalize(), X = new THREE.Matrix4().makeBasis(sg, V3().crossVectors(sg, h), h.clone().negate()); return { goz: { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }, fov: 78 }; }
+    if (goz) { const c = Q.al(q.s), t = yon(c.t), u = yon(c.u), r = V3().crossVectors(t, u), p = v3(c.p).addScaledVector(t, .1 * BO).addScaledVector(u, .7 * BO).addScaledVector(r, -.125 * BO), i = Q.al(q.s + 9), h = v3(i.p).addScaledVector(yon(i.u), .3 * BO); return GRAFIK.KAMERA.birinci({ goz: p, bak: h, yukari: u, fov: 78 }); }   // yolcu 9 m ilerideki raya bakar: inişte, döngüde ve virajda yol görünür
     let l, ofs; if (E.butun) { l = V3(6, 5.5, -5); ofs = V3(8, 34, 62); } else if (q) { const s = q.s - (q.W.length - 1) * P.ADIM / 2, a = q.mod === 'park' ? 0 : aci(Q, s), d = 13 + q.W.length * 1.1; l = v3(Q.al(s).p).add(V3(0, .6, 0)); ofs = V3(Math.sin(a) * d, d * (q.mod === 'park' ? .34 : .42), Math.cos(a) * d); } else { l = V3(xs(E.Q.park) - 4, 1.4, IZ0 + 1); ofs = V3(0, 5.6, 15); }
     const im = E.butun ? 'b' : q || 'yok'; if (KM.im !== im) { KM.hata.copy(KM.l).sub(l); KM.im = im; if (KM.ilk) { KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); KM.ilk = false; } } if (KM.zipla) { KM.zipla = false; KM.hata.set(0, 0, 0); KM.ofs.copy(ofs); }
     const zm = performance.now(), g = Math.min(.5, (zm - (KM.zm || zm)) / 1000); KM.zm = zm; KM.hata.multiplyScalar(Math.exp(-3 * g)); KM.ofs.lerp(ofs, 1 - Math.exp(-1.6 * g)); KM.l.copy(l).add(KM.hata); return { l: KM.l, p: KM.l.clone().add(KM.ofs) }; }
 
-  const W = SB.masa('hiztreni', { ortam: 'lunapark', icon: '🎢', duzlem: 'masa', cam: [[4, 7, 27], [2, 1.4, IZ0 + 1]], plate: [90, 60, 6, -4], sinir: [-8.6, 13, IZ0 - .3, IZ0 + 6.2], zeminY: .07, zemin, tur: TUR, adim,
+  // odakKam: 🎯 Odakla'nın kamerası. 1: 1. şahıs (ön sol yolcunun gözü), 3: 3. şahıs (trenin arkasından)
+  const W = SB.masa('hiztreni', { odakKam: 1, ortam: 'lunapark', icon: '🎢', duzlem: 'masa', cam: [[4, 7, 27], [2, 1.4, IZ0 + 1]], plate: [90, 60, 6, -4], sinir: [-8.6, 13, IZ0 - .3, IZ0 + 6.2], zeminY: .07, zemin, tur: TUR, adim,
     basla(E) { E.GL = []; E.Q = E.o.Q; E.oklar = true; E.enF = 0; E.butun = false; E.goz = false; E.son = null; KM.im = null; KM.ilk = true; E.o.ses = FZ.loopSnd('rumble'); if (window.AKIS) AKIS.kamMod = 'genel'; const k = E.ekle('kumanda', {}, 11.4, IZ0 + 3.2); k.p.H = E.Q.H; k.p.D = E.Q.D; },
     bitir(E) { if (E.o.ses) E.o.ses.stop(); const sn = window.GRAFIK && GRAFIK.sun; if (sn) { sn.position.set(5, 12, 7); sn.target.position.set(0, 0, 0); sn.target.updateMatrixWorld(); } for (const k in E.o.ok) E.o.ok[k].visible = false; E.o.kapi.visible = false; },
     topla(E) { E.GL = []; E.son = null; panelKay(E, false); },
