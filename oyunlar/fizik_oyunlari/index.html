@@ -400,7 +400,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="tb" id="bBas" title="Görevi baştan başlat">↺</button>
     <button class="tb" id="bMenu" title="Menü">☰</button>
   </div>
-  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div></div>
+  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div><div class="sesSatir okAra" style="margin-top:10px"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div></div>
   <div id="board" class="hide"></div>
   <div id="sub"></div>
   <button id="go" class="hide">▶︎ Başlat</button>
@@ -450,6 +450,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
       <div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div>
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
       <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
+      <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek. Sahnedeyken üst banttaki 🔊 düğmesinden de değiştirilir.</div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Cihaz kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu cihazı kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
       <div class="ckSatir">Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em;color:#fff"></b><button class="btn" id="ckKopya">Kopyala</button></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">Şifre değiştir</div>
@@ -611,8 +612,8 @@ function sesYenile() {        // yalnız dokunuş/tıklama anında çağrılır 
 const sesIkon = () => !AU.on || AU.sev <= 0 ? '🔇' : AU.sev < 0.34 ? '🔈' : AU.sev < 0.67 ? '🔉' : '🔊';
 function sesGuncelle() { if (AU.m && AU.ctx) AU.m.gain.setTargetAtTime(AU.on ? AU.sev : 0, AU.ctx.currentTime, .05);
   const b = document.getElementById('bSes'); if (b) b.textContent = sesIkon();
-  document.querySelectorAll('.sesKay').forEach(r => { r.value = Math.round(AU.sev * 100); });
-  document.querySelectorAll('.sesYuzde').forEach(e => e.textContent = AU.on ? '%' + Math.round(AU.sev * 100) : 'Sessiz');
+  document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.value = Math.round(AU.sev * 100); });
+  document.querySelectorAll('.sesYuzde:not(#dlgYuzde):not(.okAraYaz)').forEach(e => e.textContent = AU.on ? '%' + Math.round(AU.sev * 100) : 'Sessiz');
   document.querySelectorAll('.sesSus').forEach(e => { e.textContent = AU.on ? '🔇 Sustur' : '🔊 Aç'; });
   try { localStorage.setItem('ch_ses', AU.on ? '1' : '0'); localStorage.setItem('ch_sesSev', String(AU.sev)); } catch (e) {} }
 function setSes(on) { AU.on = on; sesGuncelle(); }
@@ -1517,7 +1518,7 @@ $('kSifre').addEventListener('keydown', e => { if (e.key === 'Enter') kilitGir()
 $('kGoster').onclick = () => { const i = $('kSifre'); i.type = i.type === 'password' ? 'text' : 'password'; $('kGoster').textContent = i.type === 'password' ? '👁 Göster' : '🙈 Gizle'; i.focus(); };
 setTimeout(() => { try { $('kSifre').focus(); } catch (e) {} }, 300);
 const sfMsj = (t, iyi) => { const m = $('sfMsj'); m.textContent = t; m.className = 'sf-msj ' + (iyi ? 'iyi' : 'hata'); };
-$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); dlgAc(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); setTimeout(() => $('sfEski').focus(), 50); };
+$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); dlgAc(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); $('ayarIc').scrollTop = 0; };
 $('sfKapat').onclick = () => { SFX.click(); $('ayar').classList.add('hide'); DLG.acik = false; };
 $('ckKopya').onclick = () => { const k = GUVENLIK.cihazKodu(); try { navigator.clipboard.writeText(k).then(() => sfMsj('Cihaz kodu kopyalandı.', true), () => sfMsj('Kodu elle yazın: ' + k)); } catch (e) { sfMsj('Kodu elle yazın: ' + k); } };
 $('sfKaydet').onclick = async () => { const e = $('sfEski').value, y = $('sfYeni').value, y2 = $('sfYeni2').value;
@@ -1746,6 +1747,9 @@ function dlgOnKur() { if (DLG.r) return; const T = THREE, cv = $('dlgOn');
   for (const z of [-3.2, 3.2]) { const k = new T.Mesh(new T.BoxGeometry(20, 0.5, 1.4), new T.MeshLambertMaterial({ color: 0x4d8a3a })); k.position.set(0, 0.05, z); g.add(k); } }   // iki yeşil kıyı
 function dlgDongu(t) { if (!DLG.acik) return; const dt = Math.min(0.05, (t - (DLG.son || t)) / 1000); DLG.son = t;
   DLG.su.guncelle(dt, 1.6, 0, 0); DLG.r.render(DLG.sc, DLG.cam); requestAnimationFrame(dlgDongu); }
+// OKLARIN ARASI (1–20 kat): konular/led_rota.js modülünün ayarı; Ayarlar ekranında ve sahnedeki 🔊 panelinde aynı kaydırıcı
+function okAraYaz() { const k = FZ.LEDROTA.kat; document.querySelectorAll('.okAraKay').forEach(r => { r.value = k; }); document.querySelectorAll('.okAraYaz').forEach(b => { b.textContent = k + ' kat'; }); }
+addEventListener('load', () => { document.querySelectorAll('.okAraKay').forEach(r => { r.oninput = () => { FZ.LEDROTA.araAyar(r.value); okAraYaz(); }; }); okAraYaz(); });
 function dlgYaz() { const v = Math.round(FZ.dalgaOrani * 100); $('dlgKay').value = v; $('dlgYuzde').textContent = '%' + v; }
 $('dlgKay').oninput = () => { FZ.dalgaOrani = +$('dlgKay').value / 100; dlgYaz(); try { localStorage.setItem('ch_dalga', String(FZ.dalgaOrani)); } catch (e) {} };
 function dlgAc() { try { dlgOnKur(); dlgYaz(); DLG.acik = true; DLG.son = 0; requestAnimationFrame(dlgDongu); } catch (e) { console.warn('dalga ön izleme', e); } }
@@ -1848,7 +1852,7 @@ $('go').onclick = () => { if ($('go').classList.contains('hide')) return; SFX.cl
 $('qnext').onclick = qContinue;
 $('bSes').onclick = e => { e.stopPropagation(); ac(); SFX.click(); $('sesPan').classList.toggle('hide'); sesGuncelle(); };
 document.addEventListener('pointerdown', e => { const p = $('sesPan'); if (!p.classList.contains('hide') && !p.contains(e.target) && e.target !== $('bSes')) p.classList.add('hide'); }, true);
-document.querySelectorAll('.sesKay').forEach(r => { r.addEventListener('input', () => setSeviye(r.value / 100)); r.addEventListener('change', () => { ac(); SFX.ok(); }); });
+document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.addEventListener('input', () => setSeviye(r.value / 100)); r.addEventListener('change', () => { ac(); SFX.ok(); }); });
 document.querySelectorAll('.sesSus').forEach(b => b.onclick = () => { if (!AU.on) { setSes(true); if (AU.sev <= 0) setSeviye(0.5); sesYenile(); SFX.ok(); } else setSes(false); });
 document.querySelectorAll('.sesDene').forEach(b => b.onclick = () => { if (!AU.on) setSes(true); if (AU.sev <= 0) setSeviye(0.5); if (!AU.ctx || AU.ctx.state !== 'running') sesYenile(); SFX.ok(); setTimeout(() => SFX.ding(), 450); });
 $('bMenu').onclick = () => { SFX.click(); toMenu(); };

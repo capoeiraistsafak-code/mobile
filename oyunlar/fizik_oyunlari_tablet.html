@@ -1113,7 +1113,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="tb" id="bBas" title="Görevi baştan başlat">↺</button>
     <button class="tb" id="bMenu" title="Menü">☰</button>
   </div>
-  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div></div>
+  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div><div class="sesSatir okAra" style="margin-top:10px"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div></div>
   <div id="board" class="hide"></div>
   <div id="sub"></div>
   <button id="go" class="hide">▶︎ Başlat</button>
@@ -1163,6 +1163,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
       <div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div>
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
       <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
+      <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek. Sahnedeyken üst banttaki 🔊 düğmesinden de değiştirilir.</div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Cihaz kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu cihazı kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
       <div class="ckSatir">Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em;color:#fff"></b><button class="btn" id="ckKopya">Kopyala</button></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">Şifre değiştir</div>
@@ -1324,8 +1325,8 @@ function sesYenile() {        // yalnız dokunuş/tıklama anında çağrılır 
 const sesIkon = () => !AU.on || AU.sev <= 0 ? '🔇' : AU.sev < 0.34 ? '🔈' : AU.sev < 0.67 ? '🔉' : '🔊';
 function sesGuncelle() { if (AU.m && AU.ctx) AU.m.gain.setTargetAtTime(AU.on ? AU.sev : 0, AU.ctx.currentTime, .05);
   const b = document.getElementById('bSes'); if (b) b.textContent = sesIkon();
-  document.querySelectorAll('.sesKay').forEach(r => { r.value = Math.round(AU.sev * 100); });
-  document.querySelectorAll('.sesYuzde').forEach(e => e.textContent = AU.on ? '%' + Math.round(AU.sev * 100) : 'Sessiz');
+  document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.value = Math.round(AU.sev * 100); });
+  document.querySelectorAll('.sesYuzde:not(#dlgYuzde):not(.okAraYaz)').forEach(e => e.textContent = AU.on ? '%' + Math.round(AU.sev * 100) : 'Sessiz');
   document.querySelectorAll('.sesSus').forEach(e => { e.textContent = AU.on ? '🔇 Sustur' : '🔊 Aç'; });
   try { localStorage.setItem('ch_ses', AU.on ? '1' : '0'); localStorage.setItem('ch_sesSev', String(AU.sev)); } catch (e) {} }
 function setSes(on) { AU.on = on; sesGuncelle(); }
@@ -2230,7 +2231,7 @@ $('kSifre').addEventListener('keydown', e => { if (e.key === 'Enter') kilitGir()
 $('kGoster').onclick = () => { const i = $('kSifre'); i.type = i.type === 'password' ? 'text' : 'password'; $('kGoster').textContent = i.type === 'password' ? '👁 Göster' : '🙈 Gizle'; i.focus(); };
 setTimeout(() => { try { $('kSifre').focus(); } catch (e) {} }, 300);
 const sfMsj = (t, iyi) => { const m = $('sfMsj'); m.textContent = t; m.className = 'sf-msj ' + (iyi ? 'iyi' : 'hata'); };
-$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); dlgAc(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); setTimeout(() => $('sfEski').focus(), 50); };
+$('bAyar').onclick = () => { SFX.click(); ckAyarYaz(); dlgAc(); ['sfEski', 'sfYeni', 'sfYeni2'].forEach(id => $(id).value = ''); sfMsj(''); $('ayar').classList.remove('hide'); $('ayarIc').scrollTop = 0; };
 $('sfKapat').onclick = () => { SFX.click(); $('ayar').classList.add('hide'); DLG.acik = false; };
 $('ckKopya').onclick = () => { const k = GUVENLIK.cihazKodu(); try { navigator.clipboard.writeText(k).then(() => sfMsj('Cihaz kodu kopyalandı.', true), () => sfMsj('Kodu elle yazın: ' + k)); } catch (e) { sfMsj('Kodu elle yazın: ' + k); } };
 $('sfKaydet').onclick = async () => { const e = $('sfEski').value, y = $('sfYeni').value, y2 = $('sfYeni2').value;
@@ -2459,6 +2460,9 @@ function dlgOnKur() { if (DLG.r) return; const T = THREE, cv = $('dlgOn');
   for (const z of [-3.2, 3.2]) { const k = new T.Mesh(new T.BoxGeometry(20, 0.5, 1.4), new T.MeshLambertMaterial({ color: 0x4d8a3a })); k.position.set(0, 0.05, z); g.add(k); } }   // iki yeşil kıyı
 function dlgDongu(t) { if (!DLG.acik) return; const dt = Math.min(0.05, (t - (DLG.son || t)) / 1000); DLG.son = t;
   DLG.su.guncelle(dt, 1.6, 0, 0); DLG.r.render(DLG.sc, DLG.cam); requestAnimationFrame(dlgDongu); }
+// OKLARIN ARASI (1–20 kat): konular/led_rota.js modülünün ayarı; Ayarlar ekranında ve sahnedeki 🔊 panelinde aynı kaydırıcı
+function okAraYaz() { const k = FZ.LEDROTA.kat; document.querySelectorAll('.okAraKay').forEach(r => { r.value = k; }); document.querySelectorAll('.okAraYaz').forEach(b => { b.textContent = k + ' kat'; }); }
+addEventListener('load', () => { document.querySelectorAll('.okAraKay').forEach(r => { r.oninput = () => { FZ.LEDROTA.araAyar(r.value); okAraYaz(); }; }); okAraYaz(); });
 function dlgYaz() { const v = Math.round(FZ.dalgaOrani * 100); $('dlgKay').value = v; $('dlgYuzde').textContent = '%' + v; }
 $('dlgKay').oninput = () => { FZ.dalgaOrani = +$('dlgKay').value / 100; dlgYaz(); try { localStorage.setItem('ch_dalga', String(FZ.dalgaOrani)); } catch (e) {} };
 function dlgAc() { try { dlgOnKur(); dlgYaz(); DLG.acik = true; DLG.son = 0; requestAnimationFrame(dlgDongu); } catch (e) { console.warn('dalga ön izleme', e); } }
@@ -2561,7 +2565,7 @@ $('go').onclick = () => { if ($('go').classList.contains('hide')) return; SFX.cl
 $('qnext').onclick = qContinue;
 $('bSes').onclick = e => { e.stopPropagation(); ac(); SFX.click(); $('sesPan').classList.toggle('hide'); sesGuncelle(); };
 document.addEventListener('pointerdown', e => { const p = $('sesPan'); if (!p.classList.contains('hide') && !p.contains(e.target) && e.target !== $('bSes')) p.classList.add('hide'); }, true);
-document.querySelectorAll('.sesKay').forEach(r => { r.addEventListener('input', () => setSeviye(r.value / 100)); r.addEventListener('change', () => { ac(); SFX.ok(); }); });
+document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.addEventListener('input', () => setSeviye(r.value / 100)); r.addEventListener('change', () => { ac(); SFX.ok(); }); });
 document.querySelectorAll('.sesSus').forEach(b => b.onclick = () => { if (!AU.on) { setSes(true); if (AU.sev <= 0) setSeviye(0.5); sesYenile(); SFX.ok(); } else setSes(false); });
 document.querySelectorAll('.sesDene').forEach(b => b.onclick = () => { if (!AU.on) setSes(true); if (AU.sev <= 0) setSeviye(0.5); if (!AU.ctx || AU.ctx.state !== 'running') sesYenile(); SFX.ok(); setTimeout(() => SFX.ding(), 450); });
 $('bMenu').onclick = () => { SFX.click(); toMenu(); };
@@ -4295,11 +4299,12 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 //   • DIŞ HALE: en dışta yumuşakça sönen hafif pırıltı
 //   • Işık gidiş yönünde sırayla akar; ok biçimi ve parlaklık HER YERDE AYNIDIR, renk rotaya göre değişir
 //
-// Kullanım:  const r = FZ.ledRota(grup, { renk, en, ara });   // THREE.Group
+// Kullanım:  const r = FZ.ledRota(grup, { renk, en });   // THREE.Group
 //            r.ciz(noktalar)   ya da   FZ.setLine(r, noktalar)   // eşit aralıklı oklar; noktalar gidiş sırasıyla
 //            r.diz(noktalar)                                    // her noktaya bir ok (eşit ZAMAN aralıklı iz: oklar açılıyorsa cisim hızlanıyor)
 //            r.ayarla(A, B)                                     // düz rota A → B
 //            r.material.color.set(…)                            // rengi sonradan değiştirmek için
+//            LEDROTA.araAyar(kat)                              // oklar arası: ok boyunun kaç katı (1–20). Ayarlar ekranından değişir, her rota kendini yeniden dizer
 //            r.yokEt()                                          // sahneden kaldırır, belleği boşaltır
 //            FZ.izBirak(grup, sahip, P, { renk, en })            // hareket eden cismin arkasında iz: her karede çağrılır
 //            FZ.izSil(sahip)                                    // o cismin izini kaldırır
@@ -4313,7 +4318,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         en: 0.3,            // varsayılan ok boyu (sahne birimi); çağrıda o.en ile verilir
         boy: 1.2,           // gerçek ok boyu = en × boy
         yaricap: 0.27,      // arkadaki yarım topun yarıçapı (okun boyuna oran)
-        araOran: 3.4,       // oklar arası en az en × araOran (seyrek dizilir; sıklık her yerde buradan ayarlanır)
         icPay: 0.09,        // iç halenin gövdeden taşması (okun boyuna oran)
         disPay: 0.24,       // dış halenin gövdeden taşması
         akisHizi: 1.2,      // ışık dalgasının hızı (dalga/s)
@@ -4321,8 +4325,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         enAz: 0.6,          // en sönük anda parlaklık
         enCok: 120,         // bir rotadaki en çok ok
       }, ayar || {});
-      this.geo = new Map();
+      this.geo = new Map(); this.kat = 3; this.surum = 0;   // kat: oklar arası uzaklık = ok boyu × kat
+      try { const v = +localStorage.getItem('ch_okAra'); if (v >= 1 && v <= 20) this.kat = v; } catch (e) { /* kayıt yok: 3 kat */ }
     }
+    araAyar(k) { this.kat = Math.max(1, Math.min(20, Math.round(+k) || 3)); this.surum++; try { localStorage.setItem('ch_okAra', this.kat); } catch (e) { /* kaydedilemedi */ } }
     // ok biçimi: yarım top + ona teğet koni. pay: hale için dışa taşma. Yerel +x gidiş yönüdür.
     bicim(en, pay) {
       const A = this.ayar, L = en * A.boy, R = A.yaricap, m = -0.5 + R, r = R + pay, uc = 0.5 + pay * 1.5, t = Math.acos(r / (uc - m)), p = [], N = 9;
@@ -4350,7 +4356,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     }
     olustur(g, o = {}) {
       const A = this.ayar, d = new T.Group(); g.add(d); d.isLedRota = true;
-      const en = o.en || A.en, ara0 = Math.max(o.ara || 0, en * A.araOran), N = o.sayi || A.enCok, G = this.geometri(en), kalin = A.yaricap * A.boy * en;
+      const en = o.en || A.en, boy = en * A.boy, N = o.sayi || A.enCok, G = this.geometri(en), kalin = A.yaricap * A.boy * en;
       d.material = new T.MeshBasicMaterial({ color: o.renk ?? 0xfacc15 });   // yalnız renk tutucu, çizilmez (rengi sonradan değiştirilebilir)
       const K = G.map((geo, j) => { const m = new T.InstancedMesh(geo, this.malzeme(j, d.material.color), N);
         m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; d.add(m); return m; });
@@ -4363,10 +4369,13 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         Y.copy(nrm).addScaledVector(X, -nrm.dot(X)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(X, -X.y); if (Y.lengthSq() < 1e-8) Y.set(0, 0, 1); Y.normalize(); Z.crossVectors(X, Y);
         M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); K.forEach(m => m.setMatrixAt(say, M4)); say++; };
       const bitir = () => { K.forEach(m => { m.count = say; m.instanceMatrix.needsUpdate = true; }); return d; }, P = new T.Vector3();
+      let son = null, surum = this.surum;   // son çizim: aralık ayarı değişince yeniden dizilir
       d.ciz = (pts) => {
+        son = () => d.ciz(pts); surum = this.surum;
         const n0 = pts.length; d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts);
-        let ara = ara0; if (pts[0].distanceTo(pts[n0 - 1]) < 0.02) { let top = 0; for (let i = 1; i < n0; i++) top += pts[i].distanceTo(pts[i - 1]); ara = top / Math.max(3, Math.round(top / ara0)) || ara0; }   // kapalı yolda oklar tam eşit bölünür
-        let kalan = ara / 2;
+        let top = 0; for (let i = 1; i < n0; i++) top += pts[i].distanceTo(pts[i - 1]);
+        let ara = Math.max(boy * this.kat, top / (N - 1)); if (pts[0].distanceTo(pts[n0 - 1]) < 0.02) ara = top / Math.max(3, Math.floor(top / ara)) || ara;   // kapalı yolda oklar tam eşit bölünür
+        let kalan = Math.min(ara / 2, boy);   // ilk ok yolun başında: aralık ne olursa olsun yol boş kalmaz
         for (let i = 1; i < n0 && say < N; i++) {
           X.subVectors(pts[i], pts[i - 1]); const L = X.length(); if (L < 1e-9) continue; X.divideScalar(L); let s = kalan;
           while (s <= L && say < N) { P.copy(pts[i - 1]).addScaledVector(X, s); koy(P); s += ara; }
@@ -4374,14 +4383,14 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         }
         return bitir();
       };
-      d.diz = (pts) => {   // her noktaya bir ok; üst üste binecek kadar yakın noktalar atlanır
-        const n0 = pts.length, yakin = en * A.boy * 1.05; d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts); let son = null;
-        for (let i = 0; i < n0 && say < N; i++) { if (son && son.distanceTo(pts[i]) < yakin) continue; X.subVectors(pts[Math.min(n0 - 1, i + 1)], pts[Math.max(0, i - 1)]); if (X.lengthSq() < 1e-12) continue; X.normalize(); koy(pts[i]); son = pts[i]; }
+      d.diz = (pts, uc = 1) => {   // eşit zaman aralıklı iz: 3 kat ayarında her uc. noktaya bir ok; üst üste binecek kadar yakın olanlar atlanır
+        son = () => d.diz(pts, uc); surum = this.surum; const n0 = pts.length, yakin = boy * 1.05, adim = Math.max(1, Math.round(uc * this.kat / 3)); d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts); let onceki = null;
+        for (let i = 0; i < n0 && say < N; i += adim) { if (onceki && onceki.distanceTo(pts[i]) < yakin) continue; X.subVectors(pts[Math.min(n0 - 1, i + 1)], pts[Math.max(0, i - 1)]); if (X.lengthSq() < 1e-12) continue; X.normalize(); koy(pts[i]); onceki = pts[i]; }
         return bitir();
       };
       d.ayarla = (a, b) => d.ciz([a, b]);
       d.yokEt = () => { d.parent && d.parent.remove(d); K.forEach(m => { m.dispose(); m.material.dispose(); }); d.material.dispose(); };   // geometri paylaşılır, silinmez
-      K[0].onBeforeRender = () => { LED_ZAMAN.value = performance.now() / 1000; };   // her karede yalnız zaman (akan ışığı ekran kartı hesaplar)
+      K[0].onBeforeRender = () => { LED_ZAMAN.value = performance.now() / 1000; if (surum !== this.surum && son) son(); };   // her karede yalnız zaman (akan ışığı ekran kartı hesaplar)
       return d;
     }
   }
@@ -19260,11 +19269,11 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
       tick(n, E) { if (!E.kos) { const a = E.bul('atici')[0]; n.y = n.p.d === 'ayni' && a ? a.p.h * AO : 0; n.x = a ? cikis(a).x + 4.2 + (n.p.d === 'ayni' ? .15 : -.6) : .2; E.yerlestir(n); } n.ay.forEach(m => { m.visible = n.y > .05; m.scale.y = Math.max(.01, n.y); m.position.y = -n.y / 2; }); }, yaziYer: n => V3(n.x, n.y - .3, 1), yazi: n => n.R == null ? '—' : `x = ${fs(n.R, 2)} m<small>süre ${fs(n.tu, 2)} s</small>`, oku: n => n.R == null ? [] : [['x', 'm', n.R], ['t uçuş', 's', n.tu, .003]], ayar: [{ k: 'd', ad: 'Kum havuzunun yeri', sec: [['ayni', 'Namlu ucuyla aynı hizada'], ['yer', 'Yerde']] }], bilgi: 'Son düşen topun fırlatma noktasından yatay uzaklığı ve uçuş süresi.' },
     perde: { ad: () => 'Düşey hedef levhası', r: .5, h: 4, kur(g, p, n) { const h = n.kucuk ? 1.4 : 4; koy(g, new THREE.BoxGeometry(.1, h, 1.4), YM(0xf8fafc, .8), 0, h / 2, 0); koy(g, new THREE.BoxGeometry(.7, .1, 1.5), YM(0x2b3038, .5), 0, .05, 0); for (let i = 1; i < h / .4; i++) koy(g, new THREE.BoxGeometry(.11, .015, 1.4), YM(i % 5 ? 0x93c5fd : 0x1d4ed8), -.005, i * .4, 0); n.iz = koy(g, new THREE.SphereGeometry(.1, 14, 10), YM(0xdc2626), -.07, 0, 0); n.iz.visible = false; }, birak: n => { n.y = 0; }, yazi: n => n.yv == null ? '' : `y = ${fs(n.yv, 2)} m`, oku: n => n.yv == null ? [] : [['y', 'm', n.yv]] } };
   const IZR = [0xff2020, 0x22c55e, 0x38bdf8, 0xfacc15, 0xc084fc];   // atış izlerinin renkleri (sırayla)
-  function atBasla(E) { atSil(E); E.uc = []; E.tu = 0; E.kos = true; E.N.forEach(n => { if (n.tip === 'kapi') n.v = null; if (n.tip !== 'atici' && n.tip !== 'birakici') return; const c = cikis(n), b = n.tip === 'atici', t = TOP[n.p.t], m = topMesh(E.g, n.p.t); m.position.copy(c); E.uc.push({ n, m, t: n.p.t, kg: t[1], r: t[2] / 10 / 2 * 1.05, x: c.x / AO, y: c.y / AO, x0: c.x / AO, y0: c.y / AO, vx: b ? n.p.v * Math.cos(n.p.al * RD) : 0, vy: b ? n.p.v * Math.sin(n.p.al * RD) : 0, iz: [c.clone()], si: 0, ar: b && n.p.v < 2 ? .2 : .1, rt: FZ.ledRota(E.g, { renk: IZR[E.uc.length % IZR.length], en: .2, sayi: 64 }) }); E.olay(b ? 'atis' : 'birak'); }); if (!E.uc.length) { E.kos = false; E.mesaj('Önce bir fırlatıcı ya da bırakıcı koyun.'); } else E.olay('topSay_' + Math.min(3, E.uc.length)); }
+  function atBasla(E) { atSil(E); E.uc = []; E.tu = 0; E.kos = true; E.N.forEach(n => { if (n.tip === 'kapi') n.v = null; if (n.tip !== 'atici' && n.tip !== 'birakici') return; const c = cikis(n), b = n.tip === 'atici', t = TOP[n.p.t], m = topMesh(E.g, n.p.t); m.position.copy(c); E.uc.push({ n, m, t: n.p.t, kg: t[1], r: t[2] / 10 / 2 * 1.05, x: c.x / AO, y: c.y / AO, x0: c.x / AO, y0: c.y / AO, vx: b ? n.p.v * Math.cos(n.p.al * RD) : 0, vy: b ? n.p.v * Math.sin(n.p.al * RD) : 0, iz: [c.clone()], si: 0, rt: FZ.ledRota(E.g, { renk: IZR[E.uc.length % IZR.length], en: .2, sayi: 64 }) }); E.olay(b ? 'atis' : 'birak'); }); if (!E.uc.length) { E.kos = false; E.mesaj('Önce bir fırlatıcı ya da bırakıcı koyun.'); } else E.olay('topSay_' + Math.min(3, E.uc.length)); }
   const atSil = E => { (E.uc || []).forEach(u => { E.g.remove(u.m); u.rt.yokEt(); }); E.uc = []; };
-  function atAdim(E, dt) { if (!E.kos) return; const N = 10, h = dt / N, g = gd(E); let sur = false; E.uc.forEach(u => { if (u.bit) return; sur = true; for (let i = 0; i < N && !u.bit; i++) { const v = Math.hypot(u.vx, u.vy), D = E.hava ? .5 * 1.2 * .47 * PI * u.r * u.r * v / u.kg : 0, ax = -D * u.vx, ay = -g - D * u.vy, X = u.x, Y = u.y; u.x += u.vx * h + ax * h * h / 2; u.y += u.vy * h + ay * h * h / 2; u.vx += ax * h; u.vy += ay * h; u.si += h; if (u.si >= u.ar - 1e-9 && u.iz.length < 64) { u.si -= u.ar; u.iz.push(V3(u.x * AO, u.y * AO, 0)); } const tt = E.tu + (i + 1) * h; E.bul('kapi').forEach(k => { const kx = k.x / AO, ky = k.y / AO, a = (kx - X) * (kx - u.x) <= 0 && Math.abs(u.y - ky) < .22 && Math.abs(u.x - X) > 1e-9 && Math.abs(u.vx) > .05, b = Math.abs(u.x - kx) < .22 && (ky - Y) * (ky - u.y) <= 0; if ((a || b) && u.sk !== k) { u.sk = k; k.v = Math.hypot(u.vx, u.vy); k.t = tt; k.top = u.t; E.olay('kapi'); Z.ses('click'); } });
+  function atAdim(E, dt) { if (!E.kos) return; const N = 10, h = dt / N, g = gd(E); let sur = false; E.uc.forEach(u => { if (u.bit) return; sur = true; for (let i = 0; i < N && !u.bit; i++) { const v = Math.hypot(u.vx, u.vy), D = E.hava ? .5 * 1.2 * .47 * PI * u.r * u.r * v / u.kg : 0, ax = -D * u.vx, ay = -g - D * u.vy, X = u.x, Y = u.y; u.x += u.vx * h + ax * h * h / 2; u.y += u.vy * h + ay * h * h / 2; u.vx += ax * h; u.vy += ay * h; u.si += h; if (u.si >= .02 - 1e-9 && u.iz.length < 400) { u.si -= .02; u.iz.push(V3(u.x * AO, u.y * AO, 0)); } const tt = E.tu + (i + 1) * h; E.bul('kapi').forEach(k => { const kx = k.x / AO, ky = k.y / AO, a = (kx - X) * (kx - u.x) <= 0 && Math.abs(u.y - ky) < .22 && Math.abs(u.x - X) > 1e-9 && Math.abs(u.vx) > .05, b = Math.abs(u.x - kx) < .22 && (ky - Y) * (ky - u.y) <= 0; if ((a || b) && u.sk !== k) { u.sk = k; k.v = Math.hypot(u.vx, u.vy); k.t = tt; k.top = u.t; E.olay('kapi'); Z.ses('click'); } });
           E.bul('perde').forEach(p => { const px_ = p.x / AO; if (u.x > px_ - .06 && X <= px_ && u.y < 2) { u.bit = true; p.yv = u.y; p.iz.visible = true; p.iz.position.y = u.y * AO; E.olay('perde'); } }); const k = E.bul('kum')[0], yer = (.13 + (k && (k.p.d === 'ayni') ? k.y : 0) + topR(u.t)) / AO; if (u.y < yer && u.vy < 0) { const o = Math.max(0, Math.min(1, (yer - u.y) / Math.max(1e-6, Y - u.y))); u.bit = true; u.x -= (u.x - X) * o; u.y = yer; if (k && u.n.tip === 'atici') { k.R = Math.abs(u.x - u.x0); k.tu = tt; } else if (k) { k.tu = tt; k.R = 0; } u.v = Math.hypot(u.vx, u.vy); u.tb = tt; E.olay('dustu'); Z.ses('snap'); } if (Math.abs(u.x) > 6) u.bit = true; }
-        u.m.position.set(u.x * AO, u.y * AO, 0); u.rt.diz(u.iz); }); E.tu += dt; if (!sur) { E.kos = false; E.bas(); } }
+        u.m.position.set(u.x * AO, u.y * AO, 0); u.rt.diz(u.iz, 5); }); E.tu += dt; if (!sur) { E.kos = false; E.bas(); } }
   SB.masa('atis', { icon: '🎯', ortam: 'lab', duzlem: 'dikey', cam: [[-.3, 4.2, 22], [-.3, 2.1, 0]], plate: [14.5, 6, 0, 0], sinir: [-5.2, 5.2, 0, 7], tur: ATT, bitir: atSil, topla: E => { atSil(E); E.kos = false; }, adim: atAdim, dugme: E => [['▶ Fırlat / Bırak', atBasla, 'y'], [E.hava ? '💨 Hava: var' : '💨 Hava: yok', e => { e.hava = !e.hava; e.olay('hava'); }], gezDugme(E)] });
 
   // =====================================================================================================  DÖNER PLATFORM
@@ -19544,7 +19553,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
     raf: [['Fırlatıcılar', [['atici', { v: 3 }], ['atici', { v: 4 }], ['atici', { v: 5 }], ['atici', { v: 4, al: 30 }], ['atici', { v: 4, al: 60 }], ['atici', { gz: 1 }]]], ['Toplar', TOPL], ['Ölçü aletleri', [['kum', { d: 'ayni' }], ['kapi'], ['perde']]]],
     foy: [['Fırlatıcıyı sola, <b>kum havuzunu</b> önüne koyup atış yapın.', E => E.say.atis && E.bul('kum').some(k => k.R != null)], ['Hız sabitken en az 5 <b>açıda</b> menzili yazın.', E => E.olcum('açı') >= 5 && E.olcum('x') >= 4], ['Hangi iki açıda menzil <b>aynı</b> çıkıyor?', E => E.olcum('açı') >= 5 && E.olcum('x') >= 4], ['Açı sabitken <b>hızı</b> değiştirin; x – v² grafiğini çizin.', E => E.olcum('v₀') >= 4 && E.say.grafik], ['<b>X fırlatıcısıyla</b> 45°’de atış yapın.', E => E.bul('atici').some(n => n.p.gz) && E.say.atis]],
     sonuc: [{ ad: 'X fırlatıcısının atış hızı', k: 'v₀', b: 'm/s', d: X.v, tol: .07 }],
-    yapilis: ['<b>1.</b> Fırlatıcıya dokunup hızı, açıyı ve yüksekliği ayarlayın. Kum havuzu namlu ucuyla aynı hizada durur; dokunup yere de indirebilirsiniz.', '<b>2.</b> <b>Fırlat</b> deyin; kum havuzu menzili ve süreyi gösterir. Topun iz okları 0,1 s (hızı 2 m/s’den küçük atışta 0,2 s) arayladır; oklar açıldıkça top hızlanıyordur.', '<b>3.</b> En büyük menzil 45° yakınındadır; 30° ile 60° gibi <b>toplamı 90° olan</b> açılarda menzil eşittir.', '<b>4.</b> Kum havuzunu yere indirirseniz top daha uzun süre uçar; menzil artar ve en iyi açı 45°’nin altına iner.', '<b>5.</b> Havayı açın: hafif toplarda yörünge simetrisini yitirir.'], formul: [FM(`x = ${F('v₀² · sin 2α', 'g')}`), FM(`h<sub>maks</sub> = ${F('v₀² · sin² α', '2 · g')}`), FM(`t = ${F('2 · v₀ · sin α', 'g')}`)], ogren: 'Yatayda hız sabittir, düşeyde g ivmesiyle değişir. Menzil hızın karesiyle artar, kütleye bağlı değildir.' });
+    yapilis: ['<b>1.</b> Fırlatıcıya dokunup hızı, açıyı ve yüksekliği ayarlayın. Kum havuzu namlu ucuyla aynı hizada durur; dokunup yere de indirebilirsiniz.', '<b>2.</b> <b>Fırlat</b> deyin; kum havuzu menzili ve süreyi gösterir. Topun iz okları eşit zaman aralıklarıyla dizilir (Ayarlar’da “Okların arası” 3 kat iken 0,1 s); oklar açıldıkça top hızlanıyordur.', '<b>3.</b> En büyük menzil 45° yakınındadır; 30° ile 60° gibi <b>toplamı 90° olan</b> açılarda menzil eşittir.', '<b>4.</b> Kum havuzunu yere indirirseniz top daha uzun süre uçar; menzil artar ve en iyi açı 45°’nin altına iner.', '<b>5.</b> Havayı açın: hafif toplarda yörünge simetrisini yitirir.'], formul: [FM(`x = ${F('v₀² · sin 2α', 'g')}`), FM(`h<sub>maks</sub> = ${F('v₀² · sin² α', '2 · g')}`), FM(`t = ${F('2 · v₀ · sin α', 'g')}`)], ogren: 'Yatayda hız sabittir, düşeyde g ivmesiyle değişir. Menzil hızın karesiyle artar, kütleye bağlı değildir.' });
   dny('atis', 'AYT', 'İki Boyutta Hareket (Atışlar)', { kod: 'M12', graf: `Düşeye x, yataya v₀ alın: eğim uçuş süresidir.`, ad: 'Yatay atış ve serbest düşme yarışı', ikon: '🏁', amac: 'Yatay atılan top ile aynı yükseklikten bırakılan topun yere aynı anda düşüp düşmediğini sınayın.',
     raf: [['Fırlatıcılar', [['atici', { al: 0, h: 1.5, v: 3 }], ['atici', { al: 0, h: 1.5, v: 5 }], ['birakici', { h: 1.5 }]]], ['Toplar', TOPL], ['Ölçü aletleri', [['kum'], ['kapi'], ['kapi'], ['perde']]]],
     foy: [['Bir <b>yatay fırlatıcı</b> ve bir <b>bırakıcı</b> koyup topları aynı anda bırakın.', E => E.say.atis && E.say.birak && E.say.topSay_2 || E.say.topSay_3], ['Yatay hızı değiştirin; <b>uçuş süresi</b> değişti mi? En az 3 ölçüm yazın.', E => E.olcum('v₀') >= 3 && E.say.yazim >= 3], ['<b>Yüksekliği</b> değiştirip uçuş süresini yazın.', E => E.olcum('h') >= 3], ['<b>Düşey levhayı</b> koyup topun çarptığı yüksekliği önceden hesaplayın.', E => E.say.perde]],

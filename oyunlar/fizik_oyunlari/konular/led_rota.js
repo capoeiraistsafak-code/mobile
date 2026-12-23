@@ -15,11 +15,12 @@
 //   • DIŞ HALE: en dışta yumuşakça sönen hafif pırıltı
 //   • Işık gidiş yönünde sırayla akar; ok biçimi ve parlaklık HER YERDE AYNIDIR, renk rotaya göre değişir
 //
-// Kullanım:  const r = FZ.ledRota(grup, { renk, en, ara });   // THREE.Group
+// Kullanım:  const r = FZ.ledRota(grup, { renk, en });   // THREE.Group
 //            r.ciz(noktalar)   ya da   FZ.setLine(r, noktalar)   // eşit aralıklı oklar; noktalar gidiş sırasıyla
 //            r.diz(noktalar)                                    // her noktaya bir ok (eşit ZAMAN aralıklı iz: oklar açılıyorsa cisim hızlanıyor)
 //            r.ayarla(A, B)                                     // düz rota A → B
 //            r.material.color.set(…)                            // rengi sonradan değiştirmek için
+//            LEDROTA.araAyar(kat)                              // oklar arası: ok boyunun kaç katı (1–20). Ayarlar ekranından değişir, her rota kendini yeniden dizer
 //            r.yokEt()                                          // sahneden kaldırır, belleği boşaltır
 //            FZ.izBirak(grup, sahip, P, { renk, en })            // hareket eden cismin arkasında iz: her karede çağrılır
 //            FZ.izSil(sahip)                                    // o cismin izini kaldırır
@@ -33,7 +34,6 @@
         en: 0.3,            // varsayılan ok boyu (sahne birimi); çağrıda o.en ile verilir
         boy: 1.2,           // gerçek ok boyu = en × boy
         yaricap: 0.27,      // arkadaki yarım topun yarıçapı (okun boyuna oran)
-        araOran: 3.4,       // oklar arası en az en × araOran (seyrek dizilir; sıklık her yerde buradan ayarlanır)
         icPay: 0.09,        // iç halenin gövdeden taşması (okun boyuna oran)
         disPay: 0.24,       // dış halenin gövdeden taşması
         akisHizi: 1.2,      // ışık dalgasının hızı (dalga/s)
@@ -41,8 +41,10 @@
         enAz: 0.6,          // en sönük anda parlaklık
         enCok: 120,         // bir rotadaki en çok ok
       }, ayar || {});
-      this.geo = new Map();
+      this.geo = new Map(); this.kat = 3; this.surum = 0;   // kat: oklar arası uzaklık = ok boyu × kat
+      try { const v = +localStorage.getItem('ch_okAra'); if (v >= 1 && v <= 20) this.kat = v; } catch (e) { /* kayıt yok: 3 kat */ }
     }
+    araAyar(k) { this.kat = Math.max(1, Math.min(20, Math.round(+k) || 3)); this.surum++; try { localStorage.setItem('ch_okAra', this.kat); } catch (e) { /* kaydedilemedi */ } }
     // ok biçimi: yarım top + ona teğet koni. pay: hale için dışa taşma. Yerel +x gidiş yönüdür.
     bicim(en, pay) {
       const A = this.ayar, L = en * A.boy, R = A.yaricap, m = -0.5 + R, r = R + pay, uc = 0.5 + pay * 1.5, t = Math.acos(r / (uc - m)), p = [], N = 9;
@@ -70,7 +72,7 @@
     }
     olustur(g, o = {}) {
       const A = this.ayar, d = new T.Group(); g.add(d); d.isLedRota = true;
-      const en = o.en || A.en, ara0 = Math.max(o.ara || 0, en * A.araOran), N = o.sayi || A.enCok, G = this.geometri(en), kalin = A.yaricap * A.boy * en;
+      const en = o.en || A.en, boy = en * A.boy, N = o.sayi || A.enCok, G = this.geometri(en), kalin = A.yaricap * A.boy * en;
       d.material = new T.MeshBasicMaterial({ color: o.renk ?? 0xfacc15 });   // yalnız renk tutucu, çizilmez (rengi sonradan değiştirilebilir)
       const K = G.map((geo, j) => { const m = new T.InstancedMesh(geo, this.malzeme(j, d.material.color), N);
         m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; d.add(m); return m; });
@@ -83,10 +85,13 @@
         Y.copy(nrm).addScaledVector(X, -nrm.dot(X)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(X, -X.y); if (Y.lengthSq() < 1e-8) Y.set(0, 0, 1); Y.normalize(); Z.crossVectors(X, Y);
         M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); K.forEach(m => m.setMatrixAt(say, M4)); say++; };
       const bitir = () => { K.forEach(m => { m.count = say; m.instanceMatrix.needsUpdate = true; }); return d; }, P = new T.Vector3();
+      let son = null, surum = this.surum;   // son çizim: aralık ayarı değişince yeniden dizilir
       d.ciz = (pts) => {
+        son = () => d.ciz(pts); surum = this.surum;
         const n0 = pts.length; d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts);
-        let ara = ara0; if (pts[0].distanceTo(pts[n0 - 1]) < 0.02) { let top = 0; for (let i = 1; i < n0; i++) top += pts[i].distanceTo(pts[i - 1]); ara = top / Math.max(3, Math.round(top / ara0)) || ara0; }   // kapalı yolda oklar tam eşit bölünür
-        let kalan = ara / 2;
+        let top = 0; for (let i = 1; i < n0; i++) top += pts[i].distanceTo(pts[i - 1]);
+        let ara = Math.max(boy * this.kat, top / (N - 1)); if (pts[0].distanceTo(pts[n0 - 1]) < 0.02) ara = top / Math.max(3, Math.floor(top / ara)) || ara;   // kapalı yolda oklar tam eşit bölünür
+        let kalan = Math.min(ara / 2, boy);   // ilk ok yolun başında: aralık ne olursa olsun yol boş kalmaz
         for (let i = 1; i < n0 && say < N; i++) {
           X.subVectors(pts[i], pts[i - 1]); const L = X.length(); if (L < 1e-9) continue; X.divideScalar(L); let s = kalan;
           while (s <= L && say < N) { P.copy(pts[i - 1]).addScaledVector(X, s); koy(P); s += ara; }
@@ -94,14 +99,14 @@
         }
         return bitir();
       };
-      d.diz = (pts) => {   // her noktaya bir ok; üst üste binecek kadar yakın noktalar atlanır
-        const n0 = pts.length, yakin = en * A.boy * 1.05; d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts); let son = null;
-        for (let i = 0; i < n0 && say < N; i++) { if (son && son.distanceTo(pts[i]) < yakin) continue; X.subVectors(pts[Math.min(n0 - 1, i + 1)], pts[Math.max(0, i - 1)]); if (X.lengthSq() < 1e-12) continue; X.normalize(); koy(pts[i]); son = pts[i]; }
+      d.diz = (pts, uc = 1) => {   // eşit zaman aralıklı iz: 3 kat ayarında her uc. noktaya bir ok; üst üste binecek kadar yakın olanlar atlanır
+        son = () => d.diz(pts, uc); surum = this.surum; const n0 = pts.length, yakin = boy * 1.05, adim = Math.max(1, Math.round(uc * this.kat / 3)); d.visible = true; say = 0; if (n0 < 2) return bitir(); duzlem(pts); let onceki = null;
+        for (let i = 0; i < n0 && say < N; i += adim) { if (onceki && onceki.distanceTo(pts[i]) < yakin) continue; X.subVectors(pts[Math.min(n0 - 1, i + 1)], pts[Math.max(0, i - 1)]); if (X.lengthSq() < 1e-12) continue; X.normalize(); koy(pts[i]); onceki = pts[i]; }
         return bitir();
       };
       d.ayarla = (a, b) => d.ciz([a, b]);
       d.yokEt = () => { d.parent && d.parent.remove(d); K.forEach(m => { m.dispose(); m.material.dispose(); }); d.material.dispose(); };   // geometri paylaşılır, silinmez
-      K[0].onBeforeRender = () => { LED_ZAMAN.value = performance.now() / 1000; };   // her karede yalnız zaman (akan ışığı ekran kartı hesaplar)
+      K[0].onBeforeRender = () => { LED_ZAMAN.value = performance.now() / 1000; if (surum !== this.surum && son) son(); };   // her karede yalnız zaman (akan ışığı ekran kartı hesaplar)
       return d;
     }
   }
