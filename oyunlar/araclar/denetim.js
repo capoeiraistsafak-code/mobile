@@ -9,7 +9,7 @@ if (pay === 0) for (const f of ['index.html', ...fs.readdirSync(path.join(KL, 'k
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }); let ad = 'açılış', n = 0;
   p.on('pageerror', e => console.log('HATA', ad, e.message)); p.on('console', m => { if (m.type() === 'error' || /SİSTEM|ısıtma/.test(m.text())) console.log('HATA', ad, m.text().slice(0, 220)); });
   await p.addInitScript(() => { localStorage.setItem('ch_grafik', 'yuksek'); }); await p.goto('file://' + KL + '/index.html'); await p.waitForFunction(() => window.SISTEM && SISTEM.motorlar.size && document.querySelector('#konular .konu'));
-  const L = await p.evaluate(() => { document.getElementById('kilit').classList.add('hide'); window.KART = []; for (const k in HAZIR) for (const t of ['dersler', 'lab', 'yorum', 'gorevler']) (HAZIR[k][t] || []).forEach(m => KART.push([`${k} · ${t} · ${m.name}`, m])); return KART.map(q => q[0]); });
+  const L = await p.evaluate(() => { document.getElementById('kilit').classList.add('hide'); window.KART = []; for (const k in HAZIR) for (const t of ['dersler', 'hikaye', 'lab', 'yorum', 'gorevler']) (HAZIR[k][t] || []).forEach(m => KART.push([`${k} · ${t} · ${m.name}`, m])); return KART.map(q => q[0]); });
   const asan = [];
   for (let i = pay; i < L.length; i += top) { ad = L[i]; n++;
     const r = await p.evaluate(async i => { const bek = ms => new Promise(r => setTimeout(r, ms)); __oyun.startMission(KART[i][1]); document.getElementById('ovGo').click(); await bek(260);

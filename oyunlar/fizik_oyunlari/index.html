@@ -481,7 +481,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button id="mGeri">← Konular</button>
     <div class="m-top"><span class="pill" style="font-size:40px;padding:10px 26px" id="mSinav">AYT FİZİK</span></div>
     <div class="m-bas" id="mKonu">ÇEMBERSEL HAREKET</div>
-    <div id="mMod"><button data-m="ders">📖 Konu anlatımı</button><button data-m="hikaye" title="Yakında">📚 Hikâye</button><button data-m="lab">🧪 Laboratuvar</button><button data-m="yorum">🔍 Sistemi yorumla</button><button data-m="soru">✏️ Soru çözümü</button></div>
+    <div id="mMod"><button data-m="ders">📖 Konu anlatımı</button><button data-m="hikaye">📚 Hikâye</button><button data-m="lab">🧪 Laboratuvar</button><button data-m="yorum">🔍 Sistemi yorumla</button><button data-m="soru">✏️ Soru çözümü</button></div>
     <div class="m-alt">3D Görev Oyunu · <b>Hesapla, cevapla, görevi tamamla!</b></div>
     <div id="cards"></div>
     <div class="m-not">
@@ -1451,15 +1451,15 @@ function anaKur() {
   $('sekme').querySelectorAll('button').forEach(b => b.onclick = () => sinavSec(b.dataset.s));
   const L = KONULAR[SINAV], k = $('konular'); k.innerHTML = '';
   k.style.gridTemplateColumns = `repeat(${L.length > 12 ? 3 : 2},1fr)`; k.classList.toggle('uc', L.length > 12); k.style.width = L.length > 12 ? '1860px' : '1500px';
-  L.forEach((ad, i) => { const h = HAZIR[SINAV + '|' + ad], d = !!(h && h.dersler && h.dersler.length), q = !!(h && h.gorevler && h.gorevler.length), yr = !!(h && h.yorum && h.yorum.length), lb = !!(h && h.lab && h.lab.length), b = document.createElement('div');
+  L.forEach((ad, i) => { const h = HAZIR[SINAV + '|' + ad], d = !!(h && h.dersler && h.dersler.length), q = !!(h && h.gorevler && h.gorevler.length), yr = !!(h && h.yorum && h.yorum.length), lb = !!(h && h.lab && h.lab.length), hk = !!(h && h.hikaye && h.hikaye.length), b = document.createElement('div');
     b.className = 'konu k' + (i % 5) + ' ' + (d || q ? 'dolu' : 'bos');
     let yl = ''; if (q) { const [y, t] = konuYildiz(h); yl = `<span class="yl">${YSVG(true)} ${y}/${t}</span>`; }
     const dg = (sinif, var_, ad1) => `<button class="yari ${sinif} ${var_ ? 'var' : ''}" title="${ad1.replace('<br>', ' ')}"><span class="dot ${var_ ? 'dolu' : 'bos'}"></span><span>${ad1}</span></button>`;
     b.innerHTML = `<div class="orta"><span class="no">${i + 1}</span><span class="ad">${ad}</span>${yl}</div>
-      <div class="mods">${dg('sol', d, 'Konu<br>anlatımı')}${dg('hik pasif', false, 'Hikâye')}${dg('lab', lb, 'Labora-<br>tuvar')}${dg('yor', yr, 'Sistemi<br>yorumla')}${dg('sag', q, 'Soru<br>çözümü')}</div>`;
+      <div class="mods">${dg('sol', d, 'Konu<br>anlatımı')}${dg(hk ? 'hik' : 'hik pasif', hk, 'Hikâye')}${dg('lab', lb, 'Labora-<br>tuvar')}${dg('yor', yr, 'Sistemi<br>yorumla')}${dg('sag', q, 'Soru<br>çözümü')}</div>`;
     const yakinda = tur => { $('ykAd').textContent = `${SAD[SINAV]} · ${ad} · ${tur}`; $('yakinda').classList.remove('hide'); };
     b.querySelector('.sol').onclick = () => { ac(); SFX.click(); d ? konuAc(SINAV, ad, 'ders') : yakinda('Konu anlatımı'); };
-    b.querySelector('.hik').onclick = () => { ac(); SFX.click(); yakinda('Hikâye'); };
+    b.querySelector('.hik').onclick = () => { ac(); SFX.click(); hk ? konuAc(SINAV, ad, 'hikaye') : yakinda('Hikâye'); };
     b.querySelector('.lab').onclick = () => { ac(); SFX.click(); lb ? konuAc(SINAV, ad, 'lab') : yakinda('Laboratuvar'); };
     b.querySelector('.yor').onclick = () => { ac(); SFX.click(); yr ? konuAc(SINAV, ad, 'yorum') : yakinda('Sistemi yorumla'); };
     b.querySelector('.sag').onclick = () => { ac(); SFX.click(); q ? konuAc(SINAV, ad, 'soru') : yakinda('Soru çözümü'); };
@@ -1468,8 +1468,8 @@ function anaKur() {
 function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR');
   try { modYaz(); buildMenu(); } catch (e) { console.error(e); } finally { $('ana').classList.add('hide'); $('menu').classList.remove('hide'); } }
 // konu menüsünde Konu anlatımı ⇄ Soru çözümü geçişi
-function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length), yorum: !!(h.yorum && h.yorum.length), lab: !!(h.lab && h.lab.length), hikaye: false };   // hikâye: şimdilik pasif
-  $('mSinav').textContent = (SAD[KONU.sinav] || KONU.sinav) + ' · ' + ({ ders: 'KONU ANLATIMI', lab: 'LABORATUVAR', yorum: 'SİSTEMİ YORUMLA', soru: 'SORU ÇÖZÜMÜ' }[KONU.mod] || 'SORU ÇÖZÜMÜ');
+function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length), yorum: !!(h.yorum && h.yorum.length), lab: !!(h.lab && h.lab.length), hikaye: !!(h.hikaye && h.hikaye.length) };
+  $('mSinav').textContent = (SAD[KONU.sinav] || KONU.sinav) + ' · ' + ({ ders: 'KONU ANLATIMI', lab: 'LABORATUVAR', hikaye: 'HİKÂYE', yorum: 'SİSTEMİ YORUMLA', soru: 'SORU ÇÖZÜMÜ' }[KONU.mod] || 'SORU ÇÖZÜMÜ');
   document.querySelectorAll('#mMod button').forEach(b => { b.classList.toggle('on', b.dataset.m === KONU.mod); b.disabled = !var_[b.dataset.m]; }); }
 document.querySelectorAll('#mMod button').forEach(b => b.onclick = () => { if (!KONU || b.disabled || KONU.mod === b.dataset.m) return; SFX.click(); KONU.mod = b.dataset.m; modYaz(); buildMenu(); });
 function anaDon() { $('menu').classList.add('hide'); try { anaKur(); } catch (e) { console.error(e); } finally { $('ana').classList.remove('hide'); } }
@@ -1573,10 +1573,10 @@ function kartOkGuncelle() { const c = $('cards'); if (!c || !$('kOkSol')) return
 function buildMenu0() {
   $('cards').innerHTML = '';
   const h = KONU ? HAZIR[KONU.sinav + '|' + KONU.ad] : null;
-  if (KONU && (KONU.mod === 'ders' || KONU.mod === 'yorum' || KONU.mod === 'lab') && h) { (KONU.mod === 'yorum' ? h.yorum || [] : KONU.mod === 'lab' ? h.lab || [] : h.dersler).forEach(M => {
+  if (KONU && (KONU.mod === 'ders' || KONU.mod === 'yorum' || KONU.mod === 'lab' || KONU.mod === 'hikaye') && h) { (KONU.mod === 'hikaye' ? h.hikaye || [] : KONU.mod === 'yorum' ? h.yorum || [] : KONU.mod === 'lab' ? h.lab || [] : h.dersler).forEach(M => {
     const b = document.createElement('button'); b.className = 'card'; const nk = M.steps.filter(s => s.k || s.p || s.x).length;
     b.innerHTML = `<div class="c-no" style="background:${M.etiketRenk || '#60a5fa'}">${M.etiketAd || 'DERS'} ${M.no}</div><div class="c-ic">${M.icon}</div><div class="c-ad">${M.name}</div><div class="c-ac">${M.task}</div>
-      <div class="c-st ${dersBitti[YK(M)] ? '' : 'yok'}">${KONU.mod === 'lab' ? FZ.labYildiz(M) : dersBitti[YK(M)] ? '✓ İzlendi' : M.etiketAd === 'GÖZLEM' ? 'Değiştir ve gözle' : M.etiketAd === 'SİSTEM' ? 'Kalemle yorumla' : nk + ' adım'}</div>`;
+      <div class="c-st ${dersBitti[YK(M)] ? '' : 'yok'}">${KONU.mod === 'hikaye' ? FZ.HIKAYE.yildiz(M) : KONU.mod === 'lab' ? FZ.labYildiz(M) : dersBitti[YK(M)] ? '✓ İzlendi' : M.etiketAd === 'GÖZLEM' ? 'Değiştir ve gözle' : M.etiketAd === 'SİSTEM' ? 'Kalemle yorumla' : nk + ' adım'}</div>`;
     b.onclick = () => { ac(); SFX.click(); startMission(M); }; $('cards').appendChild(b); }); return; }
   (h ? h.gorevler : MISSIONS).forEach(M => {
     const b = document.createElement('button'); b.className = 'card';
@@ -1600,8 +1600,8 @@ function startMission(M) {
   $('board').innerHTML = `<button class="kucult" id="bdK" data-p="board" title="Değerleri gizle (sola kaydır) · V">⟨</button><div class="gorev">🎯 ${M.kisa || M.task}</div>${M.data.length ? '<h3>VERİLENLER</h3>' : ''}${M.data.map(([k, v]) => `<div class="row">${YZ(k)}: <b>${YZ(v)}</b></div>`).join('')}<h3 id="bFoundH" class="hide" style="margin-top:14px">BULUNANLAR</h3><div id="bFound"></div>${M.ders ? '<h3 id="bFormH" class="hide" style="margin-top:14px">FORMÜLLER</h3><div id="bForm"></div>' : ''}`;
   $('qc').classList.add('hide'); $('go').classList.add('hide'); $('sub').classList.remove('q'); sub(''); CAM.gvo = -200; CAM.vo = -200;
   const nq = M.steps.filter(s => s.q).length, nk = M.steps.filter(s => s.k || s.p || s.x).length;
-  overlay(`<div class="ov-ic">${M.icon}</div><div class="pill" style="margin-top:18px${M.ders ? ';background:' + (M.etiketRenk || '#2563eb') : ''}">${M.tezgah ? 'LABORATUVAR · OYUN TEZGÂHI' : M.lab ? 'LABORATUVAR · DENEY' : M.etiketAd ? 'SİSTEMİ YORUMLA · ' + M.etiketAd : M.ders ? 'KONU ANLATIMI · DERS' : 'GÖREV'} ${M.no}</div><div class="ov-b">${M.name}</div><div class="ov-t">${M.task}</div>
-    <div class="ov-s">${M.serbest ? 'Malzemeyi dolaptan al · Kendi düzeneğini kur · Ölç · Deftere yaz · Grafiğini çiz' : M.tezgah ? 'Sürükle · Tak · Ölç · Görevi tamamla · ⭐⭐⭐ topla' : M.lab ? 'Görevi oku · Malzemeleri sürükle · Ölç · Grafiği çiz · Sonucu yaz' : M.etiketAd ? (M.etiketAd === 'SİSTEM' ? 'Sistem verilir · Kalemle yorumlayın · Göster ile kontrol edin' : 'İbreleri değiştir · Ağırlığı ve basıncı gözle · Referansla karşılaştır') : M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.etiketAd ? 'Başla' : M.ders ? 'Derse başla' : 'Göreve başla'}</button></div>`);
+  overlay(`<div class="ov-ic">${M.icon}</div><div class="pill" style="margin-top:18px${M.ders ? ';background:' + (M.etiketRenk || '#2563eb') : ''}">${M.hikaye ? 'HİKÂYE · SERÜVEN' : M.tezgah ? 'LABORATUVAR · OYUN TEZGÂHI' : M.lab ? 'LABORATUVAR · DENEY' : M.etiketAd ? 'SİSTEMİ YORUMLA · ' + M.etiketAd : M.ders ? 'KONU ANLATIMI · DERS' : 'GÖREV'} ${M.no}</div><div class="ov-b">${M.name}</div><div class="ov-t">${M.task}</div>
+    <div class="ov-s">${M.hikaye ? 'Konuş · Araştır · Bulmacayı çöz · Serüveni tamamla' : M.serbest ? 'Malzemeyi dolaptan al · Kendi düzeneğini kur · Ölç · Deftere yaz · Grafiğini çiz' : M.tezgah ? 'Sürükle · Tak · Ölç · Görevi tamamla · ⭐⭐⭐ topla' : M.lab ? 'Görevi oku · Malzemeleri sürükle · Ölç · Grafiği çiz · Sonucu yaz' : M.etiketAd ? (M.etiketAd === 'SİSTEM' ? 'Sistem verilir · Kalemle yorumlayın · Göster ile kontrol edin' : 'İbreleri değiştir · Ağırlığı ve basıncı gözle · Referansla karşılaştır') : M.ders ? `${nk} adım · Merak → Tahmin et → Gözle → Keşfet → Açıkla` : `${nq} soru · Doğru cevapta devam · Yanlışta önce çözüm`}</div><div class="ov-dg"><button class="btn ana" id="ovGo">▶︎ ${M.etiketAd ? 'Başla' : M.ders ? 'Derse başla' : 'Göreve başla'}</button></div>`);
   $('ovGo').onclick = () => { SFX.start(); closeOverlay(); next(); };
 }
 /** Görev adı üst bantta tam görünsün: gerekirse iki satıra iner, yazı küçülür */
@@ -2491,5 +2491,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/s_set3.js"></script>
 <script src="konular/s_set4.js"></script>
 <script src="konular/s_kullanim.js"></script>
+<script src="konular/hikaye.js"></script>
+<script src="konular/kit_hikaye.js"></script>
+<script src="konular/h_fizikgiris.js"></script>
 <script src="konular/sistem.js"></script>
 </body></html>

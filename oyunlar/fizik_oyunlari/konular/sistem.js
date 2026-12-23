@@ -22,9 +22,10 @@
   B('yorum', FZ.YORUM, 'yorum_motor.js', 'sistemi yorumla sahneleri', []);
   B('takma', FZ.TAKMA, 'takma.js', 'laboratuvarda takma, bağlama, çözme', ['kur']);
   B('serbest', FZ.SERBEST, 'serbest.js', 'serbest laboratuvar masası', ['kapat', 'ac']);
+  B('hikaye', FZ.HIKAYE, 'hikaye.js', 'bulmacalı serüven oyunları', ['ekle', 'kapat', 'yildiz']);
   B('guvenlik', window.GUVENLIK, 'guvenlik.js', 'şifre ve cihaz kaydı', ['giris']);
   B('ekranKilidi', window.EKRANKILIT, 'ekran_kilidi.js', 'ekran döndürme kilidi', ['bagla']);
   B('hiz', HIZ, 'hiz.js', 'derleme, gölge, kademe, birleştirme', ['ciz', 'derle', 'birlestir', 'seyrek', 'oku', 'bosta']);
   // her kart aynı temelden türemiş ve eksiksiz mi?
-  for (const k in FZ.HAZIR) for (const t of ['dersler', 'lab', 'yorum', 'gorevler']) (FZ.HAZIR[k][t] || []).forEach(M => { const E = SISTEM.kartDenetle(M); if (E.length) console.warn(`SİSTEM kart ${k} ${t} "${M.name}": ${E.join('; ')}`); });
+  for (const k in FZ.HAZIR) for (const t of ['dersler', 'hikaye', 'lab', 'yorum', 'gorevler']) (FZ.HAZIR[k][t] || []).forEach(M => { const E = SISTEM.kartDenetle(M); if (E.length) console.warn(`SİSTEM kart ${k} ${t} "${M.name}": ${E.join('; ')}`); });
 })();
