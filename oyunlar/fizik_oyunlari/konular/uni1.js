@@ -34,7 +34,8 @@
       const perde = kutu(g, 0.12, 2.4, 9.5, 0xf8fafc, 6, 1.2, 0);
       const isin = FZ.lazerIsini(g, { r: 0.04 }); isin.ayarla(V3(-4.78, 1, 0), V3(-0.1, 1, 0)); isin.scale.z = 5;   // lazer namlusundan (x = −4,78) yarığa (x = −0,1)
       const egri = duz(g, 0x111827), nk = noktalar(g, 0xdc2626, 3000, 0.08), dedektor = FZ.dedektor(g, 0.6); dedektor.position.set(0.6, 2.55, 0.55); dedektor.rotation.set(0, -0.7, -0.5);
-      const bantlar = []; for (let i = 0; i < 160; i++) { const m = FZ.mesh(new THREE.BoxGeometry(0.04, 2.2, 9.5 / 160), 0xffffff, { edge: false, cast: false }); m.position.set(5.92, 1.2, -4.75 + (i + 0.5) * 9.5 / 160); g.add(m); bantlar.push(m); }
+      const bir = FZ.mesh(new THREE.BoxGeometry(0.04, 2.2, 9.5 / 160), 0xffffff, { edge: false, cast: false }), bantlar = new THREE.InstancedMesh(bir.geometry, bir.material, 160), bm = new THREE.Matrix4(), br = new THREE.Color(); bantlar.receiveShadow = true; bantlar.frustumCulled = false;   // 160 şerit tek çizimde
+      for (let i = 0; i < 160; i++) { bantlar.setMatrixAt(i, bm.makeTranslation(5.92, 1.2, -4.75 + (i + 0.5) * 9.5 / 160)); bantlar.setColorAt(i, br); } g.add(bantlar);
       kart('y1t', '', '#F5C400'); etiket('y1d', 'd', '#334155'); kart('y1k', 'Kaynak', '#1f2937'); kart('y1o', 'Dedektör: hangi yarık?', '#d97706');
       return { kay, lazer, tabanca, perde, isin, egri, nk, dedektor, bantlar };
     },
@@ -42,7 +43,7 @@
       const isik = S.mod === 'isik', c = isik ? renkNm(S.lam) : new THREE.Color(0xef4444); o.lazer.visible = isik; o.tabanca.visible = !isik;
       o.isin.material.color.copy(c); o.dedektor.visible = !!S.olc;
       let maxI = 0; const ys = []; for (let i = 0; i < 160; i++) { const zz = -4.75 + (i + 0.5) * 9.5 / 160, I = siddet(zz / YS, S); ys.push(I); }
-      o.bantlar.forEach((m, i) => { m.visible = isik; m.material.color.copy(c).multiplyScalar(0.08 + 0.92 * ys[i]); });
+      o.bantlar.visible = isik; if (isik) { const q = new THREE.Color(); for (let i = 0; i < 160; i++) o.bantlar.setColorAt(i, q.copy(c).multiplyScalar(0.08 + 0.92 * ys[i])); o.bantlar.instanceColor.needsUpdate = true; }
       const pts = []; for (let i = 0; i <= 240; i++) { const zz = -4.75 + i / 240 * 9.5; pts.push(V3(6.3, 0.05 + 1.6 * siddet(zz / YS, S), zz)); } FZ.setLine(o.egri, pts); o.egri.visible = isik || S.say > 400;
       if (!isik && S.kos) { S.zam += dt * 60; const pos = o.nk.geometry.attributes.position;
         while (S.zam > 1 && S.say < 3000) { S.zam -= 1; let zz, I; do { zz = (Math.random() - 0.5) * 9.4; I = siddet(zz / YS, S); } while (Math.random() > I);

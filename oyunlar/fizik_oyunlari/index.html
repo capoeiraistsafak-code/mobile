@@ -794,7 +794,7 @@ const hoop = new THREE.Group(); hoop.position.copy(P_REL.clone().add(D_REL.clone
 const hoopR = mesh(new THREE.TorusGeometry(0.8, 0.045, 12, 56), 0xef4444, { edge: false }); hoopR.rotation.y = Math.PI / 2; hoop.add(hoopR); hoopR.material.emissive = new THREE.Color(0xef4444); hoopR.material.emissiveIntensity = 0.55;   // hedef halkasının ışıklı şeridi
 const STOP1 = TGT + 1.5 - 0.95;                                  // roketin durduğu yer: hedefin arkasındaki kenetlenme kapısı
 // UZAY SAHNESİ: ortada küçük tutucu uydu, sağda hedef halkası ve arkasında uzay istasyonu; geride Dünya
-function uzayUssu() {
+function uzayUssu() { const once = new Set(G1.children);
   const S = (c, ro, me, e) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: ro, metalness: me || 0 }, e)), cel = S(0xc3cad2, 0.35, 0.7), bey = S(0xe9edf1, 0.45, 0.1), koyu = S(0x2b3038, 0.55, 0.4), altin = S(0xd39a2c, 0.35, 0.75);
   const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const mod_ = S(0xffffff, 0.5, 0.12, { map: cv(512, 256, (x, w, h) => { x.fillStyle = '#e4e8ec'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) { x.fillStyle = `rgba(110,122,138,${0.03 + ((i * 5 + k * 3) % 7) * 0.016})`; x.fillRect(i * 64 + 3, k * 64 + 3, 58, 58); x.strokeStyle = 'rgba(80,92,108,.5)'; x.lineWidth = 2; x.strokeRect(i * 64 + 3, k * 64 + 3, 58, 58); } x.fillStyle = '#f0a41c'; x.fillRect(0, 120, w, 7); }) });
@@ -819,6 +819,7 @@ function uzayUssu() {
   const km = new THREE.Group(); km.position.set(DX, Y1, HZ); km.rotation.z = -Math.PI / 2; G1.add(km);                                                                                                                                                                    // kenetlenme modülü: ağzı rokete (−x) bakar
   torna([[0.1, 0.16], [0.3, 0.0], [0.36, 0.0], [0.38, 0.05], [0.38, 0.22], [0.46, 0.3], [0.52, 0.42], [0.52, 1.5], [0.4, 1.68], [0, 1.72]], mod_, 0, 0, 0, km).material.side = THREE.DoubleSide; [[0.05, 0.39, altin], [0.5, 0.525, cel], [1.4, 0.525, cel]].forEach(([y, q, m]) => { const t = ek(new THREE.TorusGeometry(q, 0.028, 8, 40), m, 0, y, 0, km); t.rotation.x = Math.PI / 2; });
   ek(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 24), S(0x0b1018, 0.3, 0.2), 0, 0.17, 0, km); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78, l = ek(new THREE.SphereGeometry(0.035, 12, 8), S(0xffffff, 0.2, 0, { emissive: 0x22c55e, emissiveIntensity: 1.2 }), Math.cos(a) * 0.42, 0.2, Math.sin(a) * 0.42, km); }   // kapı ve yeşil yanaşma ışıkları
+  FZ.birlestir(G1, G1.children.filter(o => !once.has(o)));   // istasyonun kafes çubukları tek parçada çizilir
   }
 function uzayDunya() { const dn = FZ.dunya(G1, 17, -13, -21, -26, V3(40, 40, 20)); dn.traverse(o => { o.castShadow = o.receiveShadow = false; o.userData.golgesiz = true; o.userData.kadrajDisi = true; }); G1.userData.dunya = dn;
 }
@@ -1085,7 +1086,8 @@ function coaster(s) {
   const f = V3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), u = V3(-f.y, f.x, 0).normalize();
   return { p, f, u };
 }
-{ const ayak = (x, y, z, r = 0.09) => { const po = mesh(new THREE.CylinderGeometry(r * 0.85, r, y - 0.2, 14), 0xf59e0b, { edge: false }); po.position.set(x, (y - 0.2) / 2, z); const kd = mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 14), 0xa8a39a, { edge: false }); kd.position.set(x, 0.06, z); G4.add(po, kd); };   // boru ayak ve beton kaide
+{ const sabitler = []; (window.ARACLAR = window.ARACLAR || []).push(() => FZ.birlestir(G4, sabitler));   // direkler ve kule tek parçada çizilir
+  const ayak = (x, y, z, r = 0.09) => { const po = mesh(new THREE.CylinderGeometry(r * 0.85, r, y - 0.2, 14), 0xf59e0b, { edge: false }); po.position.set(x, (y - 0.2) / 2, z); const kd = mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 14), 0xa8a39a, { edge: false }); kd.position.set(x, 0.06, z); G4.add(po, kd); sabitler.push(po, kd); };   // boru ayak ve beton kaide
   { const oz = []; for (let i = 0; i < ROLL.P.length; i += 6) { const c = coaster(ROLL.S[i]); oz.push(c.p.clone().addScaledVector(c.u, -0.2)); } G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(oz), 900, 0.085, 10, false), 0xd97706, { edge: false }));   // alttaki kalın taşıyıcı boru
     const son = ROLL.S[ROLL.S.length - 1], nB = Math.floor(son / 0.42), bg = new THREE.CylinderGeometry(0.026, 0.026, 1, 8), bag = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 }), nB * 3), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0);
     for (let i = 0; i < nB; i++) { const c = coaster((i + 0.5) * 0.42), alt = c.p.clone().addScaledVector(c.u, -0.2), sol = c.p.clone().add(V3(0, 0, -0.3)), sag = c.p.clone().add(V3(0, 0, 0.3)); [[sol, sag], [sol, alt], [sag, alt]].forEach(([A, B], k) => { const d = B.clone().sub(A), L = d.length(); bag.setMatrixAt(i * 3 + k, m4.compose(A.clone().add(B).multiplyScalar(0.5), q.setFromUnitVectors(Y, d.normalize()), V3(1, L, 1))); }); }
@@ -1097,7 +1099,7 @@ function coaster(s) {
   for (const x of [-R_RC * 1.08, R_RC * 1.08]) ayak(x + Math.sign(x) * 0.12, R_CY + 0.2, x < 0 ? -0.2 : 0.2, 0.11);
   for (const x of [2.6, 4.6, 6.6, 8.4]) ayak(x, R_TY, -R_Z);
   // başlangıç kulesi
-  { const H = R_H0 - 0.35, cx = HX0 - 0.3, bg = (A, B, r) => { const d = B.clone().sub(A), L = d.length(), c = mesh(new THREE.CylinderGeometry(r, r, L, 8), 0xe5e7eb, { edge: false }); c.position.copy(A).add(B).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G4.add(c); }, K = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], nK = Math.round(H / 1.1);   // kafes çelik kule
+  { const H = R_H0 - 0.35, cx = HX0 - 0.3, bg = (A, B, r) => { const d = B.clone().sub(A), L = d.length(), c = mesh(new THREE.CylinderGeometry(r, r, L, 8), 0xe5e7eb, { edge: false }); c.position.copy(A).add(B).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G4.add(c); sabitler.push(c); }, K = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], nK = Math.round(H / 1.1);   // kafes çelik kule
     K.forEach(([a, b], i) => { const [c, d] = K[(i + 1) % 4]; bg(V3(cx + a, 0, R_Z + b), V3(cx + a, H, R_Z + b), 0.05); for (let k = 0; k < nK; k++) { const y0 = H * k / nK, y1 = H * (k + 1) / nK; bg(V3(cx + a, y1, R_Z + b), V3(cx + c, y1, R_Z + d), 0.026); bg(V3(cx + a, y0, R_Z + b), V3(cx + c, y1, R_Z + d), 0.02); bg(V3(cx + c, y0, R_Z + d), V3(cx + a, y1, R_Z + b), 0.02); } });
     const pl = mesh(new THREE.BoxGeometry(1.3, 0.08, 1.5), 0x64748b); pl.position.set(cx, H + 0.04, R_Z); G4.add(pl); }
   // istasyon: peron, çatı, tabela
@@ -1591,7 +1593,7 @@ function startMission(M) {
   if (FZ.LAB) FZ.LAB.kapat();   // laboratuvardan çıkışta ölçü aleti ve düzenek ölçeği sıfırlanır
   if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; AKIS.sonAdimQ = false; AKIS.kamSifirla(false, true); }
   PANEL.qc = PANEL.board = PANEL.notlar = PANEL.ozelPanel = false; panelTam(false); sesYenile(); GAME.M = M; GAME.cev = new Map(); GAME.i = -1; if (window.AKIS) AKIS.hazirlik = null; GAME.wait = null; GAME.timer = 0; GAME.first = 0; GAME.total = 0; GAME.qn = 0; GAME.mode = 'game'; setTimeout(() => yildizGoster(false));
-  showOnly(M); M.reset(); tagSifirla(); if ($('ozelPanel')) $('ozelPanel').classList.add('hide');
+  showOnly(M); M.reset(); GRAFIK.isit(M, cam); tagSifirla(); if ($('ozelPanel')) $('ozelPanel').classList.add('hide');
   $('menu').classList.add('hide'); $('ana').classList.add('hide'); $('top').classList.remove('hide'); $('board').classList.remove('hide'); $('ctl').classList.remove('hide'); cizAc(false); cizTemizle(); setDur(false); ortala(true); SON_Q = null; notAc(false);
   $('tNo').textContent = (M.etiketAd ? M.etiketAd + ' ' : M.ders ? 'DERS ' : 'GÖREV ') + M.no; $('tYil').classList.toggle('hide', !!M.ders); $('tTitle').textContent = M.name; baslikSigdir(); $('tTask').textContent = '';
   $('board').innerHTML = `<button class="kucult" id="bdK" data-p="board" title="Değerleri gizle (sola kaydır) · V">⟨</button><div class="gorev">🎯 ${M.kisa || M.task}</div>${M.data.length ? '<h3>VERİLENLER</h3>' : ''}${M.data.map(([k, v]) => `<div class="row">${YZ(k)}: <b>${YZ(v)}</b></div>`).join('')}<h3 id="bFoundH" class="hide" style="margin-top:14px">BULUNANLAR</h3><div id="bFound"></div>${M.ders ? '<h3 id="bFormH" class="hide" style="margin-top:14px">FORMÜLLER</h3><div id="bForm"></div>' : ''}`;
@@ -2067,7 +2069,9 @@ function kayCubuk(el, ust = 0, kutu = null) { if (!el || el._kcb) return; el._kc
 window.kayCubuk = kayCubuk;
 window.kayCubukSil = el => { if (!el || !el._kcb) return; el._kcb.remove(); el._kcb = null; const i = KCB.indexOf(el); if (i >= 0) KCB.splice(i, 1); };
 // ALT YAZI YERLEŞİMİ: alt yazı soldaki kontrol şeridi (Duraklat, Çiz, Odakla, Ortala, hız) ile sağ alttaki düğmeler (Başlat, Devam…) ARASINDAKİ boşluğa ortalanır; hiçbirinin altında kalmaz
-(function altYazi() {
+let altKare = 0;
+(function altYazi() {   // yerleşim ölçümü tarayıcıyı yorar: 6 karede bir
+  requestAnimationFrame(altYazi); if (altKare++ % 6) return;
   const sub = $('sub'), ctl = $('ctl');
   if (sub && !sub.classList.contains('q') && !sub.classList.contains('hide')) {
     const gor = e => e && !e.classList.contains('hide') && e.offsetParent && e.offsetWidth > 0;
@@ -2076,9 +2080,9 @@ window.kayCubukSil = el => { if (!el || !el._kcb) return; el._kcb.remove(); el._
     for (const id of ['go', 'akisAlt']) { const e = $(id); if (gor(e)) { let x = e.offsetLeft, p = e.offsetParent; while (p && p.id !== 'stage') { x += p.offsetLeft; p = p.offsetParent; } R = Math.min(R, x - 20); } }
     const en = Math.max(320, R - L), sol = (L + R) / 2 + 'px', mw = Math.min(730, en) + 'px';
     if (sub.style.left !== sol) sub.style.left = sol; if (sub.style.maxWidth !== mw) sub.style.maxWidth = mw;   // yalnız değişince yazılır
-  } else if (sub && sub.style.left) { sub.style.left = ''; sub.style.maxWidth = ''; }
-  requestAnimationFrame(altYazi); })();
-(function kcbDongu() {   // hızlandırma: önce bütün ölçümler (okuma), sonra bütün yazmalar — okuma/yazma iç içe geçip her kutuda sayfa yerleşimini yeniden hesaplatmasın
+  } else if (sub && sub.style.left) { sub.style.left = ''; sub.style.maxWidth = ''; } })();
+let kcbKare = 0, kcbIs = 0; for (const o of ['scroll', 'pointerdown', 'pointerup', 'click']) addEventListener(o, () => { kcbIs = 6; }, { capture: true, passive: true });   // kaydırırken her karede, boştayken 8 karede bir
+(function kcbDongu() { requestAnimationFrame(kcbDongu); if (kcbIs > 0) kcbIs--; else if (kcbKare++ % 8) return;   // hızlandırma: önce bütün ölçümler (okuma), sonra bütün yazmalar — okuma/yazma iç içe geçip her kutuda sayfa yerleşimini yeniden hesaplatmasın
   for (let i = KCB.length - 1; i >= 0; i--) if (!KCB[i].isConnected) { KCB[i]._kcb.remove(); KCB.splice(i, 1); }   // silinen kutunun çubuğu da gider
   const is = [];
   for (const el of KCB) { const t = el._kcb; if (!el.offsetParent || el.closest('#sbF') && !$('notlar').classList.contains('hide') || el.closest('#sb') && document.getElementById('sbB')) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
@@ -2090,8 +2094,7 @@ window.kayCubukSil = el => { if (!el || !el._kcb) return; el._kcb.remove(); el._
     const u = el._kcbUst || 0, H = r.height - 8 - u, Hi = H - 2, bh = Math.max(46, Hi * el.clientHeight / el.scrollHeight), y = (Hi - bh) * el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
     is.push([t, true, sx + 'px', (r.top + 4 + u) + 'px', H + 'px', bh + 'px', `translateY(${y}px)`]); }
   for (const [t, gor, L, U, Y, B, TR] of is) { if (t.classList.contains('hide') === gor) t.classList.toggle('hide', !gor); if (!gor) continue;   // yalnız değişen değer yazılır
-    const st = t.style, fs = t.firstChild.style; if (st.left !== L) st.left = L; if (st.top !== U) st.top = U; if (st.height !== Y) st.height = Y; if (fs.height !== B) fs.height = B; if (fs.transform !== TR) fs.transform = TR; }
-  requestAnimationFrame(kcbDongu); })();
+    const st = t.style, fs = t.firstChild.style; if (st.left !== L) st.left = L; if (st.top !== U) st.top = U; if (st.height !== Y) st.height = Y; if (fs.height !== B) fs.height = B; if (fs.transform !== TR) fs.transform = TR; } })();
 kayCubuk($('ayarIc'), 0, $('ayar').firstElementChild); kayCubuk($('qGovde'), 44, $('qc')); kayCubuk($('sol')); kayCubuk($('ntIc'), 0, $('notlar'));
 
 
@@ -2379,7 +2382,7 @@ function frame(now) {
   }
   for (const k in TAG) if (!TAG[k]._on) TAG[k].style.opacity = 0;
   for (const c of scene.children) c.matrixWorldAutoUpdate = c.visible;   // hızlandırma: gizli sahnelerin (binlerce nesne) konum hesabı her karede yapılmaz; görünür olunca kendiliğinden yeniden hesaplanır
-  GRAFIK.olc(rdt); if ((GRAFIK._ct = (GRAFIK._ct || 0) - 1) < 0 || GRAFIK._cm !== GAME.M) { GRAFIK._ct = 20; GRAFIK._cm = GAME.M; GRAFIK.cevreSec(GAME.mode === 'game' ? GAME.M : M4); } camStep(rdt); etiketYerles(); R3.render(scene, cam); cizCiz();
+  GRAFIK.olc(rdt); if ((GRAFIK._ct = (GRAFIK._ct || 0) - 1) < 0 || GRAFIK._cm !== GAME.M) { GRAFIK._ct = 20; GRAFIK._cm = GAME.M; GRAFIK.cevreSec(GAME.mode === 'game' ? GAME.M : M4); } camStep(rdt); etiketYerles(); if (!GRAFIK.bekliyor()) { GRAFIK.golge(); R3.render(scene, cam); } cizCiz();
   requestAnimationFrame(frame);
 }
 // ---- Konu modülleri (konular/*.js) için API ----
@@ -2401,7 +2404,7 @@ GRAFIK.konular = () => HAZIR;   // çevre seçimi için konu listesi
 window.FZ = { soruAcik: () => !!(GAME.q && !GAME.q.answered && !GAME.q.ders && GAME.q.q.o), etiketSonra: f => { if (!etiketYerles.sonra.includes(f)) etiketYerles.sonra.push(f); }, VEKTOR, THREE, V3, UP, TAU, clamp, ease, mod, F, SQ, FM, YSVG, mesh, arrow, setArrow, dashLine, setLine, textSprite, tag, setTag, show, setPlate, camGoal, scene,
   SFX, loopSnd, board, sub, HAZIR, KONULAR, GRUPLAR, anaKur, GAME,
   konuEkle(sinav, ad, kayit) { HAZIR[sinav + '|' + ad] = kayit; [...kayit.dersler || [], ...kayit.gorevler || []].forEach(m => GRUPLAR.add(m.group)); if (!$('ana').classList.contains('hide')) anaKur(); } };
-fit(); setSes(AU.on); buildMenu(); anaKur(); menuScene(); camGoal([-3, 7, 15], [-3, 2.2, 0], true); requestAnimationFrame(frame);
+GRAFIK.kademeYukle(); fit(); setSes(AU.on); buildMenu(); anaKur(); menuScene(); camGoal([-3, 7, 15], [-3, 2.2, 0], true); requestAnimationFrame(frame);
 window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFormul }; window.__ROLL = ROLL; window.__czSay = () => CZ.cizgiler.length; window.CZ_RENK = () => CZ.renk; window.__AU = AU;
 </script>
 <!-- konu modülleri: her dosya bir grup konunun 3D sahnesini, konu anlatımını ve sorularını ekler -->

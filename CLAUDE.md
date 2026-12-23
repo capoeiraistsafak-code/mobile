@@ -97,6 +97,7 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 - `konular/gok.js`: Güneş, Dünya, gezegen, uydu, kara delik.
 - **Tek tip modeller:** araba, roket, gemi, kayık, hız treni her sahnede kit'teki aynı modeldir. Top iki rayın ortasından yuvarlanır. Tel pile, anahtara ve lambaya kopuksuz bağlanır. El fenerinin kaidesi vardır (`FZ.fener(g, renk, { kaide, kol })`).
 - Fizik hesabı işlemcide, yalnız görsel hareket ekran kartında yapılır.
+- **⚡ Hız kuralları** (`grafik.js` "5) Hız"): gölge haritası yalnız gölge düşüren cisim değişince çizilir (`GRAFIK.golge`); sahne açılırken bütün malzemeler arka planda derlenir (`GRAFIK.isit`); derleme hata denetimi kapalıdır; ağır resimler (uzay göğü) boş zamanda parça parça hazırlanır; ekran kartından bekleyerek okuma (`readRenderTargetPixels`) yapılmaz, dolap resimleri `resimAdim` ile sırayla okunur. Birbirine göre kımıldamayan çok parçalı dekor `FZ.birlestir(kap, liste)` ile tek parçaya toplanır (tek tek oynayan, gizlenen, boyanan parça listeye konmaz); aynı parçadan çok varsa `InstancedMesh` kullanılır. Her karede sayfa ölçümü (`getBoundingClientRect`, `offsetWidth`) yapılmaz, seyreltilir. Hız değişikliğinden sonra eski ve yeni görüntü üst üste konup karşılaştırılır.
 
 
 # 🧭 KONU MODLARI (yalnız Fizik Oyunları programı)
