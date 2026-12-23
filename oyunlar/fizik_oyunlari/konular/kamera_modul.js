@@ -6,7 +6,7 @@
 // Görünüşün kendisi grafik.js içindeki GRAFIK.KAMERA'dadır; burada yalnız malzeme, takma ve çıkarma vardır.
 // Kullanım:  FZ.KAMERAMODUL.ekle(TUR, {
 //   yerler(E)        → [{ on, x, y, z, x0, x1, dz, ad }]  kameranın takılabileceği taşıyıcılar (on: taşıyıcı malzeme; x0–x1, dz: bırakma alanı)
-//   sahip(E, on)     → on ya da yerine geçen taşıyıcı (tren uzayınca kamera en öndeki vagona geçer)
+//   sahip(E, on)     → on ya da yerine geçen taşıyıcı
 //   nokta: { kam1: [x, z], kam3: [x, z] }  taşıyıcı üzerinde takılacağı yer (yükseklik yüzeyden bulunur)
 //   yer(E)           → [x, z]  boş yer      yolda(E, on) → true ise dokunulmaz      y(n) → sürüklerken ve yerdeyken yükseklik      tutY })
 // FZ.KAMERAMODUL.takili(E) → takılı kamera malzemesi (n.on taşıyıcı, n.kisi 1 | 3) ya da null;  .kare(E, gizli) her karede çağrılır;  .dusur(E, on) taşıyıcı kalkınca
@@ -31,13 +31,13 @@
       const yere = (n, E) => { n.on = null; const y = D.yer(E); n.x = y[0]; n.z = y[1]; n.y = D.y(n); n.g.quaternion.identity(); E.yerlestir(n); };
       const tur = (tip, kisi, kur, h) => ({ ad: () => AD[tip], kamera: kisi, r: .45, h, tutY: D.tutY, bak: [.8, .35, 1], kur(g, p, n) { kur(g); if (n) n.kisi = kisi; },
         // sayılı malzeme: dolap kartında kalan adet yazar, masada kamera varken alınamaz
-        adet: E => bul(E) ? 0 : 1, engel: E => { const v = bul(E); return !v ? '' : `Kamera <b>1 tanedir</b> ve şu an masada <b>${AD[v.tip]}</b> var. Önce onu ${v.on ? 'trenden çıkarıp ' : ''}dolaba geri atın.`; },
+        adet: E => bul(E) ? 0 : 1, engel: E => { const v = bul(E); return !v ? '' : `Kamera <b>1 tanedir</b> ve şu an masada <b>${AD[v.tip]}</b> var. Önce onu ${v.on ? 'vagondan çıkarıp ' : ''}dolaba geri atın.`; },
         hedef, yer: E => { const L = D.yerler(E); return L.length === 1 ? [L[0].x, L[0].z] : D.yer(E); }, koy(n) { n.kisi = kisi; n.y = D.y(n); },
         al(n) { n.on = null; n.g.quaternion.identity(); n.g.rotation.set(0, 0, 0); }, surukle(n) { n.y = D.y(n); },
-        birak(n, E) { const k = hedef(n, E); if (!k) { n.on = null; if (D.carp(n)) { yere(n, E); E.mesaj('Kamera duran bir trene takılır. Bakım alanına bırakıldı.'); } else n.y = D.y(n); return; } n.on = k.on; n.yk = null; E.olay('kameraTak'); E.mesaj(`<b>${AD[tip]}</b> takıldı. Alttaki <b>◀ ▶</b> oklarıyla <b>${kisi}. Şahıs</b> kamerasını seçin.`, 'y'); KM.kare(E, false); },
+        birak(n, E) { const k = hedef(n, E); if (!k) { n.on = null; if (D.carp(n)) { yere(n, E); E.mesaj('Kamera duran bir vagona takılır. Bakım alanına bırakıldı.'); } else n.y = D.y(n); return; } n.on = k.on; n.yk = null; E.olay('kameraTak'); E.mesaj(`<b>${AD[tip]}</b> takıldı. Alttaki <b>◀ ▶</b> oklarıyla <b>${kisi}. Şahıs</b> kamerasını seçin.`, 'y'); KM.kare(E, false); },
         isabet(n, p, E) { if (n.on && D.yolda(E, n.on)) return null; const Z = FZ.TEZGAH, a = Z.ekran(n.g.localToWorld(V3(0, h * .55, 0))), b = Z.ekran(n.g.localToWorld(V3(0, h, 0))), r = Math.max(30, Math.hypot(a.x - b.x, a.y - b.y) * 1.25), d = Math.hypot(p.x - a.x, p.y - a.y) / r; return d < 1 ? d * .3 : null; },
-        dugme: (n, E) => n.on ? [['⏏ Kamerayı çıkar', () => { yere(n, E); E.olay('kameraCikar'); E.mesaj('Kamera çıkarıldı. Başka trene takabilir ya da dolaba geri atabilirsiniz.', 'y'); return 0; }]] : [],
-        bilgi: n => n.on ? 'Trene takılı. Alttaki <b>◀ ▶</b> oklarıyla açılır.' : 'Trene takılı değil. İzlemek istediğiniz trenin üstüne sürükleyin.',
+        dugme: (n, E) => n.on ? [['⏏ Kamerayı çıkar', () => { yere(n, E); E.olay('kameraCikar'); E.mesaj('Kamera çıkarıldı. Başka vagona takabilir ya da dolaba geri atabilirsiniz.', 'y'); return 0; }]] : [],
+        bilgi: n => n.on ? 'Vagona takılı. Alttaki <b>◀ ▶</b> oklarıyla açılır.' : 'Trene takılı değil. İstediğiniz vagonun üstüne sürükleyin.',
         yazi: n => n.on || n.tut ? '' : AD[tip] });
       TUR.kam1 = tur('kam1', 1, kur1, .4); TUR.kam3 = tur('kam3', 3, kur3, 1.2);
       /** Takılı kamerayı taşıyıcısıyla birlikte yürütür; gizli: o kameradan bakılırken modeli görünmez */
