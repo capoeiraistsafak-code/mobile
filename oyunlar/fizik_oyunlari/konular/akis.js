@@ -290,6 +290,7 @@
     //   'serbest' (elle)    : kullanıcı kamerayı çevirdi/yaklaştırdı/kaydırdı → kamera bıraktığı yerde kalır, sahne kamerayı kaydırmaz
     kamDurum(m) { const k = this.kam; if (typeof ortala === 'function') ortala(false); this.kamMod = m;
       const sc = this._sc && GAME.M && this._sc.S === GAME.M.S ? this._sc : null; if (!sc) return;
+      if (sc.kamOzel) { sc.kamOzel(m, 0, true); return; }   // sahnenin kendi Ortala/Odakla görünüşü var (hız treni)
       if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];   // sahnenin kendi bakış açısı (yön buradan alınır)
       if (m === 'genel') { this._gs = 0; this._genel(sc); return; }
       k.izlenen = null; k.sessiz = 0; const o = k.sonIzlenen, P = V3();
@@ -355,9 +356,14 @@
     // Soru sırasında parlayan etiketler üst üste binmesin: çakışanlardan alttaki aşağı kaydırılır (sahne donmuşken çalışır, titreme olmaz)
     etiketAyir(L) { if (L.length > 14) return; L.forEach(q => { q.w = q.d.offsetWidth; q.h = q.d.offsetHeight; }); L.sort((a, b) => a.y - b.y || a.x - b.x);
       for (let i = 1; i < L.length; i++) { const b = L[i]; for (let t = 0; t < 3; t++) { let k = false; for (let j = 0; j < i; j++) { const a = L[j], dx = (a.w + b.w) / 2 + 4 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 4 - Math.abs(a.y - b.y); if (dx > 6 && dy > 4 && dy < 90) { b.y = a.y + (a.h + b.h) / 2 + 4; k = true; } } if (!k) break; } b.d.style.setProperty('--y', b.y.toFixed(2) + 'px'); } }
+    // ÖZEL KAMERA (yalnız isteyen sahne, ör. hız treni): sahne `kamOzel(mod, dt, dokunuldu)` verirse Odakla/Ortala'nın ne göstereceğini kendisi söyler.
+    //   { l, p }              : l noktası ortada tutulur, p kameranın yeridir; kullanıcı döndürse de izleme sürer
+    //   { goz: { p, q }, fov } : bir gözün içinden bakış; ekranı sürüklemek başı çevirir
+    ozelKam() { return this._oz && GAME.mode === 'game' && GAME.M && this._ozS === GAME.M.S ? this._oz : null; }
     kamera(sc, eski) {   // eski: programın içindeki eski sahne (kendi kamerasını kendisi yönetir; motor yalnız Ortala/Serbest'i uygular)
       this._sc = sc; const k = this.kam, tS = (sc.S && sc.S.t != null ? sc.S.t : sc._akisT) || 0, dt = tS - (k.sonT ?? tS); k.sonT = tS;   // fizik zamanı (duraklatınca 0)
       const mod = this.kamMod || 'odak';
+      if (sc.kamOzel) { this._oz = sc.kamOzel(mod === 'serbest' ? 'genel' : mod, dt); this._ozS = sc.S; return; }
       if (GAME.mode !== 'game' || !sc.group || mod === 'serbest' || (eski && mod === 'odak')) return;   // serbest: kamera kullanıcının bıraktığı yerde
       if (mod === 'genel') { if (dt > 0 && dt < 0.5 && (this._gs = (this._gs || 0) + dt) > 0.4) { this._gs = 0; this._genel(sc); } return; }   // ortala: hareket eden cisim kadrajdan çıkmasın diye ara ara yeniden sığdırılır
       if (!this.ayar.takip || (typeof usrDegisti === 'function' && usrDegisti()) || CTL.dur || !(dt > 0) || dt > 0.5) return;

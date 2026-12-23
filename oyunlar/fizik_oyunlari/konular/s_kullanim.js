@@ -5,6 +5,14 @@
 // Yeni malzeme eklenince buraya da bir satır eklenir. Deneyin cevabını ele veren bilgi yazılmaz; yalnız kullanımı anlatılır.
 (function () {
   const K = FZ.SERBEST.KUL;
+  K.hiztreni = {
+    vagon: 'İstasyon rayına sürükleyin: ilk vagon raya konur, sonrakiler trenin önüne ya da arkasına <b>kenetlenir</b>. Tutup çekince ayrılır. Bakım alanına da bırakabilirsiniz.',
+    kumanda: 'Pistin ve trenin bütün ayarları buradadır. Tepe ve döngü yüksekliği yalnız tren istasyondayken değişir. Hız motoru, döngüden önce treni seçtiğiniz hıza <b>çıkarır ya da indirir</b>.',
+    hizolc: 'Bakım alanına koyun. Trenin hızını canlı gösterir.',
+    golc: 'Rayın vagona uyguladığı kuvvetin ağırlığa oranını gösterir. Eksi değer, vagonu emniyet tekerleklerinin tuttuğunu anlatır. Hangi vagonun ölçüleceğini seçin.',
+    kapi: 'Ölçülecek yeri seçin; ışıklı halka oraya gider. Tren geçince değer ekranda kalır, sonra <b>ÖLÇ</b>’e basın.',
+    enerji: 'Trenin kinetik ve potansiyel enerjisini gösterir. Potansiyel enerji istasyon düzeyine göredir. İkisinin toplamındaki azalma ısıya dönüşen enerjidir.',
+    kancaolc: 'İlk iki vagon arasındaki kancanın çekme kuvvetini gösterir. Eksi değer, arkadaki vagonların öndekini ittiğini anlatır.' };
   K.elektro = {
     cubuk: 'Bir kumaşı tutup çubuğun üstünde ileri geri sürtün: ikisi de yüklenir. Sonra çubuğu tutup küreye, kâğıda ya da elektroskoba <b>yaklaştırın</b> (etki) ya da <b>dokundurun</b>.',
     kumas: 'Çubuğun üstüne getirip birkaç kez sürtün. Sürtme bitince kumaş ve çubuk zıt yüklenir.',
