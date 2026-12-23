@@ -36,7 +36,7 @@
 #ozelPanel .kart{background:rgba(15,18,25,.7);border:2px solid #3d4656;border-radius:16px;padding:6px 12px;min-width:0}
 #ozelPanel .kart i{display:block;font:800 16px Inter;color:#94a3b8;font-style:normal}
 #ozelPanel .kart b{display:block;font:900 26px Inter;white-space:nowrap}
-#ozelPanel .kart span{display:block;font:700 15px Inter;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ozelPanel .kart>span{display:block;font:700 15px Inter;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ozelPanel .kart.p{border-color:#22c55e}#ozelPanel .kart.p b{color:#4ade80}#ozelPanel .kart.g b{color:#ff8a8a}
 #ozelPanel .kart.dg1{animation:ozDeg .7s}@keyframes ozDeg{0%{background:rgba(245,196,0,.35)}}
 #ozelPanel .cubuk{display:grid;grid-template-columns:180px 1fr 115px;gap:10px;align-items:center;font:800 19px Inter;margin:3px 0}

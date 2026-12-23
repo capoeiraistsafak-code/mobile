@@ -45,6 +45,7 @@
   function kes(h) {
     if (h == null) return h; h = String(h); if (h.indexOf('/') < 0 && !/[½¼¾⅓⅔⅛⅙⅕]/.test(h)) return h;
     const b = BELLEK.get(h); if (b !== undefined) return b; const ilk = h;
+    h = h.replace(/T½/g, 'T<sub>1⁄2</sub>');   // yarı ömür simgesi: alt simge, kesir değil
     h = h.replace(/[½¼¾⅓⅔⅛⅙⅕]/g, c => fr(...TEK[c]));
     let i = -1, tur = 0;
     while ((i = h.indexOf('/', i + 1)) >= 0 && tur++ < 200) {

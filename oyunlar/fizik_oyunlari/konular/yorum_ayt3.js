@@ -189,6 +189,7 @@
   // 21) ATOM FİZİĞİNE GİRİŞ VE RADYOAKTİVİTE — yarı ömür (kapta 100 çekirdek simgesi)
   // =====================================================================
   { const SIRA = (() => { const a = [...Array(100).keys()]; let s = 7; for (let i = 99; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+    const KIR = new THREE.Color(0xdc2626), GRI = new THREE.Color(0x9ca3af);
     const hes = v => { const n = v.t / v.T, k = Math.pow(.5, n); return { n, k, N: v.N0 * k, Nb: v.N0 * (1 - k), A: v.N0 * k * Math.LN2 / v.T }; };
     yorumKonu({ sinav: 'AYT', konu: 'Atom Fiziğine Giriş ve Radyoaktivite', kod: 'AYT21', icon: '☢️', baslik: 'Yarı ömür',
       gorev: 'İlk çekirdek sayısını, yarı ömrü ve geçen süreyi değiştir; bozunmadan kalan çekirdek sayısını gözle. Kaptaki her küre ilk çekirdeklerin yüzde birini gösterir: kırmızı = bozunmamış, gri = bozunmuş.',
@@ -197,7 +198,7 @@
         { k: 't', ad: 'Geçen süre (t)', min: 0, max: 30, adim: 1, yaz: v => `${fs(v)} gün`, tb: 't (gün)' }],
       hesap: hes,
       kartlar: (v, H) => [['Kalan çekirdek', `${fs(H.N, 1)}`, 'N = N₀ · (½)<sup>t ÷ T½</sup>', 'p'], ['Bozunan çekirdek', `${fs(H.Nb, 1)}`, 'N₀ − N'], ['Geçen yarı ömür', `${fs(H.n, 2)}`, 'n = t ÷ T½'],
-        ['Kalan oran', `% ${fs(H.k * 100, 2)}`, '(½)ⁿ', 'g'], ['Aktiflik', `${fs(H.A, 1)} / gün`, 'kalan çekirdekle orantılı'], ['Yarı ömür', `${fs(v.T)} gün`, 'maddeye özgü']],
+        ['Kalan oran', `% ${fs(H.k * 100, 2)}`, '(½)ⁿ', 'g'], ['Aktiflik', `günde ${fs(H.A, 1)}`, 'kalan çekirdekle orantılı'], ['Yarı ömür', `${fs(v.T)} gün`, 'maddeye özgü']],
       izle: [['N', 'kalan çekirdek'], ['k', 'kalan oran']],
       cubuk: ['kalan çekirdek', H => H.N, x => fs(x, 1)],
       bilgiEk: k => k === 'N0' ? 'İlk sayı değişince kalan oran değişmez: yarı ömür çekirdek sayısına bağlı değildir.' : '',
@@ -213,13 +214,13 @@
       kur(g) { adKur('AYT21'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const kap = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, 1.5, 28, 1, true), FZ.camMat(0xe0f2fe, .25)); kap.position.y = .78; kap.userData.golgesiz = true; t.add(kap);
           silindir(t, .77, .77, .05, 0x374151, 0, .025, 0); silindir(t, .78, .78, .08, 0xfacc15, 0, 1.56, 0, { edge: false });
-          const tz = []; const rn = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 60 }), gr = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
-          for (let j = 0; j < 100; j++) { const a = j * 2.39996, r = .6 * Math.sqrt(((j * 37) % 100 + .5) / 100), y = .14 + Math.floor(j / 20) * .26 + (j % 2) * .05; const m = new THREE.Mesh(new THREE.SphereGeometry(.065, 10, 8), rn); m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); t.add(m); tz.push(m); }
-          o.S.push({ t, tz, rn, gr }); [['N', '#dc2626']].forEach(([q, c]) => etiket('AYT21' + q + i, '', c)); }
+          const tz = new THREE.InstancedMesh(new THREE.SphereGeometry(.065, 10, 8), new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 60 }), 100), M4 = new THREE.Matrix4(); tz.castShadow = true; tz.frustumCulled = false; t.add(tz);   // 100 küre tek çizimde
+          for (let j = 0; j < 100; j++) { const a = j * 2.39996, r = .6 * Math.sqrt(((j * 37) % 100 + .5) / 100), y = .14 + Math.floor(j / 20) * .26 + (j % 2) * .05; tz.setMatrixAt(j, M4.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r)); tz.setColorAt(j, KIR); }
+          o.S.push({ t, tz, kal: -1 }); [['N', '#dc2626']].forEach(([q, c]) => etiket('AYT21' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const D = YP.diz(L.map(() => .8), .8);
         o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], kal = Math.round(100 * H.k);
-          n.t.position.set(X, 0, 0); SIRA.forEach((j, s) => { n.tz[j].material = s < kal ? n.rn : n.gr; });
+          n.t.position.set(X, 0, 0); if (n.kal !== kal) { n.kal = kal; SIRA.forEach((j, s) => n.tz.setColorAt(j, s < kal ? KIR : GRI)); n.tz.instanceColor.needsUpdate = true; }
           YP.tag(S, 'AYT21N' + i, et(S, 'N', `${fs(H.N, 1)}`), V3(X, 0, .8), 0, 22);
           adYaz('AYT21', i, ad[i], '', V3(X, 1.6, 0), -30); });
         return { w: D.w, h: 1.9 }; } }); }

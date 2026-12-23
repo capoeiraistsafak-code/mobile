@@ -97,7 +97,26 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 - `konular/gok.js`: Güneş, Dünya, gezegen, uydu, kara delik.
 - **Tek tip modeller:** araba, roket, gemi, kayık, hız treni her sahnede kit'teki aynı modeldir. Top iki rayın ortasından yuvarlanır. Tel pile, anahtara ve lambaya kopuksuz bağlanır. El fenerinin kaidesi vardır (`FZ.fener(g, renk, { kaide, kol })`).
 - Fizik hesabı işlemcide, yalnız görsel hareket ekran kartında yapılır.
-- **⚡ Hız kuralları** (`grafik.js` "5) Hız"): gölge haritası yalnız gölge düşüren cisim değişince çizilir (`GRAFIK.golge`); sahne açılırken bütün malzemeler arka planda derlenir (`GRAFIK.isit`); derleme hata denetimi kapalıdır; ağır resimler (uzay göğü) boş zamanda parça parça hazırlanır; ekran kartından bekleyerek okuma (`readRenderTargetPixels`) yapılmaz, dolap resimleri `resimAdim` ile sırayla okunur. Birbirine göre kımıldamayan çok parçalı dekor `FZ.birlestir(kap, liste)` ile tek parçaya toplanır (tek tek oynayan, gizlenen, boyanan parça listeye konmaz); aynı parçadan çok varsa `InstancedMesh` kullanılır. Her karede sayfa ölçümü (`getBoundingClientRect`, `offsetWidth`) yapılmaz, seyreltilir. Hız değişikliğinden sonra eski ve yeni görüntü üst üste konup karşılaştırılır.
+- **Hız** (derleme, gölge, kademe, birleştirme) artık `konular/hiz.js` içindedir: aşağıdaki **ÇEKİRDEK ve HIZ MOTORU** bölümüne bakın.
+
+
+# 🧱 ÇEKİRDEK ve HIZ MOTORU (yalnız Fizik Oyunları programı — her yeni şey bu temele kurulur)
+
+Program nesneye yönelik üç sınıf üzerine kuruludur (`konular/cekirdek.js`). Yeni eklenen hiçbir şey bu temelin dışında yazılmaz:
+- **`Sahne`**: ekranda açılan her şeyin (konu anlatımı, hikâye, laboratuvar, sistemi yorumla, soru) temeli. `FZ.sahne({ kur(g), S0, tick(S, dt, nes), cam, plate … })` ile kurulur, `FZ.ders` / `FZ.gorev` ondan kart üretir. Hız, gölge, kamera, ortam ve hata koruması kendiliğinden gelir.
+- **`Motor`**: bir işi tek yerden yöneten parça (hız, akış…). Yeni motor `class X extends Motor` olarak yazılır, `konular/sistem.js` listesine bir satır eklenir; sahne açılınca `sahneOnce(M)` / `sahneAc(M, cam)` kancaları sırayla çağrılır. Zorunlu işlevi eksik motor açılışta bildirilir.
+- **`Sistem`** (`SISTEM`): motor listesi ve ana döngü. Her karede yapılacak yeni iş `SISTEM.asama('ad', k => {…}, 'şu aşamadan önce')` ile eklenir; ayrı `requestAnimationFrame` döngüsü açılmaz. Bir aşamadaki hata öbürlerini durdurmaz. `SISTEM.rapor()` aşamaların süresini gösterir.
+
+**⚡ Hız motoru** (`konular/hiz.js`, `HizMotoru` sınıfı, `HIZ`): hızla ilgili değişiklik yalnız burada yapılır.
+- *Kendiliğinden:* sahne açılırken malzemeler arka planda derlenir; gölge yalnız gölge düşüren cisim değişince çizilir; yavaş cihazda çözünürlük düşer.
+- *Konu dosyasında kullanılacaklar:* birbirine göre kımıldamayan çok parçalı dekor **`FZ.sabit(grup)`** ile işaretlenir (içinde oynayan parçaya `userData.oynar = true`), sahne açılırken tek parçaya toplanır; hemen birleştirmek için `HIZ.birlestir(kap, liste)`, iç içe gruplarıyla `HIZ.duzle(kap)`. Aynı parçadan çok varsa `InstancedMesh`. Ağır hesap `HIZ.bosta(function* () {…})`, ekran kartından okuma `HIZ.oku(…)`, sayfa ölçümü `HIZ.seyrek(kaç, iş)` ile yapılır. Çizim yalnız `HIZ.ciz(cam)`'dadır.
+- *Sınır:* bir sahne en çok 250 çizim, 200 000 üçgen, 250 gölge düşüren parça (`HizMotoru.SINIR`).
+- **Denetim (her yeni sahne/model/motordan sonra):** `seq 0 11 | xargs -P4 -I{} node oyunlar/araclar/denetim.js {} 12` bütün kartları açar; hata, sınır aşımı ve kural dışı kod varsa yazar. Temiz çıkmadan yayınlanmaz. Hız değişikliğinden sonra eski ve yeni görüntü üst üste konup karşılaştırılır.
+
+
+# 🧍 İNSAN MODELİ (yalnız Fizik Oyunları programı — bütün insanlar tek yerden)
+
+Bütün insanlar (ayakta duran, vagon yolcusu, kürekçi, kalabalık) `konular/insan.js` içindeki **INSAN**'dan çıkar; konu dosyasında elle insan çizilmez. Onaylanan yön: gerçekçi yetişkin yüzü **değil** (kullanıcı "öcü gibi" dedi), **sevimli çizgi film insanı**: boy 4,5 baş, yuvarlak yüz, yüksek alın, orta çizginin altında iri ve iki parıltılı gözler, küçük düğme burun, pembe dolgun yanak, kalkık kaş, gülümseme; ten temiz, gölgesiz. Kullanım: `FZ.insan(g, renk, boy)`, `FZ.kiz(g, renk, boy)`, `FZ.koluUzat(insan, 0 | 1, nokta)` (kol dirsekten bükülür, eli noktaya değer), hiç kımıldamayan için `INSAN.heykel(renk, kız mı)`, oturan için `INSAN.oturan({…})`. Hepsi tek malzeme ve tek resim kullanır; ayrı malzeme verilmez.
 
 
 # 🧭 KONU MODLARI (yalnız Fizik Oyunları programı)
