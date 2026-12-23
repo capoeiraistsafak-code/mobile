@@ -42,8 +42,8 @@
   const { V3 } = FZ;
   const $ = id => document.getElementById(id);
 
-  class AkisMotoru {
-    constructor() {
+  class AkisMotoru extends Motor {
+    constructor() { super('akis', 'sahne akışı ve kamera takibi');
       this.ayar = { hikaye: true, takip: true, hikayeSure: 1.6, sonraEnUzun: 9, sessizBitis: 0.9, hizEsik: 0.9 };
       this.faz = null;            // 'once' | 'soru' | 'sonra' | 'bitir' | null
       this.snap = null;           // son hikâyenin başındaki sahne durumu (tekrar için)
@@ -52,6 +52,9 @@
       this.kam = { izlenen: null, base: null, onceki: new Map(), sessiz: 0, son: performance.now() };
       this._dugmeler();
     }
+
+    /** Yeni sahneye geçerken eski akış durur, kamera Odakla'ya döner */
+    sahneOnce() { this.iptal(); this.snap = null; this.sonAdimQ = false; this.kamSifirla(false, true); this.hazirlik = null; }
 
     // ---------- arayüz: sağ altta "Sahneyi geç" ve "Bitir" ----------
     _dugmeler() {

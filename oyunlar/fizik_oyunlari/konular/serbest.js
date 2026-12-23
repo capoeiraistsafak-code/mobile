@@ -52,21 +52,20 @@
   // ===================== RAF RESİMLERİ: malzemenin kendi 3B modeli küçük resme çizilir =====================
   const RES = {}, KUY = []; let rt = null, rs = null, rc = null;
   // Hiçbir aşama programı bekletmez: 1) model kurulur ve derlemesi başlatılır, 2) derleme bitince çizilir, 3) resim ekran kartından hazır olunca okunur. Aynı anda tek resim işlenir.
-  const RW = 208, RH = 134; let IS = null, pbo = null; const RD = new Uint8Array(RW * RH * 4);
+  const RW = 208, RH = 134; let IS = null;
   function resimBas(T, p, cv, an) { const w = RW, h = RH; if (!rt) { rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rs = new THREE.Scene(); rs.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a0, 2.2)); const l = new THREE.DirectionalLight(0xffffff, 2.6); l.position.set(3, 6, 5); rs.add(l); rc = new THREE.PerspectiveCamera(26, w / h, .05, 200); }
     const g = new THREE.Group(); IS = { g, cv, an, a: 1, t: performance.now() }; try { T.kur(g, p, { p, g, kucuk: true }); if (T.dongu) T.dongu(g); g.updateMatrixWorld(true); const b = new THREE.Box3(), kb = new THREE.Box3(); g.traverse(m => { if (m.isMesh && m.visible && m.geometry && !(m.material && m.material.transparent && m.material.opacity < .02)) { kb.setFromObject(m); if (isFinite(kb.min.x)) b.union(kb); } }); if (b.isEmpty()) return resimBit();
       const o = b.getCenter(V3()), s = b.getSize(V3()), y = V3(...(T.bak || [.35, .45, 1])).normalize(), r = Math.max(s.y * 1.12, s.x / 1.45, s.z * .62, .05); IS.kam = () => { rc.position.copy(o).addScaledVector(y, r * 2.35 + s.z * .3); rc.lookAt(o); rc.near = r * .05; rc.far = r * 20; rc.updateProjectionMatrix(); };
-      const eh = R3.getRenderTarget(); R3.setRenderTarget(rt); IS.L = R3.compile({ traverse: f => g.traverse(o => { if (o.material && o.geometry) f(o); }), traverseVisible() {} }, rc, rs); R3.setRenderTarget(eh);
+      const eh = R3.getRenderTarget(); R3.setRenderTarget(rt); IS.L = HIZ.derle(g, rc, rs); R3.setRenderTarget(eh);
     } catch (err) { console.error('raf resmi: ' + err.message); resimBit(); } }
   function resimBit() { const g = IS && IS.g; if (g) { rs.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } IS = null; }
-  function resimAdim() { const gl = R3.getContext();
-    if (IS && IS.a === 2) { if (gl.getSyncParameter(IS.s, gl.SYNC_STATUS) !== gl.SIGNALED) return; gl.deleteSync(IS.s); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, RD); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  function resimAdim() {
+    if (IS && IS.a === 2) { if (!IS.o.hazir()) return; const RD = IS.o.veri;
       const k = IS.cv.getContext('2d'), im = k.createImageData(RW, RH), D = im.data; for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) { const q = ((RH - 1 - j) * RW + i) * 4, t = (j * RW + i) * 4, a = RD[q + 3]; if (!a) continue; for (let c = 0; c < 3; c++) D[t + c] = GAMA[Math.min(255, RD[q + c] * 255 / a | 0)]; D[t + 3] = a; } k.putImageData(im, 0, 0); RES[IS.an] = IS.cv; resimBit(); }
     while (!IS && KUY.length) { const [T, p, cv, an] = KUY.shift(); if (RES[an]) cv.getContext('2d').drawImage(RES[an], 0, 0); else { resimBas(T, p, cv, an); break; } }
-    if (IS && IS.a === 1) { if (performance.now() - IS.t < 1500 && !GRAFIK.hazirMi(IS.L)) return; try { rs.add(IS.g); IS.kam();
+    if (IS && IS.a === 1) { if (performance.now() - IS.t < 1500 && !HIZ.hazirMi(IS.L)) return; try { rs.add(IS.g); IS.kam();
         const e = R3.getRenderTarget(), sh = R3.shadowMap.autoUpdate, nu = R3.shadowMap.needsUpdate, ca = R3.getClearAlpha(), cc = R3.getClearColor(new THREE.Color()); R3.shadowMap.autoUpdate = R3.shadowMap.needsUpdate = false; R3.setRenderTarget(rt); R3.setClearColor(0, 0); R3.clear(); R3.render(rs, rc);
-        R3.state.bindFramebuffer(gl.READ_FRAMEBUFFER, R3.properties.get(rt).__webglFramebuffer); if (!pbo) pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, RD.length, gl.STREAM_READ);
-        gl.readPixels(0, 0, RW, RH, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); IS.s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); R3.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        IS.o = HIZ.oku(rt, RW, RH);
         R3.setRenderTarget(e); R3.setClearColor(cc, ca); R3.shadowMap.autoUpdate = sh; R3.shadowMap.needsUpdate = nu; IS.a = 2; } catch (err) { console.error('raf resmi: ' + err.message); resimBit(); } } }
   const GAMA = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * Math.pow(i / 255, 1 / 2.2));
   const resim = (T, p, cv, an) => { if (RES[an]) return cv.getContext('2d').drawImage(RES[an], 0, 0); KUY.push([T, p, cv, an]); };

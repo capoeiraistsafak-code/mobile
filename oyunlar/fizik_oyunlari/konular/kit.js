@@ -12,29 +12,12 @@
 // Konu anlatımı "Tahmin et → Gözle → Açıkla" düzenindedir: önce tahmin sorusu, sonra sahnede olay, sonra kural.
 (function () {
   const { THREE, V3, mesh, setPlate, camGoal, scene, loopSnd } = FZ;
+  Sahne.arac = { setPlate, camGoal, loopSnd };
   FZ.sahne = function (o) {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    // hızlandırma: sahne (binlerce nesne) program açılırken değil, konu İLK KEZ açıldığında kurulur; sonra saklanıp yeniden kullanılır
-    let _nes = null; const kurulu = () => _nes || (_nes = (o.kur ? o.kur(g) || {} : {}));
-    return {
-      group: g, icon: o.icon || '🔬', data: o.data || [], notlar: o.notlar,
-      get nes() { return kurulu(); },
-      reset() { const nes = kurulu();
-        this.S = Object.assign({ t: 0 }, o.S0 ? o.S0() : {});
-        const pl = o.plate || [12, 8, 0, 0]; setPlate(...pl);
-        const c = o.cam || [[0, 6, 14], [0, 1.5, 0]]; camGoal(c[0], c[1], true);
-        this.sesTur = o.ses || null; this.snd = o.ses ? loopSnd(o.ses) : { set() {}, stop() {} };
-        if (o.basla) o.basla(this.S, nes);
-      },
-      tick(dt) { const S = this.S, nes = kurulu(); S.t += dt; S.ses = null; if (o.tick) o.tick(S, dt, nes); const z = S.ses || [0, 0]; this.snd.set(z[0], z[1]); this.camFor(); },
-      qp(at) { return o.qp ? o.qp(at, this.S, kurulu()) : V3(0, 3, 0); },
-      takipFn: o.takip || null,
-      camFor() { if (o.cam2) { const c = o.cam2(this.S); if (c) camGoal(c[0], c[1], false); } if (FZ.AKIS) FZ.AKIS.kamera(this); },   // AKIŞ MOTORU: kamera takibi
-    };
-  };
-  const yap = (taban, a, ders) => Object.assign(Object.create(taban), a, { ders, kisa: a.kisa || a.task, data: a.data || taban.data, notlar: a.notlar || taban.notlar });
-  FZ.gorev = (taban, a) => yap(taban, a, false);
-  FZ.ders = (taban, a) => yap(taban, a, true);
+    return new Sahne(o, g); };   // davranışı: konular/cekirdek.js
+  FZ.gorev = (taban, a) => taban.kart(a, false);
+  FZ.ders = (taban, a) => taban.kart(a, true);
   // kısa yazım yardımcıları
   FZ.ok = (renk, tid) => { const a = FZ.arrow(renk); a.tid = tid; return a; };
   FZ.etiket = (id, html, bg, fg) => FZ.tag(id, html, bg, fg || '#fff');
@@ -306,7 +289,7 @@
         const yt = ekl(new THREE.CylinderGeometry(0.044, 0.044, 0.04, 20), poli, x, 0, dis); ekl(new THREE.CylinderGeometry(0.022, 0.022, 0.046, 14), cel, 0, 0, 0, yt);                       // yanda kılavuz tekerleği
         const at = ekl(new THREE.CylinderGeometry(0.036, 0.036, 0.045, 20), poli, x, -0.096, z); at.rotation.x = Math.PI / 2; ekl(new THREE.CylinderGeometry(0.018, 0.018, 0.051, 14), cel, 0, 0, 0, at); }); });   // altta emniyet tekerleği
     ekl(new THREE.BoxGeometry(0.62, 0.045, 0.07), sasi, -0.01, 0.215, 0); const kp = ekl(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 12), cel, -0.5, 0.215, 0); kp.rotation.z = Math.PI / 2;   // omurga ve bağlantı mili
-    if (tek) { const L = [], ters = new THREE.Matrix4(); a.updateWorldMatrix(true, true); ters.copy(a.matrixWorld).invert(); a.traverse(o => { if (o.isMesh) L.push([o, ters.clone().multiply(o.matrixWorld)]); }); a.clear(); L.forEach(([o, m]) => { o.clear(); m.decompose(o.position, o.quaternion, o.scale); a.add(o); }); FZ.birlestir(a); }   // vagonda oynayan parça yok: tek parçada çizilir
+    if (tek) HIZ.duzle(a);   // vagonda oynayan parça yok: tek parçada çizilir
     return a; };
   // Raylar: x boyunca, uzunluk L
   FZ.ray = (g, L, x = 0, z = 0) => { const a = new THREE.Group(); a.position.set(x, 0, z); g.add(a);   // demir yolu: mantar başlı çelik ray, travers, bağlantı pabucu, balast (kırma taş)
@@ -848,22 +831,6 @@
   // Kıyı malzemesi: kutunun üstü çim, yanları toprak (kutu yüzleri: +x, −x, +y, −y, +z, −z)
   FZ.kiyiMat = (tx = 8, tz = 1) => { const c = FZ.doku('cim').clone(), t = FZ.doku('toprak').clone(); c.needsUpdate = t.needsUpdate = true; c.repeat.set(tx, tz); t.repeat.set(tx, 1);
     const ust = new THREE.MeshLambertMaterial({ map: c }), yan = new THREE.MeshLambertMaterial({ map: t }); return [yan, yan, ust, yan, yan, yan]; };
-  // BİRLEŞTİRME (hız): birbirine göre hiç kımıldamayan dekor parçalarını malzemesine göre tek cisme toplar; yalnız rengi farklı olanlar köşe rengiyle birleşir. Görünüm değişmez, çizim sayısı azalır.
-  //   FZ.birlestir(kap)          : kap'ın bütün doğrudan çocukları · FZ.birlestir(kap, liste) : yalnız listedeki parçalar (hepsi kap'ın çocuğu)
-  // Sonradan tek tek oynatılacak, gizlenecek ya da boyanacak parça listeye KONMAZ.
-  FZ.birlestir = (kap, liste) => { const K = new Map(), D = new Set(['position', 'normal', 'uv']);
-    (liste || kap.children.slice()).forEach(o => { const m = o.material, g = o.geometry; if (!o.isMesh || o.isInstancedMesh || o.children.length || !o.visible || o.parent !== kap || Array.isArray(m) || m.transparent || m.vertexColors || m.isShaderMaterial || m.normalMap || !g.attributes.normal || !g.attributes.uv || Object.keys(g.attributes).some(q => !D.has(q)) || g.drawRange.count !== Infinity) return;
-      const k = [m.type, m.map && m.map.uuid, m.roughnessMap && m.roughnessMap.uuid, m.side, m.flatShading, m.roughness, m.metalness, m.shininess, m.specular && m.specular.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.toneMapped, m.envMapIntensity, o.renderOrder].join(); if (!K.has(k)) K.set(k, []); K.get(k).push(o); });
-    const v = V3(), nm = new THREE.Matrix3();
-    K.forEach(L => { if (L.length < 2) return; let nv = 0, ni = 0; L.forEach(o => { const g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; });
-      const renkli = L.some(o => !o.material.color.equals(L[0].material.color)), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = renkli ? new Float32Array(nv * 3) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
-      L.forEach(o => { o.updateMatrix(); nm.getNormalMatrix(o.matrix); const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, r = o.material.color, ters = o.matrix.determinant() < 0;
-        for (let i = 0; i < p.count; i++) { const j = (a + i) * 3; v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); P[j] = v.x; P[j + 1] = v.y; P[j + 2] = v.z; v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N[j] = v.x; N[j + 1] = v.y; N[j + 2] = v.z; U[(a + i) * 2] = u.getX(i); U[(a + i) * 2 + 1] = u.getY(i); if (C) { C[j] = r.r; C[j + 1] = r.g; C[j + 2] = r.b; } }
-        const s = g.index ? g.index.count : p.count, al = i => a + (g.index ? g.index.getX(i) : i); for (let i = 0; i < s; i += 3) { I[b++] = al(i); I[b++] = al(ters ? i + 2 : i + 1); I[b++] = al(ters ? i + 1 : i + 2); } a += p.count; });
-      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(P, 3)); ge.setAttribute('normal', new THREE.BufferAttribute(N, 3)); ge.setAttribute('uv', new THREE.BufferAttribute(U, 2)); ge.setIndex(new THREE.BufferAttribute(I, 1)); let m = L[0].material;
-      if (C) { ge.setAttribute('color', new THREE.BufferAttribute(C, 3)); m = m.clone(); m.color.setRGB(1, 1, 1); m.vertexColors = true; }
-      const t = new THREE.Mesh(ge, m); t.castShadow = L.some(o => o.castShadow); t.receiveShadow = L.some(o => o.receiveShadow); t.renderOrder = L[0].renderOrder; t.userData = Object.assign({}, L[0].userData); L.forEach(o => { kap.remove(o); o.geometry.dispose(); }); kap.add(t); });
-    return kap; };
   // AĞAÇ ve ÇALI (az parçalı, hafif): gövde + birkaç yaprak kümesi. Taban (0,0,0)'da durur; boy: toplam yükseklik
   FZ.agac = (g, boy = 1, tek = true) => { const a = new THREE.Group(); g.add(a); const k = boy / 6;
     const gov = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * k, 0.34 * k, 2.6 * k, 7), new THREE.MeshLambertMaterial({ color: 0x5b4029 })); gov.position.y = 1.3 * k; a.add(gov);   // gövde
