@@ -9,6 +9,7 @@
 //  • Kırmızı nokta yeşil halkaya götürülüp bırakılınca takılır; götürülmezse nereye bırakılırsa orada kalır.
 // Malzeme türü yalnız `hedef(n, E)` yazar: n şu an bulunduğu yerde bırakılırsa nereye takılacak? → { x, y, z, ad, daire? } ya da null.
 // Motor bu soruyu masanın her yeri için kendisi sorar; bütün halkaları ve alanları oradan çıkarır (konu dosyalarında liste tutulmaz).
+// hedef sonucu nokta: true → kaç tane olursa olsun ayrı ayrı halka çizilir.
 // Tür ayarları: yersiz: true → zemine konmaz (yalnız kendi yuvası vardır) · uclu: true → tutulan noktadan taşınır.
 // İp ve kablo ucu: her karede E.ipUcu(kimlik, { p, k, sahip, tur: 'ip' | 'kablo', bagli, ad, hedef(w), cek(w), birak(w), degis() })
 (function () {
@@ -45,10 +46,10 @@
     function tara(f, pay = 0) {
       const A = new Map(), a0 = SN[0] - pay, a1 = SN[1] + pay, b0 = SN[2] - (dik ? 0 : pay), b1 = SN[3] + pay, adim = Math.min(.4, (b1 - b0) / 8);
       for (let x = a0; x <= a1 + 1e-6; x += .36) for (let b = b0; b <= b1 + 1e-6; b += adim) { const h = f(x, b); if (!h) continue; const ad = h.ad.replace(/\s*\(.*\)$/, ''), k = [h.x, h.y || 0, h.z || 0].map(q => Math.round(q / .3)).join(), u = Math.hypot(h.x - x, (dik ? h.y || 0 : h.z || 0) - b); let M = A.get(ad); if (!M) A.set(ad, M = new Map()); const e = M.get(k); if (!e || u < e.u) M.set(k, { u, s: [x, b], h: Object.assign({}, h, { ad }) }); }
-      let kacta = 0; A.forEach(M => { if (M.size <= 6 && ![...M.values()][0].h.daire) kacta += M.size; });
+      let kacta = 0; A.forEach(M => { const h0 = [...M.values()][0].h; if ((M.size <= 6 || h0.nokta) && !h0.daire) kacta += M.size; });
       A.forEach(M => { const L = [...M.values()], d = L[0].h.daire;
         if (d) return alan(d.r * 2, d.r * 2, V3(d.x || 0, (L[0].h.y || 0) + .03, d.z || 0), yatir, 1, 1);
-        if (L.length > 6) { const e = k => L.map(q => q.h[k] || 0), mn = k => Math.min(...e(k)), mx = k => Math.max(...e(k)), x0 = mn('x'), x1 = mx('x');
+        if (L.length > 6 && !L[0].h.nokta) { const e = k => L.map(q => q.h[k] || 0), mn = k => Math.min(...e(k)), mx = k => Math.max(...e(k)), x0 = mn('x'), x1 = mx('x');
           if (!dik) return alan(x1 - x0 + .7, mx('z') - mn('z') + .7, V3((x0 + x1) / 2, mx('y') + .03, (mn('z') + mx('z')) / 2), yatir, 0, 1);
           // düşey düzlem: noktalar bir doğru üzerindeyse (ray, çubuk) eğik şerit, değilse dikdörtgen
           L.sort((p, q) => p.h.x - q.h.x); const P = L[0].h, Q = L[L.length - 1].h, eg = Math.atan2(Q.y - P.y, Q.x - P.x), dogru = L.every(q => Math.abs((q.h.x - P.x) * Math.sin(eg) - (q.h.y - P.y) * Math.cos(eg)) < .35); return dogru ? alan(Math.hypot(Q.x - P.x, Q.y - P.y) + .7, .7, V3((P.x + Q.x) / 2, (P.y + Q.y) / 2, .5), m => { m.rotation.z = eg; }, 0, 1) : alan(x1 - x0 + .7, mx('y') - mn('y') + .7, V3((x0 + x1) / 2, (mn('y') + mx('y')) / 2, .4), null, 0, 1); }

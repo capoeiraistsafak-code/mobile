@@ -38,9 +38,16 @@
     ip: 'Bir kancaya asın, ucuna küre ya da ağırlık takın. Boyunu ibreyle değiştirin.',
     agir: 'Kancaya, yayın, ipin, dinamometrenin ya da makaranın ucuna asın. Asılıyken biraz çekip bırakınca salınır.',
     dinamo: 'Üç yolla takılır: boş kancaya asıp altına ağırlık takın · asılı ağırlığın üstüne bırakın, <b>araya girer</b> · alt kancasını masadaki ağırlığa değdirin, ağırlığı alır. Gösterge altındaki toplam kuvveti okur.',
-    palanga: 'Kancaya asın, altına yük takın. Aşağıdaki ibreyle ipi çekin; dinamometresi çekme kuvvetini gösterir.',
     cetvel: 'Askının yanına koyun; yayın uzamasını ya da sarkacın boyunu okur.', sayac: 'Salınan askının yanına koyun. Birkaç salınımdan sonra ortalama periyodu yazar.',
     kronometre: 'Her dokunuşta çalışır ya da durur. 10 salınımı ölçüp süreyi 10’a bölün.' };
+  K.makara = {
+    mkr: 'Çubuğa bırakın: <b>sabit makara</b>. İpin üstüne bırakın: <b>hareketli makara</b>. Kancaya ya da ipin ucuna da asılır. Alt kancasına yük, dinamometre ya da ip bağlanır.',
+    ip: 'Ucundan tutup götürün: çubuğa, kancaya, yüke, vince ya da <b>başka ipin ucuna</b> bağlanır. Makaranın üstüne bırakırsanız ip <b>makaradan geçer</b>, ucu boş kalır; yeniden tutup devam edin.',
+    agir: 'Makaranın ya da dinamometrenin kancasına, ipin boş ucuna asın. Çekince ayrılır.',
+    dinamo: 'İpin ucuna bırakın, o ipteki gerilmeyi okur. Asılı yükün üstüne bırakırsanız araya girer. Çubuğa ya da makaranın kancasına da asılır.',
+    vinc: 'Masaya koyun, ipin ucunu bağlayın. Aşağıdaki ibreyle ipi çekin; yük yükselir.',
+    cetvel: 'Yükün yanına koyun. Yükün masadan yüksekliğini, vinç ipi çekince de yükselmesini okur.',
+    set: 'Çubuğun altında bir yere bırakın; makara, ip, vinç ve dinamometre ayrı parçalar olarak kurulur. Altına yük asın, istediğiniz parçayı söküp değiştirin.' };
   K.denge = {
     cubuk: 'Ortaya yerleşir. Altına dayanak koyun ya da askı ipleriyle asın. Üstündeki sayılar ortadan uzaklıktır (cm).',
     destek: 'Çubuğun altında istediğiniz yere bırakın. İki dayanak koyarsanız her birinin tepki kuvvetini okursunuz.',
