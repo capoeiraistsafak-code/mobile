@@ -34,7 +34,7 @@
 
   /** Kapıdan geçerek yürüme: bölüme özel yolculuk yazılmamışsa. kapi: [[x, z, y] …] mekân koordinatında ara noktalar */
   HO.yolDuz = async (H, b) => { const { M, i, hepsi } = b.mekan, k = M.koseler[i], j = i ? i - 1 : -1, W = p => [p[0] - k[0], p[1] - k[2], (p[2] || 0) - k[1]]; let L;
-    if (j < 0 || !M.koseler[j]) L = [M.giris ? W(M.giris) : [-8, 5.2, 0]]; else { const e = M.koseler[j], t = hepsi[j].yer.teneke; L = [W([e[0] + t[0], e[2] + t[1], e[1] + (t[3] || 0)])]; } if (M.ara && M.ara[i]) L.push(...M.ara[i].map(W)); await HO.yuru(H, L); };
+    if (j < 0 || !M.koseler[j]) L = [M.giris ? W(M.giris) : [-8, 5.2, 0]]; else { const e = M.koseler[j], t = hepsi[j].yer.teneke; L = [W([e[0] + t[0], e[2] + t[1], e[1] + (t[3] || 0)])]; } if (M.ara && M.ara[i]) L.push(...M.ara[i].map(W)); else if (L[0]) { const x0 = L[0][0] + k[0], y0 = L[0][2] + k[1]; /* arada duvar varsa kapısından geçilir */ HO.kapilar.filter(q => Math.abs(q[1] - y0) < .5 && q[0] > x0 && q[0] < k[0]).sort((a, c) => a[0] - c[0]).forEach(q => L.push(W([q[0] - .9, q[2], q[1]]), W([q[0] + .9, q[2], q[1]]))); } await HO.yuru(H, L); };
 
   HO.yolculuk = async (H, b, o) => { const f = b.yol || b.mekan && b.mekan.M.yol && b.mekan.M.yol[b.mekan.i]; H._yolcu = true; /* “Yolu geç” yolculuğun tamamını geçer */ try { if (f) await f(H, o); else if (b.mekan) await HO.yolDuz(H, b); } finally { H._yolcu = false; H._hz = false; } };
 
