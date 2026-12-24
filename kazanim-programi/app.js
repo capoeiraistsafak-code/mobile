@@ -175,6 +175,98 @@ function bosDurum() {
     islenen: [],     // bugüne kadar işlenmiş konular: konuAnahtari ("ders|sınıf|ad") dizisi (isme bağlı, yeniden yüklemeye dayanıklı)
   };
 }
+// ---------------------------------------------------------------------------
+// YAYINLAR: sınavın hangi yayına ait olduğu, sınav adındaki yayın adından bulunur.
+// Karşılaştırma büyük/küçük harf ve Türkçe karakter (ı/i, ş/s …) farkı gözetmez. Ad, sınav adındaki aynı uzunluktaki
+// kelime öbekleriyle karşılaştırılır; en az %80 benzerse (ör. "Bilgi Sarmalı" ~ "Bilgi Sarmal", "Apotemı" ~ "Apotemi")
+// sınav o yayına sayılır. 4 harf ve kısa adlar (3D, 345, Çap) yanlış eşleşmesin diye ancak birebir kelime olarak geçerse sayılır.
+// ---------------------------------------------------------------------------
+const YAYIN_BENZERLIK = 0.8;
+const VARSAYILAN_YAYINLAR = ['3D', '345', 'Apotemi', 'Bilgi Sarmal', 'Limit', 'Karekök', 'Endemik', 'Paraf', 'Özdebir', 'Töder', 'Hız ve Renk', 'Yayın Denizi', 'Orijinal', 'Palme', 'Çap', 'Okyanus', 'Kafa Dengi', 'Tonguç', 'Nartest', 'Kurmay', 'Acil', 'Bilfen', 'Hiper Zeka', 'Miray', 'Toprak', 'Benim Hocam', 'Doktrin'];
+const yayinKelimeler = s => trLower(String(s || '')).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+  .replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u').split(/[^a-z0-9]+/).filter(Boolean);
+function benzerlik(a, b) {
+  if (a === b) return 1;
+  const m = a.length, n = b.length;
+  if (!m || !n) return 0;
+  let onceki = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const su = [i];
+    for (let j = 1; j <= n; j++) su[j] = Math.min(onceki[j] + 1, su[j - 1] + 1, onceki[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    onceki = su;
+  }
+  return 1 - onceki[n] / Math.max(m, n);
+}
+function yayinlariYukle() {
+  if (!Array.isArray(S.yayinlar)) S.yayinlar = VARSAYILAN_YAYINLAR.slice();
+  S.yayinlar = [...new Set(S.yayinlar.map(x => String(x).trim().replace(/\s+/g, ' ')).filter(Boolean))];
+  yayinOnbellek.clear();
+}
+const yayinOnbellek = new Map();
+/** Sınav adına en çok benzeyen yayın (yoksa ''). */
+function yayinTahmin(ad) {
+  const key = String(ad || '');
+  if (yayinOnbellek.has(key)) return yayinOnbellek.get(key);
+  const k = yayinKelimeler(key);
+  let en = '', enPuan = 0;
+  for (const y of S.yayinlar || []) {
+    const yk = yayinKelimeler(y), yt = yk.join('');
+    if (!yt) continue;
+    let puan = 0;
+    if (yt.length <= 4) puan = (k.includes(yt) || (yk.length > 1 && k.join(' ').includes(yk.join(' ')))) ? 1 : 0;
+    else for (let w = Math.max(1, yk.length - 1); w <= yk.length + 1; w++)
+      for (let i = 0; i + w <= k.length; i++) { const p = benzerlik(yt, k.slice(i, i + w).join('')); if (p > puan) puan = p; }
+    if (puan >= YAYIN_BENZERLIK && (puan > enPuan || (puan === enPuan && yt.length > yayinKelimeler(en).join('').length))) { en = y; enPuan = puan; }
+  }
+  yayinOnbellek.set(key, en);
+  return en;
+}
+/** Sınavın yayını: elle seçildiyse o ('-' = yayın yok), yoksa addan bulunan. */
+function sinavYayini(s) {
+  if (s.yayin === '-') return '';
+  if (s.yayin && (S.yayinlar || []).includes(s.yayin)) return s.yayin;
+  return yayinTahmin(s.ad);
+}
+function yayinEkle() {
+  const inp = $('#yeniYayin'), ad = inp.value.trim().replace(/\s+/g, ' ');
+  if (!ad) { toast('Yayın adını yazın (ör. Apotemi).'); return; }
+  if (S.yayinlar.some(y => yayinKelimeler(y).join('') === yayinKelimeler(ad).join(''))) { toast('Bu yayın zaten var.'); return; }
+  S.yayinlar.push(ad); yayinOnbellek.clear();
+  const n = S.sinavlar.filter(s => !s.ornek && sinavYayini(s) === ad).length;
+  inp.value = ''; kaydet(); kurumAyarCiz();
+  toast(`“${ad}” eklendi.${n ? ` Adı bu yayına benzeyen ${n} sınav bu yayına sayıldı.` : ''}`, 4000);
+}
+function yayinDuzenle(eski) {
+  dialogAc('Yayının adı', `<label>Yeni ad<input id="yayinAd" value="${esc(eski)}" maxlength="40"></label>`, [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', primary: true, tikla: () => {
+      const ad = $('#yayinAd').value.trim().replace(/\s+/g, ' ');
+      if (!ad) { toast('Ad boş olamaz.'); return false; }
+      if (S.yayinlar.some(y => y !== eski && yayinKelimeler(y).join('') === yayinKelimeler(ad).join(''))) { toast('Bu adda bir yayın zaten var.'); return false; }
+      S.yayinlar = S.yayinlar.map(y => (y === eski ? ad : y));
+      S.sinavlar.forEach(s => { if (s.yayin === eski) s.yayin = ad; });
+      yayinOnbellek.clear(); kaydet(); kurumAyarCiz(); toast('Yayının adı değiştirildi.');
+    } },
+  ]);
+}
+function yayinSil(ad) {
+  onayla(`“${ad}” yayını listeden silinsin mi? Sınavlar silinmez.`, () => {
+    S.yayinlar = S.yayinlar.filter(y => y !== ad);
+    S.sinavlar.forEach(s => { if (s.yayin === ad) delete s.yayin; });
+    yayinOnbellek.clear(); kaydet(); kurumAyarCiz(); toast('Yayın silindi.');
+  });
+}
+function yayinListesiCiz() {
+  const el = $('#yayinListe');
+  if (!el) return;
+  el.innerHTML = S.yayinlar.map(y => {
+    const n = S.sinavlar.filter(s => !s.ornek && sinavYayini(s) === y).length;
+    return `<span class="seviye-chip">${esc(y)} <span class="muted small">(${n} sınav)</span>
+      <button type="button" class="sk-kapat" data-yayin-duz="${esc(y)}" aria-label="${esc(y)} adını değiştir" title="Adını değiştir">✏️</button>
+      <button type="button" class="sk-kapat" data-yayin-sil="${esc(y)}" aria-label="${esc(y)} yayınını sil" title="Sil">×</button></span>`;
+  }).join('') || '<span class="muted small">Henüz yayın yok.</span>';
+}
+
 /** S.kurumlar / S.seviyeler'i doğrular ve hızlı erişim tablolarını kurar (S her değiştiğinde çağrılır). */
 function kurumlariYukle() {
   if (!Array.isArray(S.seviyeler) || !S.seviyeler.length) S.seviyeler = VARSAYILAN_SEVIYELER.slice();
@@ -190,6 +282,7 @@ function kurumlariYukle() {
   KURUMLAR = S.kurumlar;
   KURUM = Object.fromEntries(KURUMLAR.map(k => [k.key, k]));
   sinavTurleriYukle();
+  yayinlariYukle();
 }
 /** Seviyeler: sayılar küçükten büyüğe, sonra adlı seviyeler (ör. Hazırlık, Mezun) eklendiği sırayla. */
 function seviyeleriSirala() {
@@ -1109,7 +1202,7 @@ async function karneleriAyir(girdiler) {
   const pdfVar = l.some(g => PDF_UZANTI.test(g.file.name));
   if (pdfVar) await YK.ac('Dosyalar inceleniyor', l.length, 'Hangi dosyanın sınav karnesi olduğuna bakılıyor, lütfen bekleyiniz…');
   for (const [i, g] of l.entries()) {
-    if (pdfVar) { await YK.dosya(g.file.name); YK.el.querySelector('.yk-sayi').textContent = `${i + 1} / ${l.length}`; YK.el.querySelector('.yk-dolu').style.width = `${Math.round(i / l.length * 100)}%`; }
+    if (pdfVar) { await YK.dosya(g.file.name); YK.el.querySelector('.yk-sayi').textContent = `${i + 1} / ${l.length}`; YK.oran(i / l.length); }
     (await karneMi(g.file) ? karne : diger).push(g);
     if (pdfVar) YK.birak(g.file.name);
   }
@@ -1662,40 +1755,74 @@ function pdfTablo(sayfalar) {
   return cikti;
 }
 
-/** Bazı programların (ör. K12) ürettiği Excel'de tablo boyutu yanlış yazılır ve yalnızca ilk satırlar okunur.
- *  Boyut, dosyadaki gerçek hücrelere göre yeniden hesaplanır. */
-function tabloBoyutunuDuzelt(ws) {
-  if (!ws) return;
-  let r1 = -1, c1 = -1;
-  for (const k in ws) {
-    if (k[0] === '!') continue;
-    const a = XLSX.utils.decode_cell(k);
-    if (a.r > r1) r1 = a.r;
-    if (a.c > c1) c1 = a.c;
-  }
-  if (r1 < 0) return;
-  const eski = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
-  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r1, eski.e.r), c: Math.max(c1, eski.e.c) } });
+/** Excel baytlarını sayfa sayfa düz metin satırlara çevirir. Arka plan işçisine metin olarak da gönderildiği için
+ *  dışarıdaki hiçbir şeyi kullanmaz; Excel kütüphanesi parametreyle gelir. */
+function excelCoz(X, veri) {
+  // Bazı programların (ör. K12) ürettiği Excel'de tablo boyutu yanlış yazılır ve yalnızca ilk satırlar okunur.
+  // Boyut, dosyadaki gerçek hücrelere göre yeniden hesaplanır.
+  const boyutDuzelt = ws => {
+    if (!ws) return;
+    let r1 = -1, c1 = -1;
+    for (const k in ws) {
+      if (k[0] === '!') continue;
+      const a = X.utils.decode_cell(k);
+      if (a.r > r1) r1 = a.r;
+      if (a.c > c1) c1 = a.c;
+    }
+    if (r1 < 0) return;
+    const eski = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+    ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r1, eski.e.r), c: Math.max(c1, eski.e.c) } });
+  };
+  const wb = X.read(veri, { type: 'array' });
+  wb.SheetNames.forEach(ad => boyutDuzelt(wb.Sheets[ad]));
+  return wb.SheetNames.map(ad => ({
+    sayfa: ad,
+    satirlar: X.utils.sheet_to_json(wb.Sheets[ad], { header: 1, raw: false, defval: '' })
+      .map(row => row.map(c => String(c ?? '').trim())),
+  })).filter(s => s.satirlar.some(r => r.some(c => c !== '')));
 }
-function excelOku(file) {
+const EXCEL_ISCI_ESIK = 60 * 1024;   // daha küçük dosya zaten anında okunur
+let excelIsciSozu = null, excelIsNo = 0;
+/** Büyük Excel dosyaları işlemcinin arka plandaki çekirdeğinde okunur; ekranı çizen çekirdek boş kalır, yükleme
+ *  çubuğu takılmaz. İşçi kurulamıyorsa (bazı tarayıcılar engeller) null döner ve dosya eskisi gibi okunur. */
+function excelIscisi() {
+  return excelIsciSozu ||= (async () => {
+    const kod = document.getElementById('xlsxGom')?.textContent;
+    if (!kod || typeof Worker !== 'function') return null;
+    try {
+      const url = URL.createObjectURL(new Blob([kod, `
+;const excelCoz = ${excelCoz.toString()};
+self.onmessage = e => { const { no, veri } = e.data;
+  try { self.postMessage({ no, sayfalar: excelCoz(XLSX, veri) }); } catch (h) { self.postMessage({ no, hata: String(h && h.message || h) }); } };
+self.postMessage({ hazir: true });`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      const hazir = await new Promise(res => {
+        const t = setTimeout(() => res(false), 4000);
+        w.addEventListener('error', () => { clearTimeout(t); res(false); }, { once: true });
+        w.addEventListener('message', () => { clearTimeout(t); res(true); }, { once: true });
+      });
+      URL.revokeObjectURL(url);
+      if (!hazir) { w.terminate(); return null; }
+      return w;
+    } catch (e) { return null; }
+  })();
+}
+async function excelOku(file) {
   if (PDF_UZANTI.test(file.name)) return pdfOku(file);
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
-        wb.SheetNames.forEach(ad => tabloBoyutunuDuzelt(wb.Sheets[ad]));
-        const sayfalar = wb.SheetNames.map(ad => ({
-          sayfa: ad,
-          satirlar: XLSX.utils.sheet_to_json(wb.Sheets[ad], { header: 1, raw: false, defval: '' })
-            .map(row => row.map(c => String(c ?? '').trim())),
-        })).filter(s => s.satirlar.some(r => r.some(c => c !== '')));
-        res(sayfalar);
-      } catch (e) { rej(e); }
-    };
-    r.onerror = () => rej(r.error);
-    r.readAsArrayBuffer(file);
+  const veri = new Uint8Array(await file.arrayBuffer());
+  const w = veri.length > EXCEL_ISCI_ESIK ? await excelIscisi() : null;
+  if (!w) return excelCoz(XLSX, veri);
+  const no = ++excelIsNo;
+  const c = await new Promise(res => {
+    const bitir = x => { w.removeEventListener('message', al); w.removeEventListener('error', coktu); res(x); };
+    const al = e => { if (e.data.no === no) bitir(e.data); };
+    const coktu = () => bitir(null);
+    w.addEventListener('message', al); w.addEventListener('error', coktu);
+    w.postMessage({ no, veri });
   });
+  if (!c) { w.terminate(); excelIsciSozu = null; return excelCoz(XLSX, veri); }   // işçi çöktü: burada oku
+  if (c.hata) throw new Error(c.hata);
+  return c.sayfalar;
 }
 /** Başlık satırını bul (K12 dosyalarında üstte başlık/logo satırları olabilir). */
 function baslikSatiriBul(satirlar, alanlar) {
@@ -2373,8 +2500,10 @@ const YK = {
     l.forEach((li, i) => { li.hidden = i < l.length - 3; });   // yalnızca son 3 satır
     const biten = l.filter(li => li.className !== 'suruyor').length, top = Math.max(this.toplam, l.length);
     this.el.querySelector('.yk-sayi').textContent = top ? `${Math.min(biten, top)} / ${top}` : '';
-    this.el.querySelector('.yk-dolu').style.width = top ? `${Math.round(Math.min(biten, top) / top * 100)}%` : '0';
+    this.oran(top ? Math.min(biten, top) / top : 0);
   },
+  /** Çubuğu 0–1 arası orana getirir: genişlik değil kaydırma değişir (ekran kartında çalışır). */
+  oran(o) { this.el.querySelector('.yk-dolu').style.transform = `translateX(${Math.round(o * 100) - 100}%)`; },
   birak(ad) { const li = this.satirlar.get(ad); if (li) { li.remove(); this.satirlar.delete(ad); if (this.el) this.ciz(); } },   // satırı listeden çıkar
   kapat() { if (this.el) { this.el.remove(); this.el = null; this.satirlar = new Map(); } },
 };
@@ -3883,6 +4012,7 @@ function cizSinav() {
       <label>Tarih<input id="sTarih" type="date" value="${esc(s.tarih)}"></label>
       <label>Kurum türü<select id="sKurum">${KURUMLAR.map(k => opt(k.key, k.ad, k.key === kurumAl(s.kurum).key)).join('')}</select></label>
       <label>Sınav türü<select id="sTur">${SINAV_TURLERI.map(t => opt(t, t, t === sinavTuru(s))).join('')}</select></label>
+      <label>Yayın<select id="sYayin">${opt('', `Adından bul${yayinTahmin(s.ad) ? ` (${yayinTahmin(s.ad)})` : ' (bulunamadı)'}`, !s.yayin)}${S.yayinlar.map(y => opt(y, y, s.yayin === y)).join('')}${opt('-', 'Yayın yok', s.yayin === '-')}</select></label>
       <label>Sınıf seviyesi<select id="sSeviye">${opt('', 'Karışık')}${kurumAl(s.kurum).seviyeler.map(v => opt(v, seviyeAdi(v), v === s.seviye)).join('')}</select></label>
     </div>
     <div class="toolbar" style="margin-top:12px">
@@ -6616,6 +6746,7 @@ function kurumAyarCiz() {
         </span>${sonSinifVar ? '' : '<span class="muted small">(bu türde 12. sınıf / mezun yok)</span>'}</div>
     </div>`;
   }).join('');
+  yayinListesiCiz();
   const stl = $('#sinavTurListe');
   if (stl) stl.innerHTML = SINAV_TURLERI.map(t => {
     const n = S.sinavlar.filter(x => !x.ornek && sinavTuru(x) === t).length;
@@ -6983,6 +7114,7 @@ function olaylar() {
     else if (t.id === 'sTarih') s.tarih = t.value;
     else if (t.id === 'sKurum') { s.kurum = t.value; if (!kurumAl(s.kurum).seviyeler.includes(s.seviye)) s.seviye = ''; }
     else if (t.id === 'sSeviye') s.seviye = t.value;
+    else if (t.id === 'sYayin') { if (t.value) s.yayin = t.value; else delete s.yayin; }
     else if (t.id === 'anahtarDosya') { const f = t.files[0]; t.value = ''; if (f) anahtarIceAktar(s, f); return; }
     else if (t.dataset.q !== undefined) {
       const q = s.sorular[+t.dataset.q];
@@ -7152,6 +7284,8 @@ function olaylar() {
   $('#btnKurumTuruEkle').onclick = kurumTuruEkle;
   $('#btnSinavTuruEkle').onclick = sinavTuruEkle;
   $('#yeniSinavTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sinavTuruEkle(); } });
+  $('#btnYayinEkle').onclick = yayinEkle;
+  $('#yeniYayin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); yayinEkle(); } });
   $('#yeniKurumTuru').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kurumTuruEkle(); } });
   $('#btnSeviyeEkle').onclick = seviyeEkle;
   $('#yeniSeviye').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); seviyeEkle(); } });
@@ -7164,6 +7298,8 @@ function olaylar() {
     const ts = e.target.closest('[data-tur-sil]'); if (ts) { kurumTuruSil(ts.dataset.turSil); return; }
     const sd = e.target.closest('[data-stur-duz]'); if (sd) { sinavTuruDuzenle(sd.dataset.sturDuz); return; }
     const ss = e.target.closest('[data-stur-sil]'); if (ss) { sinavTuruSil(ss.dataset.sturSil); return; }
+    const yd = e.target.closest('[data-yayin-duz]'); if (yd) { yayinDuzenle(yd.dataset.yayinDuz); return; }
+    const ys = e.target.closest('[data-yayin-sil]'); if (ys) { yayinSil(ys.dataset.yayinSil); return; }
     const sv = e.target.closest('[data-seviye-sil]'); if (sv) { seviyeSil(sv.dataset.seviyeSil); return; }
     if (e.target.closest('[data-kurum-duzenle]')) { sekmeAc('ayar'); setTimeout(() => $('#kurumKart').scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }), 50); }
   });
@@ -8167,7 +8303,7 @@ async function oyunOlta() {
   kareDongusu(() => {
     const [x, y] = imlec();
     oKoy(bal, x - 22, y, 0);
-    ip.style.transform = `translate(${x - 1}px, 0px)`; ip.style.height = Math.max(0, y + 4) + 'px';
+    ip.style.transform = `translate(${x - 1}px, calc(${Math.max(0, y + 4)}px - 100vh))`;   // ip hep aynı boyda, yukarıdan sarkar
   });
   // Balığın altındaki zıplama noktası (patiler balığın hizasında)
   const altNokta = (fx, fy, sol) => patiKonumu(fx, Math.min(ekran().h - KH - 6, fy + 70) + ON_PATI_Y, sol);
@@ -9595,7 +9731,7 @@ function haftaOlaylari() {
   function haftaHedefGoster(x, y) {
     const o = haftaOgr(); if (!o || !hpSur?.g) return;
     const v = haftaVeri(o.id);
-    hpSur.g.style.left = (x + 12) + 'px'; hpSur.g.style.top = (y + 8) + 'px';
+    hpSur.g.style.transform = `translate(${x + 12}px, ${y + 8}px)`;
     const hedef = document.elementFromPoint(x, y)?.closest('.hg-alan');
     $$('.hg-alan.uzerinde').forEach(x => { if (x !== hedef) x.classList.remove('uzerinde'); });
     if (hedef) {
