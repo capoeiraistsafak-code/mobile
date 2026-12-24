@@ -984,7 +984,7 @@
       gov.rotation.z = yaw * 0.45;                                  // kürekçi çekişte geriye (başa) yaslanır
       o.updateMatrixWorld(true);
       kurek.forEach(({ k, sz }, i) => { const H = gov.worldToLocal(k.localToWorld(v3(0, 0, -sz * 0.6))); INSAN.kolIK(...kol[i], v3(-0.008, 0.49, -sz * 0.175), H, v3(-0.2, -1, -sz * 0.5)); }); };   // dirsekten bükülen kol, küreğin sapını tutar
-    a.cek(0.3);
+    a.cek(0.3); a.kurek = kurek; if (ops.bos) T.removeFromParent();   /* bos: kürekçisiz kayık */
     // SU GİRMEZ MASKESİ: gövdenin su çizgisindeki kesiti; görünmez, yalnız şablon tamponuna (stencil) 1 yazar. Akan su bu bölgede çizilmez → kayığın içinde su görünmez.
     { const sag = [], sol = [];
       for (let i = 0; i <= NS; i++) { const u = i / NS; if (alt(u) >= SU) continue; let lo = 0, hi = 1;   // bu kesitte gövdenin su çizgisini (y = SU) yarılayarak bul
