@@ -31,11 +31,20 @@ window.YZIsci?.dinle((o) => {
   if (o.tip === "adim") GERCEK_EGITIM.ekle(o);
 });
 
+/** Sinir ağlarının hesaplandığı yer, okunur adıyla. Sürücü yoksa tarayıcı ekran kartını işlemcide taklit eder. */
+function yzMotorAdi() {
+  if (!YZ.backend) return "–";
+  if (YZ.backend !== "webgl") return "İşlemci (ekran kartı kullanılamadı; eğitim yavaş olur)";
+  if (/swiftshader|llvmpipe|softpipe|basic render/i.test(YZ.kart || "")) return "İşlemci (tarayıcı ekran kartını taklit ediyor; tarayıcı ayarlarından donanım hızlandırmayı açın)";
+  const ad = /ANGLE \([^,]*, ([^,(]+)/.exec(YZ.kart || "")?.[1] || YZ.kart || "";
+  return `Ekran kartı${ad ? ` (${ad.trim()})` : " (WebGL)"}`;
+}
+
 /** Kayıtlı modeli (yoksa başlangıç modelini) işçiye yükletir. */
 async function yzYukle() {
   if (!yzVar()) return;
   try {
-    if (!YZ.backend) YZ.backend = (await isci("hazirla", { baslangic: window.YZ_BASLANGIC })).backend;
+    if (!YZ.backend) ({ backend: YZ.backend, kart: YZ.kart } = await isci("hazirla", { baslangic: window.YZ_BASLANGIC }));
     const kayit = await DB.req("kv", "readonly", (st) => st.get("yzModel"));
     await isci("yukle", { kayit: kayit?.isaret ? kayit : null });
     YZ.bilgi = kayit?.isaret ? kayit : { surum: 0, gecmis: [], baslangic: true };
@@ -164,21 +173,6 @@ async function ogrSeviyeOlc() {
   return d;
 }
 
-/** Mürekkep maskesinin bir bölgesini PaddleOCR'nin okuyacağı resme çevirir (beyaz kâğıt, siyah yazı). */
-function bolgeResmi(ink, b) {
-  const x0 = Math.max(0, Math.round(b.x0)), y0 = Math.max(0, Math.round(b.y0));
-  const w = Math.min(ink.cols, Math.round(b.x1)) - x0, h = Math.min(ink.rows, Math.round(b.y1)) - y0;
-  if (w < 4 || h < 4) return null;
-  const d = new ImageData(w, h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const v = ink.data[(y0 + y) * ink.cols + x0 + x] ? 0 : 255;
-      const i = (y * w + x) * 4;
-      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
-      d.data[i + 3] = 255;
-    }
-  return d;
-}
 /** PaddleOCR yazılı cevabı bütün olarak okur; kendi ağımızdan daha iyi okuduysa onun okuması kullanılır. */
 async function paddleCevapOku(r) {
   try {
@@ -882,36 +876,10 @@ function egitimSayfalariniYazdir() {
 
 /** Doldurulmuş eğitim sayfası → her dolu kutudan bir örnek. Eğitim sayfası değilse null. */
 async function egitimSayfasiOku(blob) {
-  await cvHazir;
-  const ogr = await griMat(blob, { maxSide: STUDENT_MAX_SIDE });
-  const tm = [];
-  for (const s of EGITIM_SAYFALARI) tm.push(await griMat(await egitimSablonu(s), { width: PAGE_WIDTH }));
-  return scope((keep) => {
-    keep(ogr);
-    tm.forEach(keep);
-    const stud = keep(duzle(ogr, keep));
-    let best = null;
-    EGITIM_SAYFALARI.forEach((s, i) => {
-      const h = oturt(tm[i], stud, keep);
-      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { s, h, tmpl: tm[i] };
-    });
-    if (!best || best.h.inliers < T.minPageMatch) return null;
-    const { ink } = elYazisiAyir(stud, best.tmpl, best.h.H, keep);
-    const bul = best.s.tur === "rakam" ? YapayZeka.rakamlariBul : YapayZeka.harfleriBul;
-    const ornekler = [];
-    let karisik = 0;
-    for (const k of egitimDuzeni(best.s).kutular) {
-      const ic = { x0: k.x0 + 7, y0: k.y0 + 7, x1: k.x1 - 7, y1: k.y1 - 7 };
-      const parcalar = bul(ink.data, ink.cols, ink.rows, ic);
-      if (!parcalar.length) continue; // boş kutu
-      if (parcalar.length > 1) {
-        karisik++; // kutuda birden çok şey var: emin olunamaz, atlanır
-        continue;
-      }
-      ornekler.push({ tur: best.s.tur, x: parcalar[0].x, y: best.s.tur === "rakam" ? +k.ch : YapayZeka.harfSinifi(k.ch), etiket: k.ch });
-    }
-    return { sayfa: best.s, ornekler, karisik };
-  });
+  const sayfalar = [];
+  for (const s of EGITIM_SAYFALARI) sayfalar.push({ ...FotoIsci.sayfa({ id: s.kod, sablon: await egitimSablonu(s) }), tur: s.tur, kutular: egitimDuzeni(s).kutular });
+  const r = await FotoIsci.cagir("egitimSayfasi", { foto: blob, sayfalar });
+  return r && { sayfa: EGITIM_SAYFALARI.find((s) => s.kod === r.kod), ornekler: r.ornekler, karisik: r.karisik };
 }
 
 /** Tek kelime/sayı yazılmış resim → her harf/rakam bir örnek (parça sayısı tutmazsa hata). */
@@ -926,27 +894,8 @@ async function etiketliResimOku(blob, metin) {
   return { ornekler: parcalar.map((p, i) => ({ tur: sayi ? "rakam" : "harf", x: p.x, y: sayi ? +hedef[i] : YapayZeka.harfSinifi(hedef[i]), etiket: hedef[i] })) };
 }
 
-/** Bir resimdeki (fotoğraf ya da kalemle yazılmış sayfa satırı) harfleri/rakamları ayırır.
-    Kâğıdın rengi ne olursa olsun önce arka plan düzeltilir (duzle): kâğıt beyaz, yazı koyu olur. */
-async function resimParcalari(blob, sayi, adet) {
-  await cvHazir;
-  const gray = await griMat(blob, { maxSide: 1600 });
-  return scope((keep) => {
-    keep(gray);
-    const flat = keep(duzle(gray, keep));
-    const ink = keep(new cv.Mat());
-    cv.threshold(flat, ink, 150, 255, cv.THRESH_BINARY_INV);
-    cv.morphologyEx(ink, ink, cv.MORPH_OPEN, keep(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(2, 2))));
-    const W = ink.cols;
-    const H = ink.rows;
-    const m = Math.round(Math.min(W, H) * 0.03); // fotoğraf kenarındaki gölgeler sayılmasın
-    const r = { x0: m, y0: m, x1: W - m, y1: H - m };
-    // adet verildiyse (doğru kelime biliniyor) parça sayısı tam o kadar olur.
-    // adet = 0: sayı bilinmiyor ama i/ö/ü noktaları yine harfine katılır.
-    if (adet != null) return YapayZeka.karakterleriAyir(ink.data, W, H, r, adet);
-    return (sayi ? YapayZeka.rakamlariBul : YapayZeka.harfleriBul)(ink.data, W, H, r);
-  });
-}
+/** Bir resimdeki harfleri/rakamları ayırır (fotoğraf işçisinde). adet: doğru kelime biliniyorsa harf sayısı. */
+const resimParcalari = (blob, sayi, adet) => FotoIsci.cagir("resimParcalari", { foto: blob, sayi, adet });
 /** Dosya adından resimde ne yazdığını çıkarır ("telif_2.jpg" → "telif"); anlaşılmazsa null. */
 function adindanMetin(ad) {
   let e = ad.replace(/\.[^.]+$/, "").trim().replace(/\s*\(\d+\)$/, "").replace(/^(.+?)[_\-\s]+\d+$/, "$1").trim();
@@ -997,7 +946,7 @@ async function dosyalardanOrnekler(dosyalar, mod = "oto") {
   DOSYA.isleniyor = true;
   const ozet = { sayfa: 0, etiketli: 0, harf: 0, rakam: 0, ayni: 0, karisik: 0, bekleyen: 0, atlanan: [] };
   try {
-    await cvHazir;
+    await FotoIsci.hazirla();
     const izler = new Set(list("yzOrnekler", (o) => o.iz).map((o) => o.iz));
     for (let n = 0; n < dosyalar.length; n++) {
       const f = dosyalar[n];

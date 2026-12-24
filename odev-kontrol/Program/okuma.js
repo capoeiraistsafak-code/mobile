@@ -494,28 +494,6 @@ function splitOverlaps(boxes) {
 // ---------------------------------------------------------------------------
 // FOTOĞRAF OKUMA (yerel yapay zekâ): OpenCV + Tesseract, ikisi de vendor klasöründe
 // ---------------------------------------------------------------------------
-let cv = null;
-// OpenCV (13 MB) açılışı bekletmez: ilk ekran çizildikten sonra boşta yüklenir; daha önce gerekirse hemen yüklenir.
-// "await cvHazir" her yerde aynı çalışır (cvHazir, ilk istendiğinde yüklemeyi başlatan bir söz gibidir).
-let cvSoz = null;
-const cvYukle = () => (cvSoz ||= Kutuphane.yukle("opencv").then(() => new Promise((resolve, reject) => {
-  const bitti = () => {
-    const m = window.cv;
-    if (!m) return reject(new Error("Resim işleme kütüphanesi (OpenCV) yüklenemedi."));
-    if (m instanceof Promise) m.then((x) => resolve((cv = x)));
-    else if (m.Mat) resolve((cv = m));
-    else {
-      m.onRuntimeInitialized = () => resolve((cv = m));
-      // Kütüphane programdan önce yüklendiyse hazır olduğu an kaçırılabilir: ara ara bak.
-      const t = setInterval(() => m.Mat && (clearInterval(t), resolve((cv = m))), 200);
-    }
-  };
-  bitti();
-}), () => {
-  throw new Error("Resim işleme kütüphanesi (OpenCV) yüklenemedi.");
-}));
-const cvHazir = { then: (a, b) => cvYukle().then(a, b), catch: (b) => cvYukle().catch(b) };
-
 // Yazı okuma motoru tamamen gömülü çalışır: çekirdek + Türkçe veri + işçi tek parça olarak başlatılır.
 let ocrP = null;
 function ocrMotoru() {
@@ -547,91 +525,6 @@ function ocrKur() {
   }
 }
 
-/** Ekrana nefes aldırır: ağır resim işleri parça parça yapılır, arada ekran çizilebilir (takılma olmaz). */
-const nefes = () => new Promise((r) => setTimeout(r, 0));
-/** scope'un adım adım (await ile) çalışan hâli: aradaki adımlarda ekran donmaz. */
-async function scopeAdim(fn) {
-  const mats = [];
-  const keep = (m) => (mats.push(m), m);
-  try {
-    return await fn(keep);
-  } catch (e) {
-    if (typeof e === "number" && cv.exceptionFromPtr) throw new Error(`OpenCV: ${cv.exceptionFromPtr(e).msg}`);
-    throw e;
-  } finally {
-    for (const m of mats) if (m && !m.isDeleted?.()) m.delete();
-  }
-}
-// Boş sayfa (şablon) hazırlığı her öğrenci için aynıdır: gri resim + ORB öznitelikleri sayfa başına BİR KEZ
-// hesaplanır ve saklanır. Şablon değişirse (başka Blob) yeniden hesaplanır. En çok 8 sayfa tutulur.
-const SABLON_ON = new Map(); // sayfaId → { blob, gray, kp, des }
-async function sablonHazir(p) {
-  const c = SABLON_ON.get(p.id);
-  if (c && c.blob === p.sablon) {
-    SABLON_ON.delete(p.id); // en son kullanılan sona
-    SABLON_ON.set(p.id, c);
-    return c;
-  }
-  if (c) sablonBirak(p.id);
-  const gray = await griMat(p.sablon, { width: PAGE_WIDTH });
-  const orb = new cv.ORB(4000);
-  const kp = new cv.KeyPointVector();
-  const des = new cv.Mat();
-  const bos = new cv.Mat();
-  orb.detectAndCompute(gray, bos, kp, des);
-  orb.delete();
-  bos.delete();
-  const yeni = { blob: p.sablon, gray, kp, des };
-  SABLON_ON.set(p.id, yeni);
-  while (SABLON_ON.size > 8) sablonBirak(SABLON_ON.keys().next().value);
-  return yeni;
-}
-function sablonBirak(id) {
-  const c = SABLON_ON.get(id);
-  if (!c) return;
-  for (const m of [c.gray, c.kp, c.des]) if (m && !m.isDeleted?.()) m.delete();
-  SABLON_ON.delete(id);
-}
-
-function scope(fn) {
-  const mats = [];
-  const keep = (m) => (mats.push(m), m);
-  try {
-    return fn(keep);
-  } catch (e) {
-    if (typeof e === "number" && cv.exceptionFromPtr) throw new Error(`OpenCV: ${cv.exceptionFromPtr(e).msg}`);
-    throw e;
-  } finally {
-    for (const m of mats) if (m && !m.isDeleted?.()) m.delete();
-  }
-}
-
-async function griMat(blob, { width, maxSide }) {
-  const bmp = await Resim.ac(blob);
-  const c = Resim.olcekle(bmp, { genislik: width, enUzun: maxSide, okunacak: true });
-  bmp.close?.();
-  const rgba = cv.matFromImageData(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height));
-  const gray = new cv.Mat();
-  cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
-  rgba.delete();
-  return gray;
-}
-
-/** Işık farklarını düzeltir: kağıt beyaz, yazı koyu. */
-function duzle(gray, keep) {
-  const k = Math.max(15, Math.round(Math.max(gray.cols, gray.rows) / 60) | 1);
-  const bg = keep(new cv.Mat());
-  cv.dilate(gray, bg, keep(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(k, k))));
-  cv.GaussianBlur(bg, bg, new cv.Size(k * 2 + 1, k * 2 + 1), 0);
-  const out = new cv.Mat();
-  cv.divide(gray, bg, out, 255);
-  return out;
-}
-function matTuval(mat) {
-  const c = Resim.tuval(1, 1);
-  cv.imshow(c, mat);
-  return c;
-}
 const tuvalBlob = Resim.blob;
 const fotoKucult = (blob, maxSide = 2400) => Resim.kucult(blob, maxSide);
 
@@ -649,206 +542,28 @@ async function kelimeler(tuval) {
 
 /** Boş sayfa fotoğrafı → şablon + sorular ve şık kutuları. */
 async function bosSayfaOku(foto) {
-  await cvHazir;
-  const gray = await griMat(foto, { width: PAGE_WIDTH });
-  const { tuval, W, H } = scope((keep) => {
-    keep(gray);
-    const flat = keep(duzle(gray, keep));
-    return { tuval: matTuval(flat), W: flat.cols, H: flat.rows };
-  });
+  const { sablon, W, H } = await FotoIsci.cagir("bosSayfa", { foto });
+  const tuval = await Resim.ac(sablon);
   const words = await kelimeler(tuval);
+  tuval.close?.();
   const sorular = detectQuestions(words, W, H);
   const iyi = words.filter((w) => w.conf > 30 && w.text.trim().length > 1);
   const ustY = Math.min(...iyi.map((w) => w.y0));
   const baslik = iyi.filter((w) => w.y0 < ustY + 25).sort((a, b) => a.x0 - b.x0).map((w) => w.text).join(" ").slice(0, 120);
-  return { sablon: await tuvalBlob(tuval, "image/png"), genislik: W, yukseklik: H, sorular, baslik };
+  return { sablon, genislik: W, yukseklik: H, sorular, baslik };
 }
 
-function ozellikler(img, keep) {
-  const orb = keep(new cv.ORB(4000));
-  const kp = keep(new cv.KeyPointVector());
-  const des = keep(new cv.Mat());
-  orb.detectAndCompute(img, keep(new cv.Mat()), kp, des);
-  return { kp, des };
-}
-/** Fotoğrafı şablona oturtan dönüşüm; inliers = resim benzerliği (ortak nokta sayısı).
-    tmpl: gri Mat ya da önceden hazırlanmış şablon ({ kp, des }). b: öğrencinin öznitelikleri verilirse yeniden hesaplanmaz. */
-function oturt(tmpl, stud, keep, b = null) {
-  const a = tmpl.des ? tmpl : ozellikler(tmpl, keep);
-  b ||= ozellikler(stud, keep);
-  if (a.des.rows < 10 || b.des.rows < 10) return null;
-  const bf = keep(new cv.BFMatcher(cv.NORM_HAMMING, false));
-  const knn = keep(new cv.DMatchVectorVector());
-  bf.knnMatch(b.des, a.des, knn, 2);
-  const src = [];
-  const dst = [];
-  for (let i = 0; i < knn.size(); i++) {
-    const m = knn.get(i);
-    if (m.size() < 2) continue;
-    const m0 = m.get(0);
-    if (m0.distance < 0.75 * m.get(1).distance) {
-      const p = b.kp.get(m0.queryIdx).pt;
-      const q = a.kp.get(m0.trainIdx).pt;
-      src.push(p.x, p.y);
-      dst.push(q.x, q.y);
-    }
-  }
-  const n = src.length / 2;
-  if (n < 12) return { H: null, inliers: 0 };
-  const mask = keep(new cv.Mat());
-  const H = cv.findHomography(keep(cv.matFromArray(n, 1, cv.CV_32FC2, src)), keep(cv.matFromArray(n, 1, cv.CV_32FC2, dst)), cv.RANSAC, 4, mask);
-  if (H.empty()) {
-    H.delete();
-    return { H: null, inliers: 0 };
-  }
-  return { H: keep(H), inliers: cv.countNonZero(mask) };
-}
+/** İki fotoğraf aynı sayfa mı: havuzdaki en benzer boş sayfa { id, puan }. */
+const enBenzerSayfa = (foto, sayfalar) => FotoIsci.cagir("enBenzer", { foto, sayfalar: sayfalar.map(FotoIsci.sayfa) });
 
-async function enBenzerSayfa(foto, sayfalar) {
-  await cvHazir;
-  const img = await griMat(foto, { width: PAGE_WIDTH });
-  let best = { id: null, puan: 0 };
-  await scopeAdim(async (keep) => {
-    keep(img);
-    const oz = ozellikler(img, keep); // fotoğrafın öznitelikleri bir kez
-    for (const p of sayfalar) {
-      const sb = await sablonHazir(p);
-      const h = oturt(sb, img, keep, oz);
-      if (h?.inliers > best.puan) best = { id: p.id, puan: h.inliers };
-      await nefes();
-    }
-  });
-  return best;
-}
-
-const alan = (r) => (r.x1 - r.x0) * (r.y1 - r.y0);
-function murekkep(ink, r) {
-  const x0 = Math.max(0, Math.min(ink.cols - 1, r.x0));
-  const y0 = Math.max(0, Math.min(ink.rows - 1, r.y0));
-  const x1 = Math.max(x0 + 1, Math.min(ink.cols, r.x1));
-  const y1 = Math.max(y0 + 1, Math.min(ink.rows, r.y1));
-  const roi = ink.roi(new cv.Rect(x0, y0, x1 - x0, y1 - y0));
-  const n = cv.countNonZero(roi);
-  roi.delete();
-  return n;
-}
-
-/** Fotoğrafı şablona oturtur; el yazısı = fotoğrafta olup boş sayfada olmayan koyu izler. */
-function elYazisiAyir(stud, tmpl, H, keep) {
-  const size = new cv.Size(tmpl.cols, tmpl.rows);
-  const warped = keep(new cv.Mat());
-  cv.warpPerspective(stud, warped, H, size, cv.INTER_LINEAR, cv.BORDER_CONSTANT, new cv.Scalar(255));
-  const valid = keep(new cv.Mat());
-  cv.warpPerspective(keep(new cv.Mat(stud.rows, stud.cols, cv.CV_8UC1, new cv.Scalar(255))), valid, H, size, cv.INTER_NEAREST, cv.BORDER_CONSTANT, new cv.Scalar(0));
-  cv.erode(valid, valid, keep(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(9, 9))));
-  const tmin = keep(new cv.Mat());
-  cv.erode(tmpl, tmin, keep(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(T.printTolerancePx, T.printTolerancePx))));
-  const diff = keep(new cv.Mat());
-  cv.subtract(tmin, warped, diff);
-  const ink = keep(new cv.Mat());
-  cv.threshold(diff, ink, T.inkDarkness, 255, cv.THRESH_BINARY);
-  cv.bitwise_and(ink, valid, ink);
-  cv.morphologyEx(ink, ink, cv.MORPH_OPEN, keep(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(2, 2))));
-  return { warped, ink };
-}
-
-/** Öğrenci fotoğrafını ödevin boş sayfalarından birine oturtur, el yazısını ayırır, cevapları okur. */
+/** Öğrenci fotoğrafını ödevin boş sayfalarından birine oturtur, el yazısını ayırır, cevapları okur.
+    Resim hesabı fotoğraf işçisinde (işlemci, arka plan); harfleri/rakamları tanımak yapay zekâ işçisinde (ekran kartı). */
 async function ogrenciSayfasiOku(foto, sayfalar) {
-  await cvHazir;
-  const studGray = await griMat(foto, { maxSide: STUDENT_MAX_SIDE });
-  const tmpls = [];
-  for (const p of sayfalar) tmpls.push(await sablonHazir(p)); // boş sayfalar: bir kez hazırlanır, saklanır
-  // Adım adım: her ağır adımdan sonra ekran çizilebilir (fotoğraf okunurken program donmaz).
-  const r = await scopeAdim(async (keep) => {
-    keep(studGray);
-    await nefes();
-    const stud = keep(duzle(studGray, keep));
-    await nefes();
-    const oz = ozellikler(stud, keep); // fotoğrafın öznitelikleri bir kez (her sayfa için yeniden değil)
-    await nefes();
-    let best = null;
-    for (let i = 0; i < sayfalar.length; i++) {
-      const h = oturt(tmpls[i], stud, keep, oz);
-      if (h?.H && (!best || h.inliers > best.h.inliers)) best = { p: sayfalar[i], h, tmpl: tmpls[i].gray };
-      await nefes();
-    }
-    if (!best || best.h.inliers < T.minPageMatch) return { eslesti: false };
-    const { p, h, tmpl } = best;
-    const { warped, ink } = elYazisiAyir(stud, tmpl, h.H, keep);
-    await nefes();
-    const sayfaMurekkep = cv.countNonZero(ink) / (ink.rows * ink.cols);
-
-    // Yapay zekâ için: her şıkkın görüntüsü ve yazılı cevap alanlarındaki rakamlar.
-    const yzVeri = window.YapayZeka
-      ? p.sorular.map((q) =>
-          q.tip === "yazili"
-            ? {
-                no: q.no,
-                kelime: kelimeSorusu(q),
-                parcalar: (kelimeSorusu(q) ? YapayZeka.harfleriBul : YapayZeka.rakamlariBul)(ink.data, ink.cols, ink.rows, q.bolge),
-                // PaddleOCR için cevap alanının resmi (beyaz üstüne siyah yazı) ve doğru cevabın harf sayısına göre ayrılmış hâli
-                resim: window.PaddleOkuyucu ? bolgeResmi(ink, q.bolge) : null,
-                ayrik: kelimeSorusu(q) && q.dogruCevap ? YapayZeka.karakterleriAyir(ink.data, ink.cols, ink.rows, q.bolge, YapayZeka.sadeKelime(q.dogruCevap).length) : null,
-              }
-            : { no: q.no, kirp: Object.fromEntries(q.siklar.map((o) => [o.letter, YapayZeka.isaretKirp(ink.data, ink.cols, ink.rows, o.box)])) }
-        )
-      : [];
-    const cevaplar = p.sorular.map((q) => {
-      if (q.tip === "yazili") return { no: q.no, tip: "yazili", okunan: "", guven: 0, parcalar: [] };
-      const opt = q.siklar.map((o) => {
-        const n = murekkep(ink, o.box);
-        // İz, şık harfinin boyuna göre sabit bir alana oranlanır (uzun şık metni oranı düşürmesin; tik de okunsun).
-        const h = o.box.y1 - o.box.y0;
-        return { harf: o.letter, n, oran: n / (h * h * 2.5) };
-      });
-      const [bir, iki] = [...opt].sort((a, b) => b.oran - a.oran);
-      const toplam = opt.reduce((s, o) => s + o.n, 0);
-      let durum = "none";
-      let isaret = null;
-      if (bir && bir.oran >= T.markMinRatio) {
-        if (iki && iki.oran >= T.markMultiMin && iki.oran > bir.oran * T.markRivalRatio) durum = "multi";
-        else {
-          durum = "ok";
-          isaret = bir.harf;
-        }
-      }
-      // Soru alanının üstünde aynı sütunda yazılı cevap sorusu varsa, onun alanı ve üstü bu sorudan sayılmaz.
-      const bolge = { ...q.bolge };
-      const sikUst = Math.min(...q.siklar.map((o) => o.box.y0));
-      for (const y of p.sorular.filter((x) => x.tip === "yazili")) {
-        const yatayOrtak = Math.min(y.bolge.x1, bolge.x1) - Math.max(y.bolge.x0, bolge.x0);
-        if (yatayOrtak > 0 && y.bolge.y1 <= sikUst && y.bolge.y1 > bolge.y0) bolge.y0 = y.bolge.y1 + 4;
-      }
-      const bolgeAlani = alan(bolge) - q.siklar.reduce((s, o) => s + alan(o.box), 0);
-      const islemOrani = Math.max(0, murekkep(ink, bolge) - toplam) / Math.max(1, bolgeAlani);
-      return {
-        no: q.no,
-        isaret,
-        durum,
-        pay: toplam ? (bir?.n ?? 0) / toplam : 0,
-        oranlar: Object.fromEntries(opt.map((o) => [o.harf, Math.round(o.oran * 1000) / 1000])),
-        islemOrani,
-        islem: islemOrani >= T.workMinRatio,
-      };
-    });
-    // Görsel: oturtulmuş sayfa, el yazısı maviye boyalı.
-    const rgba = keep(new cv.Mat());
-    cv.cvtColor(warped, rgba, cv.COLOR_GRAY2RGBA);
-    const d = rgba.data;
-    const m = ink.data;
-    for (let i = 0; i < m.length; i++)
-      if (m[i]) {
-        d[i * 4] = 20;
-        d[i * 4 + 1] = 90;
-        d[i * 4 + 2] = 230;
-      }
-    return { eslesti: true, sayfaId: p.id, puan: h.inliers, sayfaMurekkep, cevaplar, yzVeri, sorular: p.sorular, tuval: matTuval(rgba) };
-  });
+  const r = await FotoIsci.cagir("ogrenciSayfasi", { foto, sayfalar: sayfalar.map(FotoIsci.sayfa), yz: !!window.YapayZeka, resimli: !!window.PaddleOkuyucu });
   if (r.eslesti) {
-    r.kaplama = await tuvalBlob(r.tuval, "image/jpeg", 0.8);
+    r.sorular = sayfalar.find((p) => p.id === r.sayfaId).sorular;
     await yzOku(r);
     await paddleCevapOku(r);
   }
-  delete r.tuval;
   return r;
 }

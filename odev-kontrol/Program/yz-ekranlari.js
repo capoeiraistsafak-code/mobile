@@ -558,7 +558,7 @@ EKRAN.yzegitim = (el) => {
     <div class="card"><h2>📈 Gerçek eğitimler (canlı)</h2>
       <p class="small muted" style="margin-top:0">"Şimdi eğit" ya da program boştayken kendiliğinden yapılan <b>gerçek</b> eğitimlerin her adımı burada çizilir. Kayıp düştükçe ağ öğreniyor demektir. Eğitim arka planda ayrı bir iş parçacığında yürür; program yavaşlamaz.</p>
       <div id="yzeGercek"></div>
-      <p class="small muted">Hesap motoru: <b>${YZ.backend === "webgl" ? "Ekran kartı (WebGL)" : YZ.backend ? "İşlemci (CPU)" : "–"}</b> · Arka plan işçisi (Web Worker)</p></div>`;
+      <p class="small muted">Hesap motoru: <b>${esc(yzMotorAdi())}</b> · Arka planda çalışır</p></div>`;
   el.querySelectorAll("[data-yzetur]").forEach((b) =>
     b.addEventListener("click", async () => {
       if (YZE.tur === b.dataset.yzetur) return;

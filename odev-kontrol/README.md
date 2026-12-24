@@ -279,15 +279,28 @@ Program aynı işi birden çok yerde yapmasın, hafif ve akıcı çalışsın di
 | `ekran.js` | Yeniden çizimde aynı resim aynı adresi alır (titremez, yeniden çözülmez); eğitim ilerlemesi gibi canlı alanlar sayfanın geri kalanı çizilmeden güncellenir. |
 | `ekran-kilidi.js` | Üstteki "Tam ekran" düğmesinin yanındaki ekran döndürme kilidi (Fizik Oyunları ile aynı dosya). Desteklemeyen cihazda açıklama gösterir. |
 
+**Hangi iş hangi donanımda çalışır**
+
+| İş | Donanım | Neden |
+|---|---|---|
+| Sinir ağları: okuma ve eğitim (TensorFlow) | **Ekran kartı** (WebGL), arka plan | Eğitim işlemciden 5–12 kat hızlı. Ekran kartı kullanılamazsa işlemciye geçer. Açılıştan sonra boşta ısıtılır, ilk okuma beklemez. |
+| Ekranın çizimi, kalem çizgileri, geçişler | **Ekran kartı** (tarayıcı yönetir) | Tarayıcı uygun gördüğünü ekran kartında çizer. |
+| Fotoğraf hesabı (OpenCV) | **İşlemci**, arka plan (`foto-isci.js`) | Kütüphanenin ekran kartı sürümü yok. Ana akışta çalışmadığı için ekran donmaz. |
+| PaddleOCR, Tesseract | **İşlemci**, arka plan | Programdaki sürümleri işlemci için derlenmiş. |
+| Excel okuma | **İşlemci**, arka plan | Metin işi; ekran kartına uygun değil. |
+| Kayıtlar, puanlama, analiz, PDF sayfalarını resme çevirme | **İşlemci**, ana akış | Kayıt ve puanlama birkaç milisaniye sürer; PDF yalnız eğitim dosyası eklerken kullanılır. |
+
+Hesap motorunun adı **YZ Eğitimi** sekmesinin altında yazar. Orada "taklit ediyor" yazıyorsa tarayıcının donanım hızlandırma ayarı kapalıdır.
+
 **Program/ (sırayla yüklenir, her biri öncekileri kullanır)**
 
-`temel.js` (ayarlar, kayıt, yardımcılar) → `okuma.js` (Excel, sayfa düzeni, fotoğraf okuma) → `ogrenme.js` (yapay zekâ, öğretmen → öğrenci, boşta eğitim, derleme) → `isler.js` (iş sırası, puanlama, örnek veriler) → `ekranlar.js` → `yz-ekranlari.js` → `ayarlar.js` (yedek, Ayarlar) → `app.js` (açılış). El Yazısı (`el-yazisi.js`) ve Kalem modu (`kalem.js`) en son yüklenir.
+`temel.js` (ayarlar, kayıt, yardımcılar) → `foto-isci.js` (fotoğraf hesabı, arka planda) → `okuma.js` (Excel, sayfa düzeni, fotoğraf okuma) → `ogrenme.js` (yapay zekâ, öğretmen → öğrenci, boşta eğitim, derleme) → `isler.js` (iş sırası, puanlama, örnek veriler) → `ekranlar.js` → `yz-ekranlari.js` → `ayarlar.js` (yedek, Ayarlar) → `app.js` (açılış). El Yazısı (`el-yazisi.js`) ve Kalem modu (`kalem.js`) en son yüklenir.
 
 Ölçüm (tek dosya, aynı bilgisayar): ilk ekran 1,6 sn → 0,7 sn; açılıştaki bellek 123 MB → 16 MB. Tablette fark daha da belirgindir.
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 43 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 44 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
 
 ## Bilinen sınırlar
 

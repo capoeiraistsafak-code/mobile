@@ -139,6 +139,18 @@ function YZ_ISCI() {
   }
   let DEMO = null; // canlı eğitim gösterisi: asıl ağın KOPYASI üzerinde
 
+  /** Hesabı yapan ekran kartının adı (tarayıcı söylüyorsa). */
+  function kartAdi() {
+    try {
+      const g = new OffscreenCanvas(1, 1).getContext("webgl");
+      const e = g.getExtension("WEBGL_debug_renderer_info");
+      const ad = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+      g.getExtension("WEBGL_lose_context")?.loseContext();
+      return ad;
+    } catch (e) {
+      return "";
+    }
+  }
   const ISLER = {
     async hazirla({ baslangic }) {
       BAS = baslangic;
@@ -150,8 +162,17 @@ function YZ_ISCI() {
       }
       if (!ok) await tf.setBackend("cpu");
       await tf.ready();
-      return { backend: tf.getBackend() };
+      return { backend: tf.getBackend(), kart: tf.getBackend() === "webgl" ? kartAdi() : null };
     },
+    /** Ekran kartı ilk kullanımda programlarını derler (0,5-1,5 sn). Boştayken bir kez yapılır; ilk okuma beklemez. */
+    isit: () =>
+      kullan(async () => {
+        const bos = (n, boy) => Array.from({ length: n }, () => new Uint8Array(boy));
+        for (const n of [4, 5]) await Y.isaretTahmin(M.isaret, bos(n, 24 * 48));
+        await Y.rakamTahmin(M.rakam, bos(1, 28 * 28));
+        if (M.harf) await Y.harfTahmin(M.harf, bos(1, 28 * 28));
+        return true;
+      }),
     async yukle({ kayit }) {
       const k = kayit?.isaret ? kayit : BAS;
       const yeni = { isaret: await Y.modelAc(k.isaret), rakam: await Y.modelAc(k.rakam) };

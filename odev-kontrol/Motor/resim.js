@@ -13,13 +13,14 @@
    tek yerde. Fotoğraf okuma, El Yazısı, PDF, yapay zekâ ekranları ve kelime resmi hep bunları kullanır.
    Kullanım: Resim.tuval(w, h, { zemin: "#fff" })  ·  await Resim.ac(blob)  ·  Resim.olcekle(kaynak, { enUzun })
              await Resim.blob(tuval, "image/png")  ·  await Resim.kucult(blob, 2400)  ·  Resim.gridenAdres(veri, w, h) */
-(function () {
+// Fabrika: aynı kod hem sayfada hem fotoğraf işçisinde (Program/foto-isci.js) çalışır.
+function ResimFabrika() {
   "use strict";
   /** Yeni tuval. hafif: ekranda gösterilmeyecekse OffscreenCanvas (daha hızlı). zemin: arka plan rengi. */
   function tuval(w, h, { zemin = null, hafif = false } = {}) {
     w = Math.max(1, Math.round(w));
     h = Math.max(1, Math.round(h));
-    const c = hafif && typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const c = (hafif || typeof document === "undefined") && typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
     if (zemin) {
       const g = c.getContext("2d");
       g.fillStyle = zemin;
@@ -68,5 +69,6 @@
     return c;
   }
   const gridenAdres = (veri, w, h, renk) => griden(veri, w, h, renk).toDataURL();
-  window.Resim = { tuval, ac, olcekle, blob, kucult, griden, gridenAdres };
-})();
+  return { tuval, ac, olcekle, blob, kucult, griden, gridenAdres };
+}
+window.Resim = ResimFabrika();
