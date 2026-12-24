@@ -49,13 +49,13 @@
   function boru(C, sr, su, yc, kap) { const n = C.length, S = yc > .12 ? 10 : 8, V = new Float32Array(n * S * 3), N = new Float32Array(n * S * 3), I = []; let q = 0; for (let i = 0; i < n; i++) { const c = C[i]; for (let j = 0; j < S; j++, q += 3) { const a = j / S * 2 * PI, x = Math.cos(a), y = Math.sin(a), A = sr + x * yc, B = su + y * yc; N[q] = c.r.x * x + c.u.x * y; N[q + 1] = c.r.y * x + c.u.y * y; N[q + 2] = c.r.z * x + c.u.z * y; V[q] = c.p.x + c.r.x * A + c.u.x * B; V[q + 1] = c.p.y + c.r.y * A + c.u.y * B; V[q + 2] = c.p.z + c.r.z * A + c.u.z * B; if (i < n - 1 || kap) { const a0 = i * S + j, a1 = i * S + (j + 1) % S, b0 = (i + 1) % n * S + j, b1 = (i + 1) % n * S + (j + 1) % S; I.push(a0, a1, b0, a1, b1, b0); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(I); return g; }
   const OMU = -.5;   // omurga borusunun ray düzleminden aşağıda oluşu (birim)
-  function pistCiz(o, Q) { if (o.ray) { o.g.remove(o.ray); o.ray.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } const g = o.ray = new THREE.Group(); o.g.add(g); const M = o.mat, C = []; for (let i = 0; i < Q.n; i += 4) C.push(cer(Q, i));
+  function pistCiz(o, Q) { if (o.ray) { o.g.remove(o.ray); o.ray.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } const g = o.ray = new THREE.Group(); o.g.add(g); const M = o.mat, C = []; const seyrek = o.sade ? i => Q.d.some(d => i * Q.ds > d.bas - 4 && i * Q.ds < d.son + 4) ? 4 : 8 : () => 4; for (let i = 0; i < Q.n; i += seyrek(i)) C.push(cer(Q, i));
     const ek = (ge, m) => { const q = new THREE.Mesh(ge, m); q.castShadow = q.receiveShadow = true; q.userData.dekor = true; g.add(q); return q; };
     ek(boru(C, IZ, 0, RR, true), M.ray); ek(boru(C, -IZ, 0, RR, true), M.ray); ek(boru(C, 0, OMU, .17, true), M.omu);
     // eşit aralıklı parçalar: her biri tek çizimde (InstancedMesh)
     const dizi = (ge, m, L) => { const q = new THREE.InstancedMesh(ge, m, Math.max(1, L.length)); q.count = L.length; L.forEach((k, i) => q.setMatrixAt(i, k)); q.castShadow = q.receiveShadow = true; q.userData.dekor = true; q.frustumCulled = false; g.add(q); return q; }, yer = (c, r = 0, u = 0) => KT.makeBasis(c.t, c.u, c.r).setPosition(c.p.clone().addScaledVector(c.r, r).addScaledVector(c.u, u)).clone(), ara = (a, b, ad) => { const L = []; for (let s = a; s < b; s += ad) L.push(cer(Q, Math.round(s / Q.ds) % Q.n)); return L; };
-    if (!o.tra) { const a = new THREE.Group(), cu = (A, B, r) => { const m = koy(a, new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), M.omu, 0, 0, 0); m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize()); }; [-1, 1].forEach(s => { cu(V3(0, -.012, s * (IZ - .06)), V3(0, OMU + .1, s * .07), .042); }); cu(V3(0, -.075, -IZ + .1), V3(0, -.075, IZ - .1), .035); o.tra = birlestir(a)[0][0]; }
-    dizi(o.tra.clone(), M.omu, ara(0, Q.L - .5, 1.5).map(c => yer(c)));
+    if (!o.tra) { const a = new THREE.Group(), cu = (A, B, r) => { const m = koy(a, new THREE.CylinderGeometry(r, r, A.distanceTo(B), o.sade ? 5 : 8, 1, !!o.sade), M.omu, 0, 0, 0); m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize()); }; [-1, 1].forEach(s => { cu(V3(0, -.012, s * (IZ - .06)), V3(0, OMU + .1, s * .07), .042); }); cu(V3(0, -.075, -IZ + .1), V3(0, -.075, IZ - .1), .035); o.tra = birlestir(a)[0][0]; }
+    dizi(o.tra.clone(), M.omu, ara(0, Q.L - .5, o.sade ? 2 : 1.5).map(c => yer(c)));
     // zincir ve yanındaki merdivenli yürüyüş yolu
     o.zinS = [Q.zin0 + 1, Q.at.z1 - 1]; o.zinAra = .5; o.zinN = Math.floor((o.zinS[1] - o.zinS[0]) / o.zinAra); o.zin = dizi(new THREE.BoxGeometry(.16, .035, .1), M.koyu, ara(o.zinS[0], o.zinS[1], o.zinAra).map(c => yer(c, 0, -.02)));
     dizi(new THREE.BoxGeometry(.3, .03, .42), M.gri, ara(Q.at.z0 + 1, Q.at.z1 - 1, .8).map(c => { const m = yer(c, -.98, -.2), y = V3().setFromMatrixPosition(m); return new THREE.Matrix4().makeBasis(V3(c.t.x, 0, c.t.z).normalize(), V3(0, 1, 0), c.r).setPosition(y); }));
@@ -71,16 +71,16 @@
     Q.d.forEach(d => { const it = Math.round(d.tepe / Q.ds), c = cer(Q, it), y = c.p.y - OMU + .35, z = [1, -1].map(s => c.p.z + s * 3.1); z.forEach(q => { const T = V3(c.p.x, y, q); [-1, 1].forEach(k => kol(T, V3(c.p.x + k * 3.7, 0, q + Math.sign(q - c.p.z) * .5), .15)); kol(V3(c.p.x - 1.9, y * .49, q + Math.sign(q - c.p.z) * .25), V3(c.p.x + 1.9, y * .49, q + Math.sign(q - c.p.z) * .25), .07); }); kol(V3(c.p.x, y, z[0] + .25), V3(c.p.x, y, z[1] - .25), .17); kol(V3(c.p.x, y, c.p.z), c.p.clone().addScaledVector(c.u, OMU), .12);
       // döngünün yanları: omurgadan dışa, yere inen destek
       [[d.bas, d.tepe], [d.tepe, d.son]].forEach(([a, b]) => { let e = -1, m = 9; for (let i = Math.round(a / Q.ds); i < b / Q.ds; i++) { const q = Math.abs(Q.U[i][1]); if (Q.R[i][1] > 5 && q < m) { m = q; e = i; } } if (e < 0) return; const k = cer(Q, e), A = k.p.clone().addScaledVector(k.u, OMU - .1), D = A.clone().addScaledVector(V3(k.u.x, 0, k.u.z), -1.6).setY(0); if (temiz(A, D, e)) kol(A, D, .13); }); });
-    dizi(new THREE.CylinderGeometry(1, 1, 1, 12), M.ayak, B); dizi(new THREE.CylinderGeometry(.3, .36, .14, 14), M.beton, BT);
+    dizi(new THREE.CylinderGeometry(1, 1, 1, o.sade ? 8 : 12, 1, !!o.sade), M.ayak, B); dizi(new THREE.CylinderGeometry(.3, .36, .14, 14), M.beton, BT);
     o.Q = Q; o.ayakSay = BT.length; }
   /** Zincir baklaları yukarı doğru akar */
   function zincirKay(o, yol) { const Q = o.Q, k = o.zin; for (let i = 0; i < k.count; i++) { const s = o.zinS[0] + ((i * o.zinAra + yol) % (o.zinN * o.zinAra)), c = Q.al(s), t = yon(c.t), u = yon(c.u); KT.makeBasis(t, u, V3().crossVectors(t, u)).setPosition(v3(c.p).addScaledVector(u, -.02)); k.setMatrixAt(i, KT); } k.instanceMatrix.needsUpdate = true; }
 
   // ===================== LUNAPARK =====================
-  function zemin(g, o) { g.userData.cevre = 'lunapark'; g.userData.olcu = { m: 2 }; o.g = g;
-    o.mat = { ray: YM(0xf1f3f5, .28, .35), omu: YM(0x1d4ed8, .35, .25), ayak: YM(0xeef1f4, .4, .2), koyu: YM(0x22262d, .5, .5), gri: YM(0x9aa4b0, .4, .6), beton: YM(0xb9bcc0, .9), mot: YM(0x475569, .4, .4) };
-    pistCiz(o, P.kur({ H: 40, D: 22 }));
-    const s = new THREE.Group(); g.add(s); const T = (w, h, d, c, x, y, z, m) => { const q = koy(s, new THREE.BoxGeometry(w, h, d), m || YM(c, .75), x, y, z); return q; };
+  const matKur = () => ({ ray: YM(0xf1f3f5, .28, .35), omu: YM(0x1d4ed8, .35, .25), ayak: YM(0xeef1f4, .4, .2), koyu: YM(0x22262d, .5, .5), gri: YM(0x9aa4b0, .4, .6), beton: YM(0xb9bcc0, .9), mot: YM(0x475569, .4, .4) });
+  const kutucu = s => (w, h, d, c, x, y, z, m) => { const q = koy(s, new THREE.BoxGeometry(w, h, d), m || YM(c, .75), x, y, z); return q; };
+  /** İstasyon: peron, çatı, tabela, bekleyenler ve bakım alanı (laboratuvarda ve hikâyedeki lunaparkta aynıdır) */
+  function istasyon(s) { const T = kutucu(s);
     // istasyon: rayın arkasında peron, çatı, tabela; önde bakım alanı (vagonlar burada bekler)
     const x0 = -8.4, x1 = 13.2, xo = (x0 + x1) / 2, L = x1 - x0; T(L, IY + .1, 2.6, 0xc9ccd1, xo, (IY + .1) / 2, IZ0 - 2.05); T(L, .04, .12, 0xf5c400, xo, IY + .12, IZ0 - .84);
     for (let i = 0; i < 6; i++) { const x = x0 + .7 + i * (L - 1.4) / 5; T(.14, 2.6, .14, 0xf1f3f5, x, IY + 1.4, IZ0 - 3.1); } [-3.1, -1.1].forEach(z => T(L + .4, .12, .12, 0xf1f3f5, xo, IY + 2.7, IZ0 + z)); [0, 5].forEach(i => T(.14, 2.6, .14, 0xf1f3f5, x0 + .7 + i * (L - 1.4) / 5, IY + 1.4, IZ0 - 1.1));
@@ -88,6 +88,9 @@
     const tb = FZ.levha(s, 'HIZ TRENİ', 5, .75, '#1d4ed8', '#ffffff', xo, IY + 3.35, IZ0 - .75); tb.userData.dekor = true; T(5.1, .85, .06, 0xf5c400, xo, IY + 3.35, IZ0 - .8);
     [[-6, 0x16a34a], [-1.2, 0xdb2777], [3.6, 0xf59e0b], [8.4, 0x2563eb]].forEach(([x, r], i) => { const a = new THREE.Group(); a.position.set(x, IY + .1, IZ0 - 2.2); s.add(a); const y = INSAN.heykel(r, i % 2 === 1); y.scale.setScalar(.84 / 1.8); a.add(y); });
     const pd = T(L, .06, 5.4, 0x9aa0a6, xo, .03, IZ0 + 4.1); pd.castShadow = false; for (let i = 0; i < 2; i++) T(L, .012, .08, 0xf5c400, xo, .066, IZ0 + 1.6 + i * 5);
+  }
+  function zemin(g, o) { g.userData.cevre = 'lunapark'; g.userData.olcu = { m: 2 }; o.g = g; o.mat = matKur(); pistCiz(o, P.kur({ H: 40, D: 22 }));
+    const s = new THREE.Group(); g.add(s); const T = kutucu(s); istasyon(s);
     // çit ve ağaçlar
     const cit = []; for (let x = -38; x <= 50; x += 1.5) for (const z of [-26, 19]) cit.push([x, z]); const cd = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, .55, .08), YM(0xf1f3f5, .6), cit.length); cit.forEach(([x, z], i) => cd.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, .27, z))); s.add(cd); [-26, 19].forEach(z => [.18, .44].forEach(y => T(88, .05, .04, 0xf1f3f5, 6, y, z)));
     const ag = new THREE.Group(); FZ.agac(ag, 1, false); const AL = birlestir(ag), AY = [[-34, 12], [-29, 16], [-22, 17.4], [24, 16], [31, 14], [38, 9], [44, 2], [46, -9], [42, -20], [30, -23.6], [14, -24.4], [-4, -24], [-22, -23], [-35, -19.5], [-39, -4], [-9, -11], [2, -12.5], [-24, -9], [-13, -13], [48, 12], [-41, 7]];
@@ -96,6 +99,9 @@
     // kuvvet, hız ve ivme okları
     o.ok = { N: FZ.ok(0x1d4ed8), mg: FZ.ok(0x7c3aed), v: FZ.ok(0x16a34a), am: FZ.ok(0xdc2626), at: FZ.ok(0xf59e0b) }; for (const k in o.ok) g.add(o.ok[k]);
     [['N', 'N', '#1d4ed8'], ['mg', 'mg', '#7c3aed'], ['v', 'v', '#16a34a'], ['am', 'a<sub>m</sub>', '#dc2626'], ['at', 'a<sub>t</sub>', '#b45309']].forEach(([k, h, c]) => FZ.etiket('ht_' + k, h, c)); }
+
+  /** Aynı pist, istasyon ve vagonlar başka sahnelerde de (hikâyedeki lunapark) kullanılır */
+  FZ.HIZPISTI = { U, BO, matKur, pistCiz, istasyon, vagonKur, birlestir };
 
   // ===================== TREN İŞLERİ =====================
   const parkta = E => E.GL.filter(q => q.mod === 'park').sort((a, b) => b.s - a.s), kosan = E => E.GL.filter(q => q.mod === 'kos'), cikan = E => E.GL.some(q => q.mod === 'kos' && !q.don && P.arka(q) < E.Q.at.kule + 2);

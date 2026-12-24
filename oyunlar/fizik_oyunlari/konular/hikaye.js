@@ -62,7 +62,7 @@
     _durak() { this.dn++; if (!this.sariyor) return false; if (this.dn < this.hedef.d) return true; this._sarBit(); this.kp.copy(this.hp); this.kl.copy(this.hl); ortala(true); this.ac(); return false; }
     _sar(d) { this.sariyor = d > 1; if (d > 1) { AU.sus = true; if (!this.$('#hkSar')) el('<div id="hkSar" style="position:absolute;left:0;right:0;top:500px;text-align:center;font:900 44px Inter;color:#F5C400;z-index:2">⏩ Sarılıyor…</div>', this.kok); } }
     _sarBit() { this.sariyor = false; AU.sus = false; const e = this.$('#hkSar'); if (e) e.remove(); }
-    kapat() { if (this.kapali) return; this.kapali = true; this._sarBit(); stopLoops(); ['bOnc', 'bSon'].forEach(i => { $(i).textContent = $(i).dataset.yz; }); this.kok.remove(); document.body.classList.remove('hikayede'); this.M.group.remove(this.g); this._bosalt(this.g); this.isler.length = 0; HIZ.R.toneMappingExposure = this.ilkIsik.poz; this.sun.intensity = this.ilkIsik.gunes; this.sun.color.copy(this.ilkIsik.renk); }
+    kapat() { if (this.kapali) return; this.kapali = true; if (this._gl0) this.golge(); this._sarBit(); stopLoops(); ['bOnc', 'bSon'].forEach(i => { $(i).textContent = $(i).dataset.yz; }); this.kok.remove(); document.body.classList.remove('hikayede'); this.M.group.remove(this.g); this._bosalt(this.g); this.isler.length = 0; HIZ.R.toneMappingExposure = this.ilkIsik.poz; this.sun.intensity = this.ilkIsik.gunes; this.sun.color.copy(this.ilkIsik.renk); }
     /** Ekran kartındaki yer boşaltılır (yeniden kullanılırsa kendiliğinden yüklenir) */
     _bosalt(g) { g.traverse(m => { if (!m.geometry) return; m.geometry.dispose(); if (m.userData.kendi) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
     /** Kapanan oyunun bekleyen işleri bir daha ilerlemez */
@@ -77,10 +77,12 @@
     /** Bölüm boyunca süren hareket; mekân değişince kalkar. Dönen işlev durdurur */
     surekli(f) { const i = { t: 0, s: 1, f, surekli: true }; this.isler.push(i); return () => { i.bit = true; }; }
     kam(p, l, hiz = 2.2) { this.hp.set(...p); this.hl.set(...l); this.kv = hiz; ortala(false); if (hiz === 0) { this.kp.copy(this.hp); this.kl.copy(this.hl); this.kv = 2.2; ortala(true); } }
+    /** Gölgenin çizildiği alan (yarı genişlik, merkez): büyük mekânlarda genişletilir, sahne değişince eski haline döner */
+    golge(r = 14, m = [0, 0, 0]) { const c = this.sun.shadow.camera, b = this._gl0 || (this._gl0 = { p: this.sun.position.clone(), t: this.sun.target.position.clone(), l: c.left, r: c.right, u: c.top, a: c.bottom, f: c.far }), k = r / 14; if (r === 14 && !m[0] && !m[1] && !m[2]) { Object.assign(c, { left: b.l, right: b.r, top: b.u, bottom: b.a, far: b.f }); this.sun.position.copy(b.p); this.sun.target.position.copy(b.t); } else { Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: 60 * k }); const n = V3(...m); this.sun.target.position.copy(n); this.sun.position.copy(n).add(b.p.clone().sub(b.t).multiplyScalar(k)); } c.updateProjectionMatrix(); this.sun.target.updateMatrixWorld(); HIZ.golgeYenile(); }
     isik({ poz = 1, gunes = 2.15, renk = 0xfff1de } = {}, sn = 0) { const R = HIZ.R, a = R.toneMappingExposure, b = this.sun.intensity, c = this.sun.color.clone(), h = new T.Color(renk); this.isikDuz = poz; if (!sn) { R.toneMappingExposure = poz; this.sun.intensity = gunes; this.sun.color.copy(h); return Promise.resolve(); } return this.canlandir(sn, k => { R.toneMappingExposure = a + (poz - a) * k; this.sun.intensity = b + (gunes - b) * k; this.sun.color.copy(c).lerp(h, k); }); }
 
     // ---------- mekân ----------
-    async oda(kur) { await FZ.HK.yaziTipi(); await this.soz(r => r()); const pr = this.$('#hkPerde'); if (pr.classList.contains('ac')) { pr.classList.remove('ac'); await this._gercek(this.hizli ? 60 : 720); }
+    async oda(kur) { if (this._gl0) this.golge(); await FZ.HK.yaziTipi(); await this.soz(r => r()); const pr = this.$('#hkPerde'); if (pr.classList.contains('ac')) { pr.classList.remove('ac'); await this._gercek(this.hizli ? 60 : 720); }
       this.isler = this.isler.filter(i => !i.surekli); this.etk.splice(0).forEach(e => e.d.remove()); for (const k in this.kisi) this.kisi[k].a.removeFromParent(); this._bosalt(this.g); this.g.clear(); this.alt(''); this.gorev(''); this.mesaj('');
       const g = this.g, dekor = new T.Group(); g.add(dekor); this.dekor = dekor; this.o = kur(g, dekor) || {}; HIZ.duzle(dekor); for (const k in this.kisi) { this.kisi[k].a.visible = false; g.add(this.kisi[k].a); }
       HIZ.golgeYenile(); }
