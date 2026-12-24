@@ -1098,12 +1098,12 @@ function coaster(s) {
 }
 { const sabitler = []; (window.ARACLAR = window.ARACLAR || []).push(() => FZ.birlestir(G4, sabitler));   // direkler ve kule tek parçada çizilir
   const ayak = (x, y, z, r = 0.09) => { const po = mesh(new THREE.CylinderGeometry(r * 0.85, r, y - 0.2, 14), 0xf59e0b, { edge: false }); po.position.set(x, (y - 0.2) / 2, z); const kd = mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 14), 0xa8a39a, { edge: false }); kd.position.set(x, 0.06, z); G4.add(po, kd); sabitler.push(po, kd); };   // boru ayak ve beton kaide
-  { const oz = []; for (let i = 0; i < ROLL.P.length; i += 6) { const c = coaster(ROLL.S[i]); oz.push(c.p.clone().addScaledVector(c.u, -0.2)); } G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(oz), 900, 0.085, 10, false), 0xd97706, { edge: false }));   // alttaki kalın taşıyıcı boru
+  { const oz = []; for (let i = 0; i < ROLL.P.length; i += 6) { const c = coaster(ROLL.S[i]); oz.push(c.p.clone().addScaledVector(c.u, -0.2)); } G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(oz), 500, 0.085, 10, false), 0xd97706, { edge: false }));   // alttaki kalın taşıyıcı boru
     const son = ROLL.S[ROLL.S.length - 1], nB = Math.floor(son / 0.42), bg = new THREE.CylinderGeometry(0.026, 0.026, 1, 8), bag = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 }), nB * 3), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0);
     for (let i = 0; i < nB; i++) { const c = coaster((i + 0.5) * 0.42), alt = c.p.clone().addScaledVector(c.u, -0.2), sol = c.p.clone().add(V3(0, 0, -0.3)), sag = c.p.clone().add(V3(0, 0, 0.3)); [[sol, sag], [sol, alt], [sag, alt]].forEach(([A, B], k) => { const d = B.clone().sub(A), L = d.length(); bag.setMatrixAt(i * 3 + k, m4.compose(A.clone().add(B).multiplyScalar(0.5), q.setFromUnitVectors(Y, d.normalize()), V3(1, L, 1))); }); }
     bag.castShadow = true; G4.add(bag); }   // V biçimli bağlar: rayları taşıyıcı boruya bağlar
   for (const off of [-0.3, 0.3]) { const pts = ROLL.P.filter((_, i) => i % 3 === 0).map(q => V3(q[0], q[1], q[2] + off)); pts.push(V3(R_WALL, R_TY, -R_Z + off));
-    G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1400, 0.06, 8, false), 0x94a3b8, { edge: false })); }
+    G4.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 700, 0.06, 8, false), 0x94a3b8, { edge: false })); }
   for (let x = HX0 + 0.4; x <= HX1 - 0.6; x += 1.5) { ayak(x, R_hill(x), R_Z); }
   ayak(-1.0, R_TY, R_Z);
   for (const x of [-R_RC * 1.08, R_RC * 1.08]) ayak(x + Math.sign(x) * 0.12, R_CY + 0.2, x < 0 ? -0.2 : 0.2, 0.11);
@@ -2388,7 +2388,7 @@ SISTEM.asama('gizle', () => { for (const k in TAG) if (!TAG[k]._on) TAG[k].style
 SISTEM.asama('ortam', k => { HIZ.olc(k.rdt); if ((GRAFIK._ct = (GRAFIK._ct || 0) - 1) < 0 || GRAFIK._cm !== GAME.M) { GRAFIK._ct = 20; GRAFIK._cm = GAME.M; GRAFIK.cevreSec(GAME.mode === 'game' ? GAME.M : M4); } });
 SISTEM.asama('kamera', k => camStep(k.rdt));
 SISTEM.asama('etiket', () => etiketYerles());
-SISTEM.asama('cizim', () => HIZ.ciz(cam));
+SISTEM.asama('cizim', k => HIZ.ciz(cam, !k.oyun));
 SISTEM.asama('kalem', () => cizCiz());
 function frame(now) { const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   SISTEM.kare({ rdt, dt: (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1), oyun: GAME.mode === 'game' && !!GAME.M }); requestAnimationFrame(frame); }

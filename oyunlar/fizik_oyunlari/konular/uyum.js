@@ -54,8 +54,8 @@
       if (G && G.mode === 'game' && G.q && G.q.q && G.q.q.t && !G.q.ders && !G.q.tahmin) {
         if (G.q.q !== sonQ) { sonQ = G.q.q; Object.values(TAG).forEach(d => { d._t = 0; }); }   // yeni soru: sayılar hemen güncellensin
         FZ.uyumKart(G.q.q, G.q.answered).forEach(d => { d.style.opacity = 0; }); }
-      else sonQ = null; } catch (e) {} requestAnimationFrame(koru); };
-  setTimeout(() => requestAnimationFrame(koru), 0);
+      else sonQ = null; } catch (e) {} };
+  SISTEM.asama('uyum', koru);
 
   // ================= YENİ DÜZENEK 1 · Yüklü parçacık manyetik alanda =================
   const sYP = sahne({ icon: '🧲', cam: [[0, 2.6, 13], [0, 2.4, 0]], plate: [12, 6, 0, 0],

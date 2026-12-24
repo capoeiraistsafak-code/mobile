@@ -28,7 +28,7 @@
   const komsu = (d, b, k, cozuldu) => { const q = G(d, ...k), g = G(q), e = G(q); let o; try { o = icte(b, () => b.kur(g, e)) || {}; } catch (h) { console.error('SİSTEM mekân köşesi', b.ad, h); q.removeFromParent(); return; }
     if (cozuldu) { if (o.kap && o.kap.acik) o.kap.acik(); if (b.cozuk) b.cozuk(o); } if (b.dur) b.dur(o); yersiz([g, e]).forEach(m => { m.visible = false; });
     const at = []; q.traverse(m => { if (!m.isMesh || !m.material.map || !m.material.map.isCanvasTexture || m.geometry.type !== 'PlaneGeometry') return; m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere.radius < .4) at.push(m); }); at.forEach(m => { m.removeFromParent(); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });   /* uzaktan okunmayan küçük levhalar */
-    q.traverse(m => { m.userData.oynar = false; m.userData.golgesiz = true; m.castShadow = false; }); HIZ.duzle(q); q.traverse(m => { m.userData.oynar = true; }); };
+    q.traverse(m => { m.userData.oynar = false; m.userData.golgesiz = true; m.castShadow = false; }); HIZ.duzle(q, true); q.traverse(m => { m.userData.oynar = true; }); };
 
   HO.mekanKur = (b, g, d) => { HO.kapilar = []; const { M, i, hepsi } = b.mekan, k = M.koseler[i], P = G(g, -k[0], -k[1], -k[2]), D = G(d, -k[0], -k[1], -k[2]); M.kur(P, D, { i });
     hepsi.forEach((c, j) => { if (j !== i && M.koseler[j]) komsu(D, c, M.koseler[j], j < i); }); const o = icte(b, () => b.kur(g, d)); yersiz([g, d]).forEach(bekleyen); return o; };
