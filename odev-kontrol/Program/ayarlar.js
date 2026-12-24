@@ -120,7 +120,7 @@ EKRAN.ayar = (el) => {
           <p class="small muted">Kullanılan açık kaynak kütüphaneler (OpenCV, Tesseract, TensorFlow.js, pdf.js, SheetJS) kendi lisanslarıyla vendor klasöründedir.</p></div>
         <div class="card"><h2>Fabrika ayarları</h2><p class="muted small">Bütün sınıflar, öğrenciler, kazanımlar, ödevler, fotoğraflar ve ayarlar silinir; program ilk hâline döner.</p>
           <button class="btn danger" id="fabrika">♻️ Fabrika ayarlarına dön</button></div>
-        <div class="card"><h2>Hakkında</h2><p class="small muted">Ödev Kontrol bütün işlemleri bu bilgisayarda yapar; fotoğraflar hiçbir yere gönderilmez ve internet gerekmez. Fotoğraf okuma: OpenCV (sayfa eşleştirme, el yazısı ayırma) ve Tesseract (basılı yazı okuma). Excel: SheetJS.</p></div>
+        <div class="card"><h2>Hakkında</h2><p class="small muted">Ödev Kontrol bütün işlemleri bu bilgisayarda yapar; fotoğraflar hiçbir yere gönderilmez ve internet gerekmez. Yalnız siz "🌐 Online eğit"e basarsanız internetten el yazısı örnekleri indirilir; o zaman da dışarı bir şey gönderilmez. Fotoğraf okuma: OpenCV (sayfa eşleştirme, el yazısı ayırma) ve Tesseract (basılı yazı okuma). Excel: SheetJS.</p></div>
       </div>
     </div>`;
   navigator.storage?.estimate?.().then((t) => {

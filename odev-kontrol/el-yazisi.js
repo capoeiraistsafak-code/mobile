@@ -846,6 +846,8 @@ async function eyOtomatik() {
     }
     // Öğrenci öğretmenin dersleriyle eğitilir ve seviyesi ölçülür
     const ogr = kelimeSay && YZ.hazir && !YZ.egitimde ? await ogrEgit("kalem") : null;
+    // Okuyucu da bu yazıya uyarlanır (son katmanı); sınavda daha iyi değilse eski hâli kalır.
+    if (kelimeSay && window.PaddleOkuyucu?.var) await okuyucuUyarla(await keKontrol()).catch((e) => console.warn("Uyarlama:", e.message));
     eyOkunmus.clear(); // yapay zekâ değişti: kalan yazı yeniden okunur
     const sonra = egitildi ? await olc() : null;
     EY.sonOgretim = { ...ozet, ornek: hepsi.length, yazar: kim.yazar, once, sonra, egitildi, xs: ozet.xs.slice(0, 120), kelimeSay, ogr: ogr ? { once: ogr.once, sonra: ogr.sonra, kabul: ogr.kabul } : null, seviye: OGR.durum };
@@ -1070,7 +1072,8 @@ EKRAN.elyazi = (el) => {
       </div>
       <div>
         <div class="card" id="eyOgrKart"><h2>👩‍🏫 Öğretmen → 🎓 Öğrenci</h2>${eyOgrKartHtml()}</div>
-        <div class="card"><h2>🔁 Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
+        <div class="card"><h2>🔁 Kendi kendine eğitim</h2>${keKartHtml()}</div>
+        <div class="card"><h2>✏️ Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
         <div class="card"><h2>👁️ Yapay zekânın algıladığı</h2><div id="eyTarama">${eyTaramaHtml()}</div>
           ${so ? `<div class="ey-sonuc ok"><b>🤖 Son otomatik öğrenme (${esc(so.yazar)})</b>
             <ol class="ey-adim-sonuc"><li><b>Algıladı:</b> ${so.algilanan} kelime</li>
@@ -1182,6 +1185,7 @@ EKRAN.elyazi = (el) => {
     eyTekrarBagla(el.querySelector("#eyTekrar"));
     yzYedekBagla(el);
     yzDerleBagla(el);
+    keBagla(el);
   }
   el.querySelector("#eyOlc")?.addEventListener("click", async (e) => {
     e.target.disabled = true;

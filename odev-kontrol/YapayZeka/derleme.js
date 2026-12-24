@@ -12,7 +12,9 @@
    Her harf/rakam/işaret için:
    - ŞABLON: o sınıfın tutarlı örneklerinin ortalaması; sınıfı "taşıyan" tipik şekil.
      Aykırı örnekler şablona katılmaz (şablon onlarla bozulmaz).
-   - FAZLALAR: şablona ve birbirine neredeyse aynı olan örnekler. Eğitime bir şey katmazlar, yer kaplarlar.
+   - BİRLEŞTİRME: birbirine neredeyse aynı olan örnekler (1 piksel kaymış olanlar dahil) tek örnekte toplanır.
+     Kalan örnek "adet" ile kaç örneği temsil ettiğini taşır: şablonda ve eğitimde o ağırlıkla sayılır, yani
+     yer kazanılırken sık görülen yazı biçiminin ağırlığı kaybolmaz.
    - TUTARSIZLAR: sınıfın geri kalanına benzemeyen; şablonu ve en benzer komşuları başka bir sınıfı gösteren
      örnekler (ör. "i" örneklerinin içine yanlışlıkla karışmış bir "f").
    Örnek: { tur, y, x (Uint8Array), kaynak }. İşaret 24x48, harf ve rakam 28x28 piksel. */
@@ -21,6 +23,8 @@
   const BOY = { isaret: [24, 48], rakam: [28, 28], harf: [28, 28] };
   const AYAR = {
     fazlaBenzerlik: 0.985, // bu kadar benzeyen iki örnekten biri fazladır
+    kaymaAdayi: 0.9, // bu kadar benzeyenler 1 piksel kaydırılarak yeniden karşılaştırılır
+    kelimeBenzerlik: 0.97, // aynı kişinin aynı kelimesi bu kadar benziyorsa birleşir
     enAzKalan: 30, // fazlalar atılsa da bir sınıfta en az bu kadar örnek kalır
     sablonEnAz: 5, // şablon için en az örnek
     tutarlilikEnAz: 8, // tutarlılık denetimi için en az örnek
@@ -62,13 +66,14 @@
     const m = s.length >> 1;
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   };
-  function ortalama(vs, secili) {
+  function ortalama(vs, secili, agirlik) {
     const m = new Float32Array(vs[0].length);
     let n = 0;
     vs.forEach((v, i) => {
       if (secili && !secili[i]) return;
       n++;
-      for (let j = 0; j < m.length; j++) m[j] += v[j];
+      const a = agirlik ? agirlik[i] : 1;
+      for (let j = 0; j < m.length; j++) m[j] += v[j] * a;
     });
     return birim(m);
   }
@@ -78,7 +83,8 @@
   function sablon(ornekler, vs) {
     vs = vs || ornekler.map((o) => vektor(o.x, o.tur));
     let secili = new Uint8Array(vs.length).fill(1);
-    let m = ortalama(vs), benz, med = 1, mad = 0;
+    const agirlik = ornekler.map(adet);
+    let m = ortalama(vs, null, agirlik), benz, med = 1, mad = 0;
     for (let tur = 0; tur < 3; tur++) {
       benz = vs.map((v) => benzerlik(v, m));
       med = ortanca(benz);
@@ -86,7 +92,7 @@
       const yeni = benz.map((b) => (b >= med - 3 * mad ? 1 : 0));
       if (yeni.reduce((a, b) => a + b, 0) < Math.max(2, vs.length / 2)) break;
       secili = Uint8Array.from(yeni);
-      m = ortalama(vs, secili);
+      m = ortalama(vs, secili, agirlik);
     }
     benz = vs.map((v) => benzerlik(v, m));
     // Görüntü şablonu: tutarlı örneklerin piksel ortalaması (en koyu nokta 255 olacak şekilde)
@@ -96,7 +102,7 @@
     ornekler.forEach((o, i) => {
       if (!secili[i]) return;
       n++;
-      for (let j = 0; j < L; j++) top[j] += o.x[j];
+      for (let j = 0; j < L; j++) top[j] += o.x[j] * agirlik[i];
     });
     let enb = 1;
     for (let j = 0; j < L; j++) enb = Math.max(enb, top[j]);
@@ -105,6 +111,20 @@
     return { v: m, x, n, toplam: ornekler.length, ortanca: med, sapma: mad, benz };
   }
 
+  /** Örneğin temsil ettiği örnek sayısı (birleştirilmişse 1'den büyük). */
+  const adet = (o) => Math.max(1, o.adet || 1);
+  /** Resmi (dx, dy) kaydırır; boşalan yer 0. */
+  function kaydir(x, [h, w], dx, dy) {
+    const y = new Uint8Array(x.length);
+    for (let r = Math.max(0, dy); r < Math.min(h, h + dy); r++) for (let c = Math.max(0, dx); c < Math.min(w, w + dx); c++) y[r * w + c] = x[(r - dy) * w + c - dx];
+    return y;
+  }
+  /** Kelime resmini (gri, 48 x w, kâğıt 255) karşılaştırılabilir vektöre çevirir: 4x4 ortalama mürekkep. */
+  function kelimeVektoru(girdi, w) {
+    const H = girdi.length / w, W4 = w >> 2, v = new Float32Array((H >> 2) * W4);
+    for (let y = 0; y < H; y++) for (let i = 0; i < W4 * 4; i++) v[(y >> 2) * W4 + (i >> 2)] += girdi[y * w + i] > 235 ? 0 : 255 - girdi[y * w + i];
+    return birim(v);
+  }
   const anahtar = (o) => `${o.tur}|${o.y}`;
   /** Örnekleri sınıflara ayırır. Vektörlerden o türün ORTAK şekli (bütün harflerin ortalaması) çıkarılır:
    *  "i" ile "f"nin ikisinde de olan dikey çizgi gibi ortak mürekkep karşılaştırmayı boğmaz, farklar öne çıkar. */
@@ -120,7 +140,7 @@
     });
     gecerli.forEach((o, i) => {
       const a = anahtar(o);
-      if (!g.has(a)) g.set(a, { tur: o.tur, y: o.y, ornekler: [], vs: [] });
+      if (!g.has(a)) g.set(a, { tur: o.tur, y: o.y, ornekler: [], vs: [], ort: ort[o.tur] });
       const k = g.get(a);
       const m = ort[o.tur], v = ham[i];
       for (let j = 0; j < v.length; j++) v[j] -= m.t[j] / m.n;
@@ -138,27 +158,40 @@
     return s;
   }
 
-  /** Fazla (neredeyse aynı) örnekler. oncelik(o): küçük olan önce korunur (öğretmenin örnekleri gibi). */
-  function fazlalar(ornekler, { oncelik = () => 0, esik = AYAR.fazlaBenzerlik, enAz = AYAR.enAzKalan } = {}) {
-    const atilacak = [];
+  /** Neredeyse aynı örnekleri eşler: [{ o: çıkacak, hedef: onu temsil edecek }]. oncelik(o): küçük olan korunur. */
+  function birlesecekler(ornekler, { oncelik = () => 0, esik = AYAR.fazlaBenzerlik, enAz = AYAR.enAzKalan } = {}) {
+    const sonuc = [];
     for (const g of grupla(ornekler).values()) {
       const n = g.ornekler.length;
-      if (g.tur === "isaret") continue; // şıklarda kutu çerçevesi her resimde aynı: yalnız birebir kopyalar atılır
+      if (g.tur === "isaret") continue; // şıklarda kutu çerçevesi her resimde aynı: yalnız birebir kopyalar birleşir
       if (n <= enAz) continue;
-      const sira = [...Array(n).keys()].sort((a, b) => oncelik(g.ornekler[a]) - oncelik(g.ornekler[b]));
+      const sira = [...Array(n).keys()].sort((a, b) => oncelik(g.ornekler[a]) - oncelik(g.ornekler[b]) || adet(g.ornekler[b]) - adet(g.ornekler[a]));
+      const kaymis = (i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => {
+        const v = vektor(kaydir(g.ornekler[i].x, BOY[g.tur], dx, dy), g.tur);
+        for (let j = 0; j < v.length; j++) v[j] -= g.ort.t[j] / g.ort.n;
+        return birim(v);
+      });
       const tutulan = [];
       let kalan = n;
       for (const i of sira) {
-        let fazla = false;
-        if (kalan > enAz) for (const j of tutulan) if (benzerlik(g.vs[i], g.vs[j]) >= esik) { fazla = true; break; }
-        if (fazla) {
-          atilacak.push(g.ornekler[i]);
+        let en = -1, enB = -1;
+        if (kalan > enAz) {
+          let k = null;
+          for (const j of tutulan) {
+            let b = benzerlik(g.vs[i], g.vs[j]);
+            if (b < esik && b >= AYAR.kaymaAdayi) for (const v of (k ||= kaymis(i))) b = Math.max(b, benzerlik(v, g.vs[j]));
+            if (b > enB) (enB = b), (en = j);
+          }
+        }
+        if (enB >= esik) {
+          sonuc.push({ o: g.ornekler[i], hedef: g.ornekler[en] });
           kalan--;
         } else tutulan.push(i);
       }
     }
-    return atilacak;
+    return sonuc;
   }
+  const fazlalar = (ornekler, ayar) => birlesecekler(ornekler, ayar).map((f) => f.o);
 
   /** Tutarsız örnekler: [{ o, benzedigi (y), kendi, diger }]. Yalnız harf ve rakamda (işaret kutusunun çerçevesi
    *  resmi kapladığından piksel benzerliği orada ayırt edici değil). İki ölçüt birden sağlanmalı:
@@ -225,7 +258,7 @@
     return sonuc;
   }
 
-  const api = { BOY, AYAR, vektor, benzerlik, sablon, sablonlar, fazlalar, tutarsizlar, grupla, anahtar };
+  const api = { BOY, AYAR, vektor, benzerlik, sablon, sablonlar, birlesecekler, fazlalar, kaydir, kelimeVektoru, adet, tutarsizlar, grupla, anahtar };
   kok.YZDerleme = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

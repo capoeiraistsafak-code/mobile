@@ -226,7 +226,7 @@ function YZ_ISCI() {
         const yeni = await Y.modelAc(await Y.modelPaketle(eski));
         const r = await Y.kelimeEgit(yeni, egitim, anahtar, {
           epoch,
-          durdur: mod === "bosta" ? () => durdur : null,
+          durdur: mod && mod !== "elle" ? () => durdur : null,
           ilerleme: (e, n, k) => olay({ tip: "ilerleme", tur: "kelime", mod: mod || "elle", epoch: e, toplam: n, kayip: k }),
         });
         if (r.durduruldu) {

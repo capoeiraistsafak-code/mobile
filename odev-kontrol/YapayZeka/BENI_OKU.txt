@@ -25,6 +25,9 @@ DOSYALAR
                        (Elle değiştirmeyin; geliştirici test/yz-egit.mjs ve test/harf-egit.mjs ile üretir.)
   yz-isci.js           Arka plan işçisi (Web Worker). Ağlar burada çalışır: okuma ve eğitim
                        ekranı dondurmaz. YZ Eğitimi sekmesinin hücre/matris verisini de üretir.
+  derleme.js           Benzer örnekleri birleştirme, şablonlar, tutarsız örnekleri bulma.
+  yazi-uret.js         Offline eğitim için rastgele el yazısı üretir, kişinin yazısından yeni hâller türetir.
+  yazi-tipleri.js      Üreticinin 5 el yazısı tipi (SIL Open Font License 1.1).
   ../vendor/tf-kaynak.js  TensorFlow.js kütüphanesi (işçi bu metinle kurulur).
   ../vendor/pdf.min.js PDF okuyucu (pdf.js), PDF sayfalarını resme çevirir.
 

@@ -44,6 +44,7 @@ EKRAN.yz = (el) => {
       <div class="stat"><b>${ornek("harf", "kalem") + ornek("rakam", "kalem")}</b>Kalemle yazılan örnek</div>
       <div class="stat"><b>${Math.max(0, yeni)}</b>Eğitimi bekleyen düzeltme</div>
     </div>
+    <div class="card"><h2>🔁 Kendi kendine eğitim</h2>${keKartHtml()}</div>
     ${dosyaEgitimKarti()}
     <div class="yanyana">
       <div>
@@ -78,7 +79,7 @@ EKRAN.yz = (el) => {
       <div>
         <div class="card"><h2>Eğitim geçmişi</h2>
           ${gecmis.length ? `<div class="tablewrap"><table><tr><th>Tarih</th><th>Ağ</th><th class="sag">Örnek</th><th>Sınama doğruluğu</th><th>Sonuç</th></tr>
-            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "kalem" ? " (el yazısı)" : g.neden === "bosta" ? " (boşta)" : g.neden === "yedek" ? " (yedek)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
+            ${gecmis.flatMap((g) => Object.entries(g.turler || {}).map(([t, v]) => `<tr><td class="small">${tarihYaz(g.tarih)}${g.neden === "otomatik" ? " (oto)" : g.neden === "dosya" ? " (dosya)" : g.neden === "kalem" ? " (el yazısı)" : g.neden === "kendi" ? " (kendi kendine)" : g.neden === "bosta" ? " (boşta)" : g.neden === "yedek" ? " (yedek)" : ""}</td><td>${AG_ADI[t]}</td><td class="sag">${v.ogretmen}+${v.otomatik}</td><td>${yuzde(v.once.sinama)} → ${yuzde(v.sonra.sinama)}</td><td>${v.kabul ? `<span class="chip green">Güncellendi</span>` : `<span class="chip orange">Eskisi korundu</span>`}</td></tr>`)).join("")}</table></div>`
             : `<p class="muted">Henüz eğitim yapılmadı; başlangıç modeli kullanılıyor.</p>`}</div>
         <div class="card"><h2>Başlangıç modeli</h2><p class="small muted" style="margin-top:0">${esc(b.aciklama)}</p>
           <table><tr><td>İşaret ağı (denenmemiş sayfalarda)</td><td class="sag"><b>${yuzde(b.olcum.isaretDeneme)}</b></td></tr>
@@ -98,6 +99,7 @@ EKRAN.yz = (el) => {
     ciz();
   };
   dosyaEgitimBagla(el);
+  keBagla(el);
   el.querySelector("#yzAyar").onclick = async () => {
     A.yzKullan = el.querySelector("#yzKullan").value === "1";
     A.yzKendiOgren = el.querySelector("#yzKendi").value === "1";

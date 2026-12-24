@@ -22,11 +22,12 @@ const yzVar = () => !!(window.YapayZeka && window.YZIsci?.var() && window.YZ_BAS
 const isci = (tip, veri) => YZIsci.cagir(tip, veri);
 // İşçiden gelen eğitim ilerlemesi: durum çubuğu ve YZ Eğitimi ekranının canlı grafiği.
 window.YZIsci?.dinle((o) => {
-  if (o.tip === "ilerleme" && o.mod === "elle" && YZ.egitimde) {
+  if (o.tip === "ilerleme" && o.mod !== "bosta" && YZ.egitimde) {
     YZ.ilerleme = `${AG_ADI[o.tur]} ağı eğitiliyor: ${o.epoch}/${o.toplam}`;
     motorDurumu();
     // Bütün sayfa değil, yalnız ilerleme yazısı yenilenir (ekran akıcı kalır).
     Ekran.canli("yz-ilerleme", `<span class="spinner"></span> ${esc(YZ.ilerleme)}`);
+    if (o.mod === "kendi") Ekran.canli("ke-ilerleme", `<span class="spinner"></span> ${esc(YZ.ilerleme)}`);
   }
   if (o.tip === "adim") GERCEK_EGITIM.ekle(o);
 });
@@ -51,6 +52,8 @@ async function yzYukle() {
     YZ.bosta = (await DB.req("kv", "readonly", (st) => st.get("yzBosta"))) || null;
     YZ.sablon = (await DB.req("kv", "readonly", (st) => st.get("yzSablon"))) || null;
     OGR.durum = (await DB.req("kv", "readonly", (st) => st.get("ogrenciDurum"))) || null;
+    KE.sonuc = (await DB.req("kv", "readonly", (st) => st.get("yzKendiSonuc"))) || null;
+    await window.PaddleOkuyucu?.uyumKoy((await DB.req("kv", "readonly", (st) => st.get("okuyucuUyum"))) || null); // okuyucunun kişisel uyarlaması
     YZ.cikarilan = ((await DB.req("kv", "readonly", (st) => st.get("yzCikarilan"))) || []).length;
     YZ.hazir = true;
     YZ.hata = null;
@@ -117,7 +120,7 @@ async function ogrOrnekKaydet(liste) {
     .filter((k) => k.ders?.girdi && k.ders?.olasilik)
     .map((k, i) => {
       const hedef = (k.duzeltme ?? k.ders.ham ?? "").normalize("NFKC").replace(/\s+/g, "");
-      return { girdi: k.ders.girdi, w: k.ders.w, olasilik: k.ders.olasilik, ham: (k.ders.ham || "").normalize("NFKC").replace(/\s+/g, ""), hedef, duzeltme: k.duzeltme != null ? hedef : null, sinav: (say + i) % 5 === 4, kaynak: k.kaynak || "kalem", yazar: k.yazar || "", yazarId: k.yazarId || "", tarih: simdi() };
+      return { girdi: k.ders.girdi, w: k.ders.w, olasilik: k.ders.olasilik, ham: (k.ders.ham || "").normalize("NFKC").replace(/\s+/g, ""), hedef, duzeltme: k.duzeltme != null ? hedef : null, sinav: k.sinav ?? (say + i) % 5 === 4, kaynak: k.kaynak || "kalem", yazar: k.yazar || "", yazarId: k.yazarId || "", tarih: simdi() };
     })
     .filter((o) => o.hedef);
   await DB.putCok("kelimeOrnekleri", yeni);
@@ -126,15 +129,19 @@ async function ogrOrnekKaydet(liste) {
 /** Öğrenciyi eğitir ve seviyesini ölçer. */
 async function ogrEgit(neden = "elle") {
   const hepsi = list("kelimeOrnekleri");
-  const egitim = hepsi.filter((o) => !o.sinav);
+  // Gerçek yazılar önce gelir; üretilen/indirilenler tamamlar (tek eğitim makul sürede bitsin diye sınırlı).
+  const sirali = keKaristir(hepsi.filter((o) => !o.sinav)).sort((a, b) => keGercek(b) - keGercek(a));
+  const egitim = sirali.slice(0, Math.max(neden === "kendi" ? 900 : 1500, sirali.filter(keGercek).length));
   if (!YZ.hazir || YZ.egitimde || OGR.egitiliyor || !egitim.length || !ogrAnahtar()) return null;
   OGR.egitiliyor = true;
   YZ.egitimde = true;
   YZ.ilerleme = "Öğrenci öğretmenden öğreniyor…";
   motorDurumu();
   try {
-    const sinama = hepsi.filter((o) => o.sinav);
-    const r = await isci("kelimeEgit", { egitim, sinama, anahtar: ogrAnahtar(), epoch: egitim.length < 300 ? 12 : egitim.length < 2000 ? 6 : 3, mod: neden === "bosta" ? "bosta" : "elle" });
+    const sinama = await kelimeAc(ogrSinavlari());
+    // Birleştirilmiş örnek (adet > 1) eğitimde ağırlığı kadar yer alır.
+    const acik = (await kelimeAc(egitim)).flatMap((o) => Array(Math.min(3, o.adet || 1)).fill(o));
+    const r = await isci("kelimeEgit", { egitim: acik, sinama, anahtar: ogrAnahtar(), epoch: egitim.length < 300 ? 12 : egitim.length < 2000 ? 6 : 3, mod: neden === "bosta" || neden === "kendi" ? neden : "elle" });
     if (r?.kabul) await yzKaydet({ tarih: simdi(), neden, turler: { kelime: { ogretmen: egitim.length, otomatik: 0, once: { sinama: r.once }, sonra: { sinama: r.sonra }, kabul: true } } });
     await ogrSeviyeOlc();
     return r;
@@ -146,15 +153,22 @@ async function ogrEgit(neden = "elle") {
     if (typeof yenidenCiz === "function") yenidenCiz();
   }
 }
+/** Sınav kelimeleri: bu programda yazılmış gerçek yazılar; hiç yoksa internetten indirilen gerçek yazılar. Üretilen yazı sınav olmaz. */
+function ogrSinavlari() {
+  const l = list("kelimeOrnekleri", (o) => o.sinav && o.kaynak !== "uretim"), kendi = l.filter(keGercek);
+  return kendi.length ? kendi : l.slice(-200);
+}
 /** Seviye: sınav kelimelerinde öğrencinin ve öğretmenin doğru metne benzerliği; kişi kişi de. */
 async function ogrSeviyeOlc() {
-  const sinav = list("kelimeOrnekleri", (o) => o.sinav);
+  const sinav = await kelimeAc(ogrSinavlari());
   const d = { tarih: simdi(), sinav: sinav.length, ornek: D.kelimeOrnekleri.size, ogrenci: 0, ogretmen: 0, seviye: 0, kisiler: [] };
   if (sinav.length && ogrEgitildi() && YZ.hazir) {
     const t = await isci("kelimeOku", { xs: sinav.map((o) => ({ girdi: o.girdi, w: o.w })), anahtar: ogrAnahtar() });
+    // Öğretmenin BUGÜNKÜ okuması (okuyucu yenilenmiş ya da kişiye uyarlanmış olabilir); öğretmen yoksa kayıtlı okuması.
+    const ogretmen = window.PaddleOkuyucu?.var ? await PaddleOkuyucu.topluOku(sinav).catch(() => null) : null;
     const kisi = new Map();
     sinav.forEach((o, i) => {
-      const og = YapayZeka.metinBenzerlik(t[i].metin, o.hedef), ot = YapayZeka.metinBenzerlik(o.ham, o.hedef);
+      const og = YapayZeka.metinBenzerlik(t[i].metin, o.hedef), ot = YapayZeka.metinBenzerlik(ogretmen ? ogretmen[i].metin : o.ham, o.hedef);
       d.ogrenci += og;
       d.ogretmen += ot;
       const k = kisi.get(o.yazar || "—") || kisi.set(o.yazar || "—", { yazar: o.yazar || "—", n: 0, ogrenci: 0, ogretmen: 0 }).get(o.yazar || "—");
@@ -167,7 +181,7 @@ async function ogrSeviyeOlc() {
     d.seviye = d.ogretmen ? Math.min(1.5, d.ogrenci / d.ogretmen) : 0;
     d.kisiler = [...kisi.values()].map((k) => ({ ...k, ogrenci: k.ogrenci / k.n, ogretmen: k.ogretmen / k.n, seviye: k.ogretmen ? k.ogrenci / k.ogretmen : 0 })).sort((a, b) => b.n - a.n);
   }
-  d.hazir = d.seviye >= OGR_HAZIR.seviye && d.sinav >= OGR_HAZIR.sinav;
+  d.hazir = d.seviye >= OGR_HAZIR.seviye && d.sinav >= OGR_HAZIR.sinav && sinav.every(keGercek);
   OGR.durum = d;
   await DB.req("kv", "readwrite", (st) => st.put(d, "ogrenciDurum"));
   return d;
@@ -406,7 +420,8 @@ async function yzEgit(neden = "elle") {
   YZ.ilerleme = "Hazırlanıyor…";
   yenidenCiz();
   const sonuc = { tarih: simdi(), neden, turler: {} };
-  const sade = (o, agirlik) => ({ x: o.x, y: o.y, ...(agirlik ? { agirlik } : {}) });
+  // Birleştirilmiş örnek (adet > 1) eğitimde temsil ettiği örnekler kadar (en çok 4 kat) sayılır.
+  const sade = (o, agirlik) => ({ x: o.x, y: o.y, agirlik: (agirlik || 1) * Math.min(4, o.adet || 1) });
   try {
     for (const tur of ["isaret", "rakam", "harf"]) {
       const ogretmen = list("yzOrnekler", (o) => o.tur === tur && (o.kaynak === "ogretmen" || o.kaynak === "dosya" || o.kaynak === "kalem")).sort(() => Math.random() - 0.5);
@@ -449,7 +464,7 @@ async function yzEgit(neden = "elle") {
 //  - Ağ (model) bu sürüme uymazsa atlanır; örnekler yine eklenir ve ağ onlarla yeniden eğitilir.
 //  - İçe aktarma eski eğitimi SİLMEZ: örnekler birleştirilir, aynı örnek iki kez eklenmez.
 const YZ_YEDEK_PROGRAM = "odev-kontrol-yapay-zeka";
-const YZ_ORNEK_ALANLARI = ["tur", "y", "kaynak", "tarih", "etiket", "dosya", "dosyaTipi", "kaynakId", "iz", "yazar", "yazarId", "kagit"];
+const YZ_ORNEK_ALANLARI = ["tur", "y", "kaynak", "tarih", "etiket", "dosya", "dosyaTipi", "kaynakId", "iz", "yazar", "yazarId", "kagit", "adet"];
 /** Örneğin parmak izi: aynı resim + aynı cevap = aynı örnek. */
 function yzOrnekIzi(o) {
   let h = 2166136261;
@@ -478,8 +493,9 @@ async function yzDisaAktar() {
     return k;
   });
   // Öğrencinin kelime örnekleri (resim + öğretmenin dersi): öğretmen (PaddleOCR) çıkarılsa bile öğrenci bunlarla yeniden eğitilebilir
-  const kelimeler = list("kelimeOrnekleri").map((o) => ({ ...o, id: undefined, girdi: YapayZeka.b64.yaz(o.girdi), olasilik: YapayZeka.b64.yaz(o.olasilik) }));
-  const veri = { program: YZ_YEDEK_PROGRAM, surum: 2, tarih: simdi(), ornekSayisi: ornekler.length, model: kayit, ornekler, kelimeler };
+  const kelimeler = (await kelimeAc(list("kelimeOrnekleri"))).map((o) => ({ ...o, id: undefined, girdi: YapayZeka.b64.yaz(o.girdi), olasilik: YapayZeka.b64.yaz(o.olasilik) }));
+  const uyum = await DB.req("kv", "readonly", (st) => st.get("okuyucuUyum")), b = (f) => YapayZeka.b64.yaz(f.buffer);
+  const veri = { program: YZ_YEDEK_PROGRAM, surum: 2, tarih: simdi(), ornekSayisi: ornekler.length, model: kayit, ornekler, kelimeler, uyum: uyum && { ...uyum, D: b(uyum.D), d: b(uyum.d) } };
   const blob = await yzSikistir(JSON.stringify(veri));
   const uzanti = blob.type === "application/gzip" ? "okyz" : "json";
   indir(blob, `OdevKontrol_YapayZeka_${new Date().toISOString().slice(0, 10)}.${uzanti}`);
@@ -516,7 +532,7 @@ async function yzIceAktar(dosya, mod = "birlestir") {
   // Öğrencinin kelime örnekleri: aynı resim + aynı metin iki kez eklenmez
   const kIz = (o) => `${o.w}|${o.hedef}|${yzOrnekIzi({ tur: "k", y: 0, x: o.girdi })}`;
   if (mod === "degistir") await DB.delCok("kelimeOrnekleri", list("kelimeOrnekleri").map((o) => o.id));
-  const kVar = new Set(list("kelimeOrnekleri").map(kIz));
+  const kVar = new Set((await kelimeAc(list("kelimeOrnekleri"))).map(kIz));
   const kYeni = [];
   for (const o of veri.kelimeler || [])
     try {
@@ -527,6 +543,14 @@ async function yzIceAktar(dosya, mod = "birlestir") {
       kYeni.push(k);
     } catch (e) {}
   await DB.putCok("kelimeOrnekleri", kYeni);
+  await kelimeSikistir();
+  // Okuyucunun kişisel uyarlaması: burada yoksa (ya da "değiştir" seçildiyse) dosyadaki alınır; başka okuyucu sürümününki uygulanmaz.
+  if (veri.uyum?.D && (mod === "degistir" || !window.PaddleOkuyucu?.uyum))
+    try {
+      const f = (m) => new Float32Array(YapayZeka.b64.oku(m).slice().buffer);
+      const u = { ...veri.uyum, D: f(veri.uyum.D), d: f(veri.uyum.d) };
+      if (u.D.length === u.F * u.d.length && u.surum === window.PaddleOkuyucu?.surum) await DB.req("kv", "readwrite", (st) => st.put(u, "okuyucuUyum"));
+    } catch (e) {}
   // Ağ: yalnız bu sürümde açılabiliyorsa ve elimizdekinden yeniyse ya da "değiştir" seçildiyse yüklenir.
   let model = "atlandi";
   if (veri.model) {
@@ -549,8 +573,10 @@ async function yzIceAktar(dosya, mod = "birlestir") {
 }
 
 // Veri derleme: Claude'un dolan bağlamı özetlemesi gibi, eğitim örnekleri çok büyüyünce yapı bozulmadan sıkıştırılır.
+//  0) Birleştirme: çıkan her örnek, kendisine en çok benzeyen kalan örneğe "adet" olarak eklenir. Eğitim ve şablon
+//     kalan örneği o ağırlıkla sayar; yer kazanılır ama sık yazılan biçimin ağırlığı kaybolmaz.
 //  1) Birebir aynı örnekler (aynı resim, aynı cevap) tek örneğe iner.
-//  2) FAZLALAR: bir harfin birbirine neredeyse aynı örnekleri (sonucu değiştirmeyen) teke iner; her harfte en az
+//  2) FAZLALAR: bir harfin birbirine neredeyse aynı örnekleri (1 piksel kaymışlar dahil) teke iner; her harfte en az
 //     YZDerleme.AYAR.enAzKalan örnek kalır. Öğretmenin/kalemin örnekleri önce korunur.
 //  3) ŞABLON: kalan tutarlı örneklerden her harf/rakam için tipik şekil çıkarılır (YZ sayfasında görünür,
 //     tutarlılık derlemesi bununla karşılaştırır).
@@ -568,18 +594,20 @@ async function yzDerle({ sessiz = false, sinir = YZ_SINIF_SINIRI } = {}) {
   const hepsi = list("yzOrnekler");
   const sil = [];
   const gorulen = new Map();
+  const temsil = new Map(); // çıkan örnek → onu temsil eden örnek
   for (const o of hepsi) {
     const iz = yzOrnekIzi(o);
-    if (gorulen.has(iz)) sil.push(o.id);
+    if (gorulen.has(iz)) sil.push(o.id), temsil.set(o, gorulen.get(iz));
     else gorulen.set(iz, o);
   }
   const oncelik = (o) => (o.kaynak === "ogretmen" || o.kaynak === "kalem" ? 0 : o.kaynak === "dosya" ? 1 : 2);
   let fazla = 0;
   if (window.YZDerleme) {
-    const f = YZDerleme.fazlalar([...gorulen.values()], { oncelik });
+    const f = YZDerleme.birlesecekler([...gorulen.values()], { oncelik });
     fazla = f.length;
-    for (const o of f) {
+    for (const { o, hedef } of f) {
       sil.push(o.id);
+      temsil.set(o, hedef);
       gorulen.delete(yzOrnekIzi(o));
     }
   }
@@ -610,14 +638,38 @@ async function yzDerle({ sessiz = false, sinir = YZ_SINIF_SINIRI } = {}) {
       if (enI < 0) break;
       son = enI;
     }
-    grup.forEach((o, i) => !secili[i] && sil.push(o.id));
+    grup.forEach((o, i) => {
+      if (secili[i]) return;
+      sil.push(o.id);
+      let en = -1, enD = Infinity;
+      for (let j = 0; j < grup.length; j++) {
+        if (!secili[j]) continue;
+        let d = 0;
+        for (let q = 0; q < 49 && d < enD; q++) d += (oz[i][q] - oz[j][q]) ** 2;
+        if (d < enD) (enD = d), (en = j);
+      }
+      temsil.set(o, grup[en]);
+    });
   }
+  const artan = new Map();
+  for (const o of temsil.keys()) {
+    let k = o;
+    while (temsil.has(k)) k = temsil.get(k); // temsilcisi de birleştiyse onun temsilcisine
+    artan.set(k, (artan.get(k) || k.adet || 1) + (o.adet || 1));
+  }
+  if (artan.size) await DB.putCok("yzOrnekler", [...artan].map(([o, adet]) => ({ ...o, adet })));
   if (sil.length) await DB.delCok("yzOrnekler", sil);
+  // Kelime örnekleri: aynı kişinin aynı kelimesinin benzer resimleri birleşir, hepsi kayıpsız sıkıştırılır.
+  const kelime = window.YZDerleme ? await kelimeBirlestir() : 0;
+  const boy = await kelimeSikistir();
   const sablon = await yzSablonKaydet();
   const ayni = sil.length - fazla - (sil.length - fazla - (hepsi.length - gorulen.size - fazla));
   if (!sessiz && typeof sonucKarti === "function")
     sonucKarti(true, "Veriler derlendi", [
-      ...(sil.length ? [`${hepsi.length} örnekten ${sil.length} tanesi çıkarıldı`, `Birebir aynı: ${hepsi.length - gorulen.size - fazla} · neredeyse aynı (fazla): ${fazla}${sil.length - (hepsi.length - gorulen.size) ? ` · sınırı aşan: ${sil.length - (hepsi.length - gorulen.size)}` : ""}`, `Kalan: ${hepsi.length - sil.length}`] : ["Çıkarılacak örnek yok; veri zaten derli toplu."]),
+      ...(sil.length ? [`${hepsi.length} örnekten ${sil.length} tanesi birleştirildi`, `Birebir aynı: ${hepsi.length - gorulen.size - fazla} · neredeyse aynı (fazla): ${fazla}${sil.length - (hepsi.length - gorulen.size) ? ` · sınırı aşan: ${sil.length - (hepsi.length - gorulen.size)}` : ""}`, `Kalan: ${hepsi.length - sil.length}`] : ["Çıkarılacak örnek yok; veri zaten derli toplu."]),
+      ...(sil.length ? ["Çıkanlar, en benzer örneğe ağırlık olarak eklendi; öğrenilen bilgi korunur"] : []),
+      ...(kelime ? [`${kelime} kelime örneği benzerleriyle birleştirildi`] : []),
+      ...(boy.once ? [`Kelime örnekleri kayıpsız sıkıştırıldı: ${Math.max(1, Math.round(boy.once / 1024))} KB → ${Math.max(1, Math.round(boy.sonra / 1024))} KB`] : []),
       `${sablon} harf/rakam şablonu oluşturuldu`,
     ]);
   return { once: hepsi.length, atilan: sil.length, fazla, sablon };
@@ -650,24 +702,39 @@ async function yzTutarlilikBul() {
         const l = ornekler.filter((o) => o.tur === tur);
         for (let i = 0; i < l.length; i += 256) {
           const parca = l.slice(i, i + 256);
-          const t = await isci("tahmin", { tur, xs: parca.map((o) => o.x) });
-          parca.forEach((o, k) => ag.set(o, { sinif: tur === "harf" ? t[k].sinif : t[k].rakam, p: t[k].p }));
+          // Ağ her örneğe 5 kez bakar: olduğu gibi ve 1 piksel sağa/sola/yukarı/aşağı kaymış. Görüşü kaymayla
+          // değişiyorsa emin sayılmaz (eminlik = aynı sonucu verenlerin payı x ortalama olasılıkları).
+          const bakis = [];
+          for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
+            bakis.push(await isci("tahmin", { tur, xs: parca.map((o) => (dx || dy ? YZDerleme.kaydir(o.x, [28, 28], dx, dy) : o.x)) }));
+          parca.forEach((o, k) => {
+            const oy = new Map();
+            for (const t of bakis) {
+              const c = tur === "harf" ? t[k].sinif : t[k].rakam;
+              oy.set(c, (oy.get(c) || 0) + t[k].p / bakis.length);
+            }
+            const [sinif, p] = [...oy].sort((x, y) => y[1] - x[1])[0];
+            ag.set(o, { sinif, p });
+          });
         }
       }
     } catch (e) {
       ag = null;
     }
-  YZD.adaylar = YZDerleme.tutarsizlar(ornekler, { ag }).map((a) => ({ ...a, sec: true }));
+  // Kelime örnekleri de denetlenir: okuyucu çok emin olduğu hâlde kayıtlı metinden bambaşka okuyorsa etiket yanlış olabilir.
+  const kelime = await kelimeTutarsizlari().catch(() => []);
+  YZD.adaylar = [...YZDerleme.tutarsizlar(ornekler, { ag }), ...kelime].map((a) => ({ ...a, sec: !!a.kesin })).sort((a, b) => b.sec - a.sec); // yalnız emin olunanlar baştan işaretli
   YZD.ag = !!ag;
   return YZD.adaylar;
 }
 async function yzTutarlilikUygula() {
-  const secilen = (YZD.adaylar || []).filter((a) => a.sec).map((a) => a.o);
+  const secilen = (YZD.adaylar || []).filter((a) => a.sec).map((a) => (a.depo ? { ...a.o, depo: a.depo } : a.o));
   YZD.adaylar = null;
   if (!secilen.length) return 0;
   const eski = (await DB.req("kv", "readonly", (st) => st.get("yzCikarilan"))) || [];
   await DB.req("kv", "readwrite", (st) => st.put([...eski, ...secilen.map((o) => ({ ...o }))].slice(-2000), "yzCikarilan"));
-  await DB.delCok("yzOrnekler", secilen.map((o) => o.id));
+  await DB.delCok("yzOrnekler", secilen.filter((o) => !o.depo).map((o) => o.id));
+  await DB.delCok("kelimeOrnekleri", secilen.filter((o) => o.depo).map((o) => o.id));
   YZ.cikarilan = (eski.length + secilen.length) > 2000 ? 2000 : eski.length + secilen.length;
   await yzSablonKaydet();
   return secilen.length;
@@ -675,12 +742,14 @@ async function yzTutarlilikUygula() {
 async function yzCikarilanGeriAl() {
   const l = (await DB.req("kv", "readonly", (st) => st.get("yzCikarilan"))) || [];
   const izler = new Set(list("yzOrnekler").map(yzOrnekIzi));
-  const geri = l.filter((o) => !izler.has(yzOrnekIzi(o)));
+  const kelimeler = l.filter((o) => o.depo).map(({ depo, id, ...o }) => o);
+  const geri = l.filter((o) => !o.depo && !izler.has(yzOrnekIzi(o)));
   await DB.putCok("yzOrnekler", geri);
+  await DB.putCok("kelimeOrnekleri", kelimeler);
   await DB.req("kv", "readwrite", (st) => st.delete("yzCikarilan"));
   YZ.cikarilan = 0;
   await yzSablonKaydet();
-  return geri.length;
+  return geri.length + kelimeler.length;
 }
 /** Çıkarılanları kalıcı olarak siler: geri alınamaz. Yapay zekânın eğitim örneklerine dokunmaz. */
 async function yzCikarilanSil() {
@@ -696,10 +765,10 @@ function yzDerleHtml() {
   const ad = YZD.adaylar;
   const grup = (tur) => sab.filter((t) => t.tur === tur).sort((a, b) => a.y - b.y);
   return `<div class="yz-derle">
-    <p class="small muted" style="margin-top:0"><b>🗜️ Verileri derle:</b> birebir aynı ve neredeyse aynı örnekleri (sonucu değiştirmeyen fazlaları) çıkarır, her harf ve rakam için kalan tutarlı örneklerden bir <b>şablon</b> oluşturur. Her harfte en az ${window.YZDerleme?.AYAR.enAzKalan ?? 30} örnek kalır.<br><b>🧭 Tutarlılık derle:</b> bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Önce size gösterir, siz onaylarsanız çıkarır.<br><b>🤖 Otomatik:</b> program tutarsızları kendisi bulur ve yalnız <b>emin olduklarını</b> (yapay zekâ %98'den emin başka harf diyor ve komşular ya da şablon da aynı harfi gösteriyor) kendisi çıkarır. Öğretmenin düzelttiği örneklere ve emin olmadıklarına dokunmaz.</p>
+    <p class="small muted" style="margin-top:0"><b>🗜️ Verileri derle:</b> birebir aynı ve neredeyse aynı örnekleri <b>birleştirir</b> (kalan örnek, birleşenlerin ağırlığını taşır; öğrenilen bilgi kaybolmaz), kelime örneklerini kayıpsız sıkıştırır, her harf ve rakam için kalan tutarlı örneklerden bir <b>şablon</b> oluşturur. Her harfte en az ${window.YZDerleme?.AYAR.enAzKalan ?? 30} örnek kalır.<br><b>🧭 Tutarlılık derle:</b> bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f") ve metni yanlış kaydedilmiş kelimeleri bulur. Yapay zekâ her örneğe 5 kez, hafifçe kaydırarak bakar. Önce size gösterir, siz onaylarsanız çıkarır.<br><b>🤖 Otomatik:</b> program tutarsızları kendisi bulur ve yalnız <b>emin olduklarını</b> (yapay zekâ %98'den emin başka harf diyor ve komşular ya da şablon da aynı harfi gösteriyor) kendisi çıkarır. Öğretmenin düzelttiği örneklere ve emin olmadıklarına dokunmaz.</p>
     <div class="toolbar"><button class="btn small" id="yzDerle">🗜️ Verileri derle</button><button class="btn small" id="yzTutarli">🧭 Tutarlılık derle</button><button class="btn small" id="yzTutarliOto" title="Program kendisi bulur, emin olduklarını işaretler ve çıkarır">🤖 Otomatik</button>${YZ.cikarilan ? `<button class="btn small" id="yzGeriAl">↩️ Çıkarılanları geri al (${YZ.cikarilan})</button><button class="btn small danger" id="yzCikSil" title="Çıkarılan örnekler kalıcı olarak silinir, geri alınamaz">🗑️ Çıkarılanları sil (${YZ.cikarilan})</button>` : ""}</div>
-    ${ad ? `<div class="yz-tutarli">${ad.length ? `<p class="small"><b>${ad.length} tutarsız örnek bulundu.</b> Çıkarılmasını istemediklerinizin işaretini kaldırın.${YZD.ag ? "" : ` <span class="muted">(Yapay zekâ hazır olmadığı için yalnız şablonlarla karşılaştırıldı.)</span>`}</p>
-      <div class="yz-aday-liste">${ad.map((a, i) => `<label class="yz-aday"><input type="checkbox" data-aday="${i}" ${a.sec ? "checked" : ""}>${resim(a.o.x, a.o.tur)}<span><b>“${esc(yzSinifAdi(a.o.tur, a.o.y))}”</b> olarak kayıtlı${a.kesin ? ` <span class="chip green" title="Program bundan emin: otomatik çıkarırdı">emin</span>` : ""}<br><span class="muted">“${esc(yzSinifAdi(a.o.tur, a.benzedigi))}” ${a.o.tur === "rakam" ? "rakamına" : "harfine"} benziyor</span></span></label>`).join("")}</div>
+    ${ad ? `<div class="yz-tutarli">${ad.length ? `<p class="small"><b>${ad.length} tutarsız örnek bulundu.</b> Yalnız <b>emin olunanlar</b> işaretli gelir; diğerlerine bakıp çıkarılacak olanları siz işaretleyin.${YZD.ag ? "" : ` <span class="muted">(Yapay zekâ hazır olmadığı için yalnız şablonlarla karşılaştırıldı.)</span>`}</p>
+      <div class="yz-aday-liste">${ad.map((a, i) => a.depo ? `<label class="yz-aday"><input type="checkbox" data-aday="${i}" ${a.sec ? "checked" : ""}><span><b>“${esc(a.o.hedef)}”</b> olarak kayıtlı kelime <span class="muted">(${esc(a.o.yazar || "—")})</span>${a.kesin ? ` <span class="chip green" title="Program bundan emin: otomatik çıkarırdı">emin</span>` : ""}<br><span class="muted">okuyucu “${esc(a.benzedigi)}” okuyor</span></span></label>` : `<label class="yz-aday"><input type="checkbox" data-aday="${i}" ${a.sec ? "checked" : ""}>${resim(a.o.x, a.o.tur)}<span><b>“${esc(yzSinifAdi(a.o.tur, a.o.y))}”</b> olarak kayıtlı${a.kesin ? ` <span class="chip green" title="Program bundan emin: otomatik çıkarırdı">emin</span>` : ""}<br><span class="muted">“${esc(yzSinifAdi(a.o.tur, a.benzedigi))}” ${a.o.tur === "rakam" ? "rakamına" : "harfine"} benziyor</span></span></label>`).join("")}</div>
       <div class="toolbar"><button class="btn small primary" id="yzTutarliUygula">✓ Seçilenleri çıkar</button><button class="btn small" id="yzTutarliVazgec">Vazgeç</button></div>` : `<p class="small">✓ Tutarsız örnek bulunmadı; her harfin örnekleri kendi içinde tutarlı.</p><div class="toolbar"><button class="btn small" id="yzTutarliVazgec">Tamam</button></div>`}</div>` : ""}
     ${sab.length ? `<h3 class="yz-sablon-baslik">🧩 Şablonlar <span class="small muted">(${tarihYaz(YZ.sablon.tarih)} · her kutuda: tutarlı örnek / toplam)</span></h3>
       ${["harf", "rakam"].map((tur) => grup(tur).length ? `<div class="yz-sablonlar">${grup(tur).map((t) => `<span class="yz-sablon" title="Uyum: %${t.uyum}">${resim(t.x, t.tur)}<b>${esc(yzSinifAdi(t.tur, t.y))}</b><small>${t.n}/${t.toplam}</small></span>`).join("")}</div>` : "").join("")}`
@@ -783,6 +852,7 @@ function yzYedekBagla(el) {
 }
 async function yzBaslangicaDon() {
   await DB.req("kv", "readwrite", (st) => st.delete("yzModel"));
+  await DB.req("kv", "readwrite", (st) => st.delete("okuyucuUyum"));
   await yzYukle();
 }
 

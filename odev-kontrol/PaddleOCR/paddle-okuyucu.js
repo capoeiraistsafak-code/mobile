@@ -23,13 +23,74 @@
   // Harf listesi ve sürüm küçük olduğu için burada da durur (öğrenci ağı açılışta bunlara bakar).
   // hazirla.py başka bir alfabe üretirse bu liste de değişmeli; yüklenince veri dosyasındaki liste esas alınır.
   let V = null;
-  let ANAHTAR = ["", " ", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", "_", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "°", "²", "Ç", "Ö", "×", "Ü", "â", "ç", "ö", "û", "ü", "ğ", "ı", "Ş", "ş", "—", "’", "“", "”", "…", "{", "}", "\\", "|", "@", "^", "÷", "·", "±", "≠", "≤", "≥", "∞", "√", "€", "³", "π", "₺", "–", " "];
-  let SURUM = "PP-OCRv5_mobile_rec latin-128";
+  let ANAHTAR = ["", " ", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", "_", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "°", "²", "Ç", "Ö", "×", "Ü", "â", "ç", "ö", "û", "ü", "ğ", "ı", "Ş", "ş", "—", "’", "“", "”", "…", "{", "}", "\\", "|", "@", "^", "÷", "·", "±", "İ", "≤", "≥", "Ğ", "√", "€", "³", "π", "₺", "–", " "];
+  let SURUM = "PP-OCRv5_mobile_rec latin-128 el-yazisi-tr";
   const durum = { hazir: false, hata: null, yukleniyor: null, sure: 0, okunan: 0 };
 
   // İşçinin kodu: ONNX Runtime (paddle-veri.js içinden) + okuma.
   const ISCI_KODU = `
-let oturum = null, anahtar = [];
+let oturum = null, anahtar = [], uyum = null; // uyum: { D (F x C), d (C), F } kişisel uyarlama
+// Kişisel uyarlama: modelin son katmanına eklenen küçük düzeltme. p ~ softmax(log p0 + f·D + d)
+const uygula = (p0, f, T, C, u) => {
+  const F = u.F, y = new Float32Array(T * C), z = new Float64Array(C);
+  for (let t = 0; t < T; t++) {
+    let en = -Infinity, top = 0;
+    for (let c = 0; c < C; c++) z[c] = Math.log(p0[t * C + c] + 1e-12) + u.d[c];
+    for (let i = 0; i < F; i++) { const v = f[t * F + i]; if (v) for (let c = 0, k = i * C; c < C; c++) z[c] += v * u.D[k + c]; }
+    for (let c = 0; c < C; c++) if (z[c] > en) en = z[c];
+    for (let c = 0; c < C; c++) top += y[t * C + c] = Math.exp(z[c] - en);
+    for (let c = 0; c < C; c++) y[t * C + c] /= top;
+  }
+  return y;
+};
+// CTC: her adımda hangi harfin yazıldığının olasılığı (ileri-geri algoritması). Kelime adımlara sığmazsa null.
+const ctc = (p, T, C, et) => {
+  const S = 2 * et.length + 1, lab = (s) => (s % 2 ? et[(s - 1) >> 1] : 0);
+  const a = new Float64Array(T * S), b = new Float64Array(T * S), g = new Float32Array(T * C);
+  const olcek = (m, t) => { let n = 0; for (let s = 0; s < S; s++) n += m[t * S + s]; if (!(n > 0)) return false; for (let s = 0; s < S; s++) m[t * S + s] /= n; return true; };
+  const q = (t, s) => p[t * C + lab(s)] + 1e-9;
+  a[0] = q(0, 0); if (S > 1) a[1] = q(0, 1);
+  if (!olcek(a, 0)) return null;
+  for (let t = 1; t < T; t++) {
+    for (let s = 0; s < S; s++) a[t * S + s] = (a[(t - 1) * S + s] + (s > 0 ? a[(t - 1) * S + s - 1] : 0) + (s > 1 && s % 2 && lab(s) !== lab(s - 2) ? a[(t - 1) * S + s - 2] : 0)) * q(t, s);
+    if (!olcek(a, t)) return null;
+  }
+  b[T * S - 1] = 1; if (S > 1) b[T * S - 2] = 1;
+  for (let t = T - 2; t >= 0; t--) {
+    const o = (t + 1) * S;
+    for (let s = 0; s < S; s++) b[t * S + s] = b[o + s] * q(t + 1, s) + (s + 1 < S ? b[o + s + 1] * q(t + 1, s + 1) : 0) + (s + 2 < S && s % 2 && lab(s) !== lab(s + 2) ? b[o + s + 2] * q(t + 1, s + 2) : 0);
+    if (!olcek(b, t)) return null;
+  }
+  for (let t = 0; t < T; t++) {
+    let n = 0;
+    for (let s = 0; s < S; s++) n += a[t * S + s] * b[t * S + s];
+    if (!(n > 0)) return null;
+    for (let s = 0; s < S; s++) g[t * C + lab(s)] += (a[t * S + s] * b[t * S + s]) / n;
+  }
+  return g;
+};
+const cozMetin = (y, T, C) => {
+  let m = "", o = 0;
+  for (let t = 0; t < T; t++) { let b = 0; for (let k = 1; k < C; k++) if (y[t * C + k] > y[t * C + b]) b = k; if (b && b !== o) m += anahtar[b]; o = b; }
+  return m;
+};
+const kos = async (x, w, h) => {
+  const c = await oturum.run({ [oturum.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, h, w]) });
+  const y = c[oturum.outputNames[0]], f = oturum.outputNames[1] ? c[oturum.outputNames[1]] : null;
+  return { T: y.dims[1], C: y.dims[2], p: y.data, f: f && f.data, F: f ? f.dims[2] : 0 };
+};
+// Kayıtlı gri kelime resmi (48 x w, sağı boş) → model girişi; boş dolgu atılır.
+const griden = (o) => {
+  const H = 48, w = o.w;
+  let son = w;
+  bos: for (; son > 16; son--) for (let y = 0; y < H; y++) if (o.girdi[y * w + son - 1] < 250) break bos;
+  son = Math.min(w, Math.ceil(son / 8) * 8);
+  const n = H * son, x = new Float32Array(3 * n);
+  for (let y = 0; y < H; y++) for (let i = 0; i < son; i++) { const v = o.girdi[y * w + i] / 127.5 - 1; x[y * son + i] = x[n + y * son + i] = x[2 * n + y * son + i] = v; }
+  return { x, w: son };
+};
+let dur = false;
+const nefes = () => new Promise((r) => setTimeout(r, 0)); // "durdur" ve okuma mesajları araya girebilsin
 self.isciKur({
     kur: async (veri) => {
       ort.env.wasm.numThreads = 1;
@@ -41,9 +102,9 @@ self.isciKur({
     },
     oku: async (veri) => {
       const { w, h, x } = veri;
-      const c = await oturum.run({ [oturum.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, h, w]) });
-      const y = c[oturum.outputNames[0]];
-      const T = y.dims[1], C = y.dims[2];
+      const s = await kos(x, w, h);
+      const T = s.T, C = s.C;
+      const y = { data: uyum && s.f ? uygula(s.p, s.f, T, C, uyum) : s.p };
       let metin = "", onceki = 0;
       const harfler = [];
       for (let t = 0; t < T; t++) {
@@ -66,7 +127,70 @@ self.isciKur({
       }
       return self.aktarla({ metin, harfler, T, olasilik }, olasilik ? [olasilik.buffer] : []);
     },
-});`;
+    /** Kayıtlı kelime resimlerini okur (toplu): [{girdi, w}] → [{metin, guven}] */
+    topluOku: async ({ xs }) => {
+      const cikan = [];
+      for (const o of xs) {
+        const g = griden(o), s = await kos(g.x, g.w, 48), y = uyum && s.f ? uygula(s.p, s.f, s.T, s.C, uyum) : s.p;
+        let on = 0; const ps = [];
+        for (let t = 0; t < s.T; t++) { let b = 0; for (let k = 1; k < s.C; k++) if (y[t * s.C + k] > y[t * s.C + b]) b = k; if (b && b !== on) ps.push(y[t * s.C + b]); on = b; }
+        cikan.push({ metin: cozMetin(y, s.T, s.C), guven: ps.length ? 0.5 * Math.min(...ps) + 0.5 * (ps.reduce((a, c) => a + c, 0) / ps.length) : 0 });
+        if (cikan.length % 16 === 0) await nefes();
+      }
+      return cikan;
+    },
+    uyumKoy: (u) => { uyum = u && u.D ? u : null; return true; },
+    /** Son katmanı kişinin yazısına uyarlar. egitim: [{girdi, w, hedef, agirlik}], sinav: aynı biçimde gruplar { ad: [...] }.
+        Ayarlar gerçek yazılarla ölçülerek seçildi (uyarlama eski bilgiye bağlı kalır: KL çıpası). Dönen: yeni uyum + okumalar. */
+    uyarla: async ({ egitim, sinav, tur = 8, oran = 0.003, cipa = 1 }) => {
+      dur = false;
+      const sz = new Map(anahtar.map((c, i) => [c, i]));
+      const E = [];
+      for (const o of egitim) {
+        const et = [...o.hedef].map((c) => sz.get(c) || 0);
+        if (!et.length || et.includes(0)) continue;
+        const g = griden(o), s = await kos(g.x, g.w, 48);
+        if (!s.f) throw new Error("Bu okuyucu kişisel uyarlamayı desteklemiyor.");
+        if (et.length <= s.T) E.push({ et, T: s.T, C: s.C, F: s.F, p: Float32Array.from(s.p), f: Float32Array.from(s.f), a: o.agirlik || 1 });
+        if (E.length % 8 === 0) { await nefes(); if (dur) return { durduruldu: true }; self.olay({ tip: "uyum", asama: "hazirlik", i: E.length, n: egitim.length }); }
+      }
+      if (E.length < 8) return { az: true, n: E.length };
+      const { C, F } = E[0], u = uyum && uyum.F === F ? { F, D: Float32Array.from(uyum.D), d: Float32Array.from(uyum.d) } : { F, D: new Float32Array(F * C), d: new Float32Array(C) };
+      const vD = new Float32Array(F * C), vd = new Float32Array(C), gD = new Float32Array(F * C), gd = new Float32Array(C);
+      for (let e = 0; e < tur; e++) {
+        for (let i = E.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [E[i], E[j]] = [E[j], E[i]]; }
+        for (let b = 0; b < E.length; b += 16) {
+          const P = E.slice(b, b + 16), top = P.reduce((q, o) => q + o.a, 0);
+          gD.fill(0); gd.fill(0);
+          for (const o of P) {
+            const y = uygula(o.p, o.f, o.T, C, u), g = ctc(y, o.T, C, o.et);
+            if (!g) continue;
+            const k1 = o.a / top / o.et.length, k2 = (o.a / top / o.T) * cipa;
+            for (let t = 0; t < o.T; t++) {
+              const z = new Float32Array(C);
+              for (let c = 0, j = t * C; c < C; c++) gd[c] += z[c] = k1 * (y[j + c] - g[j + c]) + k2 * (y[j + c] - o.p[j + c]);
+              for (let i = 0; i < F; i++) { const v = o.f[t * F + i]; if (v) for (let c = 0, j = i * C; c < C; c++) gD[j + c] += v * z[c]; }
+            }
+          }
+          for (let i = 0; i < gD.length; i++) u.D[i] -= oran * (vD[i] = 0.9 * vD[i] + gD[i]);
+          for (let i = 0; i < C; i++) u.d[i] -= oran * (vd[i] = 0.9 * vd[i] + gd[i]);
+          await nefes();
+          if (dur) return { durduruldu: true };
+        }
+        self.olay({ tip: "uyum", asama: "egitim", i: e + 1, n: tur });
+      }
+      const okumalar = {};
+      for (const ad of Object.keys(sinav || {})) {
+        okumalar[ad] = [];
+        for (const o of sinav[ad]) {
+          const g = griden(o), s = await kos(g.x, g.w, 48);
+          okumalar[ad].push({ once: cozMetin(uyum ? uygula(s.p, s.f, s.T, C, uyum) : s.p, s.T, C), sonra: cozMetin(uygula(s.p, s.f, s.T, C, u), s.T, C) });
+          if (okumalar[ad].length % 16 === 0) { await nefes(); if (dur) return { durduruldu: true }; }
+        }
+      }
+      return { uyum: u, okumalar, n: E.length };
+    },
+}, { ozel: { durdur: () => (dur = true) } });`;
 
   async function gzAc(b64) {
     const bin = atob(b64);
@@ -98,6 +222,7 @@ self.isciKur({
       delete V.wasm;
       delete V.model;
       durum.hazir = true;
+      if (uyumKaydi && (!uyumKaydi.surum || uyumKaydi.surum === SURUM)) await gonder("uyumKoy", uyumKaydi);
       durum.sure = Math.round(performance.now() - t0);
       return true;
     })().catch((e) => {
@@ -131,6 +256,21 @@ self.isciKur({
     }
     return sonuc;
   }
+  // ---------- Kişisel uyarlama (Program/kendi-egitim.js kullanır) ----------
+  // Kayıt, modelin sürümüne bağlıdır: okuyucu değişirse eski uyarlama uygulanmaz.
+  let uyumKaydi = null;
+  async function uyumKoy(u) {
+    uyumKaydi = u && (!u.surum || u.surum === SURUM) ? u : null;
+    if (durum.hazir) await gonder("uyumKoy", uyumKaydi);
+  }
+  async function uyarla(veri) {
+    await kur();
+    return gonder("uyarla", veri);
+  }
+  async function topluOku(xs) {
+    await kur();
+    return (await gonder("topluOku", { xs: xs.map((o) => ({ girdi: o.girdi, w: o.w })) })).map((r) => ({ metin: r.metin.normalize("NFKC").trim(), guven: r.guven }));
+  }
   /** İki yazının benzerliği (0-1): Türkçe küçük harfe çevirip harf düzeyinde düzenleme uzaklığı. */
   function benzerlik(a, b) {
     a = (a || "").toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
@@ -145,7 +285,12 @@ self.isciKur({
     return Math.max(0, 1 - o[b.length] / Math.max(a.length, b.length));
   }
   window.PaddleOkuyucu = {
-    benzerlik, durum, kur, oku,
+    benzerlik, durum, kur, oku, uyarla, uyumKoy, topluOku,
+    durdur: () => isci.gonder("durdur"),
+    dinle: (f) => isci.dinle(f),
+    get uyum() {
+      return uyumKaydi;
+    },
     get var() {
       // İşçi kurulduktan sonra çöktüyse (model verisi bellekten bırakıldığı için) bu oturumda kullanılmaz.
       return !durum.yok && !(durum.hazir && !isci.kurulu) && !!window.KelimeResmi && !!window.Kutuphane?.var("paddle");
