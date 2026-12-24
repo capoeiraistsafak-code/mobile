@@ -496,6 +496,8 @@ function splitOverlaps(boxes) {
 // ---------------------------------------------------------------------------
 // Yazı okuma motoru tamamen gömülü çalışır: çekirdek + Türkçe veri + işçi tek parça olarak başlatılır.
 let ocrP = null;
+let ocrZ = 0; // 2 dakika kullanılmazsa motor kapanır, belleği geri verir
+let ocrIs = 0;
 function ocrMotoru() {
   if (!ocrP) ocrP = Kutuphane.yukle("tesseract").then(ocrKur).catch((e) => {
     ocrP = null;
@@ -511,6 +513,7 @@ function ocrKur() {
       "self.__TUR=" + JSON.stringify(window.TESS_TUR_GZ_B64) + ";" +
       "const __f=self.fetch;self.fetch=(u,o)=>String(u).endsWith('tur.traineddata.gz')?Promise.resolve(new Response(Uint8Array.from(atob(self.__TUR),c=>c.charCodeAt(0)))):__f(u,o);";
     const isci = URL.createObjectURL(new Blob([window.TESS_CORE_SRC, "\n;\n", ara, "\n;\n", window.TESS_WORKER_SRC], { type: "text/javascript" }));
+    const birak = () => URL.revokeObjectURL(isci);
     return Tesseract.createWorker("tur", Tesseract.OEM.LSTM_ONLY, {
       workerPath: isci,
       workerBlobURL: false,
@@ -519,6 +522,7 @@ function ocrKur() {
       errorHandler: (e) => console.error("Tesseract:", e),
     })
       .then(async (w) => {
+        birak();
         await w.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
         return w;
       });
@@ -530,7 +534,18 @@ const fotoKucult = (blob, maxSide = 2400) => Resim.kucult(blob, maxSide);
 
 async function kelimeler(tuval) {
   const big = Resim.olcekle(tuval, { oran: OCR_SCALE, kalite: "high" });
-  const r = await (await ocrMotoru()).recognize(big, {}, { blocks: true });
+  clearTimeout(ocrZ);
+  ocrIs++;
+  let r;
+  try {
+    r = await (await ocrMotoru()).recognize(big, {}, { blocks: true });
+  } finally {
+    if (!--ocrIs) ocrZ = setTimeout(() => {
+      const p = ocrP;
+      ocrP = null;
+      p?.then((w) => w.terminate()).catch(() => {});
+    }, 120000);
+  }
   const k = 1 / OCR_SCALE;
   const out = [];
   for (const b of r.data.blocks || [])

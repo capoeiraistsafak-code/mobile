@@ -36,6 +36,8 @@ function git(tab, durum) {
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
   ciz();
   window.scrollTo(0, 0);
+  // Fotoğraf motoru, kullanılacağı sekme açılınca arkada hazırlanır (açılışta bellek tutmasın).
+  if ((tab === "odev" || tab === "kontrol") && acildi) setTimeout(() => FotoIsci.hazirla().then(motorDurumu, (e) => (document.getElementById("motor").innerHTML = `⚠ ${esc(e.message)}`)), 300);
 }
 const EKRAN = {};
 function ciz() {

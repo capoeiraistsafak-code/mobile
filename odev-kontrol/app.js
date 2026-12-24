@@ -54,11 +54,10 @@ document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => ((se
   await yzYukle();
   acildi = true;
   motorDurumu();
-  // Fotoğraf işleme kütüphanesi (OpenCV) ilk ekran çizildikten sonra, boşta yüklenir.
+  // Fotoğraf işleme kütüphanesi (OpenCV) açılışta değil, Ödev/Kontrol sekmesi açılınca hazırlanır (Program/ekranlar.js, git).
   setTimeout(() => {
     const bas = () => {
       if (YZ.hazir) isci("isit").catch((e) => console.warn("Isıtma:", e.message));
-      FotoIsci.hazirla().then(motorDurumu, (e) => (document.getElementById("motor").innerHTML = `⚠ ${esc(e.message)}`));
     };
     window.requestIdleCallback ? requestIdleCallback(bas, { timeout: 4000 }) : bas();
   }, 1500);

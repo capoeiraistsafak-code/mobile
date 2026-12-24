@@ -35,6 +35,8 @@ Türkçe el yazısı eğitimi (Aralık 2026)
 - KULLANIM KOŞULU: Yazılan metinlerin bir bölümü Vikipedi'den (CC BY-SA 4.0), bir bölümü Bilkent Türkçe
   Yazılar derlemindendir (akademik kullanım). Resimler için açık bir lisans yazılmamıştır. Bu programda
   resimler YOKTUR, yalnız eğitilmiş ağırlıklar vardır. Program satılacaksa önce veri sahibinden izin isteyin.
+- Ağırlıklar yarı hassasiyetle (16 bit) saklanır, çalışırken 32 bite açılır: model 7,6 MB yerine 3,9 MB;
+  aynı 1.563 kelimelik sınavda sonuç değişmedi.
 - Modelin ikinci çıkışı (son katmandan önceki özellikler) kişisel uyarlama içindir (Program/kendi-egitim.js).
 
 Nasıl kullanılıyor? (öğretmen → öğrenci)

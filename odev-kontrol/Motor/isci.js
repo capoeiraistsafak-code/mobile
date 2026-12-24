@@ -41,7 +41,17 @@
   const ORTAK_KOD = `;(${isciOrtak.toString()})();\n`;
 
   /** Yeni bir işçi tanımı. İşçi ilk "cagir" ile kurulur; çökerse bir sonraki çağrıda yeniden kurulur. */
-  function yeni({ ad = "İşçi", kod }) {
+  // bosta (ms): bu süre hiç iş gelmezse işçi kapanır, belleği geri verir; sonraki iş onu yeniden kurar. bosaldi: kapanınca çağrılır.
+  function yeni({ ad = "İşçi", kod, bosta = 0, bosaldi }) {
+    let bostaZ = 0;
+    const bostaKur = () => {
+      clearTimeout(bostaZ);
+      if (bosta) bostaZ = setTimeout(() => {
+        if (!isci || bekleyen.size) return;
+        api.kapat();
+        bosaldi?.();
+      }, bosta);
+    };
     let isci = null;
     let adres = null;
     let sayac = 0;
@@ -64,6 +74,7 @@
         if (!b) return d.hata && console.warn(ad + ":", d.hata);
         bekleyen.delete(d.id);
         clearTimeout(b.t);
+        bostaKur();
         d.hata ? b.rej(new Error(d.hata)) : b.res(d.sonuc);
       };
       isci.onerror = (e) => {
@@ -84,12 +95,14 @@
       /** Bir iş gönderir. sure (ms) dolarsa iş hata ile biter; kapatSureDolunca ise işçi de kapatılır. */
       cagir(tip, veri, aktar = [], { sure = 0, kapatSureDolunca = false } = {}) {
         if (!isci) kur();
+        clearTimeout(bostaZ);
         return new Promise((res, rej) => {
           const id = ++sayac;
           const b = { res, rej, t: 0 };
           if (sure)
             b.t = setTimeout(() => {
               bekleyen.delete(id);
+              bostaKur();
               rej(new Error(`${ad}: iş ${Math.round(sure / 1000)} saniyede bitmedi.`));
               if (kapatSureDolunca) api.kapat();
             }, sure);

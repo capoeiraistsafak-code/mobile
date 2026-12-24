@@ -9,6 +9,8 @@
 """index.html + style.css + app.js + vendor -> tek dosya (OdevKontrol.html).
   python3 build.py   -> OdevKontrol.html (çevrimdışı; bütün kütüphaneler içinde)
 """
+import base64
+import gzip
 import re
 
 h = open('index.html', encoding='utf-8').read()
@@ -19,12 +21,18 @@ def gom(yol):
     return open(yol, encoding='utf-8').read().replace('</script', '<\\/script')
 
 
+
+def sikistir(yol):
+    # Paket küçülsün diye gzip + base64; Motor/yukleyici.js ilk gerektiğinde açar.
+    return base64.b64encode(gzip.compress(open(yol, 'rb').read(), 9, mtime=0)).decode()
+
+
 h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
 # Her <script src="..."> etiketinin yerine dosyanın içeriği konur.
 h = re.sub(r'<script src="([^"]+)"[^>]*></script>',
            lambda m: '<script>\n' + gom(m.group(1)) + '\n</script>', h)
 # Sonradan yüklenen kütüphaneler (Motor/yukleyici.js): kod yer tutucunun içine konur, gerekince çalıştırılır.
 h = re.sub(r'<script type="text/plain" data-gec="([^"]+)" data-src="([^"]+)"></script>',
-           lambda m: '<script type="text/plain" data-gec="' + m.group(1) + '" data-src="' + m.group(2) + '">\n' + gom(m.group(2)) + '\n</script>', h)
+           lambda m: '<script type="text/plain" data-gec="' + m.group(1) + '" data-src="' + m.group(2) + '" data-sik="gz">' + sikistir(m.group(2)) + '</script>', h)
 open('OdevKontrol.html', 'w', encoding='utf-8').write(h)
 print('OdevKontrol.html hazır:', round(len(h.encode('utf-8')) / 1e6, 1), 'MB')

@@ -379,6 +379,7 @@ function FOTO_ISCI(sabitler) {
 const FotoIsci = (() => {
   const isci = IsciMotoru.yeni({
     ad: "Fotoğraf işçisi",
+    bosta: 3 * 60000, // OpenCV çok bellek tutar: 3 dakika iş gelmezse kapanır
     kod: () => {
       const parcalar = [
         window.OPENCV_KAYNAK,

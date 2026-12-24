@@ -20,6 +20,7 @@ EKRAN.yz = (el) => {
     return;
   }
   const b = window.YZ_BASLANGIC;
+  if (!b) return void (el.innerHTML = `<h1>🧠 Yapay Zekâ</h1><div class="card"><span class="spinner"></span> Hazırlanıyor…</div>`); // açılış bitince yeniden çizilir
   const ornek = (tur, kaynak) => list("yzOrnekler", (o) => o.tur === tur && o.kaynak === kaynak).length;
   const ogretmen = ornek("isaret", "ogretmen") + ornek("rakam", "ogretmen") + ornek("harf", "ogretmen");
   const dosyaOrnek = ornek("harf", "dosya") + ornek("rakam", "dosya") + ornek("harf", "kalem") + ornek("rakam", "kalem");
@@ -165,6 +166,7 @@ const yzeResim = (veri, h, w, ters) => Resim.gridenAdres(veri, w, h, ters ? null
 /** Bu ağ için örnekler: öğretmen/dosya örnekleri + başlangıç modelinin tekrar örnekleri. */
 function yzeOrnekHavuzu(tur) {
   const kendi = list("yzOrnekler", (o) => o.tur === tur && o.y != null && o.y >= 0).map((o) => ({ x: o.x, y: o.y, kaynak: o.kaynak }));
+  if (!window.YZ_BASLANGIC) return [];
   const t = (YZE.tekrarlar[tur] ||= (window.YZ_BASLANGIC?.tekrar?.[tur] || []).map(([x, y]) => ({ x: YapayZeka.b64.oku(x), y, kaynak: "baslangic" })));
   return { kendi, hepsi: [...kendi, ...t] };
 }

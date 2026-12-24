@@ -22,7 +22,7 @@ Veriler o bilgisayardaki tarayıcının içinde saklanır. **Ayarlar** sekmesind
 ## İndirmek
 
 - **Bilgisayar için:** Deponun ana klasöründeki `OdevKontrol.zip` dosyasını indirip açın. İçinde `Ödev Kontrol.lnk` kısayolu ve `odev-kontrol` klasörü var.
-- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 44 MB); ek klasör ve internet gerekmez.
+- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 24 MB; bilgisayar ZIP'inin içinde yoktur, ayrı dosyadır); ek klasör ve internet gerekmez.
 
 ## Tablette kullanmak 📱
 
@@ -275,7 +275,7 @@ Program aynı işi birden çok yerde yapmasın, hafif ve akıcı çalışsın di
 
 | Dosya | Görevi |
 |---|---|
-| `yukleyici.js` | Büyük kütüphaneler (OpenCV, PaddleOCR, Tesseract, PDF, Excel, örnek veriler) açılışta değil, **ilk gerektiklerinde** yüklenir. OpenCV ilk ekrandan sonra boşta, PaddleOCR El Yazısı açılınca hazırlanır. |
+| `yukleyici.js` | Büyük kütüphaneler (OpenCV, PaddleOCR, Tesseract, PDF, Excel, örnek veriler) açılışta değil, **ilk gerektiklerinde** yüklenir. OpenCV Ödev/Kontrol sekmesi, PaddleOCR El Yazısı açılınca hazırlanır. Kullanılmayan motorlar kendiliğinden kapanıp belleği geri verir (Tesseract 2, OpenCV 3, PaddleOCR 5 dakika); gerekince yeniden kurulur. |
 | `isci.js` | Arka plan işçileri (yapay zekâ, PaddleOCR, Excel okuma) tek motorla kurulur ve konuşur: hata, süre sınırı, çökünce yeniden kurma tek yerde. |
 | `resim.js` | Resim işleri (açma, ölçekleme, küçültme, dosyaya çevirme, gri tonlu veriyi resme çevirme) tek yerde. |
 | `ekran.js` | Yeniden çizimde aynı resim aynı adresi alır (titremez, yeniden çözülmez); eğitim ilerlemesi gibi canlı alanlar sayfanın geri kalanı çizilmeden güncellenir. |
@@ -302,7 +302,7 @@ Hesap motorunun adı **YZ Eğitimi** sekmesinin altında yazar. Orada "taklit ed
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 44 MB). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 24 MB; kütüphaneler içinde sıkıştırılmış durur, ilk gerektiğinde açılır). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
 
 ## Bilinen sınırlar
 

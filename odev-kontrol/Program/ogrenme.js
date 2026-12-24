@@ -18,7 +18,7 @@
 // ekranı dondurmaz. Bu sayfa işçiye iş gönderir ve sonucu bekler.
 const YZ = { bilgi: null, hazir: false, egitimde: false, ilerleme: "", hata: null, backend: null };
 const AG_ADI = { isaret: "İşaret", rakam: "Rakam", harf: "Harf", kelime: "Öğrenci (kelime)" };
-const yzVar = () => !!(window.YapayZeka && window.YZIsci?.var() && window.YZ_BASLANGIC);
+const yzVar = () => !!(window.YapayZeka && window.YZIsci?.var());
 const isci = (tip, veri) => YZIsci.cagir(tip, veri);
 // İşçiden gelen eğitim ilerlemesi: durum çubuğu ve YZ Eğitimi ekranının canlı grafiği.
 window.YZIsci?.dinle((o) => {
@@ -45,6 +45,7 @@ function yzMotorAdi() {
 async function yzYukle() {
   if (!yzVar()) return;
   try {
+    await Kutuphane.yukle("yz");
     if (!YZ.backend) ({ backend: YZ.backend, kart: YZ.kart } = await isci("hazirla", { baslangic: window.YZ_BASLANGIC }));
     const kayit = await DB.req("kv", "readonly", (st) => st.get("yzModel"));
     await isci("yukle", { kayit: kayit?.isaret ? kayit : null });

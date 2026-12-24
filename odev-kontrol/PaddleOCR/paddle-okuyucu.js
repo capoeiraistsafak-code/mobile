@@ -197,15 +197,13 @@ self.isciKur({
     },
 }, { ozel: { durdur: () => (dur = true) } });`;
 
-  async function gzAc(b64) {
-    const bin = atob(b64);
-    const u = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    if (typeof DecompressionStream === "undefined") throw new Error("Bu tarayıcı PaddleOCR'yi açamıyor (DecompressionStream yok).");
-    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  }
   // Ortak işçi motoru (Motor/isci.js): kurulum, mesajlaşma ve hatalar orada.
-  const isci = window.IsciMotoru.yeni({ ad: "PaddleOCR", kod: () => [V.ort, "\n", ISCI_KODU] });
+  const isci = window.IsciMotoru.yeni({
+    ad: "PaddleOCR",
+    kod: () => [V.ort, "\n", ISCI_KODU],
+    bosta: 5 * 60000, // 5 dakika okuma yoksa kapanır, belleği geri verir; sonraki okumada yeniden kurulur
+    bosaldi: () => ((durum.hazir = false), (durum.yukleniyor = null)),
+  });
   const gonder = (tip, veri, aktar) => isci.cagir(tip, veri, aktar);
   /** İlk kullanımda bir kez kurulur (yaklaşık 1 sn). */
   function kur() {
@@ -220,12 +218,16 @@ self.isciKur({
       ANAHTAR = V.anahtar;
       SURUM = V.surum;
       const t0 = performance.now();
-      const [wasm, model] = await Promise.all([gzAc(V.wasm), gzAc(V.model)]);
+      if (V.wasm) {
+        // Sıkışık hâli Blob olarak saklanır (metinden küçük; tarayıcı diske alabilir): yeniden kurulumda kullanılır.
+        V.wasmB = new Blob([window.Kutuphane.b64(V.wasm)]);
+        V.modelB = new Blob([window.Kutuphane.b64(V.model)]);
+        delete V.wasm;
+        delete V.model;
+      }
+      const [wasm, model] = await Promise.all([window.Kutuphane.ac(V.wasmB), window.Kutuphane.ac(V.modelB)]);
       await gonder("kur", { wasm, model, anahtar: V.anahtar }, [wasm, model]);
-      // Model işçiye geçti: sayfadaki büyük metne artık gerek yok.
-      delete V.ort;
-      delete V.wasm;
-      delete V.model;
+      delete V.ort; // işçinin kodu Blob adresinde duruyor
       durum.hazir = true;
       if (uyumKaydi && (!uyumKaydi.surum || uyumKaydi.surum === SURUM)) await gonder("uyumKoy", uyumKaydi);
       durum.sure = Math.round(performance.now() - t0);

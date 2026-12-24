@@ -334,7 +334,7 @@ function YZ_ISCI() {
 
 /** ANA SAYFA TARAFI: işçiyi kurar ve onunla konuşur. */
 window.YZIsci = (() => {
-  const kodVar = !!(window.TF_KAYNAK && window.YapayZekaFabrika);
+  const kodVar = () => !!(window.Kutuphane?.var("yz") && window.YapayZekaFabrika);
   const isci = window.IsciMotoru.yeni({
     ad: "Yapay zekâ işçisi",
     kod: () => {
@@ -345,8 +345,11 @@ window.YZIsci = (() => {
     },
   });
   return {
-    var: () => kodVar,
-    cagir: (tip, veri) => isci.cagir(tip, veri),
+    var: kodVar,
+    cagir: async (tip, veri) => {
+      if (!isci.kurulu) await window.Kutuphane.yukle("yz");
+      return isci.cagir(tip, veri);
+    },
     durdur: () => isci.gonder("durdur"),
     dinle: (f) => isci.dinle(f),
   };
