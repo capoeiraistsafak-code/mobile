@@ -69,7 +69,7 @@
     isik({ poz = 1, gunes = 2.15, renk = 0xfff1de } = {}, sn = 0) { const R = HIZ.R, a = R.toneMappingExposure, b = this.sun.intensity, c = this.sun.color.clone(), h = new T.Color(renk); this.isikDuz = poz; if (!sn) { R.toneMappingExposure = poz; this.sun.intensity = gunes; this.sun.color.copy(h); return Promise.resolve(); } return this.canlandir(sn, k => { R.toneMappingExposure = a + (poz - a) * k; this.sun.intensity = b + (gunes - b) * k; this.sun.color.copy(c).lerp(h, k); }); }
 
     // ---------- mekân ----------
-    async oda(kur) { const pr = this.$('#hkPerde'); if (pr.classList.contains('ac')) { pr.classList.remove('ac'); await this._gercek(this.hizli ? 60 : 720); }
+    async oda(kur) { await FZ.HK.yaziTipi(); const pr = this.$('#hkPerde'); if (pr.classList.contains('ac')) { pr.classList.remove('ac'); await this._gercek(this.hizli ? 60 : 720); }
       this.isler = this.isler.filter(i => !i.surekli); this.etk.splice(0).forEach(e => e.d.remove()); for (const k in this.kisi) this.kisi[k].a.removeFromParent(); this._bosalt(this.g); this.g.clear(); this.alt(''); this.gorev(''); this.mesaj('');
       const g = this.g, dekor = new T.Group(); g.add(dekor); this.dekor = dekor; this.o = kur(g, dekor) || {}; HIZ.duzle(dekor); for (const k in this.kisi) { this.kisi[k].a.visible = false; g.add(this.kisi[k].a); }
       HIZ.golgeYenile(); }
@@ -121,17 +121,20 @@
 
     /** Sürükle–yerleştir. parca: { id, g (yer = duracağı nokta), ad, cok (raftan sınırsız alınır), yap() (cok ise yeni kopya) } · yuva: { id, p, kabul(parca) }
      *  tur 'hemen': yanlış yuvaya bırakılan parça geri döner, olmadi(parca, yuva) çağrılır · tur 'sonra': her parça her yuvaya konur, degisti(yuvalar) bakar */
-    tasi({ parcalar, yuvalar, tur = 'hemen', olmadi, oldu, degisti, bitti, yakin = 105, etiketAlt = .42, onde = .25 }) { return this.soz(bit => {
+    tasi({ parcalar, yuvalar, tur = 'hemen', olmadi, oldu, degisti, bitti, yakin = 105, etiketAlt = .42, onde = .25, cerceve = null, kutu = null }) { return this.soz(bit => {
       const N = [], halka = new T.TorusGeometry(.23, .022, 8, 36), hm = new T.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: .95, toneMapped: false, depthTest: false }); yuvalar.forEach(y => { y.p = V3(...y.p); y.halka = new T.Mesh(halka, hm); y.halka.position.copy(y.p); y.halka.position.z += .06; y.halka.visible = false; y.halka.renderOrder = 20; y.halka.userData.golgesiz = true; y.halka.castShadow = false; this.g.add(y.halka); });
       const ekle = (P, g) => { const n = { P, id: P.id, g, ev: P.g.position.clone(), yuva: null, s0: g.scale.x }; if (P.ad && g === P.g) { n.e = this.etiket(P.ad, () => p_.copy(n.ev).add({ x: 0, y: -etiketAlt, z: 0 }).clone()); } N.push(n); return n; }; parcalar.forEach(P => ekle(P, P.g));
       const git = (n, h, sn = .28) => { const a = n.g.position.clone(); n.yolda = true; return this.canlandir(sn, k => { n.g.position.lerpVectors(a, h, yum(k)); if (k >= 1) n.yolda = false; }); }, yok = n => { this.g.remove(n.g); N.splice(N.indexOf(n), 1); };
+      // yuvaya oturma: parça çerçeveden büyükse küçülür; bakış açısı yüzünden kaymasın diye merkezi, kamera ile çerçeve ortasını birleştiren doğrunun üstüne konur
+      const otur = (n, y) => { const g = n.g; g.scale.setScalar(n.s0); if (cerceve === null) return y.p; const eski = g.position.clone(); g.position.set(0, 0, 0); g.updateMatrixWorld(true); const b = new T.Box3(), k = new T.Box3(); g.traverse(q => { if (q.isMesh && !q.userData.golgesiz) { q.geometry.computeBoundingBox(); b.union(k.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); } }); g.position.copy(eski); const w = b.getSize(V3()), o = b.getCenter(V3()), K = this.hp;
+        const pay = z => (z - cerceve) / (K.z - cerceve); let e = 1; if (kutu) { const t = pay(y.p.z + b.max.z); e = Math.min(1, kutu[0] * (1 - t) / w.x, kutu[1] * (1 - t) / w.y); } g.scale.setScalar(n.s0 * e); const t = pay(y.p.z + (o.z + b.max.z) / 2 * e); return V3(y.p.x + (K.x - y.p.x) * t - o.x * e, y.p.y + (K.y - y.p.y) * t - o.y * e, y.p.z); };
       const tamam = () => { this.bas = null; yuvalar.forEach(y => this.g.remove(y.halka)); halka.dispose(); hm.dispose(); N.forEach(n => n.e && n.e.sil()); bit(N); };
       this.tasima = { N, yuvalar, birak: (n, y) => birak(n, y) };
       const birak = (n, y) => { yuvalar.forEach(q => { q.halka.visible = false; }); n.g.scale.setScalar(n.s0);
         if (!y) { if (n.P.cok) yok(n); else git(n, n.ev); if (degisti) degisti(yuvalar); return; }
         if (tur === 'hemen' && !y.kabul(n)) { git(n, n.ev); if (olmadi) olmadi(n, y); return; }
         if (y.dolu && y.dolu !== n) { const d = y.dolu; d.yuva = null; if (d.P.cok) yok(d); else git(d, d.ev); }
-        y.dolu = n; n.yuva = y; if (n.e) { n.e.sil(); n.e = null; } SFX.snap(); git(n, y.p, .16); if (oldu) oldu(n, y); if (degisti) degisti(yuvalar); if (bitti ? bitti(yuvalar) : yuvalar.every(q => q.dolu)) { this.bas = null; setTimeout(tamam, 450); } };
+        y.dolu = n; n.yuva = y; if (n.e) { n.e.sil(); n.e = null; } SFX.snap(); git(n, otur(n, y), .16); if (oldu) oldu(n, y); if (degisti) degisti(yuvalar); if (bitti ? bitti(yuvalar) : yuvalar.every(q => q.dolu)) { this.bas = null; setTimeout(tamam, 450); } };
       this.bas = p => { let s = null, en = 95; N.forEach(n => { if (n.yolda || n.kilit || (tur === 'hemen' && n.yuva)) return; const q = this.ekran(n.g.position), m = Math.hypot(q.x - p.x, q.y - p.y); if (m < en) { en = m; s = n; } }); if (!s) return null;
         if (s.P.cok && !s.yuva) { const g = s.P.yap(); g.position.copy(s.ev); this.g.add(g); s = ekle(s.P, g); } if (s.yuva) { s.yuva.dolu = null; s.yuva = null; if (degisti) degisti(yuvalar); } SFX.click(); s.g.scale.setScalar(s.s0 * 1.14); yuvalar.forEach(y => { y.halka.visible = !y.dolu; });
         const n = V3(0, 0, 1), w = s.g.position.clone(); w.z = Math.max(w.z, yuvalar[0].p.z) + onde; let son = p;

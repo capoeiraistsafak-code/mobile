@@ -22,10 +22,39 @@
   const TUR = ['altin', 'demir', 'aluminyum', 'cam', 'buz', 'tahta'];
   const CM = 0.28, BZ = 0.7, SU_L = 1.75, SU_Y = SU_L + BZ, KAB_X = 0, SIL_X = 2.04, TER_X = -3.6;   // BZ: taşırma kabının durduğu kriko yüksekliği
   const ADIM = 0.16, OLC = ADIM / 15;   // dereceli silindir: her çizgi 15 cm³ = ADIM birim
+  // İKİ KÜRE: ağzına kadar su dolu taşırma kabına üst üste iki metal küre (1 cm = 0,14 birim; r = 4 cm). Su yüzeyi 12 cm = 3r: üstteki kürenin yarısı batar.
+  const KC = 0.14, KR = 4 * KC, KT = BZ + 0.1, KS = KT + 12 * KC, KBR = 0.6, KBX = 2.12, KV = 256;   // KV: π = 3 ile kürenin hacmi (cm³)
+  const kureKur = kok => { const g = new THREE.Group(); kok.add(g);
+    kutu(g, 2.0, 0.08, 1.9, 0x475569, 0, 0.04, 0); kutu(g, 2.0, 0.08, 1.9, 0x64748b, 0, BZ - 0.04, 0);
+    [-1, 1].forEach(sz => [-1, 1].forEach(sx => { const k = kutu(g, Math.hypot(1.45, BZ - 0.16), 0.05, 0.05, 0x94a3b8, 0, BZ / 2, sz * 0.85, { edge: false }); k.rotation.z = sx * Math.atan2(BZ - 0.16, 1.45); }));
+    const kab = FZ.tasirmaKabi(g, { r: 0.95, h: 12 * KC + 0.38, boru: 1.19, aci: 0.3 }); kab.position.y = BZ;
+    const su = silindir(g, 0.92, 0.92, 12 * KC, 0x3b82f6, 0, KT + 6 * KC, 0, { op: 0.32, edge: false }); su.material.depthWrite = false; FZ.menisku(su, 'su');
+    const bh = new THREE.Mesh(new THREE.CylinderGeometry(KBR, KBR, 1.45, 36, 1, true), FZ.camMat(0xdbeafe, 0.22)); bh.position.set(KBX, 0.725, 0); bh.userData.golgesiz = true; g.add(bh);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(KBR * 1.02, KBR * 1.02, 0.05, 36), FZ.camMat(0xcbd5e1, 0.55)); tb.position.set(KBX, 0.025, 0); g.add(tb);
+    const ag = new THREE.Mesh(new THREE.TorusGeometry(KBR, 0.025, 8, 36), FZ.camMat(0xffffff, 0.55)); ag.rotation.x = Math.PI / 2; ag.position.set(KBX, 1.45, 0); g.add(ag);
+    const bSu = silindir(g, KBR - 0.03, KBR - 0.03, 0.01, 0x3b82f6, KBX, 0.06, 0, { op: 0.6, edge: false }); FZ.menisku(bSu, 'su');
+    const kr = [0, 1].map(() => FZ.metalTop(g, KR, 0, 0, 0, 0xc9a94a)), akis = silindir(g, 0.03, 0.03, 1, 0x3b82f6, kab.ucX, 1, 0, { op: 0.75, edge: false }); akis.userData.damla = true;
+    const yc = duz(g, 0xffffff); yc.material.depthTest = false; yc.material.transparent = true; yc.renderOrder = 9;
+    etiket('kuR', 'r = 4 cm', '#7c2d12'); etiket('kuD', 'd = 3 g/cm³', '#475569'); kart('kuV', '', '#2563eb');
+    return { g, bSu, kr, akis, yc, UC: V3(kab.ucX, BZ + kab.ucY, 0) }; };
+  // küre dilimi: tabanı yüzeyin h kadar altında olan kürenin batan hacminin oranı
+  const dilim = h => { const q = Math.max(0, Math.min(2, h / KR)); return q * q * (3 - q) / 4; };
+  const kureTick = (S, dt, o) => {
+    if (!S.kure) { ['kuR', 'kuD', 'kuV'].forEach(id => FZ.show(id, V3(0, 0, 0), 0)); return; }
+    if (S.kk) { S.kp = Math.min(1, S.kp + dt / 4.2); if (S.kp >= 1) S.kk = 0; }
+    const ust = KS + KR + 0.75, Y = [KT + KR, KT + 3 * KR].map((son, i) => { const q = FZ.ease(Math.max(0, Math.min(1, S.kp * 2 - i))); return ust + i * (2 * KR + 0.1) * (1 - Math.min(1, S.kp * 2)) + (son - ust) * q; });
+    o.kr.forEach((k, i) => k.position.set(0, Y[i], 0));
+    const V = KV * (dilim(KS - (Y[0] - KR)) + dilim(KS - (Y[1] - KR))), h = Math.max(0.01, V / (3 * (KBR / KC) ** 2) * KC);   // beherdeki su: aynı hacim, aynı ölçek
+    o.bSu.scale.y = h / 0.01; o.bSu.position.y = 0.05 + h / 2;
+    const ak = S.kk && V - (S.kv || 0) > 1e-3; S.kv = V; o.akis.visible = !!ak; const b = o.UC.y - 0.05 - h; o.akis.scale.y = b; o.akis.position.set(o.UC.x + 0.02, 0.05 + h + b / 2, 0);
+    FZ.setLine(o.yc, [V3(0, Y[1], 0), V3(KR * 0.71, Y[1] + KR * 0.7, 0), V3(1.0, Y[1] + 0.75, 0)]);
+    FZ.show('kuR', V3(1.25, Y[1] + 0.75, 0.3), 1); FZ.show('kuD', V3(-2.0, Y[0], 0.3), 1);
+    FZ.setTag('kuV', `Taşan su: ${fs(Math.round(V))} cm³`); FZ.show('kuV', V3(KBX - 0.5, 0.22, 1.2), 1); };
   const sOz = sahne({ icon: '⚖️', cam: [[1.3, 3.8, 13], [1.3, 1.6, 0]], plate: [12, 5, 0, 0],
     data: [['Suyun özkütlesi', '1 g/cm³']],
     S0: () => ({ mi: 2, a: 2, p: 0, kos: 0, push: 0, iit: 0, graf: 0 }),
-    kur(g) {
+    kur(kok) {
+      const g = new THREE.Group(); kok.add(g); const ku = kureKur(kok);   // g: küp düzeneği, ku: iki küre düzeneği (S.kure)
       // terazi
       const ekran = FZ.terazi(g); ekran.scale.setScalar(1.9); ekran.position.set(TER_X, 0, 0);   // dijital terazi (kefe y ≈ 0,56)
       // taşırma kabı (cam silindir), su, oluk
@@ -47,9 +76,10 @@
       const eks = duz(g, 0xe5e7eb), cizg = [0xd4a72c, 0x3b82f6, 0xb08150].map(c => duz(g, c));
       kart('ozT', '', '#0f766e'); kart('ozV', '', '#2563eb'); kart('ozD', '', '#F5C400'); etiket('ozI', 'iğne', '#334155');
       ['ozg1', 'ozg2', 'ozg3'].forEach((id, i) => etiket(id, ['Alüminyum 2,7', 'Su 1', 'Tahta 0,5'][i], ['#a16207', '#2563eb', '#92400e'][i]));
-      return { ekran, su, silSu, damla, kup, igne, pano, eks, cizg, UC };
+      return { ekran, su, silSu, damla, kup, igne, pano, eks, cizg, UC, g, ku };
     },
     tick(S, dt, o) {
+      o.g.visible = !S.kure; o.ku.g.visible = !!S.kure; kureTick(S, dt, o.ku); if (S.kure) { ['ozT', 'ozV', 'ozD', 'ozI', 'ozg1', 'ozg2', 'ozg3'].forEach(id => FZ.show(id, V3(0, 0, 0), 0)); return; }
       const [ad, d, renk] = MAT[S.mi], V = S.a ** 3, m = d * V, yuz = d < 1, side = S.a * CM;
       if (S.kos) { S.p = Math.min(1, S.p + dt / 2.4); if (S.p >= 1) S.kos = 0; }
       if (S.iit) { S.push = Math.min(1, S.push + dt / 1.2); if (S.push >= 1) S.iit = 0; }
@@ -79,7 +109,7 @@
     },
     qp: () => V3(0.4, 4, 0) });
   const birak = S => { S.p = 0; S.kos = 1; S.push = 0; S.iit = 0; };
-  const sec = (S, mi, a) => { S.mi = mi; S.a = a; S.p = 0; S.kos = 0; S.push = 0; S.iit = 0; };
+  const sec = (S, mi, a) => { S.kure = 0; S.mi = mi; S.a = a; S.p = 0; S.kos = 0; S.push = 0; S.iit = 0; };
   const dOz = ders(sOz, { yk: 'TYT2-d2', no: 2, icon: '⚖️', name: 'Taç gerçekten altın mı?', task: 'Özkütle, taşırma kabıyla hacim ölçümü, yüzen cisimler, kütle–hacim grafiği ve karışımlar.', steps: [
     { k: { tur: 'merak', b: 'Kral, tacın saf altın olup olmadığını merak ediyordu', m: ['Arşimet tacı eritemezdi. Ama tacın kütlesini tartıp hacmini suyla ölçebilirdi.', 'Özkütle, maddeyi tanıtan bir "parmak izi" gibidir.'], dugme: 'Başlayalım ▶︎' } },
     { k: { tur: 'kavram', b: 'Özkütle', f: ['ozD'], m: [`${FM(`d = ${F('m', 'V')}`)} · birim g/cm³ (SI birimi kg/m³)`, '(Laboratuvarda terazi gram, dereceli silindir cm³ gösterdiği için bu deneyde ölçümler g ve cm³ ile yapılır.)', 'Aynı sıcaklık ve basınçta her saf madde için sabittir: <em>ayırt edicidir</em>. Kütle ve hacim tek başına ayırt edici değildir.'] } },
@@ -103,7 +133,7 @@
     { k: { tur: 'dikkat', b: 'Özkütle neyle değişir?', m: ['Cismi ikiye bölmek özkütleyi <em>değiştirmez</em>.', 'Sıcaklık artınca maddeler genleşir, hacim artar, özkütle azalır (suyun 0–4 °C davranışı hariç). Gazların özkütlesi basınçla da çok değişir.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`${FM(`d = ${F('m', 'V')}`)} · taşan su = batan hacim · m–V eğimi = d · ${FM(`d<sub>k</sub> = ${F('Σm', 'ΣV')}`)}`] } },
   ] });
-  const gOz = gorev(sOz, { yk: 'TYT2-g2', no: 2, icon: '🧪', name: 'Özkütle dedektifi', task: 'Taşırma kabı, yüzen cisim, m–V grafiği ve karışım soruları.', data: [['Suyun özkütlesi', '1 g/cm³']], steps: [
+  const gOz = gorev(sOz, { yk: 'TYT2-g2', no: 2, icon: '🧪', name: 'Özkütle dedektifi', task: 'Taşırma kabı, yüzen cisim, m–V grafiği, karışım ve iki küre soruları.', data: [['Suyun özkütlesi', '1 g/cm³']], steps: [
     { do: S => sec(S, 2, 3), sub: 'Bilinmeyen bir küp teraziye konuyor.', go: '▶︎ Başlat' },
     { do: birak, q: { t: '81 g\'lık bir cisim taşırma kabına bırakılıyor, batıyor ve 30 cm³ su taşıyor. Cismin özkütlesi kaç g/cm³\'tür?', o: ['2,7', '0,37', '81', '30', '5,4'], f: ['ozV', 'ozT'], gizle: ['ozV', 'ozT', 'ozK', 'ozD'],
       s: ['Batan cisimde taşan su = cismin hacmi = 30 cm³', `d = ${F('81', '30')} = <em>2,7 g/cm³</em> ✓ (alüminyum)`], n: ['Özkütle tablosuyla karşılaştırarak maddeyi tanıyabiliriz.'] } },
@@ -113,6 +143,9 @@
       s: [`d<sub>X</sub> = ${F('30', '10')} = 3 g/cm³ · d<sub>Y</sub> = ${F('20', '20')} = 1 g/cm³`, 'Oran = <em>3</em> ✓'], n: ['Grafikte eğimi büyük olan doğru, özkütlesi büyük olan maddedir.'] } },
     { q: { t: 'Özkütleleri 1 g/cm³ ve 0,8 g/cm³ olan iki sıvıdan <b>eşit hacim</b> karıştırılıyor. Karışımın özkütlesi kaç g/cm³\'tür?', o: ['0,9', '0,8', '1,8', '0,89', '0,45'],
       s: [`Eşit hacim: d<sub>k</sub> = ${F('1 + 0,8', '2')} = <em>0,9 g/cm³</em> ✓`], n: ['Hacimlerin korunduğu kabul edilir.'] } },
+    { do: S => { sec(S, 2, 3); S.kure = 1; S.kp = 0; S.kk = 1; S.kv = 0; }, sub: 'Taşırma kabı ve iki özdeş metal küre', until: S => S.kp >= 1 },
+    { q: { t: 'Ağzına kadar su dolu taşırma kabına, yarıçapları 4 cm ve özkütleleri 3 g/cm³ olan iki metal küre bırakılıyor. Küreler şekildeki gibi dengede kalınca üstteki kürenin yarısı suda oluyor. Taşırma kabının kütlesi kaç g artmıştır? (π = 3)', o: ['1152', '1068', '927', '926', '916'], f: ['kuR', 'kuD'], gizle: ['kuV'], sure: 1,
+      s: [`V<sub>küre</sub> = ${F('4', '3')} π r³ = ${F('4', '3')} · 3 · 64 = 256 cm³`, 'Batan hacim: 256 + 128 = 384 cm³', '<b>1. YOL</b> · giren − taşan', '3 · 512 − 1 · 384 = 1536 − 384 = <em>1152 g</em> ✓', '<b>2. YOL</b> · suda (3 − 1), su dışında 3', '384 · 2 + 128 · 3 = 768 + 384 = <em>1152 g</em> ✓'], n: ['πr² dairenin alanıdır, hacim değildir; kürenin hacmi r³ ile orantılıdır.', 'Taşan su yalnız <b>batan</b> hacim kadardır. Üstteki kürenin su dışındaki yarısı su taşırmaz ama kütlesinin tamamı kaba eklenir.'] } },
   ] });
   FZ.konuEk('TYT', 'Madde ve Özellikleri', { dersler: [dOz], gorevler: [gOz] });
 
