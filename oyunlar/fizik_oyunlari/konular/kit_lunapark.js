@@ -106,5 +106,5 @@
     /* gölge yalnız önünde durulan alette: öbürleri gölge alanının dışındadır */ for (const k of ['atli', 'salincak', 'dolap', 'tren']) if (k !== merkez) (o[k].g || o[k]).traverse(gsz); if (merkez !== 'tren') ac.L.forEach(gsz); h.traverse(gsz);
     o.kare = dt => { t += dt; uyanik.forEach(k => { if (k === merkez || k === 'tren') return; const f = t * don[k]; if (k === 'salincak') o.salincak.koy(f, th); else o[k].koy(f % (2 * PI)); }); }; return o; };
   /** Bütün parkı gösteren açılış çekimi (alete göre kaydırılmış) */
-  LP.genis = merkez => { const M = YER[merkez], z = -M[1] - (merkez === 'tren' ? 40 : 0); return [[-M[0] + 6, 21, 62 + z], [-M[0] + 2, 7, -8 + z]]; };
+  LP.genis = merkez => { /* yalnız bakılan alet ve komşusu görünür */ if (merkez === 'dolap') return [[16, 13, 46], [-2, 6, 0]]; if (merkez === 'tren') return [[YER.tren[0] * -1 + 14, 15, 27], [-YER.tren[0] - 6, 9, -18]]; const M = YER[merkez], z = -M[1] - (merkez === 'tren' ? 40 : 0); return [[-M[0] + 6, 21, 62 + z], [-M[0] + 2, 7, -8 + z]]; };
 })();
