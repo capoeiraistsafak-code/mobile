@@ -71,7 +71,7 @@
     _robot(G, k) { const a = this.robot, d = 2.6, us = ekranUst(G.k), ust = G.ust = G.ust == null ? us : G.ust + (us - G.ust) * Math.min(1, k.rdt * 5), boy = BOY, g = G.gel = Math.min(1, G.gel + k.rdt / 1.5), bUst = Math.round(Math.max(142, Math.min(400, us - 30 - boy * 1.18 - G.bl.offsetHeight - 50))), px = -150 + 300 * sm(g), py = ust - 30, y = 2 * d * Math.tan(cam.fov * Math.PI / 360) / 1080; cam.updateMatrixWorld();
       if (G.bUst !== bUst) { G.bUst = bUst; G.bl.style.top = bUst + 'px'; }
       a.position.set((px / 1920 * 2 - 1) * d * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, (1 - py / 1080 * 2) * d * Math.tan(cam.fov * Math.PI / 360), -d).applyMatrix4(cam.matrixWorld); a.scale.setScalar(boy * y / 1.36);
-      a.quaternion.copy(cam.quaternion).multiply(Q1.setFromAxisAngle(YU, g < 1 ? -.25 : -1.05)); const yur = g < 1; if (!yur && !G.selam) { G.selam = true; FZ.HK.selektor(a); } G.at = (G.at || 0) + k.rdt; FZ.HK.tenekeKare({ a }, { yur, s: Math.sin(G.at * 9), kon: !yur && G.kon > 0 && !CTL.dur, t: G.at, dt: k.rdt });
+      a.quaternion.copy(cam.quaternion).multiply(Q1.setFromAxisAngle(YU, g < 1 ? -.25 : -1.05)); a.elDolu = !!((G.elU > 0 && G.el) || G.isaret > 0); const yur = g < 1; if (!yur && !G.selam) { G.selam = true; FZ.HK.selektor(a); } G.at = (G.at || 0) + k.rdt; FZ.HK.tenekeKare({ a }, { yur, s: Math.sin(G.at * 9), kon: !yur && G.kon > 0 && !CTL.dur, t: G.at, dt: k.rdt });
       this._kol(G, k); if (G.isaret > 0 && !yur && !(G.elU > 0)) { G.isaret -= k.rdt; a.kol[0].rotation.z = 1.5 + Math.sin(G.at * 4) * .08; a.kafa.rotation.y += .35; } }
 
     // ---------- uzayan kol: omuzdan malzemeye kadar gri süpürge hortumu, ucunda üçlü çengel. Ekranda hep aynı kalınlıkta görünür (kalınlık uzaklıkla orantılı) ----------
