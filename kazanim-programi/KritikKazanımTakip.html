@@ -3254,13 +3254,6 @@ function varsayilanGrupAdi() {
   let n = 1; while (adlar.has(norm('Grup ' + n))) n++;
   return 'Grup ' + n;
 }
-/** '+ ekle' değerini çöz: 'g:ID' → aday sınıflar içinden gruptaki id'ler; aksi → [val]. */
-function grupEkleCoz(val, adaylar) {
-  if (!val) return [];
-  if (!val.startsWith('g:')) return [val];
-  const set = new Set(adaylar.map(c => c.id));
-  return grupSiniflari(val.slice(2)).map(c => c.id).filter(id => set.has(id));
-}
 /** Bir sınıf silinince onu bütün gruplardan çıkarır. */
 function grupSinifSil(sinifId) {
   (S.gruplar || []).forEach(g => { g.sinifIds = g.sinifIds.filter(id => id !== sinifId); });
@@ -3307,6 +3300,22 @@ function bekleyenKazanimlariBagla() {
   if (n) kaydet();
   return n;
 }
+// Aynı anda tek veri işlemi (Excel yükleme, liste güncelleme, yedekten dönüş): ikinci basış beklemeye alınmaz, uyarılır
+let islemSuruyor = false;
+function tekIslem(fn) {
+  return async (...args) => {
+    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); return; }
+    islemSuruyor = true;
+    try { return await fn(...args); }
+    catch (e) { console.error(e); YK.kapat(); sonucGoster([{ ok: false, baslik: 'İşlem tamamlanamadı', detay: 'Beklenmedik bir hata oldu; bilgilerin değişmedi. Tekrar dener misin?' }]); }
+    finally { islemSuruyor = false; YK.kapat(); }
+  };
+}
+
+;
+/* Kritik Kazanım Takip · K12 sınav dosyaları, karneler ve yayınlar
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // K12 SINAV DOSYALARI: "Sınav Ayrıntı Raporu" (Excel: cevap anahtarı + kazanımlar) ve
@@ -4106,6 +4115,11 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
   if (goster) sonucGoster(kartlar);
   return kartlar;
 }
+
+;
+/* Kritik Kazanım Takip · Sekmeler; Excel / PDF okuma ve bütün içe aktarmalar
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // Sekmeler
@@ -5227,17 +5241,6 @@ const bekle = () => new Promise(r => setTimeout(r, 0));
 /** Rapor kartından dosya adı ve sonucu: "dosya.pdf aktarıldı" → ['dosya.pdf', true] */
 function kartDosyasi(k) { const m = /^(.*) (aktarıldı|aktarılamadı|tanınmadı|okunamadı|açılamadı|atlandı)$/.exec(k.baslik || ''); return m ? [m[1].replace(/ · .*$/, ''), m[2] === 'aktarıldı'] : null; }
 
-// Aynı anda tek veri işlemi (Excel yükleme, liste güncelleme, yedekten dönüş): ikinci basış beklemeye alınmaz, uyarılır
-let islemSuruyor = false;
-function tekIslem(fn) {
-  return async (...args) => {
-    if (islemSuruyor) { toast('Önceki işlem bitmeden yenisi başlatılamaz, birkaç saniye bekle ', 3000); return; }
-    islemSuruyor = true;
-    try { return await fn(...args); }
-    catch (e) { console.error(e); YK.kapat(); sonucGoster([{ ok: false, baslik: 'İşlem tamamlanamadı', detay: 'Beklenmedik bir hata oldu; bilgilerin değişmedi. Tekrar dener misin?' }]); }
-    finally { islemSuruyor = false; YK.kapat(); }
-  };
-}
 async function hizliAktar(tur, girdiler, klasor) {
   const ogr = tur === 'ogrenci';
   const alanlar = ogr ? ALANLAR_OGRENCI : ALANLAR_KAZANIM;
@@ -5586,6 +5589,11 @@ function kaynakListesiHtml(tur) {
       }).join('')}
     </table></div></div>`;
 }
+
+;
+/* Kritik Kazanım Takip · Örnek dosyalar, renkli Excel ve PDF üreticisi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // Öğretici örnek Excel dosyaları
@@ -6054,15 +6062,6 @@ const KONU_ACIKLAMA = [
   'İşlendi sütunu: İşlenen konu için hücreye “Evet”, işlenmeyen için “Hayır” yazın (hücre zaten dolu gelir; değiştirmek istediğinizi silip yeniden yazın). Bilgisayarda ve Google E-Tablolar’da hücreye tıklayınca bir açılır liste de çıkar, oradan seçebilirsiniz; iPhone/iPad ve Android’de liste çıkmayabilir, orada sadece hücreye dokunup Evet/Hayır yazmanız yeterli. Büyük/küçük harf fark etmez; “Evet” yerine e, x, ✓, var, 1 de kabul edilir. Program bilgisayar (Chrome, Edge, Firefox), iPhone ve Android’de aynı şekilde çalışır. Dosyayı geri yüklediğinizde “Evet” (veya işaretli) olan konular işlendi sayılır.',
   'Yüklemek için: Etüt → Excel\'den konu listesi yükle. Aynı ders ve sınıfı yeniden yüklerseniz eski liste yenisiyle değişir. MEB dosyası ile TYT/AYT dosyası ayrıdır, birbirine karışmaz.',
 ];
-/** Örnek dosyanın satırları (açıklamalar + boş satır + başlık + örnek satırlar). */
-function ornekExcelVeri(tur) {
-  const o = ORNEK_EXCELLER[tur];
-  const sutun = o.basliklar.length;
-  const aoa = [[o.baslik], ...o.aciklama.map(a => [a]), [], o.basliklar, ...o.satirlar];
-  // Açıklama satırları tüm sütunlara yayılsın
-  const merges = [0, ...o.aciklama.map((_, i) => i + 1)].map(r => ({ s: { r, c: 0 }, e: { r, c: Math.max(sutun - 1, 5) } }));
-  return { ...o, aoa, merges };
-}
 /** Örnek Excel'in renkli sayfaları ve dosya adı. Konu örneği: seçili sisteme göre MEB (sınıf sınıf) ya da TYT/AYT. */
 function ornekExcelSayfalari(tur, sistem) {
   if (tur === 'konu') {
@@ -6144,7 +6143,6 @@ async function konuDisaAktar(tur, sistem) {
   const sisAd = sistem === 'yks' ? 'TYT-AYT_Sistemi_' : sistem === 'meb' ? 'MEB_Sistemi_' : '';
   await indir(new Blob([uret(konuSayfalari(l, aciklama, opt))], { type: mime }), `Konu_Listeleri_${sisAd}${bugun()}${uzanti}`);
 }
-function konuListesiExcel() { return konuDisaAktar('excel'); }
 /** Dışa aktarma için seviye (liste) seçim kutularını doldurur; önceki seçim korunur, varsayılan hepsi işaretli. */
 function konuSevSecDoldur() {
   const kutu = $('#konuSevSec'); if (!kutu) return;
@@ -6158,6 +6156,11 @@ function konuSevSecDoldur() {
     ? sevler.map(sv => `<label class="tur-tik"><input type="checkbox" data-sev="${esc(sv)}"${onceki[sv] === false ? '' : ' checked'}> ${esc(seviyeAdi(sv))}</label>`).join('')
     : '<span class="muted small">Önce konu listesi yükleyin.</span>';
 }
+
+;
+/* Kritik Kazanım Takip · Ortak pencere, ana sayfa, örnek veri, öğrenciler ve sıralama
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // Ortak dialog
@@ -6816,6 +6819,11 @@ function ogrenciDialog(ogr) {
   ]);
 }
 
+;
+/* Kritik Kazanım Takip · Kazanımlar, sınavlar ve sonuç girişi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // KAZANIMLAR
 // ---------------------------------------------------------------------------
@@ -7222,6 +7230,11 @@ async function sonucIceAktarElle(fileList) {
     },
   });
 }
+
+;
+/* Kritik Kazanım Takip · Öğrenci analizi, ödev planı ve sınıf analizi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // ANALİZ VE ÖDEV PLANI
@@ -7927,6 +7940,11 @@ function mebKonuYukle(sadeceEksik = false) {
   return n;
 }
 
+;
+/* Kritik Kazanım Takip · Konu listeleri, eşleştirme ve etütler
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // YKS (TYT / AYT) konu listeleri — rehberlikservisim.com 2026 konu dağılımı
 // Her sınav bölümü bir "seviye" olur: TYT, AYT Sayısal, AYT Sözel, AYT Eşit Ağırlık.
@@ -8091,16 +8109,6 @@ function islenmeSegBagla(onek, yenile) {
     const y = window.scrollY; yenile(); window.scrollTo(0, y);
   });
 }
-/** Kazanımın bağlı olduğu konu işlendi mi? */
-function kazanimIslendiMi(k) { return konuIslendiMi(kazanimKonusu(k)); }
-/** Konuyu işlendi / işlenmedi olarak işaretler. */
-function islendiAyarla(t, deger) {
-  if (!t) return;
-  const a = konuAnahtari(t);
-  S.islenen = (S.islenen || []).filter(x => x !== a);
-  if (deger) S.islenen.push(a);
-  kaydet();
-}
 // Eşleştirmede anlamı zayıf kelimeler
 const DOLGU_KELIMELER = new Set(['ve', 'ile', 'ilgili', 'temel', 'kavram', 'kavramlar', 'kavramlari', 'bir', 'icin', 'olan', 'giris', 'genel', 'konu', 'konusu', 'ornek', 'ozellikleri']);
 const kokOnbellek = new Map(), normOnbellek = new Map();
@@ -8129,18 +8137,6 @@ const kodNorm = k => String(k || '').trim().replace(/\.+$/, '').replace(/^[^\d]*
 /** Anahtar kelime metinde bir kelimenin başında geçiyor mu? (uzun kelime daha güçlü) */
 const ayirOnbellek = new Map();
 const kelimeAyir = m => { let r = ayirOnbellek.get(m); if (r === undefined) { if (ayirOnbellek.size > 50000) ayirOnbellek.clear(); r = trLower(m).replace(/[^a-zçğıöşüâîû0-9]+/g, ' ').trim(); ayirOnbellek.set(m, r); } return r; };
-const anahtarOnbellek = new WeakMap();
-function anahtarSkoru(metin, anahtar) {
-  if (!anahtar || !anahtar.length) return 0;
-  const m = ' ' + kelimeAyir(metin) + ' ';
-  let ak = anahtarOnbellek.get(anahtar);
-  if (!ak) { ak = anahtar.map(kelimeAyir); anahtarOnbellek.set(anahtar, ak); }
-  let en = 0;
-  for (const k of ak) {
-    if (k.length >= 3 && m.includes(' ' + k)) en = Math.max(en, 0.82 + 0.16 * Math.min(1, k.length / 12));
-  }
-  return en;
-}
 /** Bir dersin konuları içinde en uygun konuyu bulur. metinler: [[metin, ağırlık], ...]. Önce kazanım koduna, sonra aynı sınıf seviyesine bakılır. */
 const konuOnHazir = new WeakMap();
 function konuHazir(t) {
@@ -9611,6 +9607,11 @@ function etutOlaylari() {
   });
 }
 
+;
+/* Kritik Kazanım Takip · Ayarlar, yedek ve Rehberlik olayları
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // AYARLAR / YEDEK
 // ---------------------------------------------------------------------------
@@ -10213,6 +10214,11 @@ function olaylar() {
     const sifre = S.sifre, cihaz = S.cihaz; S = bosDurum(); if (sifre) S.sifre = sifre; if (cihaz) S.cihaz = cihaz; S.sifreSurum = SIFRE_SURUM; kurumlariYukle(); kaydet(); ciz(); toast('Tüm veriler silindi.');
   });
 }
+
+;
+/* Kritik Kazanım Takip · Bölümler arası geçiş, Öğrenci Gelişim Analizi ve grafikleri
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // BÖLÜMLER: Rehberlik (şimdiye kadarki her şey) / Analiz / Yönetim Destek
@@ -11485,6 +11491,11 @@ function analizOlaylari() {
   window.addEventListener('resize', () => { clearTimeout(zaman); zaman = setTimeout(() => { if (aktifModul === 'analiz' && anSon) { anAnimasyon = false; anaGrafikCiz(); const d = anSon.donemler; if ($('#anDagilim')) dagilimCiz(d[d.length - 1]); } }, 150); });
 }
 
+;
+/* Kritik Kazanım Takip · Giriş animasyonu ve şifre ekranı
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // Giriş animasyonu: perde açılır, kartlar sırayla yukarı kayarak gelir
 // ---------------------------------------------------------------------------
@@ -11646,6 +11657,11 @@ function sifreOlaylari() {
     yaz(true, 'Şifre değiştirildi. Program bir dahaki açılışta yeni şifreyi soracak.');
   });
 }
+
+;
+/* Kritik Kazanım Takip · Haftalık çalışma programı
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // ---------------------------------------------------------------------------
 // HAFTALIK PROGRAM (Öğrenci Analizi'nin başında; tıklayınca açılır)
@@ -11895,7 +11911,6 @@ function yaziSigdir(kok, min = 7) {
   });
 }
 const haftaSigdir = () => requestAnimationFrame(() => { if ($('#haftaKart')?.open) yaziSigdir($('#haftaKart .hafta-izgara')); });
-const otIcerikKisa = ot => (ot.icerik || []).map(c => `${c.konu}${c.soru ? ` (${c.soru})` : ''}`).join(' · ');   // blok içinde: dar sütuna sığsın
 /** Bir günün bloklarını üst üste binmeyecek şeritlere yerleştirir. */
 function haftaSeritler(l) {
   const sirali = l.slice().sort((a, b) => a.bas - b.bas || b.bit - a.bit);
@@ -12628,6 +12643,11 @@ function haftaOlaylari() {
   });
 }
 
+;
+/* Kritik Kazanım Takip · Personel Performans Analizi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // PERSONEL PERFORMANS ANALİZİ
 // Personel kaydı: ad, görev, branş (ders) ve girdiği sınıflar. Öğretmenin branş dersinde, girdiği sınıfların deneme
@@ -13204,6 +13224,11 @@ function personelOlaylari() {
   $('#modul-personel').addEventListener('keydown', e => { const r = e.target.closest?.('[data-pp]'); if (r && (e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); ac(r.dataset.pp); } });
 }
 
+;
+/* Kritik Kazanım Takip · Müşteri Destek ve aday kayıt hunisi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // MÜŞTERİ DESTEK (CRM): veli, öğrenci ve aday görüşmeleri; talepler, şikâyetler, takip tarihleri
 // Kayıt: {id, tarih, kisiTur, ad, tel, ogrId, konu, kanal, oncelik, durum, sorumlu, takip, aciklama, gecmis:[{tarih, metin}]}
@@ -13599,6 +13624,11 @@ function crmOneriCiz() {
         : '<p class="muted">Takip günü gelen aday yok.</p>'}</div>`;
 }
 
+;
+/* Kritik Kazanım Takip · Yönetim Destek panosu
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // YÖNETİM DESTEK (MSS): yönetici panosu. Okul yönetim / karar destek sistemlerindeki temel göstergeler
 // (başarı, katılım, erken uyarı, müfredat ilerlemesi, personel, destek, kayıt) + eylem planı (yönetim kararları).
@@ -13888,6 +13918,11 @@ function mssAyarOlaylari() {
   };
 }
 
+;
+/* Kritik Kazanım Takip · Bugün yapılacaklar ve hızlı arama
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // PRATİK KULLANIM: Bugün yapılacaklar, hızlı arama (Ctrl + K), son açılan ekranı hatırlama
 // ---------------------------------------------------------------------------
@@ -14013,6 +14048,11 @@ function pratikOlaylari() {
   });
   $('#tab-panel').addEventListener('click', e => { const b = e.target.closest('[data-bugun]'); if (b) bugunGit(b.dataset.bugun); });
 }
+
+;
+/* Kritik Kazanım Takip · Boş bırakma analizi ve soru sekmesi
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 // --- Boş bırakma analizi: öğrenciler soruları neden boş bırakıyor? ---
 // Başarı yüzdesi = doğru ÷ bütün sorular olduğu için her boş soru başarıyı düşürür. Boşların nerede toplandığına bakılarak
@@ -14411,6 +14451,12 @@ function anAltYazdir() {
   }
   raporOnizle('Öğrenci Gelişim Analizi · Yazdır', `<article class="rapor-sayfa">${h}</article>`, 'dikey');
 }
+
+;
+/* Kritik Kazanım Takip · PDF raporları
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // ÇIKTI (PDF): Öğrenci Gelişim Analizi ve Personel Performans Analizi raporları
 // Pencerede ölçütler seçilir (kurum, sınıflar, dersler, sınav türü, dönem, grafik, tablolar). Her ders (branş) ayrı
@@ -14963,6 +15009,11 @@ document.addEventListener('click', e => {
   else if (e.target.closest('#btnPpRapor')) ppRaporAc();
 });
 
+;
+/* Kritik Kazanım Takip · Tam ekran, döndürme kilidi ve çizim
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // --- Tam ekran: üst çubuktaki düğme; Esc ile de çıkılır ---
 const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function tamEkranDegistir() {
@@ -15341,6 +15392,11 @@ document.addEventListener('click', e => {
   svg.appendChild(c);   // seçilen nokta öbürlerinin üstünde görünsün
 });
 
+;
+/* Kritik Kazanım Takip · Cihaz kaydı
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
 // ---------------------------------------------------------------------------
 // CİHAZ KAYDI (sürüm 2): cihaz kimliği (ekran kartı, işlemci, bellek, platform, saat dilimi; tablette ekran) okunur, DOĞRUDAN
 // kullanılmaz: gizli anahtarla HMAC-SHA256'dan geçirilip XXXX-XXXX-XXXX-XXXX-XXXX cihaz koduna dönüştürülür. Kod da saklanmaz:
@@ -15486,6 +15542,11 @@ function cihazOlaylari() {
   $('#btnCihazSifirla').onclick = () => onayla('Cihaz kaydı sıfırlansın mı? Program bir dahaki açılışta (hangi cihazda açılırsa) “Bu cihaz kaydedilsin mi?” diye yeniden sorar.', () => { cihazSifirla(); toast('Cihaz kaydı sıfırlandı.'); });
   cihazAyarCiz();
 }
+
+;
+/* Kritik Kazanım Takip · Programı başlatır (her zaman son dosya)
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
 
 (async function baslat() {
   if (!ARTIFACT && await imhaEdildiMi()) { S = bosDurum(); kargaGoster(); return; }   // yanlış cihazda kendini silmiş program: CROW karga ekranı
