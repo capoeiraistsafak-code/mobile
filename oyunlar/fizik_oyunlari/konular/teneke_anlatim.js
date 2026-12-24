@@ -67,24 +67,29 @@
 
     // ---------- robot: konuşma kutusunun üstünde durur, her kamerada aynı yerde görünür ----------
     _robotKur() { if (!this.robot) { const a = this.robot = FZ.HK.teneke(scene); a.traverse(m => { m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.userData.golgesiz = true; }); a.yer = V3(); this._kolKur(); } this.robot.visible = true; }
-    _robot(G, k) { const a = this.robot, d = 2.6, ust = ekranUst(G.k), boy = Math.max(170, Math.min(360, ust - 172 - G.bl.offsetHeight - 58)), g = G.gel = Math.min(1, G.gel + k.rdt / 1.5), bUst = Math.round(Math.max(142, Math.min(215, ust - 30 - boy * 1.18 - G.bl.offsetHeight - 50))), px = -150 + 300 * sm(g), py = ust - 30, y = 2 * d * Math.tan(cam.fov * Math.PI / 360) / 1080; cam.updateMatrixWorld();
+    /** Boyu sabittir (BOY); alttaki kutu uzayıp kısalınca yalnız yeri yumuşakça kayar */
+    _robot(G, k) { const a = this.robot, d = 2.6, us = ekranUst(G.k), ust = G.ust = G.ust == null ? us : G.ust + (us - G.ust) * Math.min(1, k.rdt * 5), boy = BOY, g = G.gel = Math.min(1, G.gel + k.rdt / 1.5), bUst = Math.round(Math.max(142, Math.min(400, us - 30 - boy * 1.18 - G.bl.offsetHeight - 50))), px = -150 + 300 * sm(g), py = ust - 30, y = 2 * d * Math.tan(cam.fov * Math.PI / 360) / 1080; cam.updateMatrixWorld();
       if (G.bUst !== bUst) { G.bUst = bUst; G.bl.style.top = bUst + 'px'; }
       a.position.set((px / 1920 * 2 - 1) * d * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, (1 - py / 1080 * 2) * d * Math.tan(cam.fov * Math.PI / 360), -d).applyMatrix4(cam.matrixWorld); a.scale.setScalar(boy * y / 1.36);
       a.quaternion.copy(cam.quaternion).multiply(Q1.setFromAxisAngle(YU, g < 1 ? -.25 : -1.05)); const yur = g < 1; if (!yur && !G.selam) { G.selam = true; FZ.HK.selektor(a); } G.at = (G.at || 0) + k.rdt; FZ.HK.tenekeKare({ a }, { yur, s: Math.sin(G.at * 9), kon: !yur && G.kon > 0 && !CTL.dur, t: G.at, dt: k.rdt });
       this._kol(G, k); if (G.isaret > 0 && !yur && !(G.elU > 0)) { G.isaret -= k.rdt; a.kol[0].rotation.z = 1.5 + Math.sin(G.at * 4) * .08; a.kafa.rotation.y += .35; } }
 
     // ---------- uzayan kol: omuzdan malzemeye kadar gri süpürge hortumu, ucunda üçlü çengel. Ekranda hep aynı kalınlıkta görünür (kalınlık uzaklıkla orantılı) ----------
-    _kolKur() { const kr = this.koruk = new THREE.InstancedMesh(FZ.HK.hortumGeo(3), FZ.HK.hortumMat(), 72), el = this.elG = new THREE.Group();
+    _kolKur() { const kr = this.koruk = FZ.HK.koruk(), el = this.elG = new THREE.Group();
       this.parmak = FZ.HK.cengel(el);
       for (const o of [kr, el]) { scene.add(o); o.visible = false; o.traverse(m => { m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.golgesiz = true; }); } }
     /** G.el: tutulacak nokta (işlev) · G.elU: kolun uzama oranı 0…1 · G.elK: kıskaç 0 açık, 1 kapalı */
-    _kol(G, k) { const u = G.elU || 0, a = this.robot, ac = u > 0 && !!G.el, kr = this.koruk, el = this.elG; a.kol[0].visible = !ac; kr.visible = el.visible = ac; if (!ac) return;
-      a.updateMatrixWorld(true); const ters = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(), tn = Math.tan(cam.fov * Math.PI / 360), B = a.kol[0].getWorldPosition(V3()).applyMatrix4(ters), H = G.el().applyMatrix4(ters), h0 = Math.max(.5, -B.z), h1 = Math.max(.6, -H.z), bx = B.x / h0, by = B.y / h0, hx = H.x / h1, hy = H.y / h1, birim = a.scale.x / h0;
-      const e = sm(u), ux = bx + (hx - bx) * e, uy = by + (hy - by) * e, uz = Math.log(h0) + (Math.log(h1) - Math.log(h0)) * e, boy = Math.hypot(ux - bx, uy - by), tx = (bx + ux) / 2 - boy * .06, ty = Math.max(by, uy) + boy * .22 + .03, el0 = .19 * 1.5 * birim;
-      const nok = s => { const q = 1 - s, x = q * q * bx + 2 * q * s * tx + s * s * ux, y = q * q * by + 2 * q * s * ty + s * s * uy, z = Math.exp(Math.log(h0) + (uz - Math.log(h0)) * s); return V3(x * z, y * z, -z); }, y = V3(0, 1, 0), O = new THREE.Matrix4(), N = kr.count = Math.max(3, Math.min(72, Math.round(boy * 1.15 / (birim * .052 * 1.7)))), son = 1 - Math.min(.6, el0 / Math.max(boy * 1.15, 1e-3)); let p = nok(0);
-      for (let i = 0; i < N; i++) { const q = nok((i + 1) / N * son), d = q.clone().sub(p), L = d.length(), m = p.clone().add(q).multiplyScalar(.5), r = birim * -m.z * .052; O.compose(m, Q1.setFromUnitVectors(y, d.multiplyScalar(1 / Math.max(L, 1e-6))), V3(r, L * 1.04, r)); kr.setMatrixAt(i, O); p = q; }
-      kr.instanceMatrix.needsUpdate = true; cam.matrixWorld.decompose(kr.position, kr.quaternion, kr.scale);
-      const z = -nok(1).z, bl = p.clone().multiplyScalar(-1 / p.z), d = bl.clone().sub(V3(ux, uy, -1)); d.z = 0; if (d.lengthSq() < 1e-9) d.set(-1, .2, 0); el.position.copy(bl).addScaledVector(d.clone().normalize(), -.16 * 1.5 * birim).multiplyScalar(z).applyMatrix4(cam.matrixWorld); el.quaternion.copy(cam.quaternion).multiply(Q1.setFromUnitVectors(y, d.normalize())); el.scale.setScalar(1.5 * birim * z); this.parmak.forEach(g => { g.rotation.z = .75 - .85 * (G.elK || 0); }); }
+    _kol(G, k) { const u = G.elU || 0, a = this.robot, ac = u > 0 && !!G.el, kr = this.koruk, el = this.elG, N = FZ.HK.KIVRIM; a.kol[0].visible = !ac; kr.visible = el.visible = ac; if (!ac) return;
+      a.updateMatrixWorld(true); const ters = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(), gor = (x, y, z) => a.kol[0].localToWorld(V3(x, y, z)).applyMatrix4(ters), B = gor(0, -.035, 0), D = gor(0, -.36, -.06), H = G.el().applyMatrix4(ters), h0 = Math.max(.5, -B.z), h1 = Math.max(.6, -H.z), bx = B.x / h0, by = B.y / h0, dx = D.x / h0, dy = D.y / h0, birim = a.scale.x / h0;
+      /* e = 0: kol inik, dururken göründüğü gibi; e = 1: el malzemede. Kıvrım sayısı hiç değişmez */
+      const e = sm(u), ux = dx + (H.x / h1 - dx) * e, uy = dy + (H.y / h1 - dy) * e, uz = Math.log(h0) + (Math.log(h1) - Math.log(h0)) * e, boy = Math.hypot(ux - bx, uy - by), tx = (bx + ux) / 2 - boy * .06 * e, ty = (by + uy) / 2 + (Math.abs(by - uy) / 2 + boy * .22 + .03) * e, el0 = .1 * birim;
+      const nok = s => { const q = 1 - s, x = q * q * bx + 2 * q * s * tx + s * s * ux, y = q * q * by + 2 * q * s * ty + s * s * uy, z = Math.exp(Math.log(h0) + (uz - Math.log(h0)) * s); return V3(x * z, y * z, -z); }, y = V3(0, 1, 0);
+      /* eğri eşit boylu N parçaya bölünür: bütün kıvrımlar aynı anda, aynı kadar açılır */
+      const E = [[0, 0]]; let on = nok(0), top = 0; for (let i = 1; i <= 48; i++) { const q = nok(i / 48); top += Math.hypot(q.x / q.z - on.x / on.z, q.y / q.z - on.y / on.z); E.push([top, i / 48]); on = q; } const son = Math.max(top * .3, top - el0); let g = 1; const yer = b => { while (g < 48 && E[g][0] < b) g++; const [b0, s0] = E[g - 1], [b1, s1] = E[g]; return nok(s0 + (s1 - s0) * Math.min(1, (b - b0) / Math.max(1e-9, b1 - b0))); };
+      /* yalnız kauçuk uzar; krom halkalar hep aynı kalınlıkta kalır */
+      const P = [], R = []; for (let i = 0; i <= N; i++) { const q = yer(i / N * son); P.push(q); R.push(birim * -q.z * FZ.HK.KOL_R); } const p = P[N]; kr.diz(P, R, Math.min(1, Math.max(0, (son / N / birim - .0125) / .13)) * .5);
+      cam.matrixWorld.decompose(kr.position, kr.quaternion, kr.scale);
+      const z = -nok(1).z, bl = p.clone().multiplyScalar(-1 / p.z), d = bl.clone().sub(V3(ux, uy, -1)); d.z = 0; if (d.lengthSq() < 1e-9) d.set(-1, .2, 0); el.position.copy(bl).addScaledVector(d.clone().normalize(), -.15 * EL * birim).multiplyScalar(z).applyMatrix4(cam.matrixWorld); el.quaternion.copy(cam.quaternion).multiply(Q1.setFromUnitVectors(y, d.normalize())); el.scale.setScalar(EL * birim * z); this.parmak.forEach(g => { g.rotation.z = .3 + (.45 - .85 * (G.elK || 0)) * Math.min(1, u * 4); }); }
 
     // ---------- gösteride kullanılan işlemler ----------
     _arac(G) { const { A, E } = G, W = A.W, D = A.D, dik = E.dik, R = A.arac, self = this, gl = document.getElementById('gl');
@@ -134,6 +139,6 @@
       const sn2 = async s => { const t0 = G.t; while (G.t - t0 < s) await self._kare(G); };
       return t; }
   }
-  const YU = V3(0, 1, 0), Q1 = new THREE.Quaternion(), ekranUst = e => 1080 - 112 - e.offsetHeight;
+  const BOY = 245, EL = .92, YU = V3(0, 1, 0), Q1 = new THREE.Quaternion(), ekranUst = e => 1080 - 112 - e.offsetHeight;
   FZ.TENEKE = new TenekeMotoru(); SISTEM.asama('teneke', k => FZ.TENEKE.kare(k), 'cizim');
 })();
