@@ -112,7 +112,7 @@
       s: ['SI\'da zaman <em>saniye</em>, sıcaklık <em>kelvin</em>, uzunluk metre, kütle kilogram, akım amper ✓'], n: ['Dakika, °C, km, g SI temel birimi değildir.'] } },
     { do: S => { S.alet = 4; }, q: { t: 'I. Kuvvet<br>II. Elektrik akımı<br>III. Özkütle<br>IV. Madde miktarı<br>büyüklüklerinden hangileri türetilmiştir?', o: ['I ve III', 'II ve IV', 'I, II ve III', 'Yalnız I'], f: ['k3K'],
       s: ['Akım (A) ve madde miktarı (mol) temeldir.', 'Kuvvet (kg·m/s²) ve özkütle (kg/m³) türetilmiş → <em>I ve III</em> ✓'], n: ['7 temel büyüklüğü ezberlemek bu soruları kolaylaştırır.'] } },
-    { q: { t: 'Hız, kütle, kuvvet, enerji, ivme, zaman büyüklüklerinden kaç tanesi vektöreldir?', o: ['3', '2', '4', '6', '1,5'],
+    { q: { t: 'Hız, kütle, kuvvet, enerji, ivme, zaman büyüklüklerinden kaç tanesi vektöreldir?', o: ['3', '2', '4', '6', '5'],
       s: ['Vektörel: hız, kuvvet, ivme → <em>3</em> ✓', 'Skaler: kütle, enerji, zaman.'], n: ['Yönü olan her büyüklük vektöreldir; sürat skaler, hız vektöreldir.'] } },
     { q: { t: 'Bir öğrenci "Sarkacın periyodu ipin boyuna bağlıdır" der ve farklı ip boylarıyla periyodu ölçer.<br>Öğrencinin söylediği ifade bilimsel yöntemin hangi basamağıdır?', o: ['Hipotez', 'Gözlem', 'Teori', 'Kanun'],
       s: ['Test edilecek geçici açıklama <em>hipotezdir</em>; ölçümler deneydir ✓'], n: ['Teori: çok kez doğrulanmış açıklama; kanun: doğadaki düzenliliğin ifadesi.'] } },

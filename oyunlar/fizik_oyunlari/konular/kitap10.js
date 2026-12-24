@@ -80,7 +80,7 @@
   const gu = (gm, gh, gt) => ({ mod: 'guc', gm, gh, gt, gy: 0, kos: 0 }), guG = S => { S.gy = 0; S.kos = 1; };
   bank('TYT', 'Enerji', SH.enerji, 'TYT4', '⚡', 'iş, güç, enerji', 'İşin tanımı, birimler, potansiyel ve kinetik enerji, güç, verim, enerji kaynakları, mekanik enerji kaybı.', [
     BAS(is(0), 'Kutu çekilen yatay düzlem, rampa ve vinç düzenekleri.'),
-    { do: D(is(90)), goster: isG, q: { t: 'Elinde çanta tutarak yatay yolda sabit hızla yürüyen kişi, çantaya uyguladığı kuvvetle fizikçe iş yapar mı?', o: ['Hayır; kuvvet yere değiştirmeye dik', 'Evet; çanta yer değiştiriyor', 'Evet; kişi yoruluyor', 'Yalnız hızlanırsa iş yapar'],
+    { do: D(is(90)), goster: isG, q: { t: 'Elinde çanta tutarak yatay yolda sabit hızla yürüyen kişi, çantaya uyguladığı kuvvetle fizikçe iş yapar mı?', o: ['Hayır; kuvvet yer değiştirmeye dik', 'Evet; çanta yer değiştiriyor', 'Evet; kişi yoruluyor', 'Yalnız hızlanırsa iş yapar'],
       b: [FM('W = F · x · cos θ') + ' · θ: kuvvet ile yer değiştirme arasındaki açı'], s: ['Kuvvet yukarı, yer değiştirme yatay → θ = 90° → <em>W = 0</em> ✓'], n: ['Yorulmak fizikteki iş anlamına gelmez; kaslar içte enerji harcar.'] } },
     { do: D(is(37)), goster: isG, q: { t: 'Yatayla 37° açı yapan 50 N\'luk kuvvetle kutu 4 m çekiliyor. Kuvvetin yaptığı iş kaç J\'dür? (cos 37° = 0,8)', o: ['160', '200', '120', '40', '320'],
       b: [FM('W = F · x · cos θ')], s: ['W = 50 · 4 · 0,8 = <em>160 J</em> ✓'], n: ['Yalnız kuvvetin hareket doğrultusundaki bileşeni (40 N) iş yapar.'] } },
@@ -143,7 +143,7 @@
       b: ['Seri: ε<sub>eş</sub> = ε₁ + ε₂ · Paralel (özdeş): ε<sub>eş</sub> = ε, akım pillere paylaştırılır.'], s: ['Paralelde gerilim yarıya iner → akım ve parlaklık <em>azalır</em>; her pilden yarım akım çekilir ve akım da azalmıştır → piller <em>çok daha uzun</em> dayanır ✓'] } },
     { do: D(dv({ R1: 4, R2: 4 })), q: { t: 'Direnci 20 Ω olan kettle\'dan 5 A akım geçiyor. 10 saniyede ürettiği ısı kaç J\'dür?', o: ['5000', '1000', '500', '2500'],
       b: [FM(`W = ${F('V<sup>2</sup>', 'R')} · t`) + ' = I² R t'], s: ['P = I² · R = 5² · 20 = 500 W', 'W = P · t = 500 · 10 = <em>5000 J</em> ✓'] } },
-    { do: D(dv({ mod: 'paralel', R1: 4, R2: 4 })), q: { t: 'Özdeş üç lambadan K tek başına bir kolda, L ve M birbirine seri olarak ikinci kolda; iki kol aynı üretece paralel bağlı. Parlaklık sıralaması nedir?', o: ['K > L = M', 'L = M > K', 'K = L = M', 'K < L < M', 'K > M = L'],
+    { do: D(dv({ mod: 'paralel', R1: 4, R2: 4 })), q: { t: 'Özdeş üç lambadan K tek başına bir kolda, L ve M birbirine seri olarak ikinci kolda; iki kol aynı üretece paralel bağlı. Parlaklık sıralaması nedir?', o: ['K > L = M', 'L = M > K', 'K = L = M', 'K < L < M', 'K = L > M'],
       b: [FM(`P = ${F('V<sup>2</sup>', 'R')}`) + ' · paralel kolların gerilimi eşittir; seri lambalar gerilimi paylaşır.'], s: ['K\'nin gerilimi V, L ve M\'nin her biri V/2', 'P ∝ V² → <em>K > L = M</em> ✓'] } },
     { do: D(mk({ it: 1, ayr: 0.6 })), q: { t: 'İki mıknatıs arasındaki uzaklık 2 katına çıkarılırsa aralarındaki manyetik kuvvet ne olur?', o: [`${F('1', '4')}'üne iner`, 'Yarıya iner', '2 katına çıkar', 'Değişmez'],
       b: [FM(`F = k ${F('m<sub>1</sub> m<sub>2</sub>', 'd<sup>2</sup>')}`) + ' (m: kutup şiddeti)'], s: [`d 2 katı → F <em>${F('1', '4')}</em> ✓`] } },

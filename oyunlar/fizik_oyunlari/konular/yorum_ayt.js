@@ -285,7 +285,7 @@
         ['Yay kuvveti (en büyük)', `${fs(H.F, 1)} N`, 'F = k · x'], ['Rampada alacağı yol', `${fs(H.h / Math.sin(AC), 2)} m`, 'eğim 30°'], ['Ağırlık', `${fs(v.m * g0)} N`, 'G = m · g']],
       izle: [['E', 'yay enerjisi'], ['v', 'hız'], ['h', 'yükseklik']],
       cubuk: ['yay enerjisi', H => H.E, x => `${fs(x, 2)} J`],
-      bilgiEk: k => k === 'x' ? 'Sıkışma 2 katına çıkınca enerji 4 katına çıkar (x² ile orantılı).' : k === 'm' ? 'Kütle değişince enerji aynı kalır; hız ve yükseklik azalır.' : '',
+      bilgiEk: k => k === 'x' ? 'Sıkışma 2 katına çıkınca enerji 4 katına çıkar (x² ile orantılı).' : k === 'm' ? 'Kütle artınca enerji aynı kalır; hız ve yükseklik azalır.' : '',
       form: (v, H) => `${FM_(`E<sub>yay</sub> = ${F('1', '2')} · k · x²`)} = ${F('1', '2')} · ${fs(v.k)} · ${fs(v.x)}² = ${G_(`${fs(H.E, 2)} J`)}<br>${FM_(`${F('1', '2')} · k · x² = ${F('1', '2')} · m · v²`)} → v = ${G_(`${fs(H.v, 2)} m/s`)} &nbsp; ${FM_(`${F('1', '2')} · k · x² = m · g · h`)} → h = ${G_(`${fs(H.h, 2)} m`)}`,
       notlar: ['Sürtünme yoksa mekanik enerji korunur: yay enerjisi → kinetik enerji → potansiyel enerji.', 'Yay kuvveti sıkışmayla orantılıdır (F = k · x) ama enerji sıkışmanın <b>karesiyle</b> orantılıdır.', 'Sıkışmış yayı kilit (mandal) tutar; kilit açılınca yay cismi iter. Cisim yaydan ayrıldıktan sonra yay kuvveti etki etmez.', 'Rampada çıkılan yükseklik eğim açısına bağlı değildir (sürtünmesiz).'],
       sistemler: [

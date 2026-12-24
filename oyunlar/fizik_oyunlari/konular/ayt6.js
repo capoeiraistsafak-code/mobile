@@ -214,7 +214,7 @@
     { x: { b: 'Yasak bant enerjisini değiştir', m: ['LED rengini ayarlayın.'],
       kay: [{ ad: 'Eg', etiket: 'E<sub>g</sub>', min: 1.6, max: 3.2, adim: 0.2, deger: 2.7, birim: 'eV', set: (S, v) => { S.Eg = v; } }],
       olc: S => `λ = ${F('1240', fs(S._Eg))} = <em>${Math.round(1240 / S._Eg)} nm</em>` } },
-    { do: S => { S.mod = 'lazer'; }, k: { tur: 'kavram', b: 'Lazer', m: ['Uyarılmış atoma gelen foton, <em>aynı</em> fotondan bir tane daha saldırır (uyarılmış salma).', 'Sonuç: tek renkli, eş fazlı, dağılmayan güçlü ışık. Kullanım: göz ameliyatı, barkod, fiber optik.'] } },
+    { do: S => { S.mod = 'lazer'; }, k: { tur: 'kavram', b: 'Lazer', m: ['Uyarılmış atoma gelen foton, <em>aynı</em> fotondan bir tane daha yayılmasını sağlar (uyarılmış salma).', 'Sonuç: tek renkli, eş fazlı, dağılmayan güçlü ışık. Kullanım: göz ameliyatı, barkod, fiber optik.'] } },
     { k: { tur: 'ornek', b: 'Tıpta görüntüleme', m: ['Röntgen ve BT: X ışını kullanır (iyonlaştırıcı). Tüp gerilimi V ise en kısa dalga boyu λ<sub>min</sub> = hc / (eV).', 'MR: güçlü manyetik alan (süperiletken mıknatıs) + radyo dalgası (iyonlaştırıcı değil). PET: pozitron-elektron yok olması → zıt yönde iki gama ışını.'] } },
     { k: { tur: 'dikkat', b: 'Süperiletkenlik ve güneş pili', m: ['Süperiletken, belirli bir sıcaklığın altında direnci <em>tam sıfır</em> olan maddedir; MR ve hızlı trenlerde (maglev) kullanılır.', 'Güneş pili LED\'in tersidir: foton yasak bandı aşan bir elektron koparır, akım oluşur.'] } },
     { k: { tur: 'ozet', b: 'Özet', m: [`LED: ${FM(`λ = ${F('hc', 'E<sub>g</sub>')}`)} · lazer: uyarılmış salma · röntgen iyonlaştırıcı, MR değil · süperiletken: R = 0`] } },

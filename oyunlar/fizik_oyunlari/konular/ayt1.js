@@ -52,7 +52,7 @@
       s: [`${FM(`R = ${SQ('A² + B²')}`)} = ${SQ('36 + 64')} = ${SQ('100')} = <em>10 N</em> ✓`], n: ['Dik vektörlerde bileşke dik üçgenin hipotenüsüdür (6-8-10 üçgeni).'] } },
     { do: S => { S.bil = 1; S.A = 10; S.B = 10; S.th = 120; }, q: { t: 'Aralarında 120° açı bulunan 10 N\'luk iki kuvvetin bileşkesi kaç N\'dur?', o: ['10 N', '20 N', '0', '17,3 N'], f: ['v1R', 'v1t'],
       s: [`R² = 100 + 100 + 2 · 10 · 10 · cos 120° = 200 − 100 = 100`, '<em>R = 10 N</em> ✓'], n: ['cos 120° = −0,5. Eşit iki vektör arasında 120° varsa bileşke onlarla aynı büyüklüktedir (eşkenar üçgen).'] } },
-    { do: S => { S.A = 5; S.B = 12; S.th = 60; }, q: { t: '5 N ve 12 N\'luk iki kuvvetin bileşkesi aşağıdakilerden hangisi <b>olamaz</b>?', o: ['20 N', '7 N', '13 N', '17 N', '40 N'],
+    { do: S => { S.A = 5; S.B = 12; S.th = 60; }, q: { t: '5 N ve 12 N\'luk iki kuvvetin bileşkesi aşağıdakilerden hangisi <b>olamaz</b>?', o: ['20 N', '7 N', '13 N', '17 N', '10 N'],
       s: [`${FM('|A − B| ≤ R ≤ A + B')} → 7 N ≤ R ≤ 17 N`, '20 N bu aralıkta değildir ✓'], n: ['Bileşke en büyük aynı yönde (0°), en küçük zıt yönde (180°) olur.'] } },
     { q: { t: 'Yatayla 37° açı yapan 20 N\'luk kuvvetin <b>yatay</b> bileşeni kaç N\'dur? (sin 37° = 0,6, cos 37° = 0,8)', o: ['16 N', '12 N', '20 N', '10 N', '32 N'],
       s: [`${FM('F<sub>x</sub> = F · cos θ')} = 20 · 0,8 = <em>16 N</em> ✓`, '(düşey bileşen 12 N)'], n: ['Açının yanındaki bileşen cos, karşısındaki bileşen sin ile hesaplanır.'] } },

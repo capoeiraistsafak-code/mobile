@@ -172,7 +172,7 @@
         { ad: 'Potansiyel – alan farkı', L: [{ q1: 2, q2: 2, d: 60 }, { q1: 2, q2: -2, d: 60 }, { q1: 2, q2: 0, d: 60 }],
           y: `2 μC\'un P\'deki potansiyeli ${F('9 · 10⁹ · 2 · 10⁻⁶', '0,3')} = 6 · 10⁴ V.<br>K: V = 1,2 · 10⁵ V, <b>E = 0</b> · L: <b>V = 0</b>, E = 4 · 10⁵ N/C · M: V = 6 · 10⁴ V, E = 2 · 10⁵ N/C`, n: ['K\'de alan sıfırken potansiyel en büyük; L\'de potansiyel sıfırken alan en büyük.'] },
         { ad: 'Uzaklık değişiyor', L: [{ q1: 3, q2: 3, d: 30 }, { q1: 3, q2: 3, d: 60 }, { q1: 3, q2: 3, d: 90 }],
-          y: `V = 2 · ${F('k · q', 'r')}: K: 3,6 · 10⁵ V · L: 1,8 · 10⁵ V · M: 1,2 · 10⁵ V → <b>V<sub>K</sub> : V<sub>L</sub> : V<sub>M</sub> = 3 : 1,5 : 1</b><br>U: 2,7 J · 1,35 J · 0,9 J (1 ÷ d ile)`, n: ['Uzaklık 3 katına çıkınca potansiyel ve potansiyel enerji 3\'te 1\'ine iner (alan 9\'da 1\'ine).'] },
+          y: `V = 2 · ${F('k · q', 'r')}: K: 3,6 · 10⁵ V · L: 1,8 · 10⁵ V · M: 1,2 · 10⁵ V → <b>V<sub>K</sub> : V<sub>L</sub> : V<sub>M</sub> = 3 : 1,5 : 1</b><br>U: 0,27 J · 0,135 J · 0,09 J (1 ÷ d ile)`, n: ['Uzaklık 3 katına çıkınca potansiyel ve potansiyel enerji 3\'te 1\'ine iner (alan 9\'da 1\'ine).'] },
         { ad: 'Potansiyel enerjinin işareti', L: [{ q1: 2, q2: 2, d: 60 }, { q1: 2, q2: -2, d: 60 }, { q1: 4, q2: 4, d: 60 }],
           y: `U = ${F('9 · 10⁹ · q₁ · q₂', '0,6')}: K: 0,06 J · L: −0,06 J · M: 0,24 J<br>→ <b>U<sub>M</sub> > U<sub>K</sub> > U<sub>L</sub></b> (L\'de yükler çekiştiği için U negatif)`, n: ['Yükler 2 katına çıkınca (M) potansiyel enerji 4 katına çıkar.'] }],
       kur(g) { adKur('AYT12'); const o = { S: [] };

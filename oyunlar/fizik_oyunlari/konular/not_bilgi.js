@@ -85,7 +85,7 @@
   O("Aynı ortamdaki Y termometresi buzu −10 °Y", [`${F('X − (X erime)', '(X kaynama) − (X erime)')} = ${F('Y − (Y erime)', '(Y kaynama) − (Y erime)')}`]);
   BO("Aynı sıcaklıktaki X küresi Y halkasından geçemiyor", ['Aynı maddeden yapılmış cisimler eşit ısıtılırsa bütün boyutları aynı oranda büyür; aralarındaki oran değişmez.', 'Halka ısınınca deliği de (iç çapı) genleşir, büzülmez.'], ['ΔL = L₀ · λ · ΔT', 'boşluklu cisim ısınınca boşluk da büyür']);
   BO("I. Demiryolu raylarının arasında boşluk bırakılması", ['Isınan katılar uzar (genleşir), soğuyanlar kısalır.', 'Su istisnadır: donarken hacmi ARTAR; bu, ısınma ile genleşme değildir.'], ['ΔL = L₀ · λ · ΔT', 'su 0–4 °C arasında istisna: donarken genleşir']);
-  B("Su 0 °C'den 8 °C'ye kadar ısıtılıyor. Hacminin", ['Su istisnadır: 4 °C\'ta en küçük hacme (en büyük özkütleye) sahiptir.']);
+  B("Su 0 °C'den 8 °C'ye kadar ısıtılıyor. Hacminin", ['Su istisnadır: 4 °C\'de en küçük hacme (en büyük özkütleye) sahiptir.']);
   BO("Ağzına kadar sıvı dolu cam kap ısıtılınca sıvı taşıyor", ['Isınan hem kap hem sıvı genleşir; sıvıların genleşme katsayısı katılardan çok daha büyüktür.', 'Taşan miktar sıvının kaptan FAZLA genleşmesidir (görünür genleşme).'], ['ΔV = V₀ · α · ΔT', `taşan = ${s('ΔV', 'sıvı')} − ${s('ΔV', 'kap')}`]);
   BO("Isı ve sıcaklık ile ilgili,I. Isı alan bir maddenin", ['Isı bir ENERJİ türüdür (birimi J, cal), sıcaklıktan farklı akar; sıcaklık taneciklerin ortalama hareket enerjisinin GÖSTERGESİDİR (birimi °C, K).', 'Hal değişimi sırasında alınan ısı sıcaklığı artırmaz.', 'Sıcaklık termometreyle doğrudan ölçülür; ısı kalorimetre kabıyla dolaylı ölçülür.'], ['Q = m · c · ΔT (sıcaklık değişirse)', 'Q = m · L (hal değişirken, sıcaklık sabit)']);
 
@@ -262,7 +262,7 @@
   O("Aynı kaplarda K'deki su 6000 cal aldıysa", ['Q = m · c · ΔT', `ΔT = ${F('Q', 'm · c')}`]);
   O("Boyları eşit X ve Y çubukları eşit ısıtılınca", ['ΔL = L₀ · λ · ΔT', 'L₀ ve ΔT eşitse: ΔL ∝ λ']);
   O("−20 °C'deki 100 g buza verilen ısıya karşı sıcaklık grafiği", ['hal değişirken sıcaklık sabit kalır (grafikte yatay kısım)', 'erime: Q = m · L · ısınma: Q = m · c · ΔT']);
-  BO("Kışın göllerin yüzeyden donması ve altta canlıların", ['Su 4 °C\'ta en yoğundur: soğuyan yüzey suyu 4 °C\'a kadar dibe çöker, daha soğuk su ve buz yüzeyde kalır.', 'Buzun özkütlesi sudan küçüktür → yüzer; yüzeydeki buz alttaki suyu yalıtır.'], ['su 4 °C\'ta en yoğun', `${s('d', 'buz')} < ${s('d', 'su')} → buz yüzer`]);
+  BO("Kışın göllerin yüzeyden donması ve altta canlıların", ['Su 4 °C\'de en yoğundur: soğuyan yüzey suyu 4 °C\'ye kadar dibe çöker, daha soğuk su ve buz yüzeyde kalır.', 'Buzun özkütlesi sudan küçüktür → yüzer; yüzeydeki buz alttaki suyu yalıtır.'], ['su 4 °C\'de en yoğun', `${s('d', 'buz')} < ${s('d', 'su')} → buz yüzer`]);
   O("Özdeş +6q ve −2q yüklü küreler d uzaklıkta F kuvvetiyle", [`özdeş kürelerde: q′ = ${F(`${s('q', '1')} + ${s('q', '2')}`, '2')}`, `F = k ${F(`${s('q', '1')} ${s('q', '2')}`, k2('d'))}`]);
   O("Eşkenar üçgenin köşelerinde +q, +q ve −q yükleri var", ['zıt yükler çeker, aynı yükler iter', `F = k ${F(`${s('q', '1')} ${s('q', '2')}`, k2('d'))}`, 'eşit büyüklükte iki kuvvetin bileşkesi aradaki açının açıortayı yönündedir']);
   BO("Yüklü içi dolu metal kürenin yükü nerededir", ['İletkende fazla yükler birbirini iterek olabildiğince uzaklaşır → hepsi DIŞ YÜZEYE yerleşir.', 'Dengedeki iletkenin içinde elektrik alan sıfırdır.'], ['iletkende yük dış yüzeyde', 'iletkenin içinde E = 0']);

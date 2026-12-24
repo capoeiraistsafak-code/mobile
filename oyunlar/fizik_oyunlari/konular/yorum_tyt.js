@@ -27,9 +27,9 @@
         ['Suyun kütlesi', `${fs(H.m, 1)} kg`, 'd = 1 g/cm³ → 1 L su ≈ 1 kg', 'p'], ['Taban alanı', `${fs(H.A, 0)} cm²`, `= ${fb(H.A / 1e4)} m²`], ['Uzunluk (a)', `${fs(v.a / 100)} m`, `= ${fs(v.a * 10, 0)} mm`]],
       izle: [['V', 'hacim'], ['m', 'suyun kütlesi'], ['A', 'taban alanı']],
       cubuk: ['hacim', H => H.L, x => `${fs(x, 1)} L`],
-      bilgiEk: (k, v, H, o, Ho) => `Hacim ${fs(H.V / Ho.V)} katına çıktı (bir boyut kaç kat olursa hacim de o kadar kat olur).`,
+      bilgiEk: (k, v, H, o, Ho) => `Hacim ${fs(H.V / Ho.V)} katı oldu (bir boyut kaç kat olursa hacim de o kadar kat olur).`,
       form: (v, H) => `${FM_('V = a · b · h')}<br>V = ${fs(v.a)} cm · ${fs(v.b)} cm · ${fs(v.h)} cm = <b style="color:#4ade80">${fs(H.V, 0)} cm³</b> = ${fs(H.L, 1)} L<br>${FM_('1 L = 1 dm³ = 1000 cm³')} &nbsp; ${FM_('1 m³ = 1000 L')}`,
-      notlar: ['<b>Temel büyüklük:</b> uzunluk (m). <b>Türetilmiş büyüklük:</b> alan (m²), hacim (m³) — temel büyüklüklerden elde edilir.', '1 m = 100 cm olduğu için 1 m³ = 100 · 100 · 100 cm³ = 10⁶ cm³ olur; birim çevirirken üs da çevrilir.'],
+      notlar: ['<b>Temel büyüklük:</b> uzunluk (m). <b>Türetilmiş büyüklük:</b> alan (m²), hacim (m³) — temel büyüklüklerden elde edilir.', '1 m = 100 cm olduğu için 1 m³ = 100 · 100 · 100 cm³ = 10⁶ cm³ olur; birim çevirirken üs de çevrilir.'],
       sistemler: [
         { ad: 'Aynı hacim, farklı biçim', L: [{ a: 60, b: 40, h: 25 }, { a: 100, b: 30, h: 20 }, { a: 40, b: 30, h: 50 }],
           y: `${FM_('V = a · b · h')} → K: 60 · 40 · 25 = 60 000 cm³, L: 100 · 30 · 20 = 60 000 cm³, M: 40 · 30 · 50 = 60 000 cm³<br>→ <b>V<sub>K</sub> = V<sub>L</sub> = V<sub>M</sub> = 60 L</b>. Biçim farklı olsa da hacim aynı olabilir.`,
@@ -72,7 +72,7 @@
       cubuk: ['dayanıklılık', H => H.D, x => `${fs(x, 3)} cm⁻¹`],
       bilgiEk: k => k === 'a' ? 'Yoğunluk maddeye özgüdür; boyut değişince yoğunluk değişmez. Büyüyen cismin dayanıklılığı azalır.' : 'Madde değişti: yoğunluk değişti; dayanıklılık yalnız boyuta (kesit alanı / hacim) bağlıdır.',
       form: (v, H) => `${FM_(`d = ${F('m', 'V')}`)} &nbsp; ${FM_(`Dayanıklılık = ${F('Kesit alanı', 'Hacim')} = ${F('a²', 'a³')} = ${F('1', 'a')}`)}<br>m = ${fs(H.d, 1)} g/cm³ · ${fs(H.V, 1)} cm³ = <b style="color:#4ade80">${fs(H.m, 1)} g</b>`,
-      notlar: ['<b>Yoğunluk</b> ayırt edici özelliktir: aynı maddenin küçük ve büyük parçasının yoğunluğu aynıdır.', '<b>Dayanıklılık</b> = kesit alanı / hacim. Boyut k katına çıkarsa dayanıklılık 1/k katına iner (karınca kendi ağırlığının katlarını taşır, fil taşıyamaz).'],
+      notlar: ['<b>Yoğunluk</b> ayırt edici özelliktir: aynı maddenin küçük ve büyük parçasının yoğunluğu aynıdır.', '<b>Dayanıklılık</b> = kesit alanı / hacim. Boyut k katına çıkarsa dayanıklılık 1/k katı olur (karınca kendi ağırlığının katlarını taşır, fil taşıyamaz).'],
       sistemler: [
         { ad: 'Aynı madde, farklı boyut', L: [{ a: 2, t: 'demir' }, { a: 4, t: 'demir' }, { a: 8, t: 'demir' }],
           y: `Yoğunluklar eşit: <b>d<sub>K</sub> = d<sub>L</sub> = d<sub>M</sub></b>. Kütle a³ ile: 1 : 8 : 64.<br>${FM_(`Dayanıklılık = ${F('1', 'a')}`)} → <b>K > L > M</b> (K, M\'nin 4 katı dayanıklı).`, n: ['Kütle büyüdü diye yoğunluk büyümez.'] },
@@ -150,7 +150,7 @@
         ['Çarpma hızı', `${fs(H.v, 2)} m/s`, 'v = √(2 · g · h)'], ['Yer çekiminin işi', `${fs(H.Ep, 1)} J`, 'W = G · h'], ['Mekanik enerji', `${fs(H.Ep, 1)} J`, 'korunur (sürtünme yok)']],
       izle: [['Ep', 'potansiyel enerji'], ['v', 'çarpma hızı']],
       cubuk: ['enerji', H => H.Ep, x => `${fs(x, 1)} J`],
-      bilgiEk: k => k === 'm' ? 'Kütle arttı ama çarpma hızı aynı: hava direnci yokken bütün cisimler aynı hızla düşer.' : '',
+      bilgiEk: k => k === 'm' ? 'Kütle değişti ama çarpma hızı aynı: hava direnci yokken bütün cisimler aynı hızla düşer.' : '',
       form: (v, H) => `${FM_('E<sub>p</sub> = m · g · h')} &nbsp; ${FM_(`E<sub>k</sub> = ${F('1', '2')} · m · v²`)}<br>m · g · h = ${F('1', '2')} · m · v² → ${FM_('v = √(2 · g · h)')}<br>E<sub>p</sub> = ${fs(v.m)} · 10 · ${fs(v.h)} = <b style="color:#4ade80">${fs(H.Ep, 1)} J</b> · v = √(2 · 10 · ${fs(v.h)}) = <b style="color:#4ade80">${fs(H.v, 2)} m/s</b>`,
       notlar: ['Top raftayken durgundur: <b>G</b> aşağı, rafın tepkisi <b>N</b> yukarıdır ve N = G (yalnız bu iki kuvvet var).', 'Düşerken potansiyel enerji kinetik enerjiye dönüşür; sürtünme yoksa toplam (mekanik) enerji korunur.', '<b>Sık yapılan yanlış:</b> "Ağır top daha hızlı düşer." Hava direnci yokken hız kütleye bağlı değildir.'],
       sistemler: [
@@ -245,7 +245,7 @@
         ['1. küreye', `${fs(H.F, 3)} N`, 'büyüklükler eşit'], ['2. küreye', `${fs(H.F, 3)} N`, 'etki – tepki: zıt yönlü'], ['Uzaklık', `${fs(v.d / 100)} m`, 'SI: metre'], ['Yük çarpımı', `${fs(v.q1 * v.q2)} μC²`, '']],
       izle: [['F', 'kuvvet']],
       cubuk: ['kuvvet', H => H.F, x => `${fs(x, 3)} N`],
-      bilgiEk: (k, v, H, o, Ho) => Ho.F > 0 && H.F > 0 ? `Kuvvet ${fs(H.F / Ho.F)} katına çıktı.${k === 'd' ? ' Uzaklık k katına çıkınca kuvvet 1/k² katına iner.' : ''}` : '',
+      bilgiEk: (k, v, H, o, Ho) => Ho.F > 0 && H.F > 0 ? `Kuvvet ${fs(H.F / Ho.F)} katı oldu.${k === 'd' ? ' Uzaklık k katına çıkınca kuvvet 1/k² katı olur.' : ''}` : '',
       form: (v, H) => `${FM_(`F = k · ${F('|q₁ · q₂|', 'd²')}`)}<br>F = 9 · 10⁹ · ${F(`${fs(Math.abs(v.q1))} · 10⁻⁶ · ${fs(Math.abs(v.q2))} · 10⁻⁶`, `(${fs(v.d / 100)})²`)} = <b style="color:#4ade80">${fs(H.F, 3)} N</b>`,
       notlar: ['Kuvvetler <b>kürelerin üzerinde</b>, merkezleri birleştiren doğru boyuncadır; aynı işaretli yükler iter, zıt işaretliler çeker.', 'İki küreye etki eden kuvvetler <b>eşit büyüklükte ve zıt yönlüdür</b> (yükler farklı olsa bile) — etki–tepki çiftidir.', '(+) yük kırmızı, (−) yük mavi gösterilmiştir.'],
       sistemler: [

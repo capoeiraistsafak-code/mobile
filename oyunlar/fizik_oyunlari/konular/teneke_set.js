@@ -154,7 +154,7 @@
   ]);
   T.ekle('KO4', [
     ['<b>650 nm</b>’lik lazeri, <b>300 çizgi/mm</b>’lik kırınım ağını ve perdeyi raya diziyorum.', async t => { await t.al('lazer', { l: 650 }); await t.al('yarik', { g: 300 }); await t.al('perde'); }],
-    ['Perdeyi ağa yaklaştırıyorum ki yandaki noktalar da perdeye düşsün. Ortadaki nokta kırılmadan geçen ışıktır.', async t => { await ryt(t, 'perde', .5); await t.bekle(.8); await t.olc(); }],
+    ['Perdeyi ağa yaklaştırıyorum ki yandaki noktalar da perdeye düşsün. Ortadaki nokta, sapmadan geçen ışıktır.', async t => { await ryt(t, 'perde', .5); await t.bekle(.8); await t.olc(); }],
     ['Lazeri <b>yeşille</b> (532 nm) değiştirip yineliyorum. Noktalar merkeze yaklaştı mı?', async t => { await t.sil('lazer'); await t.al('lazer', { l: 532 }); await t.bekle(.6); await t.olc(); }],
     ['<b>Akkor lambayı</b> takınca her renk ayrı açıya gider: gökkuşağı.', async t => { await t.sil('lazer'); await t.al('tayf', { t: 'ak' }); await t.bekle(1.5); }],
     ['tan θ = x₁/L ile θ’yı, λ = d · sin θ ile dalga boyunu bulun. Siz <b>X ağının</b> çizgi sayısını da ölçün.']

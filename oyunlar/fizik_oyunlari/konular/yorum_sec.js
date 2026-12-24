@@ -66,7 +66,7 @@
   // SEC2) SÜPERİLETKENLİK — Meissner olayı (mıknatıs süperiletken üstünde asılı kalır)
   // =====================================================================
   { const MAD = { hg: ['Cıva', 4.2, .041], nb: ['Niyobyum', 9.2, .2], ybco: ['YBCO seramik', 92, null] };
-    const hes = v => { const [, Tc, B0] = MAD[v.m], su = v.T < Tc; return { Tc, su: su ? 1 : 0, R: su ? 0 : 1, Bc: su && B0 ? B0 * (1 - (v.T / Tc) ** 2) : 0, sog: v.T <= 4.2 ? 'sıvı helyum' : v.T <= 77 ? 'sıvı azot (77 K) yetmez, helyum gerekir' : 'sıvı azot yeterli' }; };
+    const hes = v => { const [, Tc, B0] = MAD[v.m], su = v.T < Tc; return { Tc, su: su ? 1 : 0, R: su ? 0 : 1, Bc: su && B0 ? B0 * (1 - (v.T / Tc) ** 2) : 0, sog: v.T <= 4.2 ? 'sıvı helyum' : v.T < 77 ? 'sıvı azot (77 K) yetmez, helyum gerekir' : 'sıvı azot yeterli' }; };
     yorumKonu({ sinav: 'SEC', konu: 'Süperiletkenlik', kod: 'SEC2', icon: '🧲', baslik: 'Kritik sıcaklık ve Meissner olayı',
       gorev: 'Maddeyi ve sıcaklığı değiştir; maddenin süperiletken olup olmadığını, direncini ve üstündeki küçük mıknatısın asılı kalıp kalmadığını gözle.',
       v0: { T: 77, m: 'ybco' }, yukari: .3,
@@ -122,7 +122,7 @@
       cubuk: ['foton sayısı (log)', H => Math.log10(H.n), x => `10^${fs(x, 1)} /s`],
       bilgiEk: k => k === 'P' ? 'Güç artınca foton sayısı artar; her fotonun enerjisi aynı kalır.' : 'Dalga boyu kısaldıkça foton enerjisi artar: aynı güçte daha az foton yayılır.',
       form: (v, H) => `${FM_(`E = ${F('h · c', 'λ')}`)} = ${F('1240', fs(H.l, 1))} = ${G_(`${fs(H.E, 3)} eV`)}<br>${FM_(`n = ${F('P', 'E')}`)} = ${F(`${fs(v.P)} · 10⁻³`, `${fs(H.E, 3)} · 1,6 · 10⁻¹⁹`)} = ${G_(`${fb(H.n)} foton/s`)}`,
-      notlar: ['LASER: uyarılmış salma ile ışığın yükseltilmesi. Uyarılmış atoma çarpan foton, kendisiyle <b>aynı enerji, yön ve fazda</b> ikinci bir foton saldırır.', 'Lazer için <b>nüfus terslenmesi</b> gerekir: üst düzeyde alt düzeyden çok atom bulunmalı (pompalama). Ortamın iki ucundaki aynalar ışığı ileri geri gidip gelerek yükseltir.', 'Lazer ışığı tek renkli, eş fazlı (koherent) ve az ıraksaktır.', 'Kullanım: barkod okuyucu, fiber iletişim, göz ameliyatı, kesme–kaynak, ölçüm.'],
+      notlar: ['LASER: uyarılmış salma ile ışığın yükseltilmesi. Uyarılmış atoma çarpan foton, kendisiyle <b>aynı enerji, yön ve fazda</b> ikinci bir foton yayılmasını sağlar.', 'Lazer için <b>nüfus terslenmesi</b> gerekir: üst düzeyde alt düzeyden çok atom bulunmalı (pompalama). Ortamın iki ucundaki aynalar ışığı ileri geri gidip gelerek yükseltir.', 'Lazer ışığı tek renkli, eş fazlı (koherent) ve az ıraksaktır.', 'Kullanım: barkod okuyucu, fiber iletişim, göz ameliyatı, kesme–kaynak, ölçüm.'],
       sistemler: [
         { ad: 'Renk farklı (5 mW)', L: [{ z: 'hene', P: 5 }, { z: 'ar', P: 5 }, { z: 'diyot', P: 5 }],
           y: `E: 1,96 · 2,54 · 3,06 eV → <b>E<sub>M</sub> > E<sub>L</sub> > E<sub>K</sub></b><br>Foton/s: 1,59 · 1,23 · 1,02 (× 10¹⁶) → <b>n<sub>K</sub> > n<sub>L</sub> > n<sub>M</sub></b>`, n: ['Aynı güçte, enerjisi büyük foton daha az sayıda yayılır.'] },
@@ -187,7 +187,7 @@
   // =====================================================================
   // SEC5) PARÇACIK FİZİĞİ VE STANDART MODEL — hadronların kuark yapısı
   // =====================================================================
-  { const QK = { u: ['u', 2 / 3, 0x2563eb], d: ['d', -1 / 3, 0x16a34a], s: ['s', -1 / 3, 0xdc2626], ub: ['ū', -2 / 3, 0x2563eb], db: ['đ', 1 / 3, 0x16a34a], sb: ['s̄', 1 / 3, 0xdc2626] };
+  { const QK = { u: ['u', 2 / 3, 0x2563eb], d: ['d', -1 / 3, 0x16a34a], s: ['s', -1 / 3, 0xdc2626], ub: ['ū', -2 / 3, 0x2563eb], db: ['d̄', 1 / 3, 0x16a34a], sb: ['s̄', 1 / 3, 0xdc2626] };
     const HD = { p: ['Proton', ['u', 'u', 'd'], 938.3], n: ['Nötron', ['u', 'd', 'd'], 939.6], dpp: ['Δ⁺⁺', ['u', 'u', 'u'], 1232], om: ['Ω⁻', ['s', 's', 's'], 1672], pi: ['Pion π⁺', ['u', 'db'], 139.6], k: ['Kaon K⁺', ['u', 'sb'], 493.7] };
     const RK = [0xef4444, 0x22c55e, 0x3b82f6];   // renk yükü: kırmızı, yeşil, mavi
     const kesir = q => Math.abs(q) < 1e-9 ? '0' : `${q < 0 ? '−' : '+'}${F(String(Math.round(Math.abs(q) * 3)), '3')}`;
@@ -204,12 +204,12 @@
       cubuk: ['toplam enerji', H => H.E, x => `${fs(x, 0)} MeV`],
       bilgiEk: k => k === 'h' ? 'Kuarklar tek başına bulunamaz; yalnız renksiz gruplar hâlinde (3 kuark ya da kuark + karşı kuark) görülür.' : 'Hız arttıkça toplam enerji γ ile artar; kütle aynı kalır.',
       form: (v, H) => `Yük: ${HD[v.h][1].map(q => kesir(QK[q][1])).join(' ')} = ${G_(`${H.Q > 0 ? '+' : ''}${fs(H.Q, 0)} e`)}<br>${FM_('E = γ · m · c²')} = ${fs(1 / Math.sqrt(1 - v.b * v.b), 3)} · ${fs(H.m, 1)} = ${G_(`${fs(H.E, 1)} MeV`)}`,
-      notlar: ['<b>Standart Model:</b> madde 6 kuark (u, d, s, c, b, t) ve 6 leptondan (elektron, müon, tau ve nötrinoları) oluşur; kuvvetleri ayar bozonları taşır (foton, W/Z, gluon). Higgs bozonu kütleyi açıklar.', 'Kuarklar kesirli yük taşır: u +⅔e, d ve s −⅓e. Karşı kuarkın yükü zıttır.', '<b>Baryon</b> = 3 kuark (proton uud, nötron udd); <b>mezon</b> = kuark + karşı kuark (π⁺ = u đ).', 'Kuarkları bağlayan güçlü kuvveti <b>gluonlar</b> taşır; protonun kütlesinin çoğu kuarkların kütlesinden değil bu bağlanma enerjisinden gelir.'],
+      notlar: ['<b>Standart Model:</b> madde 6 kuark (u, d, s, c, b, t) ve 6 leptondan (elektron, müon, tau ve nötrinoları) oluşur; kuvvetleri ayar bozonları taşır (foton, W/Z, gluon). Higgs bozonu kütleyi açıklar.', 'Kuarklar kesirli yük taşır: u +⅔e, d ve s −⅓e. Karşı kuarkın yükü zıttır.', '<b>Baryon</b> = 3 kuark (proton uud, nötron udd); <b>mezon</b> = kuark + karşı kuark (π⁺ = u d̄).', 'Kuarkları bağlayan güçlü kuvveti <b>gluonlar</b> taşır; protonun kütlesinin çoğu kuarkların kütlesinden değil bu bağlanma enerjisinden gelir.'],
       sistemler: [
         { ad: 'Baryonlar', L: [{ h: 'p', b: .5 }, { h: 'n', b: .5 }, { h: 'dpp', b: .5 }],
           y: `uud: ⅔ + ⅔ − ⅓ = +1 · udd: ⅔ − ⅓ − ⅓ = 0 · uuu: +2<br>→ <b>Q<sub>M</sub> > Q<sub>K</sub> > Q<sub>L</sub></b> · baryon sayısı hepsinde 1`, n: ['Nötron yüksüzdür ama yüklü kuarklardan oluşur.'] },
         { ad: 'Mezon mu baryon mu?', L: [{ h: 'pi', b: .5 }, { h: 'k', b: .5 }, { h: 'p', b: .5 }],
-          y: `K (u đ) ve L (u s̄): 2 parçacık → mezon, baryon sayısı 0 · M (uud) baryon, B = 1<br>Hepsinin yükü +1 · kütleler 140 · 494 · 938 MeV/c²`, n: ['K⁺ bir garip (s̄) karşı kuark içerir.'] },
+          y: `K (u d̄) ve L (u s̄): 2 parçacık → mezon, baryon sayısı 0 · M (uud) baryon, B = 1<br>Hepsinin yükü +1 · kütleler 140 · 494 · 938 MeV/c²`, n: ['K⁺ bir garip (s̄) karşı kuark içerir.'] },
         { ad: 'Hız farklı (proton)', L: [{ h: 'p', b: .5 }, { h: 'p', b: .9 }, { h: 'p', b: .99 }],
           y: `γ: 1,155 · 2,294 · 7,089 → E: 1083 · 2153 · 6651 MeV<br>→ <b>E<sub>M</sub> > E<sub>L</sub> > E<sub>K</sub></b> (kuark yapısı ve yük değişmez)`, n: ['Hızlandırıcılarda protonlar ışık hızına çok yaklaştırılır (LHC: γ ≈ 7000).'] }],
       kur(g) { adKur('SEC5'); const o = { S: [] };
@@ -250,7 +250,7 @@
         { ad: 'Kutup açısı farklı', L: [{ th: 0, ph: 0, n: 1 }, { th: 90, ph: 0, n: 1 }, { th: 180, ph: 0, n: 1 }],
           y: `P(0): %100 · %50 · %0 → K kesin 0, M kesin 1, <b>L eşit üst üste binme</b>`, n: ['θ = 90° durumu Hadamard kapısıyla elde edilir.'] },
         { ad: 'Faz farklı (θ = 60°)', L: [{ th: 60, ph: 0, n: 1 }, { th: 60, ph: 90, n: 1 }, { th: 60, ph: 180, n: 1 }],
-          y: `P(0) = cos²30° = %75 (hepsinde) → <b>P<sub>K</sub> = P<sub>L</sub> = P<sub>M</sub></b><br>Oklar ekvator çevresinde farklı yönlerde: faz farklı`, n: ['Faz, girişim olan algoritmalarda sonucu değiştirir.'] },
+          y: `P(0) = cos²30° = %75 (hepsinde) → <b>P<sub>K</sub> = P<sub>L</sub> = P<sub>M</sub></b><br>Oklar düşey eksenin çevresinde farklı yönlerde: faz farklı`, n: ['Faz, girişim olan algoritmalarda sonucu değiştirir.'] },
         { ad: 'Kübit sayısı farklı', L: [{ th: 90, ph: 0, n: 1 }, { th: 90, ph: 0, n: 2 }, { th: 90, ph: 0, n: 10 }],
           y: `Durum sayısı 2ⁿ: 2 · 4 · 1024 → <b>M en büyük</b><br>300 kübit, evrendeki atom sayısından çok durumu birlikte tutar.`, n: ['Bu üstel büyüme kuantum hesaplamanın gücünün kaynağıdır.'] }],
       kur(g) { adKur('SEC6'); const o = { S: [] };

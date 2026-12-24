@@ -79,7 +79,7 @@
       ['Elektrik alan nedir?', [`<em>Elektrik alan</em>: yükün çevresinde, başka yüke kuvvet uygulanan bölge ${FM(`E = k ${F('q', 'd<sup>2</sup>')}`)} · birim (+) yüke etki eden kuvvettir.`, `Kuvvet: ${FM('F = q · E')} · alan çizgileri (+) yükten çıkar, (−) yüke girer.`]],
       ['Kim · birim · ölçme', ['Alan çizgisi fikrini <em>Michael Faraday</em> (1830\'lar) ortaya attı; kuvvet yasası <em>Coulomb</em>\'undur (1785).', 'Birim: N/C = V/m · k = 9 · 10<sup>9</sup> N·m²/C².']]],
     'AYT|Elektriksel Potansiyel': [
-      ['Potansiyel nedir?', [`<em>Elektriksel potansiyel</em>: birim yük başına düşen potansiyel enerji ${FM(`V = k ${F('q', 'd')}`)} (skaler)`, `İki nokta arasındaki potansiyel farkı, yükü taşımak için yapılan iştir: ${FM('W = q · ΔV')}`]],
+      ['Potansiyel nedir?', [`<em>Elektriksel potansiyel</em>: birim yük başına düşen potansiyel enerji ${FM(`V = k ${F('q', 'd')}`)} (skaler)`, `İki nokta arasındaki potansiyel farkı, birim yükü taşımak için yapılan iştir: ${FM('W = q · ΔV')}`]],
       ['Kim · birim · ölçme', ['Birim adını pili bulan <em>Alessandro Volta</em>\'dan alır.', 'Birim: <em>volt (V)</em> = J/C. Potansiyel farkı voltmetreyle ölçülür. Elektron-volt: 1 eV = 1,6 · 10<sup>−19</sup> J.']]],
     'AYT|Düzgün Elektrik Alan ve Sığa': [
       ['Düzgün alan ve sığa', [`Paralel levhalar arasında alan her yerde aynıdır: ${FM(`E = ${F('V', 'd')}`)}`, `<em>Sığa</em>: kondansatörün yük depolama yeteneği ${FM(`C = ${F('q', 'V')}`)} · ${FM(`C = ε ${F('A', 'd')}`)}`]],

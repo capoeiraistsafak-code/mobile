@@ -39,7 +39,7 @@
   O("Cam boru cıvaya daldırıldığında cıvanın borudaki seviyesi kaptakinden", kilcal);
   O("Aynı sıvıya daldırılan cam borular inceldikçe suyun yükselme miktarı n", kilcal);
   O("I. Su damlasının küre biçimini almasıII. Suyun cam boruda yükselmesiII", ['damla küre: kohezyon → yüzey gerilimi (en küçük yüzey alanı)', ...kilcal.slice(0, 2)]);
-  O("Su 0 °C'den 10 °C'ye ısıtılırken özkütlesi nasıl değişir?", ["su 4 °C'ta en yoğundur: 0 → 4 °C hacim azalır (d artar), 4 °C'tan sonra hacim artar (d azalır)", `d = ${F('m', 'V')}`]);
+  O("Su 0 °C'den 10 °C'ye ısıtılırken özkütlesi nasıl değişir?", ["su 4 °C'de en yoğundur: 0 → 4 °C hacim azalır (d artar), 4 °C'den sonra hacim artar (d azalır)", `d = ${F('m', 'V')}`]);
   O("Ucu kapalı şırıngadaki gaz, piston itilerek sıkıştırılıyor. Gazın kütl", ['kapalı kapta kütle değişmez', `d = ${F('m', 'V')} → V azalınca d artar`]);
 })();
 (function () {
@@ -85,7 +85,7 @@
   O("Blok 4 kat yüksekten bırakılırsa yaydaki en büyük sıkışma kaç katına", [`m g h = ${Y} k ${k2('x')}`, `x ∝ ${SQ('h')}`]);
   O("Genlik 0,1 m ise bloğun en büyük hızı kaç m/s'dir?", [`ω = ${SQ(F('k', 'm'))}`, `${s('v', 'max')} = A · ω`, `${Y} k ${k2('A')} = ${Y} m ${k2(s('v', 'max'))}`]);
   O("Röntgen (X ışını) görüntüsünde kemiklerin beyaz görünmesinin", ['X ışını yoğun dokuda (kemik) daha çok soğurulur → filme ulaşmaz → açık (beyaz) görünür', 'yumuşak doku X ışınını geçirir → film kararır']);
-  O("Lotus çiçeği yaprağının nano boyuttaki yapısı sayesinde su tutmaması", ['lotus etkisi: nano ölçekli pürüzlü yüzey suyu itar (süperhidrofobik)', 'uygulama: su ve kir tutmayan kumaş, cam, boya (nanoteknoloji)']);
+  O("Lotus çiçeği yaprağının nano boyuttaki yapısı sayesinde su tutmaması", ['lotus etkisi: nano ölçekli pürüzlü yüzey suyu iter (süperhidrofobik)', 'uygulama: su ve kir tutmayan kumaş, cam, boya (nanoteknoloji)']);
   O("Aynı durumda klasik bir parçacık (E = 3 eV, V₀ = 4 eV) engelin", [`klasik: E < ${s('V', '0')} ise engel aşılamaz (${s('E', 'k')} = E − ${s('V', '0')} < 0 olamaz)`, 'kuantum: tünelleme olasılığı sıfır değildir']);
 })();
 (function () {

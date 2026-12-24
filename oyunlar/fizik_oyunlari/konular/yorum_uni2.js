@@ -24,7 +24,7 @@
   // UNI6) BELİRSİZLİK İLKESİ — dalga paketi: konum belirsizliği ↔ momentum belirsizliği
   // =====================================================================
   { const PAR = { elektron: ['Elektron', ME], proton: ['Proton', MP], alfa: ['Alfa', MA] }, N = 160;
-    const hes = v => { const dx = Math.pow(10, v.lx) * 1e-9, dp = HB / (2 * dx), m = PAR[v.p][1], dv = dp / m; return { dx: dx * 1e9, dp, dv, E: dp * dp / (2 * m) / QE, c: dv > C }; };
+    const hes = v => { const dx = Math.pow(10, v.lx) * 1e-9, dp = HB / (2 * dx), m = PAR[v.p][1], dv = dp / m; return { dx: dx * 1e9, dp, dv, E: dp * C / (m * C * C) < .01 ? dp * dp / (2 * m) / QE : (Math.hypot(dp * C, m * C * C) - m * C * C) / QE /* hızlıysa göreli enerji */, c: dv > C }; };
     yorumKonu({ sinav: 'UNI', konu: 'Belirsizlik İlkesi', kod: 'UNI6', icon: '❓', baslik: 'Konum–momentum belirsizliği',
       gorev: 'Parçacığın bulunduğu bölgenin genişliğini (Δx) ve parçacığı değiştir; momentum ve hız belirsizliğinin en küçük değerini gözle. Üstte konum dağılımı (dalga paketi), altta momentum dağılımı çizilir.',
       v0: { lx: -1, p: 'elektron' }, data: [['ħ = h ÷ 2π', '1,055 · 10⁻³⁴ J·s']], yukari: .2,
@@ -32,7 +32,7 @@
       secim: [{ k: 'p', ad: 'Parçacık', secenek: Object.keys(PAR).map(k => [k, PAR[k][0]]) }],
       hesap: hes,
       kartlar: (v, H) => [['En küçük Δp', `${fb(H.dp)} kg·m/s`, 'Δp = ħ ÷ (2 · Δx)', 'p'], ['En küçük Δv', `${fb(H.dv)} m/s`, H.c ? 'c\'den büyük: göreli hesap gerekir' : 'Δv = Δp ÷ m'], ['Bölge', dxYaz(H.dx), 'Δx'],
-        ['Kinetik enerji (en az)', `${fb(H.E)} eV`, '≈ Δp² ÷ 2m', 'g'], ['Parçacık', PAR[v.p][0], `${fb(PAR[v.p][1])} kg`], ['Çarpım', 'Δx · Δp ≥ ħ ÷ 2', 'doğa sınırı']],
+        ['Kinetik enerji (en az)', `${fb(H.E)} eV`, H.c ? 'göreli hesapla: ≈ Δp · c' : '≈ Δp² ÷ 2m', 'g'], ['Parçacık', PAR[v.p][0], `${fb(PAR[v.p][1])} kg`], ['Çarpım', 'Δx · Δp ≥ ħ ÷ 2', 'doğa sınırı']],
       izle: [['dv', 'hız belirsizliği'], ['dp', 'momentum belirsizliği']],
       cubuk: ['hız belirsizliği (log)', H => Math.log10(H.dv), x => `10^${fs(x, 1)} m/s`],
       bilgiEk: k => k === 'p' ? 'Ağır parçacıkta aynı Δp çok küçük bir hız belirsizliği verir.' : 'Bölge daraldıkça (konum daha iyi bilindikçe) momentum daha az bilinir.',
