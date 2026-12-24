@@ -21,6 +21,22 @@ Ne değiştirildi? (hazirla.py ve öncesindeki adım)
 - Dosyadan açılan sayfada (file:// ya da tabletteki content://) çalışsın diye ONNX Runtime'ın
   modül dosyası klasik işçiye uyarlandı.
 
+Türkçe el yazısı eğitimi (Aralık 2026)
+- Hazır model basılı yazı için eğitilmişti; el yazısını zor okuyordu. Gerçek Türkçe el yazısıyla yeniden
+  eğitildi: 40 kişinin yaklaşık 12.200 kelimesi + çizilerek üretilen kelimeler. İ ve Ğ harfleri alfabeye eklendi.
+- Kelime resminin sağına 24 piksel boş kâğıt eklenir (paddle-okuyucu.js, BOSLUK): son harfler kaçmaz.
+- Ölçüm: eğitimde HİÇ kullanılmayan 8 kişinin 1.563 kelimesi, programın kendisinde, tarayıcıda:
+    tam doğru okunan kelime   : %16 → %59   (büyük/küçük harf ve noktalama sayılmazsa %18 → %63)
+    harf doğruluğu            : %60 → %84
+  Bu sınavdaki kelimelerin bir bölümünün kayıtlı metni yanlıştır (satır bölünürken kaymış); gerçek başarı
+  biraz daha yüksektir. Çok bitişik ya da çok dağınık yazıda başarı düşer.
+- Kaynak: "Turkish Handwriting Line Dataset", github.com/firatkizilirmakk/turkish-handwriting-dataset
+  (Fırat Kızılırmak, Sabancı Üniversitesi yüksek lisans tezi, 2022; danışman Berrin Yanıkoğlu).
+- KULLANIM KOŞULU: Yazılan metinlerin bir bölümü Vikipedi'den (CC BY-SA 4.0), bir bölümü Bilkent Türkçe
+  Yazılar derlemindendir (akademik kullanım). Resimler için açık bir lisans yazılmamıştır. Bu programda
+  resimler YOKTUR, yalnız eğitilmiş ağırlıklar vardır. Program satılacaksa önce veri sahibinden izin isteyin.
+- Modelin ikinci çıkışı (son katmandan önceki özellikler) kişisel uyarlama içindir (Program/kendi-egitim.js).
+
 Nasıl kullanılıyor? (öğretmen → öğrenci)
 - PaddleOCR "öğretmen"dir: El Yazısı (A4 pencereleri) ve fotoğraflı ödev kontrolünde kelimeleri okur.
 - Okuduğu her kelime için "ders" saklanır: kelimenin resmi + öğretmenin her harf adımındaki

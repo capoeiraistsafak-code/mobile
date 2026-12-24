@@ -1,4 +1,5 @@
 # PaddleOCR (PP-OCRv5 mobil tanıyıcı) -> Ödev Kontrol için tek veri dosyası (paddle-veri.js)
+# rec_latin.onnx: Türkçe el yazısıyla eğitilmiş, iki çıkışlı model (bkz. BENI_OKU.txt)
 import base64, gzip, json, re, sys
 D = 'node_modules/onnxruntime-web/dist/'
 bundle = open(D + 'ort.wasm.bundle.min.mjs', encoding='utf-8').read()
@@ -15,6 +16,6 @@ bundle = glue + '\n' + bundle.replace(eski, 'Dn=async e=>self.__ortGlue')
 def gz(yol): return base64.b64encode(gzip.compress(open(yol, 'rb').read(), 9)).decode()
 anahtar = json.load(open('latin_keys.json', encoding='utf-8'))
 out = '/* PaddleOCR PP-OCRv5 mobil tanıyıcı (Apache-2.0, PaddlePaddle) + ONNX Runtime Web 1.22.0 (MIT, Microsoft).\n   Bu dosya PaddleOCR/hazirla.py ile üretilir; elle değiştirmeyin. Lisanslar: PaddleOCR/LICENSE-*.txt */\n'
-out += 'window.PADDLE_VERI = ' + json.dumps({'ort': bundle, 'wasm': gz(D + 'ort-wasm-simd-threaded.wasm'), 'model': gz('rec_latin.onnx'), 'anahtar': anahtar, 'surum': 'PP-OCRv5_mobile_rec latin-128'}, ensure_ascii=False).replace('</script', '<\\/script') + ';\n'
+out += 'window.PADDLE_VERI = ' + json.dumps({'ort': bundle, 'wasm': gz(D + 'ort-wasm-simd-threaded.wasm'), 'model': gz('rec_latin.onnx'), 'anahtar': anahtar, 'surum': 'PP-OCRv5_mobile_rec latin-128 el-yazisi-tr'}, ensure_ascii=False).replace('</script', '<\\/script') + ';\n'
 open(sys.argv[1], 'w', encoding='utf-8').write(out)
 print(len(out.encode()) / 1e6, 'MB')

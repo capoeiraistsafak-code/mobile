@@ -74,7 +74,12 @@ const cozMetin = (y, T, C) => {
   for (let t = 0; t < T; t++) { let b = 0; for (let k = 1; k < C; k++) if (y[t * C + k] > y[t * C + b]) b = k; if (b && b !== o) m += anahtar[b]; o = b; }
   return m;
 };
-const kos = async (x, w, h) => {
+// Kelimenin sağına boş kâğıt eklenir: ağ son harfe karar verirken biraz ötesini de görür. Ölçümde tek başına
+// tam doğru okunan kelimeyi belirgin artırdı (sayılar: BENI_OKU.txt).
+const BOSLUK = 24;
+const kos = async (x0, w0, h) => {
+  const w = Math.ceil((w0 + BOSLUK) / 8) * 8, x = new Float32Array(3 * h * w).fill(1);
+  for (let i = 0; i < 3 * h; i++) x.set(x0.subarray(i * w0, (i + 1) * w0), i * w);
   const c = await oturum.run({ [oturum.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, h, w]) });
   const y = c[oturum.outputNames[0]], f = oturum.outputNames[1] ? c[oturum.outputNames[1]] : null;
   return { T: y.dims[1], C: y.dims[2], p: y.data, f: f && f.data, F: f ? f.dims[2] : 0 };
@@ -114,7 +119,7 @@ self.isciKur({
           // ikinci aday: emin olmadığı harfte ne düşündüğü
           let b2 = b === 1 ? 2 : 1;
           for (let k = 1; k < C; k++) if (k !== b && y.data[t * C + k] > y.data[t * C + b2]) b2 = k;
-          harfler.push({ h: anahtar[b], p: y.data[t * C + b], h2: anahtar[b2], p2: y.data[t * C + b2], t: (t + 0.5) / T });
+          harfler.push({ h: anahtar[b], p: y.data[t * C + b], h2: anahtar[b2], p2: y.data[t * C + b2], t: Math.min(1, ((t + 0.5) * 8) / w) });
           metin += anahtar[b];
         } else if (b && b === onceki && harfler.length) harfler[harfler.length - 1].p = Math.max(harfler[harfler.length - 1].p, y.data[t * C + b]);
         onceki = b;
@@ -252,6 +257,9 @@ self.isciKur({
       const olasilik = new Uint8Array(T * C);
       olasilik.set(r.olasilik.subarray(0, Math.min(r.T, T) * C));
       for (let t = r.T; t < T; t++) olasilik[t * C] = 255;
+      // Okuyucu son harfi sağdaki boşluğun üstünde yazdıysa ve o adım derse sığmıyorsa harf son adıma alınır.
+      const enIyi = (t) => { let b = 0; for (let c = 1; c < C; c++) if (r.olasilik[t * C + c] > r.olasilik[t * C + b]) b = c; return b; };
+      for (let t = T, on = enIyi(T - 1); t < r.T && !on; t++) if ((on = enIyi(t))) olasilik.set(r.olasilik.subarray(t * C, (t + 1) * C), (T - 1) * C);
       Object.assign(sonuc, { ders: { girdi, w: kw, T, olasilik, ham: r.metin } });
     }
     return sonuc;

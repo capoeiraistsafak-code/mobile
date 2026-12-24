@@ -100,9 +100,11 @@ async function kelimeTutarsizlari() {
   const okunan = await PaddleOkuyucu.topluOku(await kelimeAc(l));
   return l.flatMap((o, i) => {
     const { metin, guven } = okunan[i], b = PaddleOkuyucu.benzerlik(metin, o.hedef);
-    if (guven < 0.85 || b >= 0.5 || !metin) return [];
+    // Tek karakterler (o/0, C/( ...) birbirine çok benzer, yanlış alarm verir: denetlenmez. Eşikler 8 kişinin 1.563 kelimesinde ölçüldü.
+    const harfSay = (x) => (x || "").replace(/[^\p{L}\p{N}]/gu, "").length;
+    if (guven < 0.6 || b >= 0.5 || harfSay(metin) < 2 || harfSay(o.hedef) < 2) return [];
     // Öğretmenin elle düzelttiği kelime otomatik çıkarılmaz (internetten gelenin metni satır bölme hatasıyla kaymış olabilir).
-    return [{ depo: "kelimeOrnekleri", o, benzedigi: metin, p: guven, kesin: (o.duzeltme == null || o.kaynak === "internet") && guven >= 0.95 && b < 0.35 }];
+    return [{ depo: "kelimeOrnekleri", o, benzedigi: metin, p: guven, kesin: (o.duzeltme == null || o.kaynak === "internet") && guven >= 0.85 && b < 0.35 && harfSay(metin) >= 3 }];
   });
 }
 

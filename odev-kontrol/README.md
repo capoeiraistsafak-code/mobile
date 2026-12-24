@@ -22,7 +22,7 @@ Veriler o bilgisayardaki tarayıcının içinde saklanır. **Ayarlar** sekmesind
 ## İndirmek
 
 - **Bilgisayar için:** Deponun ana klasöründeki `OdevKontrol.zip` dosyasını indirip açın. İçinde `Ödev Kontrol.lnk` kısayolu ve `odev-kontrol` klasörü var.
-- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 30 MB); ek klasör ve internet gerekmez.
+- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 44 MB); ek klasör ve internet gerekmez.
 
 ## Tablette kullanmak 📱
 
@@ -97,7 +97,7 @@ Eklenen dosyalar listede görünür. **Örnekler** düğmesiyle çıkarılan har
 
 **Veri derleme:** Eğitim örnekleri çok çoğalınca (20.000'i geçince) yapay zekâ eğitimden önce veriyi kendisi derler. Elle de yapılabilir: **Yapay Zekâ** ve **El Yazısı** sayfalarında **🗜️ Verileri derle** kartı var.
 - **🗜️ Verileri derle (birleştir):** birebir aynı ve neredeyse aynı örnekler (1 piksel kaymışlar dahil) **tek örnekte birleşir**. Kalan örnek, kaç örneği temsil ettiğini taşır; eğitimde ve şablonda o ağırlıkla sayılır, yani yer kazanılır ama öğrenilen bilgi kaybolmaz. Her harfte en az 30 örnek kalır; 400 örneği geçen harfte en farklı yazılar tutulur, diğerleri en benzerine eklenir. Kelime örnekleri de birleşir ve **kayıpsız** sıkıştırılır (denemede 532 KB → 82 KB; açılınca bit bit aynıdır).
-- **🧭 Tutarlılık derle:** bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Üç ölçüt birlikte kullanılır: harfin şablonu, en benzer 7 örnek (komşular) ve yapay zekânın kendi görüşü. Yapay zekâ kayıtlı harfi doğruluyorsa örneğe dokunulmaz. Bulunanlar önce resimleriyle gösterilir; işareti kaldırılanlar kalır, **✓ Seçilenleri çıkar** ile çıkarılır. Çıkarılanlar saklanır: **↩️ Çıkarılanları geri al** hepsini geri getirir. Gereksizlerden emin olunca **🗑️ Çıkarılanları sil** onları kalıcı olarak siler (onay sorar, geri alınamaz). Yapay zekâ her örneğe **5 kez** (olduğu gibi ve hafifçe kaymış) bakar; görüşü değişiyorsa emin sayılmaz. **Kelime örnekleri** de denetlenir: okuyucu çok emin olduğu hâlde kayıtlı metinden bambaşka bir şey okuyorsa listeye gelir. Yalnız emin olunanlar baştan işaretlidir.
+- **🧭 Tutarlılık derle:** bir harfin örnekleri içine yanlışlıkla karışmış başka harfleri bulur (ör. "i"lerin içinde bir "f"). Üç ölçüt birlikte kullanılır: harfin şablonu, en benzer 7 örnek (komşular) ve yapay zekânın kendi görüşü. Yapay zekâ kayıtlı harfi doğruluyorsa örneğe dokunulmaz. Bulunanlar önce resimleriyle gösterilir; işareti kaldırılanlar kalır, **✓ Seçilenleri çıkar** ile çıkarılır. Çıkarılanlar saklanır: **↩️ Çıkarılanları geri al** hepsini geri getirir. Gereksizlerden emin olunca **🗑️ Çıkarılanları sil** onları kalıcı olarak siler (onay sorar, geri alınamaz). Yapay zekâ her örneğe **5 kez** (olduğu gibi ve hafifçe kaymış) bakar; görüşü değişiyorsa emin sayılmaz. **Kelime örnekleri** de denetlenir: okuyucu kayıtlı metinden bambaşka bir şey okuyorsa listeye gelir (tek karakterler hariç). Yalnız emin olunanlar baştan işaretlidir.
 - **🤖 Otomatik:** tutarlılık derlemeyi kendisi yapar: yalnız çok emin olduklarını seçip çıkarır (yapay zekâ başka harf diyor ve %98'den emin, komşular ya da şablon da aynı şeyi söylüyor; öğretmenden gelen örneklere dokunmaz). Emin olmadıklarını bırakır. Çıkarılanlar ↩️ ile geri alınabilir.
 - Şık (işaret) örneklerinde yalnız birebir aynı olanlar çıkarılır: kutu çerçevesi her resimde aynı olduğundan piksel benzerliği orada ayırt edici değil. Hesap `YapayZeka/derleme.js` dosyasındadır.
 
@@ -116,6 +116,8 @@ Program, kendi yapay zekâsının (TensorFlow) yanında **PaddleOCR**'nin kelime
 - **Ödev kontrolü:** yazılı cevapları PaddleOCR de okur. Kendi ağımızdan daha iyi okursa onun okuması kullanılır; sonuçta 🅿️ işareti görünür (üstüne gelince kendi ağımızın okuması da görünür).
 - **El Yazısı:** her kelimeyi ikisi de okur, daha emin olanın okuması alınır. Listede "🧠 kendi ağımız: …" yazısı, kendi ağımızın ne okuduğunu gösterir.
 - **Öğretmen olarak:** PaddleOCR'nin emin okuduğu kelimeler, harf sayısına göre ayrılıp kendi ağımıza eğitim örneği olur. Böylece PaddleOCR'nin bilgisi kendi hafif ağımıza aktarılır. Kendi ağımız yeterince öğrendiğinde PaddleOCR klasörü kaldırılabilir; program kendi ağıyla çalışmaya devam eder.
+
+**Türkçe el yazısıyla eğitildi:** okuyucu, gerçek Türkçe el yazılarıyla yeniden eğitildi. Eğitimde hiç kullanılmayan 8 kişinin 1.563 kelimesinde tam doğru okunan kelime **%16'dan %59'a**, harf doğruluğu **%60'tan %84'e** çıktı. Online eğitimin hazır kaynağı da aynı veri kümesidir; bu yüzden online eğitim okuyucudan çok **öğrenciye** yarar. Veri kaynağı ve kullanım koşulu: `PaddleOCR/BENI_OKU.txt`.
 
 Ayrıntılar: `PaddleOCR/BENI_OKU.txt`.
 
