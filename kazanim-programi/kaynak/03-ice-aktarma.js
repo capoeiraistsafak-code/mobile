@@ -395,40 +395,12 @@ function pdfTablo(sayfalar) {
   return cikti;
 }
 
-/** Bazı programların (ör. K12) ürettiği Excel'de tablo boyutu yanlış yazılır ve yalnızca ilk satırlar okunur.
- *  Boyut, dosyadaki gerçek hücrelere göre yeniden hesaplanır. */
-function tabloBoyutunuDuzelt(ws) {
-  if (!ws) return;
-  let r1 = -1, c1 = -1;
-  for (const k in ws) {
-    if (k[0] === '!') continue;
-    const a = XLSX.utils.decode_cell(k);
-    if (a.r > r1) r1 = a.r;
-    if (a.c > c1) c1 = a.c;
-  }
-  if (r1 < 0) return;
-  const eski = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
-  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r1, eski.e.r), c: Math.max(c1, eski.e.c) } });
-}
-function excelOku(file) {
+/** Excel / CSV / PDF dosyasını [{sayfa, satirlar}] olarak okur. Büyük Excel arka çekirdekte okunur, ekran donmaz. */
+async function excelOku(file) {
   if (PDF_UZANTI.test(file.name)) return pdfOku(file);
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
-        wb.SheetNames.forEach(ad => tabloBoyutunuDuzelt(wb.Sheets[ad]));
-        const sayfalar = wb.SheetNames.map(ad => ({
-          sayfa: ad,
-          satirlar: XLSX.utils.sheet_to_json(wb.Sheets[ad], { header: 1, raw: false, defval: '' })
-            .map(row => row.map(c => String(c ?? '').trim())),
-        })).filter(s => s.satirlar.some(r => r.some(c => c !== '')));
-        res(sayfalar);
-      } catch (e) { rej(e); }
-    };
-    r.onerror = () => rej(r.error);
-    r.readAsArrayBuffer(file);
-  });
+  const veri = await file.arrayBuffer();
+  const arka = file.size >= EXCEL_ARKA_EN_AZ ? await ExcelIscisi.calistir(veri) : null;
+  return arka ? arka.sonuc : excelCoz(veri, XLSX);
 }
 /** Başlık satırını bul (K12 dosyalarında üstte başlık/logo satırları olabilir). */
 function baslikSatiriBul(satirlar, alanlar) {
@@ -735,6 +707,7 @@ function ogrencileriSil(ids) {
   Object.values(S.sonuclar).forEach(x => ids.forEach(id => delete x[id]));
   S.planlar = S.planlar.filter(p => !set.has(p.ogrenciId));
   if (S.haftalik) ids.forEach(id => delete S.haftalik[id]);
+  (S.anketler || []).forEach(a => { a.cevaplar = a.cevaplar.filter(c => !set.has(c.kisi)); });   // silinen öğrencinin adıyla eşleşen anket cevabı kalmaz
   // Boş kalan sınıfları kaldır
   S.siniflar = S.siniflar.filter(c => !etkilenenSinif.has(c.id) || S.ogrenciler.some(o => o.sinifId === c.id));
 }
@@ -1106,7 +1079,7 @@ const YK = {
     l.forEach((li, i) => { li.hidden = i < l.length - 3; });   // yalnızca son 3 satır
     const biten = l.filter(li => li.className !== 'suruyor').length, top = Math.max(this.toplam, l.length);
     this.el.querySelector('.yk-sayi').textContent = top ? `${Math.min(biten, top)} / ${top}` : '';
-    this.el.querySelector('.yk-dolu').style.width = top ? `${Math.round(Math.min(biten, top) / top * 100)}%` : '0';
+    this.el.querySelector('.yk-dolu').style.transform = `scaleX(${top ? Math.min(biten, top) / top : 0})`;
   },
   birak(ad) { const li = this.satirlar.get(ad); if (li) { li.remove(); this.satirlar.delete(ad); if (this.el) this.ciz(); } },   // satırı listeden çıkar
   kapat() { if (this.el) { this.el.remove(); this.el = null; this.satirlar = new Map(); } },

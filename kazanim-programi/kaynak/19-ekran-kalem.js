@@ -100,6 +100,16 @@ const KalemModul = (() => {
   }
   const nokta = e => { const r = el('cizimTuval').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
+  // Çizginin yolu bir kez kurulur, sonraki karelerde ekran kartına hazır verilir (nokta eklenince yenilenir)
+  const yollar = new WeakMap();
+  function cizgiYolu(n) {
+    const e = yollar.get(n); if (e && e.u === n.length) return e.p;
+    const p = new Path2D(); p.moveTo(n[0].x, n[0].y);
+    if (n.length === 1) p.lineTo(n[0].x + 0.1, n[0].y);
+    for (let i = 1; i < n.length - 1; i++) p.quadraticCurveTo(n[i].x, n[i].y, (n[i].x + n[i + 1].x) / 2, (n[i].y + n[i + 1].y) / 2);
+    if (n.length > 1) p.lineTo(n[n.length - 1].x, n[n.length - 1].y);
+    yollar.set(n, { u: n.length, p }); return p;
+  }
   function ciz() {
     if (!ctx) return;
     const now = performance.now() / 1000;
@@ -110,12 +120,9 @@ const KalemModul = (() => {
       if (a <= 0 || !c.n.length) continue;
       x.globalAlpha = a; x.strokeStyle = c.renk; x.lineWidth = c.k;
       if (c.arac === 'lazer') { x.shadowColor = '#ff2d2d'; x.shadowBlur = 18; } else x.shadowBlur = 0;
-      x.beginPath(); x.moveTo(c.n[0].x, c.n[0].y);
-      if (c.n.length === 1) x.lineTo(c.n[0].x + 0.1, c.n[0].y);
-      for (let i = 1; i < c.n.length - 1; i++) { const m = { x: (c.n[i].x + c.n[i + 1].x) / 2, y: (c.n[i].y + c.n[i + 1].y) / 2 }; x.quadraticCurveTo(c.n[i].x, c.n[i].y, m.x, m.y); }
-      if (c.n.length > 1) { const L = c.n[c.n.length - 1]; x.lineTo(L.x, L.y); }
-      x.stroke();
-      if (c.arac === 'lazer') { x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.shadowBlur = 0; x.stroke(); }
+      const yol = cizgiYolu(c.n);
+      x.stroke(yol);
+      if (c.arac === 'lazer') { x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.shadowBlur = 0; x.stroke(yol); }
     }
     x.globalAlpha = 1; x.shadowBlur = 0; CZ.kirli = false;
   }

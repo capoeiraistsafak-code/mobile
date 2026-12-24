@@ -11,7 +11,14 @@ const bosEkle = (x, v) => { if (v === 'Y') x.y++; else if (v === 'B') x.b++; els
 const bosOran = x => { const n = x.d + x.y + x.b; return n ? x.b / n * 100 : NaN; };
 const bosIsabet = x => (x.d + x.y ? x.d / (x.d + x.y) * 100 : NaN);   // çözdüğü (boş bırakmadığı) sorularda doğru yüzdesi
 /** kayit: [{s, o}] (seçili kapsam, sınav türü ve dönem); ders: '' (bütün dersler), '@sozel', '@sayisal' ya da ders adı. */
+const bosOnbellek = new WeakMap();   // kayıt listesi → {surum, ders → sonuç}: aynı ekranda birkaç kez istenir, bir kez hesaplanır
 function bosAnaliz(kayit, ders = AN.ders) {
+  let x = bosOnbellek.get(kayit);
+  if (!x || x.surum !== veriSurum || x.n !== kayit.length) bosOnbellek.set(kayit, x = { surum: veriSurum, n: kayit.length, m: new Map() });
+  if (!x.m.has(ders)) x.m.set(ders, bosHesapla(kayit, ders));
+  return x.m.get(ders);
+}
+function bosHesapla(kayit, ders) {
   const top = bosBos(), dersler = new Map(), konular = new Map(), ogr = new Map(), sorular = new Map();
   const ceyrek = [0, 1, 2, 3].map(bosBos);
   const sinavlar = new Map();
@@ -22,35 +29,32 @@ function bosAnaliz(kayit, ders = AN.ders) {
     cift.add(s.id + '|' + o.id);
     const r = S.sonuclar[s.id]?.[o.id];
     if (!r) continue;
-    // her dersin soruları sınavdaki sırasıyla (sorunun ders içindeki yeri: baş mı, son mu)
-    let sira = sinavlar.get(s.id);
-    if (!sira) {
-      sira = new Map();
+    // Sorunun dersi, konusu, ders içindeki yeri ve sayaçları sınav başına BİR KEZ bulunur; öğrenci döngüsünde yalnız sayılır.
+    let sl = sinavlar.get(s.id);
+    if (!sl) {
       const g = new Map();
-      s.sorular.forEach(q => { const d = q.ders || 'Diğer'; g.set(d, [...(g.get(d) || []), q]); });
+      s.sorular.forEach(q => { const d = q.ders || 'Diğer'; if (!g.has(d)) g.set(d, []); g.get(d).push(q); });
+      const sira = new Map();
       g.forEach(l => l.sort((a, b) => a.no - b.no).forEach((q, i) => sira.set(q.no, l.length > 1 ? i / (l.length - 1) : 0)));
-      sinavlar.set(s.id, sira);
+      const uyar = new Map([...g.keys()].map(d => [d, dersSecimUyar(d, ders)]));
+      sl = s.sorular.filter(q => uyar.get(q.ders || 'Diğer')).map(q => ({ no: q.no, d: q.ders || 'Diğer', konu: soruKonu(q), c: Math.min(3, Math.floor((sira.get(q.no) ?? 0) * 4)), dx: null, kx: null, sx: null }));
+      sinavlar.set(s.id, sl);
     }
-    const sev = String(s.seviye || sinifBul(o.sinifId)?.seviye || '');
-    for (const q of s.sorular) {
-      const d = q.ders || 'Diğer';
-      if (!dersSecimUyar(d, ders)) continue;
+    const bolenO = /^[5-8]$/.test(String(s.seviye || sinifBul(o.sinifId)?.seviye || '')) ? 3 : 4;
+    let ox = ogr.get(o.id);
+    for (const q of sl) {
       const v = r[q.no];
       if (v === 'X') continue;   // kayıtta yalnız yanlış (Y) ve boş (B) yazılır; değer yoksa doğru
-      bosEkle(top, v);
-      if (!dersler.has(d)) dersler.set(d, { ...bosBos(), ceyrek: [0, 1, 2, 3].map(bosBos) });
-      const dx = dersler.get(d); bosEkle(dx, v);
-      const c = Math.min(3, Math.floor((sira.get(q.no) ?? 0) * 4));
-      bosEkle(ceyrek[c], v); bosEkle(dx.ceyrek[c], v);
-      const kk = d + '|' + soruKonu(q);
-      if (!konular.has(kk)) konular.set(kk, { ders: d, konu: soruKonu(q), ...bosBos() });
-      bosEkle(konular.get(kk), v);
-      if (!ogr.has(o.id)) ogr.set(o.id, { o, ...bosBos() });
-      bosEkle(ogr.get(o.id), v);
-      const sk = s.id + '|' + q.no;
-      if (!sorular.has(sk)) sorular.set(sk, { ders: d, ...bosBos() });
-      bosEkle(sorular.get(sk), v);
-      bolenT += /^[5-8]$/.test(sev) ? 3 : 4;
+      if (!q.dx) {
+        if (!dersler.has(q.d)) dersler.set(q.d, { ...bosBos(), ceyrek: [0, 1, 2, 3].map(bosBos) });
+        const kk = q.d + '|' + q.konu, sk = s.id + '|' + q.no;
+        if (!konular.has(kk)) konular.set(kk, { ders: q.d, konu: q.konu, ...bosBos() });
+        if (!sorular.has(sk)) sorular.set(sk, { ders: q.d, ...bosBos() });
+        q.dx = dersler.get(q.d); q.kx = konular.get(kk); q.sx = sorular.get(sk);
+      }
+      if (!ox) ogr.set(o.id, ox = { o, ...bosBos() });
+      bosEkle(top, v); bosEkle(q.dx, v); bosEkle(ceyrek[q.c], v); bosEkle(q.dx.ceyrek[q.c], v); bosEkle(q.kx, v); bosEkle(ox, v); bosEkle(q.sx, v);
+      bolenT += bolenO;
     }
   }
   const n = top.d + top.y + top.b;
@@ -133,10 +137,10 @@ function bosDonemler(kayit, ders = AN.ders) {
   for (const { s, o } of kayit) {
     if (cift.has(s.id + '|' + o.id)) continue;
     cift.add(s.id + '|' + o.id);
-    const r = S.sonuclar[s.id]?.[o.id];
-    if (!r) continue;
+    const p = sinavPuan(s, o);   // önceden sayılmış ders toplamları
+    if (!p) continue;
     const x = bosBos();
-    for (const q of s.sorular) { if (!dersSecimUyar(q.ders || 'Diğer', ders)) continue; const v = r[q.no]; if (v !== 'X') bosEkle(x, v); }
+    for (const d in p.dersler) if (dersSecimUyar(d, ders)) { x.d += p.dersler[d].d; x.y += p.dersler[d].y; x.b += p.dersler[d].b; }
     if (!(x.d + x.y + x.b)) continue;
     const key = donemAnahtar(s);
     let d = map.get(key);
@@ -249,133 +253,6 @@ function bosSekmeBolum(kayit) {
   return `<div class="bos-grafik-bas"><h3 class="bos-h">${AN.ders ? esc(dersSecimAdi(AN.ders)) : 'Bütün dersler'} · boş bırakma ${tip === 'pasta' ? 'dağılımı' : 'gidişi'}</h3>
       <span class="seg" role="group" aria-label="Boş bırakma grafik türü">${BOS_GRAFIKLER.map(([k, ad]) => `<button type="button" data-bos-grafik="${k}" class="${k === tip ? 'active' : ''}">${ad}</button>`).join('')}</span></div>
     <div class="pp-kaydir">${bosGrafikHtml(tip, kayit, a, W)}</div>${bosSekmeHtml(kayit)}`;
-}
-
-// --- Problemler sekmesi: Sorular ---
-// Kullanıcı soru ekler, düzenler, siler. Her sorunun bir "cevap yöntemi" (kod) vardır; yöntem kodlandıkça grafik ve
-// tablolar o soruya göre çizilir. Yeni yöntem eklemek için PROBLEM_YONTEMLERI'ne bir kayıt eklenir:
-//   { ad, ciz(kayit) → ekrandaki HTML, rapor(kayit, grafik) → PDF sayfasının gövdesi (yoksa null) }
-const PROBLEM_YONTEMLERI = {
-  bos: {
-    ad: 'Boş bırakma analizi',
-    ciz: kayit => bosSekmeBolum(kayit),
-    rapor: (kayit, grafik) => {
-      const a = bosAnaliz(kayit);
-      if (!a) return null;
-      return `${grafik ? `<section class="rapor-blok"><h2>Boş bırakma ${grafik === 'pasta' ? 'dağılımı' : 'gidişi'} (${esc(BOS_GRAFIKLER.find(g => g[0] === grafik)[1].toLocaleLowerCase('tr'))})</h2><div class="rapor-grafik">${bosGrafikHtml(grafik, kayit, a, 760)}</div></section>` : ''}<section class="rapor-bos rapor-bos-tek">${bosSekmeHtml(kayit, true)}</section>`;
-    },
-  },
-};
-const PROBLEM_ILK = [{ id: 'bos', soru: 'Öğrenciler soruları neden boş bırakıyor?', aciklama: 'Boş bırakılan her soru başarı yüzdesini düşürür. Boşların hangi derslerde, konularda, soruların hangi kısmında ve hangi öğrencilerde toplandığına bakılarak olası nedenler çıkarılır.', kod: 'bos' }];
-function problemSorulari() {
-  if (!Array.isArray(S.ayarlar.problemler)) S.ayarlar.problemler = PROBLEM_ILK.map(x => ({ ...x }));
-  return S.ayarlar.problemler;
-}
-function problemSecili() {
-  const l = problemSorulari();
-  if (!Array.isArray(AN.problemSec)) AN.problemSec = l.slice(0, 1).map(x => x.id);
-  return l.filter(x => AN.problemSec.includes(x.id));
-}
-const problemYontemAd = q => PROBLEM_YONTEMLERI[q.kod]?.ad || 'Cevap yöntemi henüz kodlanmadı';
-function problemlerHtml(kayit) {
-  const l = problemSorulari(), sec = problemSecili();
-  let h = `<div class="card soru-kart">
-    <div class="problem-bas"><div><h2>Sorular</h2><p class="muted">İncelemek istediğiniz soruları işaretleyin; grafikler ve tablolar seçtiğiniz sorulara göre aşağıda oluşur. Yukarıdaki kurum, öğretmen, sınıf, dönem, sınav türü ve ders seçimleri bütün sorulara uygulanır.</p></div>
-      <div class="toolbar"><button type="button" class="btn" data-soru-ekle>+ Soru ekle</button><button type="button" class="btn primary kutu-yazdir" data-an-yazdir="problem" ${sec.length ? '' : 'disabled'}>🖨 Seçili soruların raporunu yazdır (PDF)</button></div></div>
-    ${l.length ? `<ul class="soru-liste">${l.map((q, i) => `<li class="${AN.problemSec.includes(q.id) ? 'secili' : ''}"><label><input type="checkbox" data-soru-sec="${q.id}" ${AN.problemSec.includes(q.id) ? 'checked' : ''}><span><small>Soru ${i + 1}</small><b>${esc(q.soru)}</b><em class="${PROBLEM_YONTEMLERI[q.kod] ? '' : 'yok'}">${esc(problemYontemAd(q))}</em></span></label>
-      <span class="soru-eylem"><button type="button" class="btn small" data-soru-duz="${q.id}">Düzenle</button><button type="button" class="sil-x" data-soru-sil="${q.id}" title="Soruyu sil" aria-label="Soruyu sil">×</button></span></li>`).join('')}</ul>` : '<p class="muted">Henüz soru yok. “+ Soru ekle” ile ekleyin.</p>'}
-  </div>`;
-  if (!sec.length && l.length) h += '<p class="muted">Bir ya da daha çok soru işaretleyin.</p>';
-  sec.forEach(q => {
-    const y = PROBLEM_YONTEMLERI[q.kod];
-    h += `<div class="card problem-kart">
-      <div class="problem-bas"><div><small>Soru ${l.indexOf(q) + 1} · ${esc(kapsamAd())} · ${esc(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler')}</small><h2>${esc(q.soru)}</h2>${q.aciklama ? `<p class="muted">${esc(q.aciklama)}</p>` : ''}</div>
-        ${y ? `<button type="button" class="btn small kutu-yazdir" data-an-yazdir="soru:${q.id}">🖨 Bu sorunun raporunu yazdır (PDF)</button>` : ''}</div>
-      ${y ? y.ciz(kayit) : `<div class="soru-bos"><b>Bu sorunun cevap yöntemi henüz kodlanmadı.</b><p class="muted">Soru kaydedildi. Cevabı veren grafik ve tabloların mantığı eklendiğinde burada görünecek; “Düzenle” ile hazır bir yöntem de seçebilirsiniz.</p></div>`}
-    </div>`;
-  });
-  return h;
-}
-function soruDialog(id) {
-  const l = problemSorulari(), q = l.find(x => x.id === id) || { soru: '', aciklama: '', kod: '' };
-  dialogAc(id ? 'Soruyu düzenle' : 'Soru ekle', `<div class="rapor-form">
-    <label class="blok">Soru<input type="text" id="soruMetin" maxlength="200" value="${esc(q.soru)}" placeholder="Örn. Öğrenciler hangi derste süreyi yetiştiremiyor?"></label>
-    <label class="blok">Açıklama (isteğe bağlı)<textarea id="soruAciklama" rows="3" maxlength="600" placeholder="Bu soruyla neyi öğrenmek istiyorsunuz?">${esc(q.aciklama || '')}</textarea></label>
-    <label class="blok">Cevap yöntemi<select id="soruKod">${opt('', 'Henüz kodlanmadı (sonra eklenecek)', !q.kod)}${Object.entries(PROBLEM_YONTEMLERI).map(([k, y]) => opt(k, y.ad, q.kod === k)).join('')}</select></label>
-    <p class="muted small">Cevap yöntemi, sorunun grafik ve tablolarını hangi hesaplamanın oluşturacağını belirler. Yeni yöntemler zamanla eklenecek.</p></div>`, [
-    { ad: 'Vazgeç' },
-    { ad: 'Kaydet', primary: true, tikla: () => {
-      const soru = $('#soruMetin').value.trim();
-      if (!soru) { toast('Soruyu yazın.'); return false; }
-      const kayit = { soru, aciklama: $('#soruAciklama').value.trim(), kod: $('#soruKod').value };
-      if (id) Object.assign(l.find(x => x.id === id), kayit);
-      else { const yeni = { id: 'pr' + Date.now().toString(36), ...kayit }; l.push(yeni); AN.problemSec = [...problemSecili().map(x => x.id), yeni.id]; }
-      kaydet(); anKaydet(); cizAnalizModul(false); toast(id ? 'Soru güncellendi.' : 'Soru eklendi.');
-    } },
-  ]);
-  setTimeout(() => $('#soruMetin')?.focus(), 30);
-}
-function soruSil(id) {
-  const l = problemSorulari(), q = l.find(x => x.id === id);
-  if (!q) return;
-  onayla(`“${q.soru}” sorusu silinsin mi?`, () => {
-    S.ayarlar.problemler = l.filter(x => x.id !== id);
-    AN.problemSec = (AN.problemSec || []).filter(x => x !== id);
-    kaydet(); anKaydet(); cizAnalizModul(false); toast('Soru silindi.');
-  });
-}
-/** Problem raporu penceresi. ids: yazdırılacak sorular (boşsa seçili sorular). */
-function problemRaporAc(ids) {
-  const sorular = ids ? problemSorulari().filter(q => ids.includes(q.id)) : problemSecili();
-  const dersler = anDersler();
-  const v = raporSecim.problem || { dersler: [AN.ders || '@toplam'], grafik: AN.bosGrafik || 'cizgi', yon: 'dikey' };
-  const sec = new Set(v.dersler);
-  const dk = d => raporKutu('ders', d, esc(d), sec.has(d));
-  dialogAc('Problem raporu · Yazdır (PDF)', `<div class="rapor-form">
-    <p class="muted small">Kurum, öğretmen, sınıf, dönem ve sınav türü yukarıdaki seçimlerden alınır: <b>${esc(kapsamAd())}</b> · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc(RAPOR_DONEM.find(x => x[0] === AN.donem)?.[1] || '')}.</p>
-    <fieldset><legend>1. Sorular</legend>${hepsiDugmeleri('[name="soru"]')}<div class="rapor-liste tek">${problemSorulari().map((q, i) => raporKutu('soru', q.id, `<b>Soru ${i + 1}:</b> ${esc(q.soru)} <small class="muted">${esc(problemYontemAd(q))}</small>`, sorular.includes(q))).join('')}</div></fieldset>
-    <fieldset><legend>2. Dersler (her ders ayrı sayfada)</legend>${hepsiDugmeleri('[name="ders"]')}
-      <div class="rapor-liste">${raporKutu('ders', '@toplam', '<b>Toplam</b> (bütün dersler)', sec.has('@toplam'))}${raporKutu('ders', '@sozel', '<b>Sözel dersler</b>', sec.has('@sozel'))}${raporKutu('ders', '@sayisal', '<b>Sayısal dersler</b>', sec.has('@sayisal'))}${dersler.filter(d => dersAlani(d) === 'sozel').map(dk).join('')}${dersler.filter(d => dersAlani(d) === 'sayisal').map(dk).join('')}</div></fieldset>
-    <fieldset><legend>3. Sayfada neler olsun?</legend><div class="rapor-satir">
-      ${raporSecenek('grafik', 'Grafik türü', [...BOS_GRAFIKLER, ['', 'Grafik olmasın']], v.grafik)}
-      ${raporSecenek('yon', 'Sayfa yönü', [['dikey', 'Dikey (A4)'], ['yatay', 'Yatay (A4)']], v.yon)}</div></fieldset></div>`, [
-    { ad: 'Vazgeç' },
-    { ad: 'Önizle', tikla: () => problemRaporHazirla(true) },
-    ...(ARTIFACT ? [] : [{ ad: 'PDF olarak kaydet / Yazdır', primary: true, tikla: () => problemRaporHazirla(false) }]),
-  ]);
-}
-function problemRaporHazirla(onizle) {
-  const r = raporOku();
-  const v = { sorular: r.kutular('soru'), dersler: r.kutular('ders'), grafik: r.deger('grafik'), yon: r.deger('yon') };
-  if (!v.sorular.length) { toast('En az bir soru seçin.'); return false; }
-  if (!v.dersler.length) { toast('En az bir ders seçin.'); return false; }
-  raporSecim.problem = { dersler: v.dersler, grafik: v.grafik, yon: v.yon };
-  const l = problemSorulari(), sorular = l.filter(q => v.sorular.includes(q.id));
-  const yedek = AN.ders, sayfalar = [];
-  const altYazi = dersAd => `${esc(dersAd)} · ${esc(kapsamAd())} · ${esc(AN.tur || 'Bütün sınav türleri')} · ${esc({ sinav: 'Sınava göre', ay: 'Aya göre', yil: 'Yıla göre' }[AN.grup])}`;
-  try {
-    for (const q of sorular) {
-      const y = PROBLEM_YONTEMLERI[q.kod], no = l.indexOf(q) + 1;
-      if (!y) {   // yöntemi kodlanmamış soru: tek sayfa, soru ve açıklama
-        AN.ders = yedek;
-        sayfalar.push(`<article class="rapor-sayfa">${raporBas(`Öğrenci Gelişim Analizi · Problem raporu · Soru ${no}`, q.soru, altYazi(AN.ders ? dersSecimAdi(AN.ders) : 'Bütün dersler'), null)}${q.aciklama ? `<p>${esc(q.aciklama)}</p>` : ''}<p class="muted">Bu sorunun cevap yöntemi henüz kodlanmadı.</p></article>`);
-        continue;
-      }
-      for (const dv of v.dersler) {
-        AN.ders = dv === '@toplam' ? '' : dv;
-        const kayit = anVeri();
-        const govde = y.rapor(kayit, v.grafik);
-        if (!govde) continue;
-        const dersAd = AN.ders ? dersSecimAdi(AN.ders) : 'Toplam (bütün dersler)';
-        const donemBilgi = { ad: `${RAPOR_DONEM_AD[AN.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) };
-        sayfalar.push(`<article class="rapor-sayfa">${raporBas(`Öğrenci Gelişim Analizi · Problem raporu · Soru ${no}`, q.soru, altYazi(dersAd), donemBilgi)}${govde}</article>`);
-      }
-    }
-  } finally { AN.ders = yedek; }
-  if (!sayfalar.length) { toast('Seçilen soru ve derslerde sonuç yok.'); return false; }
-  const html = sayfalar.join('');
-  if (onizle) { raporOnizle('Problem raporu · Önizleme', html, v.yon, () => problemRaporAc(v.sorular)); return false; }
-  setTimeout(() => yazdir(`${raporYon(v.yon)}<div class="rapor">${html}</div>`, `Problem Raporu - ${tarihTr(bugun())}`), 0);
 }
 
 // --- Kutuların kendi yazdır düğmeleri ---

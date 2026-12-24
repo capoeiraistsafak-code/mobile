@@ -179,17 +179,6 @@ function kelimeKokleriHesapla(metin) {
   return [...new Set(trLower(metin).replace(/\([^)]*\)/g, ' ').split(/[^a-zçğıöşüâîû0-9]+/)
     .map(w => norm(w)).filter(w => w.length > 2 && !DOLGU_KELIMELER.has(w)).map(w => w.slice(0, 5)))];
 }
-/** İki metnin konu olarak benzerliği (0–1). */
-function konuBenzerligi(a, b) {
-  const na = normH(a), nb = normH(b);
-  if (!na || !nb) return 0;
-  if (na === nb) return 1;
-  if (na.length >= 4 && nb.length >= 4 && (na.includes(nb) || nb.includes(na))) return 0.9;
-  const A = kelimeKokleri(a), B = kelimeKokleri(b);
-  if (!A.length || !B.length) return 0;
-  const ortak = A.filter(x => B.includes(x)).length;
-  return 0.8 * ortak / Math.min(A.length, B.length);
-}
 const kodNorm = k => String(k || '').trim().replace(/\.+$/, '').replace(/^[^\d]*/, '');
 /** Anahtar kelime metinde bir kelimenin başında geçiyor mu? (uzun kelime daha güçlü) */
 const ayirOnbellek = new Map();
@@ -205,7 +194,7 @@ function konuHazir(t) {
   }
   return o;
 }
-/** konuBenzerligi'nin hazırlanmış verilerle hızlı hâli (sonucu aynı). */
+/** İki konunun benzerliği (0–1), önceden hazırlanmış yazı ve kelime kökleriyle. */
 function benzerlikH(mN, mK, tN, tK) {
   if (!mN || !tN) return 0;
   if (mN === tN) return 1;

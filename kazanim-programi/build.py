@@ -69,7 +69,7 @@ if '--artifact' in sys.argv:
 else:
     x = open('vendor/xlsx.full.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
-    h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script>' + x + '</script>')
+    h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script id="xlsxGom">' + x + '</script>')
     # PDF okuyucu (pdf.js) yalnızca PDF seçilince çalıştırılır; tek dosyada metin olarak durur
     pw = open('vendor/pdf.worker.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')

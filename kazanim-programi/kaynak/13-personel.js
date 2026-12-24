@@ -26,6 +26,7 @@ function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
   if (!Array.isArray(S.crm)) S.crm = [];
   if (!Array.isArray(S.adaylar)) S.adaylar = [];   // CRM aday kayıt hunisi
+  if (!Array.isArray(S.anketler)) S.anketler = [];  // anketler ve cevapları
   if (!Array.isArray(S.mssEylem)) S.mssEylem = [];  // MSS eylem planı / yönetim kararları
   // Eski kayıtlara nitelik ekle (görevden/branştan türet)
   S.personel.forEach(p => {
@@ -42,10 +43,10 @@ function ppSahaPuan(p) {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length * 20 : null;
 }
 /** Ders performansı puanı (0–100): son sınavda kuruma göre farktan türetilir (50 = ortalama). */
-function ppDersPuan(h) {
+function ppDersPuan(h, olcu = PP.olcu) {
   const son = h.sinavlar[h.sinavlar.length - 1];
   if (!son || son.fark == null) return null;
-  const k = PP.olcu === 'oran' ? 2.5 : 10;   // oran: +20 puan fark → 100; net: +5 net → 100
+  const k = olcu === 'oran' ? 2.5 : 10;   // oran: +20 puan fark → 100; net: +5 net → 100
   return Math.max(0, Math.min(100, 50 + son.fark * k));
 }
 // Ders gözlemi (sınıf içi gözlem / ziyaret): 4 kademeli rubrik. Piyasadaki öğretmen değerlendirme sistemlerindeki
@@ -82,10 +83,12 @@ function ppDestekKatki(p) {
   return { toplam: l.length, acik: l.filter(c => c.durum !== 'Çözüldü').length, cozulen: coz.length, gecikti: l.filter(crmGecikti).length,
     sure: gun.length ? gun.reduce((a, b) => a + b, 0) / gun.length : null };
 }
-/** Toplam performans (0–100): öğretmende ders, gözlem ve saha puanlarının (olanların) eşit ağırlıklı ortalaması; diğer personelde saha. */
-function ppToplamPuan(p, h) {
+/** Toplam performans (0–100): öğretmende ders, gözlem, saha ve öğrenci anketi puanlarının (olanların) eşit ağırlıklı ortalaması; diğer personelde saha. */
+/** Öğrencilerin kimliksiz anketindeki puanı (en az 5 cevap yoksa null) */
+const ppAnketPuan = p => AnketBilgisi.ogretmen(p.id)?.puan ?? null;
+function ppToplamPuan(p, h, olcu = PP.olcu) {
   const ogrt = ppOgretmenMi(p);
-  const l = [ogrt ? ppDersPuan(h) : null, ogrt ? ppGozlemPuan(p) : null, ppSahaPuan(p)].filter(v => v != null);
+  const l = [ogrt ? ppDersPuan(h, olcu) : null, ogrt ? ppGozlemPuan(p) : null, ppSahaPuan(p), ogrt ? ppAnketPuan(p) : null].filter(v => v != null);
   return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
 }
 function ppEtiket(v) {
@@ -107,14 +110,14 @@ function ppDersler() {
   return [...l].sort(cmpTr);
 }
 /** Personelin sınav sınav sonuçları: sınıflarının ortalaması ve kurumun ortalaması (branş dersinde). */
-function ppHesap(p) {
+function ppHesap(p, olcu = PP.olcu, tur = PP.tur) {
   const siniflar = new Set(p.siniflar || []);
   const ogr = S.ogrenciler.filter(o => siniflar.has(o.sinifId));
   const bos = { ogr: ogr.length, sinavlar: [] };
   if (!p.brans || !ogr.length) return bos;
-  const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[p.brans]; return x && x.n ? (PP.olcu === 'oran' ? x.oran : x.net) : null; };
+  const deger = (s, o) => { const x = sinavPuan(s, o)?.dersler[p.brans]; return x && x.n ? (olcu === 'oran' ? x.oran : x.net) : null; };
   const ort = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
-  const sinavlar = S.sinavlar.filter(s => (p.ornek || !s.ornek) && S.sonuclar[s.id] && (!PP.tur || sinavTuru(s) === PP.tur) && s.sorular.some(q => q.ders === p.brans))
+  const sinavlar = S.sinavlar.filter(s => (p.ornek || !s.ornek) && S.sonuclar[s.id] && (!tur || sinavTuru(s) === tur) && s.sorular.some(q => q.ders === p.brans))
     .sort((a, b) => cmpTr(a.tarih || '', b.tarih || ''));
   bos.sinavlar = sinavlar.map(s => {
     const r = S.sonuclar[s.id];
@@ -329,6 +332,7 @@ function cizPersonel() {
   $$('#ppGrafik [data-pp-grafik]').forEach(b => b.classList.toggle('active', b.dataset.ppGrafik === PP.grafik));
   $('#ppNoktaKutu').hidden = PP.grafik !== 'dagilim';
   $$('#ppNokta [data-pp-nokta]').forEach(b => b.classList.toggle('active', b.dataset.ppNokta === PP.nokta));
+  if (Sistemler.ciz('personel')) return;
   const veriTum = S.personel.map(p => { const h = ppHesap(p); const son = h.sinavlar[h.sinavlar.length - 1], ilk = h.sinavlar[0]; return { p, h, son, gelisim: h.sinavlar.length > 1 ? son.fark - ilk.fark : null }; });
   const veri = veriTum.filter(v => (!PP.brans || v.p.brans === PP.brans) && (!PP.ogretmen || v.p.id === PP.ogretmen));
   ppBransCiz(veriTum);
@@ -467,12 +471,12 @@ function ppToplamSekmeHtml(p, h) {
   return `<div class="pp-toplam">
       <div class="pp-skor-buyuk ${te.k}"><b>${ppPuanFmt(toplam)}</b><span>${te.ad}</span></div>
       <div class="pp-skor-kalemler">
-        ${ogrt ? `<div class="pp-skor-kalem"><span>Ders performansı</span>${ppRozetHtml(dersP)}</div><div class="pp-skor-kalem"><span>Ders gözlemi</span>${ppRozetHtml(gozP)}</div>` : ''}
+        ${ogrt ? `<div class="pp-skor-kalem"><span>Ders performansı</span>${ppRozetHtml(dersP)}</div><div class="pp-skor-kalem"><span>Ders gözlemi</span>${ppRozetHtml(gozP)}</div><div class="pp-skor-kalem"><span>Öğrenci anketi</span>${ppRozetHtml(ppAnketPuan(p))}</div>` : ''}
         <div class="pp-skor-kalem"><span>Saha performansı</span>${ppRozetHtml(sahaP)}</div>
         <div class="pp-skor-kalem bilgi"><span>Hedef tamamlama</span><b>${hed == null ? '—' : '%' + Math.round(hed)}</b></div>
         <div class="pp-skor-kalem bilgi"><span>Destek kayıtları</span><b>${dk.toplam ? `${dk.cozulen}/${dk.toplam} çözüldü` : '—'}</b>${dk.sure != null ? `<small>ort. ${fmt(dk.sure, 1)} gün</small>` : ''}${dk.gecikti ? `<small class="crm-gec">${dk.gecikti} gecikmiş takip</small>` : ''}</div>
       </div></div>
-    <p class="muted small">${ogrt ? 'Toplam performans = ders performansı, ders gözlemi ve saha performansından puanı olanların eşit ağırlıklı ortalamasıdır.' : `${esc(p.nitelik || 'Bu nitelik')} için ders performansı ve ders gözlemi uygulanmaz; toplam performans saha performansına eşittir.`} Hedef tamamlama ve destek kayıtları puana girmez, değerlendirme görüşmesi için bilgi olarak gösterilir. Değerlendirme etiketi: 85+ Çok iyi · 70+ İyi · 50+ Orta · altı Geliştirilmeli.</p>
+    <p class="muted small">${ogrt ? 'Toplam performans = ders performansı, ders gözlemi, saha performansı ve öğrenci anketinden puanı olanların eşit ağırlıklı ortalamasıdır.' : `${esc(p.nitelik || 'Bu nitelik')} için ders performansı ve ders gözlemi uygulanmaz; toplam performans saha performansına eşittir.`} Hedef tamamlama ve destek kayıtları puana girmez, değerlendirme görüşmesi için bilgi olarak gösterilir. Değerlendirme etiketi: 85+ Çok iyi · 70+ İyi · 50+ Orta · altı Geliştirilmeli.</p>
     ${p.sahaNot ? `<div class="pp-not-goster"><b>Değerlendirme notu</b><p>${esc(p.sahaNot)}</p></div>` : ''}`;
 }
 function ppDetayCiz() {

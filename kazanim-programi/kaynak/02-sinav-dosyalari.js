@@ -92,6 +92,7 @@ function ogrenciBirlestir(kal, git) {
   const degis = l => [...new Set((l || []).map(id => id === git.id ? kal.id : id))];
   Object.values(S.etutDuzen || {}).forEach(dz => { dz.ekle = degis(dz.ekle); dz.cikar = degis(dz.cikar); });
   (S.etutler || []).forEach(v => { v.ogrenciler = degis(v.ogrenciler); });
+  (S.anketler || []).forEach(k => { const var_ = k.cevaplar.some(c => c.kisi === kal.id); k.cevaplar = k.cevaplar.filter(c => c.kisi !== git.id || !var_); k.cevaplar.forEach(c => { if (c.kisi === git.id) c.kisi = kal.id; }); });
   if (!kal.no && git.no) kal.no = git.no;
   if (!kal.tc && git.tc) kal.tc = git.tc;
   if (String(git.ad || '').length > String(kal.ad || '').length && adUyumlu(kal.ad, kal.soyad, git.ad, git.soyad)) kal.ad = git.ad;   // ikinci adı da yazılı olan
@@ -729,7 +730,7 @@ async function karneleriAyir(girdiler) {
   const pdfVar = l.some(g => PDF_UZANTI.test(g.file.name));
   if (pdfVar) await YK.ac('Dosyalar inceleniyor', l.length, 'Hangi dosyanın sınav karnesi olduğuna bakılıyor, lütfen bekleyiniz…');
   for (const [i, g] of l.entries()) {
-    if (pdfVar) { await YK.dosya(g.file.name); YK.el.querySelector('.yk-sayi').textContent = `${i + 1} / ${l.length}`; YK.el.querySelector('.yk-dolu').style.width = `${Math.round(i / l.length * 100)}%`; }
+    if (pdfVar) { await YK.dosya(g.file.name); YK.el.querySelector('.yk-sayi').textContent = `${i + 1} / ${l.length}`; YK.el.querySelector('.yk-dolu').style.transform = `scaleX(${i / l.length})`; }
     (await karneMi(g.file) ? karne : diger).push(g);
     if (pdfVar) YK.birak(g.file.name);
   }

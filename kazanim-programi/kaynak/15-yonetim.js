@@ -172,6 +172,7 @@ function mssEylemHtml() {
 }
 function cizMss() {
   personelYukle();
+  if (aktifModul === 'yonetim' && Sistemler.ciz('yonetim')) return;   // “+ Eylem” öbür sistemlerden de açılır
   const kurumlar = KURUMLAR.filter(k => S.siniflar.some(c => c.kurum === k.key && (!mssGercekVar() || !c.ornek)));
   if (MSS.kurum && !kurumlar.some(k => k.key === MSS.kurum)) MSS.kurum = '';
   $('#mssKurum').innerHTML = opt('', 'Bütün kurumlar', !MSS.kurum) + kurumlar.map(k => opt(k.key, k.ad, MSS.kurum === k.key)).join('');

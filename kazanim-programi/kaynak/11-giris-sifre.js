@@ -31,11 +31,11 @@ function yedekDenetle(v) {
   const duz = x => !!x && typeof x === 'object' && !Array.isArray(x);
   if (!duz(v)) return 'Dosya bir yedek değil.';
   if (!Array.isArray(v.ogrenciler) || !Array.isArray(v.kazanimlar)) return 'Öğrenci ya da kazanım listesi yok.';
-  const AD = { siniflar: 'Sınıflar', gruplar: 'Sınıf grupları', ogrenciler: 'Öğrenciler', kazanimlar: 'Kazanımlar', sinavlar: 'Sınavlar', sonuclar: 'Sonuçlar', planlar: 'Planlar', kaynaklar: 'Excel kaynakları', dersler: 'Dersler', ayarlar: 'Ayarlar', seviyeler: 'Sınıf seviyeleri', kurumlar: 'Kurumlar', kurumTurleri: 'Kurum türleri', konular: 'Konular', kazanimKonu: 'Eşleştirmeler', haftaSablonlar: 'Haftalık şablonlar', haftalik: 'Haftalık programlar', kazanimKonuAd: 'Eşleştirmeler', etutDuzen: 'Etüt düzenlemeleri', etutler: 'Etütler', islenen: 'İşlenen konular', personel: 'Personel', crm: 'Müşteri destek kayıtları', adaylar: 'Aday kayıtları', mssEylem: 'Yönetim eylemleri' };
-  const KAYIT = ['siniflar', 'gruplar', 'ogrenciler', 'kazanimlar', 'sinavlar', 'planlar', 'kaynaklar', 'kurumlar', 'kurumTurleri', 'konular', 'haftaSablonlar', 'etutler', 'personel', 'crm', 'adaylar', 'mssEylem'];
+  const AD = { anketler: 'Anketler', sorular: 'Sorular', siniflar: 'Sınıflar', gruplar: 'Sınıf grupları', ogrenciler: 'Öğrenciler', kazanimlar: 'Kazanımlar', sinavlar: 'Sınavlar', sonuclar: 'Sonuçlar', planlar: 'Planlar', kaynaklar: 'Excel kaynakları', dersler: 'Dersler', ayarlar: 'Ayarlar', seviyeler: 'Sınıf seviyeleri', kurumlar: 'Kurumlar', kurumTurleri: 'Kurum türleri', konular: 'Konular', kazanimKonu: 'Eşleştirmeler', haftaSablonlar: 'Haftalık şablonlar', haftalik: 'Haftalık programlar', kazanimKonuAd: 'Eşleştirmeler', etutDuzen: 'Etüt düzenlemeleri', etutler: 'Etütler', islenen: 'İşlenen konular', personel: 'Personel', crm: 'Müşteri destek kayıtları', adaylar: 'Aday kayıtları', mssEylem: 'Yönetim eylemleri' };
+  const KAYIT = ['siniflar', 'gruplar', 'ogrenciler', 'kazanimlar', 'sinavlar', 'planlar', 'kaynaklar', 'kurumlar', 'kurumTurleri', 'konular', 'haftaSablonlar', 'etutler', 'personel', 'crm', 'adaylar', 'mssEylem', 'anketler'];
   const KIMLIKLI = ['siniflar', 'ogrenciler', 'kazanimlar', 'sinavlar', 'konular'];
   const METIN = ['dersler', 'seviyeler', 'islenen'];
-  const NESNE = ['sonuclar', 'ayarlar', 'kazanimKonu', 'haftalik', 'kazanimKonuAd', 'etutDuzen'];
+  const NESNE = ['sonuclar', 'ayarlar', 'kazanimKonu', 'haftalik', 'kazanimKonuAd', 'etutDuzen', 'sorular'];
   const bozuk = k => `“${AD[k] || k}” bölümü bozuk.`;
   for (const k of KAYIT) {
     if (!(k in v) || v[k] == null) continue;
@@ -50,6 +50,8 @@ function yedekDenetle(v) {
     if (!Array.isArray(v[k]) || v[k].some(x => typeof x !== 'string' && typeof x !== 'number')) return bozuk(k);
   }
   for (const k of NESNE) if (k in v && v[k] != null && !duz(v[k])) return bozuk(k);
+  for (const a of v.anketler || []) if (typeof a.id !== 'string' || !Array.isArray(a.sorular) || !Array.isArray(a.cevaplar) || a.sorular.some(q => !duz(q)) || a.cevaplar.some(c => !duz(c) || !duz(c.v))) return bozuk('anketler');
+  for (const l of Object.values(v.sorular || {})) if (Array.isArray(l) && l.some(q => !duz(q))) return bozuk('sorular');
   for (const s of v.sinavlar || []) if (s.sorular != null && (!Array.isArray(s.sorular) || s.sorular.some(q => !duz(q)))) return bozuk('sinavlar');
   for (const x of Object.values(v.sonuclar || {})) if (x != null && (!duz(x) || Object.values(x).some(y => y != null && typeof y !== 'object'))) return bozuk('sonuclar');
   return '';

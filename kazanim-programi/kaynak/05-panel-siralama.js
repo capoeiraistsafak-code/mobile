@@ -207,6 +207,20 @@ function ornekYeniModuller(og) {
     { baslik: 'Dönem sonu deneme takvimini paylaşmak', kategori: 'Akademik', sorumlu: P('Ayla Koç'), termin: gun(-8), oncelik: 'Normal', durum: 'Tamamlandı', bitis: gun(-9), not: '' },
     { baslik: 'Sosyal medya tanıtım kampanyası', kategori: 'Kayıt / tanıtım', sorumlu: P('Derya Yıldız'), termin: gun(25), oncelik: 'Normal', durum: 'Planlandı', not: 'Aday kaynaklarında sosyal medya payı düşük.' },
   ].forEach(e => S.mssEylem.push({ id: uid(), olusturma: gun(-14), ...e, ornek: true }));
+  ornekAnketler(gun);
+}
+/** Örnek anketler: her hazır anketten bir uygulama (sonuçlar her seferinde aynı çıkar). */
+function ornekAnketler(gun) {
+  let t = 77; const r = () => { t = (t * 16807) % 2147483647; return t / 2147483647; };
+  const kisiler = { ogrenci: S.ogrenciler.filter(o => o.ornek).map(o => o.id), aday: S.adaylar.filter(a => a.ornek && CRM_ASAMA_ACIK.includes(a.asama)).map(a => a.id) }, ogretmenler = S.personel.filter(p => p.ornek && ppOgretmenMi(p)).map(p => p.id);
+  const cevap = (sorular, egilim) => Object.fromEntries(sorular.filter(q => q.tur !== 'metin').map(q => {
+    const e = Math.max(0, Math.min(.999, egilim + (r() - .5) * .5 + (['Ücret', 'İş yükü', 'Süre yönetimi', 'Karar iletişimi', 'Geri bildirim'].includes(q.boyut) ? -.25 : 0)));
+    return [q.id, q.tur === 'likert' ? (q.ters ? 5 - Math.floor(e * 5) : 1 + Math.floor(e * 5)) : q.tur === 'nps' ? Math.floor(e * 11) : q.sirali ? q.secenekler[e > .55 ? 0 : e > .3 ? 1 : 2] : q.secenekler[Math.floor(r() * q.secenekler.length)]];
+  }));
+  ANKET_SABLONLARI.filter(s => s.sistem !== '*').forEach((s, i) => {
+    const sorular = s.sorular.map(q => ({ ...q, id: uid() })), n = s.bag ? kisiler[s.bag].map((kisi, j) => ({ kisi, e: .35 + r() * .55, atla: j % 5 === 4 })).filter(x => !x.atla) : s.hakkinda ? ogretmenler.flatMap((hakkinda, j) => Array.from({ length: 7 }, () => ({ hakkinda, e: [.8, .75, .45, .85, .6][j] ?? .6 }))) : Array.from({ length: 8 }, () => ({ e: .6 }));
+    S.anketler.push({ id: uid(), sistem: s.sistem, sablon: s.k, ad: s.ad, kim: s.kim, bag: s.bag, hakkinda: !!s.hakkinda, anonim: s.anonim, tarih: gun(-(10 + i * 3)), sorular, cevaplar: n.map(({ e, atla, ...k }) => ({ id: uid(), ...k, ...(s.anonim ? {} : { tarih: gun(-9) }), v: cevap(sorular, e) })), ornek: true });
+  });
 }
 /** Yalnızca örnek kayıtları siler; kendi verilerine dokunmaz. */
 function ornekVeriSil(sessiz = false) {
@@ -218,7 +232,7 @@ function ornekVeriSil(sessiz = false) {
   S.sinavlar = S.sinavlar.filter(x => !x.ornek);
   S.konular = (S.konular || []).filter(t => !t.ornek);
   if (Array.isArray(S.personel)) S.personel = S.personel.filter(p => !p.ornek);
-  ['crm', 'adaylar', 'mssEylem'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.ornek); });
+  ['crm', 'adaylar', 'mssEylem', 'anketler'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.ornek); });
   S.ornek = false;
   if (sessiz) return;
   kaydet(); ciz(); toast('Örnek veriler silindi. Senin verilerin yerinde duruyor.');

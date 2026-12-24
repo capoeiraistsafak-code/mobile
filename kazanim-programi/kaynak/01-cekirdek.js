@@ -171,6 +171,8 @@ function bosDurum() {
     kazanimKonuAd: {}, // elle seçilen eşleştirme, kazanımın adına göre {"ders|sınıf|ad": konuAnahtari | '-'}
     etutDuzen: {},   // etüt listesinde elle yapılan değişiklikler {konuAnahtari: {cikar: [ogrId], ekle: [ogrId]}}
     etutler: [],     // verilen etütler {id, tarih, ders, konu, seviye, ogrenciler: [ogrId], sinavlar}
+    anketler: [],    // anketler {id, sistem, ad, tarih, kim, bag, hakkinda, anonim, sorular, cevaplar} (şifreli tablo)
+    sorular: {},     // dört sistemin soruları {analiz: [{id, soru, aciklama, kod, param}], …, gorulen, ayar}
     islenen: [],     // bugüne kadar işlenmiş konular: konuAnahtari ("ders|sınıf|ad") dizisi (isme bağlı, yeniden yüklemeye dayanıklı)
   };
 }

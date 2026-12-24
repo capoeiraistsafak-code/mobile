@@ -27,7 +27,7 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { sinifSec: [], ustSekme: 'genel', problemSec: null, nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '', islenme: 'tum' };
+const AN_VARSAYILAN = { sinifSec: [], nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '', islenme: 'tum' };
 /** Gelişim analizinde sınav türü süzgeci: 'TYT+AYT' ikisini birden kapsar. */
 function anTurUygun(s) {
   if (!AN.tur) return true;
@@ -372,7 +372,7 @@ function cizAnalizIslenmeOzet() {
       const n = l.filter(konuIslendiMi).length, yuzde = l.length ? Math.round(n / l.length * 100) : 0;
       return `<button type="button" class="aio-ders" data-aio-ders="${esc(d)}" title="${esc(d)} konularını gör">
         <span class="aio-ders-ust"><b>${esc(d)}</b><span class="aio-ders-say">${n}/${l.length} · %${yuzde}</span></span>
-        <span class="aio-cubuk"><span class="aio-dolu" style="width:${yuzde}%"></span></span></button>`;
+        <span class="aio-cubuk"><span class="aio-dolu" style="transform:scaleX(${yuzde / 100})"></span></span></button>`;
     }).filter(Boolean).join('');
     if (!satirlar) { el.hidden = true; return; }
     govde = `<div class="aio-ozet">${satirlar}</div><p class="muted small">Bir derse tıklayınca o dersin işlenmiş/işlenmemiş konuları açılır.</p>`;
@@ -430,8 +430,7 @@ function cizAnalizModul(animasyon = false) {
   const gma = $('#gaModulAraclar'); if (gma) { gma.innerHTML = ''; Moduller.cagir('gelisimAracCiz', gma); }
   cizAnalizIslenmeOzet();
 
-  $('#anFiltre .gosterim').hidden = AN.ustSekme === 'problem';   // Problemler'de her sorunun kendi grafik düğmeleri var
-  $$('#anSekmeler [data-an-ust]').forEach(b => b.classList.toggle('active', b.dataset.anUst === (AN.ustSekme || 'genel')));
+  if (Sistemler.ciz('analiz')) return;   // Problemler / Anket sonuçları
   const kayit = anVeri();
   const el = $('#anIcerik');
   if (!kayit.length) {
@@ -458,7 +457,6 @@ function cizAnalizModul(animasyon = false) {
   const kpi = (renk, ikon, ad, deger, alt, sayi) => `<div class="an-kpi kutu-hover" style="--k:var(${renk})"><i class="kpi-ikon"><svg viewBox="0 0 24 24" aria-hidden="true">${ikonlar[ikon]}</svg></i>
     <div><span>${ad}</span><b class="sayac" ${sayi != null ? `data-sayac="${sayi}"` : ''}>${deger}</b><small>${alt}</small></div></div>`;
   const dersAdi = AN.ders ? dersSecimAdi(AN.ders) : 'Toplam';
-  if (AN.ustSekme === 'problem') { el.innerHTML = problemlerHtml(kayit); if (anAnimasyon) sayacOynat(el); return; }
   const alt = ['dagilim', 'bos'].includes(AN.altSekme) || !AN.altSekme ? 'ogrenci' : AN.altSekme;   // boş bırakma "Problemler" sekmesine taşındı
   const sekme = (k, ad) => `<button type="button" role="tab" data-an-alt="${k}" aria-selected="${alt === k}" class="${alt === k ? 'active' : ''}">${ad}</button>`;
   el.innerHTML = `
@@ -1200,7 +1198,6 @@ function analizOlaylari() {
   anAyarOlaylari();
   personelOlaylari(); crmOlaylari(); mssOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };
-  $('#anSekmeler').addEventListener('click', e => { const b = e.target.closest('[data-an-ust]'); if (b) { AN.ustSekme = b.dataset.anUst; anKaydet(); if (aktifModul !== 'analiz') modulAc('analiz'); else cizAnalizModul(true); } });
   $('#anKurum').addEventListener('change', e => { AN.kurumTip = e.target.value; AN.kapsam = 'tum'; degis('ogr', ''); });
   $('#anKapsam').addEventListener('change', e => { if (!e.target.value.startsWith('sinif:')) AN.sinifSec = []; degis('kapsam', e.target.value); });
   $('#anOgretmen').addEventListener('change', e => {
@@ -1247,20 +1244,10 @@ function analizOlaylari() {
     const sr = t.closest('[data-an-sira]'); if (sr) { AN.sira = sr.dataset.anSira; anKaydet(); cizAnalizModul(false); return; }
     const rb = t.closest('[data-an-rehber]');
     if (rb) { const o = ogrenciBul(rb.dataset.anRehber); if (o) { filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id; aktifSekme = 'analiz'; modulAc('rehberlik'); sekmeAc('analiz'); } return; }
-    const yz = t.closest('[data-an-yazdir]'); if (yz) { const k = yz.dataset.anYazdir; if (k === 'ana') anRaporAc(); else if (k === 'problem') problemRaporAc(); else if (k.startsWith('soru:')) problemRaporAc([k.slice(5)]); else if (k === 'nokta') dgDetayYazdir(); else anAltYazdir(); return; }
-    if (t.closest('[data-soru-ekle]')) { soruDialog(''); return; }
-    const sd = t.closest('[data-soru-duz]'); if (sd) { soruDialog(sd.dataset.soruDuz); return; }
-    const ss = t.closest('[data-soru-sil]'); if (ss) { soruSil(ss.dataset.soruSil); return; }
+    const yz = t.closest('[data-an-yazdir]'); if (yz) { const k = yz.dataset.anYazdir; if (k === 'ana') anRaporAc(); else if (k === 'nokta') dgDetayYazdir(); else anAltYazdir(); return; }
     const bg = t.closest('[data-bos-grafik]'); if (bg) { AN.bosGrafik = bg.dataset.bosGrafik; anKaydet(); cizAnalizModul(false); return; }
     const dr = t.closest('[data-an-ders]'); if (dr) return degis('ders', dr.dataset.anDers);
     const og = t.closest('[data-an-ogr]'); if (og) { AN.ogr = AN.ogr === og.dataset.anOgr ? '' : og.dataset.anOgr; cizAnalizModul(true); $('#anAnaKart')?.scrollIntoView({ block: 'start', behavior: azHareket() ? 'auto' : 'smooth' }); }
-  });
-  ic.addEventListener('change', e => {
-    const k = e.target.closest('[data-soru-sec]');
-    if (!k) return;
-    const id = k.dataset.soruSec, l = (AN.problemSec || []).filter(x => x !== id);
-    AN.problemSec = k.checked ? problemSorulari().map(q => q.id).filter(x => x === id || l.includes(x)) : l;
-    anKaydet(); cizAnalizModul(false);
   });
   ic.addEventListener('change', e => { if (e.target.id === 'anPastaDonem') { AN.pastaDonem = e.target.value; anKaydet(); anAnimasyon = !azHareket(); anaGrafikCiz(); } });
   ic.addEventListener('pointerover', e => { const dl = e.target.closest('[data-dilim]'); if (dl) pastaOrta(dl.ownerSVGElement, dl); });

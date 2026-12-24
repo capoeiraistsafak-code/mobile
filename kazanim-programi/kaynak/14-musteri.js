@@ -25,6 +25,7 @@ function crmFiltreli() {
 /** Müşteri Destek: sekmeye göre çizer (destek kayıtları / aday kayıt hunisi / önerilen aramalar). */
 function cizCrm() {
   personelYukle();
+  if (Sistemler.ciz('crm')) return;
   if (!['destek', 'aday', 'oneri'].includes(CRM.sekme)) CRM.sekme = 'destek';
   $$('#crmSekme [data-crm-sekme]').forEach(b => { const a = b.dataset.crmSekme === CRM.sekme; b.classList.toggle('active', a); b.setAttribute('aria-selected', a); });
   const oneriSay = crmOneriler().ogr.filter(x => !x.acik).length + crmOneriler().aday.length;

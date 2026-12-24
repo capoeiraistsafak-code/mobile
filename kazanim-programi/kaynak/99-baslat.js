@@ -57,6 +57,7 @@
   haftaOlaylari();
   anYukle();
   analizOlaylari();
+  Sistemler.olaylar();
   // Grafik modülü: Gelişim Analizi ve Personel grafiklerini canlı kaydet, arka plan yenilemesini başlat
   GRAFIK.kaydol('analiz', $('#modul-analiz'), () => { if (aktifModul === 'analiz') cizAnalizModul(false); }, 'analiz');
   GRAFIK.kaydol('personel', $('#modul-personel'), () => { if (aktifModul === 'personel') cizPersonel(); }, 'personel');
