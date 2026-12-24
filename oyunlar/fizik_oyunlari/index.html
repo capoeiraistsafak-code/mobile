@@ -340,6 +340,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 .sesKay{flex:1;min-width:200px;height:44px;accent-color:#F5A300;cursor:pointer}
 .sesSatir .btn{font-size:24px;padding:10px 16px;border-radius:14px;white-space:nowrap}
 #sesPan{position:absolute;right:250px;top:128px;z-index:9;width:820px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.sesNot{margin-top:10px;background:#1b212e;border:3px solid #64748b;border-radius:16px;padding:12px 18px;font:700 24px/1.35 Inter;color:#fff}.sesNot b{color:#F5C400}
 #sesPan .sesSatir{margin:0;background:#2a303c;border:3px solid #F5A300}
 #ayar{position:absolute;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;background:rgba(20,23,30,.75)}
 .m-ayar{position:absolute;right:330px;bottom:32px;display:flex;align-items:center;gap:8px;font:800 30px Inter;background:#3a4150;color:#fff;border:2px solid #556070;border-radius:16px;padding:16px 26px}
@@ -410,7 +411,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="tb" id="bBas" title="Görevi baştan başlat">↺</button>
     <button class="tb" id="bMenu" title="Menü">☰</button>
   </div>
-  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div><div class="sesSatir okAra" style="margin-top:10px"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div></div>
+  <div id="sesPan" class="hide"><div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div><div class="sesNot hide"></div></div>
   <div id="board" class="hide"></div>
   <div id="sub"></div>
   <button id="go" class="hide">▶︎ Başlat</button>
@@ -459,10 +460,10 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <button class="m-fs" id="bFs2">⛶ Tam ekran</button><button class="m-fs m-kl" id="bKil2"></button>
     <canvas id="konf"></canvas><div id="flas"></div>
     <div id="ayar" class="hide"><div class="ov-k" style="padding:30px 56px"><div id="ayarIc"><div class="ov-ic" style="font-size:64px">⚙️</div><div class="ov-b" style="font-size:46px;margin-top:4px">Ayarlar</div>
-      <div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div>
+      <div class="sesSatir"><span class="sesEt">🔊 Ses</span><input type="range" class="sesKay" min="0" max="100" step="5" value="80" aria-label="Ses seviyesi"><b class="sesYuzde">%80</b><button class="btn sesSus" type="button">🔇 Sustur</button><button class="btn sesDene" type="button">▶ Dene</button></div><div class="sesNot hide"></div>
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
       <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
-      <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek. Sahnedeyken üst banttaki 🔊 düğmesinden de değiştirilir.</div>
+      <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek.</div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Cihaz kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu cihazı kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
       <div class="ckSatir">Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em;color:#fff"></b><button class="btn" id="ckKopya">Kopyala</button></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">Şifre değiştir</div>
@@ -525,22 +526,26 @@ function fit() {
 // Ses motoru (WebAudio). Chrome kuralı: kullanıcı sayfaya dokunmadan/tıklamadan ses motoru çalışamaz.
 // Bu yüzden: (1) izin gelmeden motor hiç kurulmaz, (2) motor yalnız dokunuş/tıklama anında yeniden kurulur (zamanlayıcıda asla),
 // (3) her dokunuşta motor askıdaysa uyandırılır, ikinci dokunuşta hâlâ askıdaysa yenisi kurulur.
-const AU = { ctx: null, on: true, sev: 0.8, loops: [], bekle: false };
+const SES_GUC = 2.6;   // genel yükseltme (tablet hoparlörü)
+const AU = { sus: false, yeniT: -9999, ctx: null, on: true, sev: 0.8, loops: [], bekle: false };
 try { AU.on = localStorage.getItem('ch_ses') !== '0'; const v = parseFloat(localStorage.getItem('ch_sesSev')); if (v >= 0 && v <= 1) AU.sev = v; } catch (e) {}
 const sesIzni = () => { const u = navigator.userActivation; return !u || u.hasBeenActive; };
 function motorKur() {
-  const C = window.AudioContext || window.webkitAudioContext; const c = new C({ latencyHint: 'interactive' }); AU.ctx = c;
-  AU.m = c.createGain(); AU.m.gain.value = AU.on ? AU.sev : 0; AU.m.connect(c.destination);
+  const C = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* yalnız iPad: sessiz anahtarı oyunu susturmasın */ }
+  const c = new C({ latencyHint: 'balanced' }); AU.ctx = c;   // 'balanced': ekran kartı yoğunken tablette ses kopmaz
+  AU.m = c.createGain(); AU.m.gain.value = AU.on ? AU.sev * SES_GUC : 0;
+  const sinir = c.createDynamicsCompressor(); sinir.threshold.value = -9; sinir.knee.value = 6; sinir.ratio.value = 14; sinir.attack.value = .003; sinir.release.value = .16; AU.m.connect(sinir); sinir.connect(c.destination);   // küçük hoparlör için yüksek ses, patlamadan
   AU.oyun = c.createGain(); AU.oyun.gain.value = (typeof CTL !== 'undefined' && CTL.dur) ? 0 : 1; AU.oyun.connect(AU.m);   // oyun sesleri ayrı kanal
-  AU.an = c.createAnalyser(); AU.an.fftSize = 1024; AU.m.connect(AU.an);                                                   // ses ölçer (test ve rozet için)
+  AU.an = c.createAnalyser(); AU.an.fftSize = 1024; sinir.connect(AU.an);                                                   // ses ölçer (test ve rozet için)
   const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; AU.nb = n;
   c.onstatechange = () => { try { sesRozet(); } catch (e) {} };
   // uyanık tutma: duyulmayan sürekli sinyal, tarayıcının boşta motoru uyutmasını (ve sonraki gecikmeyi) önler
   try { const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.00001; o.frequency.value = 30; o.connect(g); g.connect(c.destination); o.start(); AU.uyanik = o; } catch (e) {}
+  AU.loops.forEach(l => l.kur());
 }
 // Ses motoru hazırsa hemen çal; uyuyorsa uyandır ve 400 ms içinde uyanırsa çal (geç kalan ses hiç çalınmaz → üst üste binme/gecikme yok)
-function sesCal(fn) { const c = ac(); if (!c) return; if (c.state === 'running') return fn(c);
+function sesCal(fn) { if (AU.sus) return; const c = ac(); if (!c) return; if (c.state === 'running') return fn(c);
   const t0 = performance.now(); c.resume().then(() => { if (c.state === 'running' && performance.now() - t0 < 400) fn(c); }).catch(() => {}); }
 function ac() {
   if (!AU.ctx || AU.ctx.state === 'closed') { if (!sesIzni()) return null; try { motorKur(); } catch (e) { AU.ctx = null; return null; } }
@@ -586,43 +591,45 @@ const SFX = {
 };
 // sürekli sesler: roket, araba motoru, tren gürültüsü, dönen kova
 function loopSnd(kind) {
-  const c = ac(); if (!c) return { set() {}, stop() {} };
-  const out = c.createGain(); out.gain.value = 0; out.connect(AU.oyun); const srcs = []; let setF = () => {};
-  const nz = () => { const s = c.createBufferSource(); s.buffer = AU.nb; s.loop = true; s.start(0, Math.random()); srcs.push(s); return s; };
-  if (kind === 'rocket') {
-    const s = nz(), bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = .6;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; const g2 = c.createGain(); g2.gain.value = 2;
-    s.connect(bp); bp.connect(out); s.connect(lp); lp.connect(g2); g2.connect(out);
-    setF = r => bp.frequency.setTargetAtTime(450 + 500 * r, c.currentTime, .1);
-  } else if (kind === 'engine') {
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.connect(out); const os = [];
-    for (const f of [52, 78, 104]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = c.createGain(); g.gain.value = .25; o.connect(g); g.connect(lp); o.start(); srcs.push(o); os.push([o, f]); }
-    setF = r => os.forEach(([o, f]) => o.frequency.setTargetAtTime(f * (0.8 + 0.5 * r), c.currentTime, .15));
-  } else { // rumble / swish
-    const s = nz(), lp = c.createBiquadFilter(); lp.type = kind === 'swish' ? 'bandpass' : 'lowpass'; lp.frequency.value = kind === 'swish' ? 700 : 260; lp.Q.value = .7;
-    const g2 = c.createGain(); g2.gain.value = kind === 'swish' ? 1 : 1.6; s.connect(lp); lp.connect(g2); g2.connect(out);
-    setF = r => lp.frequency.setTargetAtTime((kind === 'swish' ? 500 : 180) + (kind === 'swish' ? 900 : 300) * r, c.currentTime, .1);
-  }
-  const L = { v: 0, r: -1, set(v, r = 0) {
-      if (Math.abs(v - L.v) > .01) { const t = c.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(v, t, .08); L.v = v; }
-      if (Math.abs(r - L.r) > .03) { setF(r); L.r = r; } },
-    stop() { out.gain.setTargetAtTime(0, c.currentTime, .08); setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); out.disconnect(); }, 500); } };
-  AU.loops.push(L); return L;
+  const kurulum = c => {
+    const out = c.createGain(); out.gain.value = 0; out.connect(AU.oyun); const srcs = []; let setF = () => {};
+    const nz = () => { const s = c.createBufferSource(); s.buffer = AU.nb; s.loop = true; s.start(0, Math.random()); srcs.push(s); return s; };
+    if (kind === 'rocket') {
+      const s = nz(), bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = .6;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; const g2 = c.createGain(); g2.gain.value = 2;
+      s.connect(bp); bp.connect(out); s.connect(lp); lp.connect(g2); g2.connect(out);
+      setF = r => bp.frequency.setTargetAtTime(450 + 500 * r, c.currentTime, .1);
+    } else if (kind === 'engine') {   // 156 ve 208 Hz: tablet hoparlörü 100 Hz altını veremez, motor sesi bu üst tonlarla duyulur
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 950; lp.connect(out); const os = [];
+      for (const [f, v] of [[52, .2], [78, .2], [104, .22], [156, .2], [208, .14]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = c.createGain(); g.gain.value = v; o.connect(g); g.connect(lp); o.start(); srcs.push(o); os.push([o, f]); }
+      setF = r => os.forEach(([o, f]) => o.frequency.setTargetAtTime(f * (0.8 + 0.5 * r), c.currentTime, .15));
+    } else { // rumble / swish
+      const s = nz(), lp = c.createBiquadFilter(); lp.type = kind === 'swish' ? 'bandpass' : 'lowpass'; lp.frequency.value = kind === 'swish' ? 700 : 260; lp.Q.value = .7;
+      const g2 = c.createGain(); g2.gain.value = kind === 'swish' ? 1 : 1.6; s.connect(lp); lp.connect(g2); g2.connect(out);
+      setF = r => lp.frequency.setTargetAtTime((kind === 'swish' ? 500 : 180) + (kind === 'swish' ? 900 : 300) * r, c.currentTime, .1);
+    }
+    return { c, out, srcs, setF }; };
+  const L = { v: 0, r: -1, N: null,
+    kur() { const c = AU.ctx; if (!c || L.N && L.N.c === c) return; L.N = kurulum(c); const v = L.v, r = L.r; L.v = 0; L.r = -1; L.set(v, r); },   // yeni motora bağlan, kaldığı sesle sürsün
+    set(v, r = 0) { const N = L.N; if (!N) { L.v = v; L.r = r; return; }
+      if (Math.abs(v - L.v) > .01) { const t = N.c.currentTime; N.out.gain.cancelScheduledValues(t); N.out.gain.setTargetAtTime(v, t, .08); L.v = v; }
+      if (Math.abs(r - L.r) > .03) { N.setF(r); L.r = r; } },
+    stop() { AU.loops = AU.loops.filter(q => q !== L); const N = L.N; L.N = null; if (!N) return; N.out.gain.setTargetAtTime(0, N.c.currentTime, .08); setTimeout(() => { N.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); N.out.disconnect(); }, 500); } };
+  AU.loops.push(L); ac(); L.kur(); return L;
 }
 oyunSesleri();
-function stopLoops() { AU.loops.forEach(l => l.stop()); AU.loops = []; }
+function stopLoops() { AU.loops.slice().forEach(l => l.stop()); AU.loops = []; }
 // Tablette (Android) kalem kullanımı, tam ekran, uygulama/oyun değişimi gibi durumlarda tarayıcı ses motorunu
 // "çalışıyor" gösterip susturabiliyor. Çözüm: dokunuşla başlayan önemli anlarda (görev başlangıcı, devam) ses motorunu
 // tamamen kapatıp YENİSİNİ kurmak ve görevin arka plan sesini yeniden bağlamak.
 function sesYenile() {        // yalnız dokunuş/tıklama anında çağrılır (görev başlangıcı, devam, ses rozeti)
   if (!sesIzni()) return;
-  stopLoops(); const eski = AU.ctx; AU.ctx = null; AU.m = AU.oyun = AU.nb = AU.an = null; AU.bekle = false;
+  AU.yeniT = performance.now(); const eski = AU.ctx; AU.ctx = null; AU.m = AU.oyun = AU.nb = AU.an = null; AU.bekle = false;
   if (eski) { try { eski.onstatechange = null; eski.close(); } catch (e) {} }
-  ac();
-  if (typeof GAME !== 'undefined' && GAME.mode === 'game' && GAME.M && GAME.M.sesTur) GAME.M.snd = loopSnd(GAME.M.sesTur);
+  ac();   // süren sesler (yağmur, motor…) motorKur içinde yeni motora kendiliğinden bağlanır
 }
 const sesIkon = () => !AU.on || AU.sev <= 0 ? '🔇' : AU.sev < 0.34 ? '🔈' : AU.sev < 0.67 ? '🔉' : '🔊';
-function sesGuncelle() { if (AU.m && AU.ctx) AU.m.gain.setTargetAtTime(AU.on ? AU.sev : 0, AU.ctx.currentTime, .05);
+function sesGuncelle() { if (AU.m && AU.ctx) AU.m.gain.setTargetAtTime(AU.on ? AU.sev * SES_GUC : 0, AU.ctx.currentTime, .05);
   const b = document.getElementById('bSes'); if (b) b.textContent = sesIkon();
   document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.value = Math.round(AU.sev * 100); });
   document.querySelectorAll('.sesYuzde:not(#dlgYuzde):not(.okAraYaz)').forEach(e => e.textContent = AU.on ? '%' + Math.round(AU.sev * 100) : 'Sessiz');
@@ -1660,8 +1667,8 @@ function adimaGit(hedef) {
 function gezHedef(yon) { const M = GAME.M; if (!M) return -1; const L = M.steps;
   if (yon > 0) { for (let i = GAME.i + 1; i < L.length; i++) if (etkilesimli(L[i])) return i; return -1; }
   const bas = etkilesimli(L[GAME.i]) ? GAME.i - 1 : GAME.i - 1; for (let i = bas; i >= 0; i--) if (etkilesimli(L[i]) && i < GAME.i) return i; return -1; }
-function gezYaz() { if (!GAME.M) return; $('bOnc').disabled = gezHedef(-1) < 0; $('bSon').disabled = gezHedef(1) < 0; }
-function gez(yon) { let h = gezHedef(yon); if (h < 0) return; SFX.click();
+function gezYaz() { if (!GAME.M || FZ.HIKAYE.oyun) return; $('bOnc').disabled = gezHedef(-1) < 0; $('bSon').disabled = gezHedef(1) < 0; }
+function gez(yon) { if (FZ.HIKAYE.oyun) return FZ.HIKAYE.adim(yon); let h = gezHedef(yon); if (h < 0) return; SFX.click();
   const L = GAME.M.steps; const alt = yon > 0 ? GAME.i + 1 : 0; while (h > alt && !etkilesimli(L[h - 1])) h--;   // (Sonraki, bulunulan adıma geri dönmez) sorunun en başına: soru öncesi animasyonu da oynasın
   adimaGit(h); }
 $('bOnc').onclick = () => gez(-1); $('bSon').onclick = () => gez(1);
@@ -1870,7 +1877,9 @@ $('bSes').onclick = e => { e.stopPropagation(); ac(); SFX.click(); $('sesPan').c
 document.addEventListener('pointerdown', e => { const p = $('sesPan'); if (!p.classList.contains('hide') && !p.contains(e.target) && e.target !== $('bSes')) p.classList.add('hide'); }, true);
 document.querySelectorAll('.sesKay[aria-label="Ses seviyesi"]').forEach(r => { r.addEventListener('input', () => setSeviye(r.value / 100)); r.addEventListener('change', () => { ac(); SFX.ok(); }); });
 document.querySelectorAll('.sesSus').forEach(b => b.onclick = () => { if (!AU.on) { setSes(true); if (AU.sev <= 0) setSeviye(0.5); sesYenile(); SFX.ok(); } else setSes(false); });
-document.querySelectorAll('.sesDene').forEach(b => b.onclick = () => { if (!AU.on) setSes(true); if (AU.sev <= 0) setSeviye(0.5); if (!AU.ctx || AU.ctx.state !== 'running') sesYenile(); SFX.ok(); setTimeout(() => SFX.ding(), 450); });
+document.querySelectorAll('.sesDene').forEach(b => b.onclick = () => { if (!AU.on) setSes(true); if (AU.sev <= 0) setSeviye(0.5); sesYenile(); setTimeout(() => { SFX.ok(); setTimeout(() => SFX.ding(), 450); }, 120); sesDenet(b); });
+/** Dene: motoru her seferinde yeniden kurar, çıkışı ölçer ve sonucu yazar */
+function sesDenet(b) { const n = b.closest('.sesSatir').parentNode.querySelector('.sesNot'); let en = 0; const t0 = performance.now(), z = setInterval(() => { en = Math.max(en, __sesOlc()); if (performance.now() - t0 < 1100) return; clearInterval(z); if (!n) return; const iyi = AU.ctx && AU.ctx.state === 'running' && en > .01; n.innerHTML = iyi ? '✓ Program ses veriyor. Duymuyorsanız tabletin <b>medya sesini</b> açın; Bluetooth kulaklık ya da hoparlör bağlıysa ses oraya gider.' : '✗ Tarayıcı sesi açmadı. Sekmeyi kapatıp programı yeniden açın.'; n.classList.remove('hide'); clearTimeout(n._z); n._z = setTimeout(() => n.classList.add('hide'), 9000); }, 80); }
 $('bMenu').onclick = () => { SFX.click(); toMenu(); };
 $('bBas').onclick = () => { SFX.click(); if (GAME.M) startMission(GAME.M); };
 const fullscreen = () => { const d = document.documentElement; if (!(document.fullscreenElement || document.webkitFullscreenElement)) { const f = d.requestFullscreen || d.webkitRequestFullscreen; f && f.call(d); }
@@ -2327,8 +2336,8 @@ function sesUyandir(e) {        // her dokunuş/tıklama/tuşta: motor yoksa kur
   if (!AU.ctx || AU.ctx.state === 'closed') { if (!gercek && !sesIzni()) return; ac(); if (!AU.ctx) return; }
   const c = AU.ctx;
   if (c.state !== 'running') {
-    if (gercek && AU.bekle) sesYenile();                               // önceki dokunuşta uyandırılamadı → temiz motor
-    else { AU.bekle = true; c.resume().then(() => { if (AU.ctx === c && c.state === 'running') AU.bekle = false; sesRozet(); }, () => {}); }
+    if (gercek && AU.bekle && /up|end|click|key/.test(e.type) && performance.now() - Math.max(AU.bekT || 0, AU.yeniT) > 600) sesYenile();   // önceki dokunuşta uyandırılamadı → temiz motor (tek dokunuşun ard arda gelen olaylarında yeniden kurulmaz)
+    else { if (!AU.bekle) AU.bekT = performance.now(); AU.bekle = true; c.resume().then(() => { if (AU.ctx === c && c.state === 'running') AU.bekle = false; sesRozet(); }, () => {}); }
   } else { AU.bekle = false;
     // "running" görünüp saati ilerlemeyen (takılı) motor: kısa süre sonra kontrol et, ilerlemiyorsa sıfırdan kur
     if (gercek) { const t0 = c.currentTime, z0 = performance.now(); setTimeout(() => { if (AU.ctx === c && c.state === 'running' && performance.now() - z0 > 200 && c.currentTime - t0 < 0.02) { AU.takili = (AU.takili || 0) + 1; sesYenile(); } }, 260); } }
