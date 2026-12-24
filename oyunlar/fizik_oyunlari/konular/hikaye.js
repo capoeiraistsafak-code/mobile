@@ -52,6 +52,7 @@
       this.g = new T.Group(); M.group.add(this.g); this.kok = document.createElement('div'); this.kok.id = 'hk'; stage.appendChild(this.kok); document.body.classList.add('hikayede');
       this.kok.innerHTML = `<div id="hkPerde"></div><div id="hkUst"><div id="hkGorev"></div><div id="hkSag"><button id="hkIpucu" class="hide">💡 Teneke’ye sor</button><button id="hkGec" class="hide">Konuşmayı geç ⏭</button><div id="hkCanta" title="${D.parcaAd}">${D.canta}${D.parcalar.map(() => '<i></i>').join('')}</div><button id="hkGun">📖 Günlük</button><button id="hkBol">🎬 Bölümler</button></div></div><div id="hkAlt"></div><div id="hkMesaj" class="hide"></div>`;
       this.$('#hkBol').onclick = () => { SFX.click(); if (!this.$('.hkO')) this.bolumSec(); }; [['bOnc', '⏪ Geri'], ['bSon', 'İleri ⏩']].forEach(([i, y]) => { const b = $(i); b.dataset.yz = b.dataset.yz || b.textContent; b.textContent = y; b.disabled = false; });
+      this.$('#hkAlt').addEventListener('pointerdown', e => { if (e.target.closest('button')) this.hataSil(); }, true);   // değer değiştirilince eski uyarı kalkar
       this.$('#hkGun').onclick = () => { SFX.click(); this.gunlukAc(); }; this.$('#hkGec').onclick = () => { SFX.click(); this.hizli = true; if (this._gec) this._gec(); }; this.$('#hkIpucu').onclick = () => { SFX.click(); this._ipucu(); };
       this.sun = HIZ.sun; this.ilkIsik = { poz: HIZ.R.toneMappingExposure, gunes: this.sun.intensity, renk: this.sun.color.clone() }; }
     $(s) { return this.kok.querySelector(s); }
