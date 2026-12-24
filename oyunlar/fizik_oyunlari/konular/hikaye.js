@@ -157,7 +157,7 @@
     pencere(html, dugme, sinif = '', durak = true) { if (durak && this._durak()) return Promise.resolve(0); return this.soz(r => { const e = el(`<div class="hkO"><div class="kg ${sinif}">${html}<div class="alt">${dugme.map(([t, c], i) => `<button data-i="${i}" class="${c || ''}">${t}</button>`).join('')}</div></div></div>`, this.kok); e.querySelectorAll('.alt button').forEach(b => b.onclick = () => { SFX.click(); e.remove(); r(+b.dataset.i); }); }); }
     async sayfa(ad, html, sessiz) { this.gunluk.push({ ad, html }); this.$('#hkGun').textContent = `📖 Günlük (${this.gunluk.length})`; if (sessiz) return; this.hizli = false; if (!this.sariyor) SFX.ding(); await this.pencere(`<h2>📖 ${ad}</h2><div class="ic">${html}</div>`, [['Günlüğe koy ✓', 'ana']]); }
     gunlukAc() { if (this.$('.hkO')) return; this.pencere(`<h2>📖 Profesör Deniz’in günlüğü</h2><div class="ic">${this.gunluk.length ? this.gunluk.map(s => `<div class="sf"><b style="font-size:32px;color:#7a3b10">${s.ad}</b>${s.html}</div>`).join('') : 'Günlük şimdilik boş. Bulmacaları çözdükçe sayfaları bulacaksınız.'}</div>`, [['Kapat', '']], '', false); }
-    parca(i, sessiz) { this.cantaDolu.add(i); this.kok.querySelectorAll('#hkCanta i')[i].classList.add('v'); if (!sessiz) { SFX.ok(); this.mesaj(`Teleskobun parçasını buldunuz: <b>${this.D.parcalar[i]}</b>`, '🔭', true); } }
+    parca(i, sessiz) { this.cantaDolu.add(i); this.kok.querySelectorAll('#hkCanta i')[i].classList.add('v'); if (!sessiz) { SFX.ok(); this.mesaj(`${this.D.esya || 'Teleskobun parçasını buldunuz'}: <b>${this.D.parcalar[i]}</b>`, this.D.canta, true); } }
 
     // ---------- akış ----------
     /** Bölüm listesi. ilk: serüven açılırken (Kaldığım yerden / Baştan başla), yoksa oyun sırasında (Kapat) */
