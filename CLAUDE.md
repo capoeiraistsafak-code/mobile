@@ -113,6 +113,13 @@ Program nesneye yönelik üç sınıf üzerine kuruludur (`konular/cekirdek.js`)
 - *Sınır:* bir sahne en çok 250 çizim, 200 000 üçgen, 250 gölge düşüren parça (`HizMotoru.SINIR`).
 - **Denetim (her yeni sahne/model/motordan sonra):** `seq 0 11 | xargs -P4 -I{} node oyunlar/araclar/denetim.js {} 12` bütün kartları açar; hata, sınır aşımı ve kural dışı kod varsa yazar. Temiz çıkmadan yayınlanmaz. Hız değişikliğinden sonra eski ve yeni görüntü üst üste konup karşılaştırılır.
 
+**🔧 Donanım motoru** (`konular/donanim.js`, `DonanimMotoru`, `DONANIM`): hangi iş hangi donanımda çalışır, tek yerden. **İlke: sonucu bir SAYI olan iş işlemcide, sonucu bir GÖRÜNTÜ olan iş ekran kartında yapılır.**
+- *İşlemci:* bütün fizik yasaları (kuvvet, çarpışma, devre, ip, dalga denklemi), kamera, akış, bulmaca, yazılar. Ekran kartından değer okunup fizikte kullanılmaz.
+- *Ekran kartı:* ışık, gölge, malzeme, dalga yüzeyi, girişim deseni, LED rota akışı, lazer halesi, gök cisimleri. İşlemci karta nokta ya da piksel listesi değil, yalnız birkaç sayı (dalga boyu, evre…) gönderir.
+- *Bir kez:* resim, eğri, boru, birleştirme sahne açılırken ya da değer değişince yapılır; her karede yeniden kurulmaz.
+- *Araçlar:* `DONANIM.yuzey(cisim, deger, 'float Y(vec2 p) {…}')` yüzeyi kartta eğer, `DONANIM.boya(cisim, deger, 'vec3 R(vec2 u) {…}')` yüzeyi kartta boyar, `DONANIM.evre(açı)`, `DONANIM.degisti(nesne, ad, …değer)`; tablo `DONANIM.tablo()`.
+- *Sınır* (`DonanimMotoru.SINIR`, `denetim.js` ölçer): bir karede işlemci 2 ms, karta giden nokta verisi 40 KB, resim verisi 150 KB.
+
 
 # 🧍 İNSAN MODELİ (yalnız Fizik Oyunları programı — bütün insanlar tek yerden)
 

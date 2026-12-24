@@ -143,7 +143,7 @@
   // =====================================================================
   // 20) DALGA MEKANİĞİ — dalga leğeninde iki kaynağın girişimi
   // =====================================================================
-  { const TW = 30, TD = 20, SC = .1, NX = 120, NY = 80;   // leğen 30 cm × 20 cm; 1 cm = 0,1 birim
+  { const TW = 30, TD = 20, SC = .1;   // leğen 30 cm × 20 cm; 1 cm = 0,1 birim
     const say = (d, l) => { const q = d / l; return [2 * Math.ceil(q - 1e-9) - 1, 2 * (Math.ceil(q + .5 - 1e-9) - 1)]; };
     const hes = v => { const l = v.v / v.f, [ka, du] = say(v.d, l); return { l, ka, du, q: v.d / l, T: 1 / v.f }; };
     yorumKonu({ sinav: 'AYT', konu: 'Dalga Mekaniği', kod: 'AYT20', icon: '🌊', baslik: 'Dalga leğeninde girişim',
@@ -168,19 +168,17 @@
           y: `Frekans aynı (10 Hz) · λ: 1,6 · 2,5 · 4 cm → katar: 7 · 5 · 3 · düğüm: 8 · 4 · 2<br>→ <b>Derin (hızlı) suda çizgi sayısı azalır</b>`, n: ['Dalga derin bölgeye geçince hızlanır, frekansı değişmez, dalga boyu uzar.'] }],
       kur(g) { adKur('AYT20'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const W = TW * SC, D = TD * SC;
-          kutu(t, W + .16, .12, D + .16, 0x374151, 0, .06, 0); const cv = document.createElement('canvas'); cv.width = NX; cv.height = NY; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-          const su = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ map: tx })); su.rotation.x = -Math.PI / 2; su.position.y = .125; t.add(su);
+          kutu(t, W + .16, .12, D + .16, 0x374151, 0, .06, 0); const su = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial());
+          // girişim desenini ekran kartı boyar: işlemci yalnız kaynak aralığını, dalga sayısını ve evreyi gönderir
+          const dg = DONANIM.boya(su, { uD: { value: 6 }, uK: { value: 1 }, uE: { value: 0 }, uB: { value: new THREE.Vector2(TW, TD) } }, `vec3 R(vec2 u) { vec2 c = vec2((u.x - 0.5) * uB.x, (1.0 - u.y) * uB.y - 1.0); float a = length(c + vec2(uD / 2.0, 0.0)), b = length(c - vec2(uD / 2.0, 0.0));
+            float h = (cos(uK * a - uE) / sqrt(1.0 + a * 0.3) + cos(uK * b - uE) / sqrt(1.0 + b * 0.3)) * 0.5; return vec3(70.0 + 60.0 * h, 110.0 + 70.0 * h, 180.0 + 110.0 * h) / 255.0; }`); su.rotation.x = -Math.PI / 2; su.position.y = .125; t.add(su);
           const kay = [0, 1].map(() => silindir(t, .03, .03, .5, 0x111827, 0, .35, 0, { edge: false })); kutu(t, W * .5, .04, .06, 0x6b7280, 0, .6, -D / 2 + .05, { edge: false });
-          const img = cv.getContext('2d').createImageData(NX, NY);
-          o.S.push({ t, cv, tx, img, kay, ctx: cv.getContext('2d') }); [['l', '#0369a1'], ['n', '#a16207']].forEach(([q, c]) => etiket('AYT20' + q + i, '', c)); }
+          o.S.push({ t, dg, kay }); [['l', '#0369a1'], ['n', '#a16207']].forEach(([q, c]) => etiket('AYT20' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const D = YP.diz(L.map(() => TW * SC / 2 + .1), 1.4);
-        o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], ks = 2 * Math.PI / H.l, wt = 2 * Math.PI * v.f * S.t * .25, y0 = -TD / 2 + 1;   // yavaş çekim (¼)
+        o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], ks = 2 * Math.PI / H.l, wt = 2 * Math.PI * v.f * S.t * .25;   // yavaş çekim (¼)
           n.t.position.set(X, 0, 0); n.kay.forEach((k, j) => k.position.set((j ? 1 : -1) * v.d / 2 * SC, .35, (-TD / 2 + 1) * SC));
-          const dd = n.img.data; for (let yy = 0; yy < NY; yy++) { const cy = (yy + .5) / NY * TD - TD / 2; for (let xx = 0; xx < NX; xx++) { const cx = (xx + .5) / NX * TW - TW / 2;
-            const r1 = Math.hypot(cx + v.d / 2, cy - y0), r2 = Math.hypot(cx - v.d / 2, cy - y0), h = (Math.cos(ks * r1 - wt) / Math.sqrt(1 + r1 * .3) + Math.cos(ks * r2 - wt) / Math.sqrt(1 + r2 * .3)) * .5;
-            const q = (yy * NX + xx) * 4, b = 140 + 110 * h; dd[q] = 30 + 60 * h + 40; dd[q + 1] = 110 + 70 * h; dd[q + 2] = Math.max(0, Math.min(255, b + 40)); dd[q + 3] = 255; } }
-          n.ctx.putImageData(n.img, 0, 0); n.tx.needsUpdate = true;
+          n.dg.uD.value = v.d; n.dg.uK.value = ks; n.dg.uE.value = DONANIM.evre(wt);
           YP.tag(S, 'AYT20n' + i, `${S._kisa ? '' : 'λ = '}${fs(H.l, 2)} cm<br>${H.ka} katar<br>${H.du} düğüm`, V3(X, .15, TD * SC / 2 + .1), 0, 46);
           adYaz('AYT20', i, ad[i], '', V3(X, .3, -TD * SC / 2 - .1), -30); });
         return { w: D.w, h: 2.6, cy: 0 }; } }); }

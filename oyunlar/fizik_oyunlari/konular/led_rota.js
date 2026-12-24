@@ -76,6 +76,7 @@
       d.material = new T.MeshBasicMaterial({ color: o.renk ?? 0xfacc15 });   // yalnız renk tutucu, çizilmez (rengi sonradan değiştirilebilir)
       const K = G.map((geo, j) => { const m = new T.InstancedMesh(geo, this.malzeme(j, d.material.color), N);
         m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; d.add(m); return m; });
+      const YER = K[0].instanceMatrix, YA = YER.array; let fark = false, enCok = 0; YER.onUpload(() => { enCok = 0; }); K[1].instanceMatrix = K[2].instanceMatrix = YER;   // üç katman aynı yerdedir: liste ekran kartına bir kez, yalnız değişince ve yalnız kullanılan kısmıyla gönderilir
       const M4 = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), nrm = new T.Vector3(); let say = 0, kal = 0;
       // yolun düzleminin normali yolun kendisinden bulunur; yatay yolda oklar zemine gömülmesin diye yarıçapları kadar yukarıda durur
       const duzlem = (pts) => { const n = pts.length; nrm.set(0, 0, 0); for (let i = 1; i < n - 1; i++) { X.subVectors(pts[i], pts[i - 1]); Y.subVectors(pts[i + 1], pts[i]); nrm.add(Z.crossVectors(X, Y)); }
@@ -83,8 +84,8 @@
         nrm.normalize(); if (nrm.y < -0.3 || (Math.abs(nrm.y) <= 0.3 && nrm.z < 0)) nrm.negate(); kal = nrm.y > 0.7 ? kalin + 0.012 : 0; };
       const koy = (P) => {   // X: gidiş yönü (birim)
         Y.copy(nrm).addScaledVector(X, -nrm.dot(X)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(X, -X.y); if (Y.lengthSq() < 1e-8) Y.set(0, 0, 1); Y.normalize(); Z.crossVectors(X, Y);
-        M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); K.forEach(m => m.setMatrixAt(say, M4)); say++; };
-      const bitir = () => { K.forEach(m => { m.count = say; m.instanceMatrix.needsUpdate = true; }); return d; }, P = new T.Vector3();
+        M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); const e = M4.elements, b = say * 16; for (let i = 0; i < 16; i++) if (Math.abs(YA[b + i] - e[i]) > 1e-5) { M4.toArray(YA, b); fark = true; break; } say++; };
+      const bitir = () => { K.forEach(m => { m.count = say; }); if (fark) { fark = false; enCok = Math.max(enCok, say); YER.clearUpdateRanges(); YER.addUpdateRange(0, enCok * 16); YER.needsUpdate = true; } return d; }, P = new T.Vector3();
       let son = null, surum = this.surum;   // son çizim: aralık ayarı değişince yeniden dizilir
       d.ciz = (pts) => {
         son = () => d.ciz(pts); surum = this.surum;

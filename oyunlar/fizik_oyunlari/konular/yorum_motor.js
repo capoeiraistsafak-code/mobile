@@ -82,6 +82,8 @@
     const yon = (a, b) => { const e = 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); return a > b + e ? 'arttı' : a < b - e ? 'azaldı' : 'değişmedi'; };
     // AD ETİKETLERİ (K, L, M, Referans, Şimdiki): cismin önünü kapatmasın — ekranda cismin (ve öbür etiketlerin) üstüne, biraz arkasına kaydırılır
     let GR = null, cisimEngel = [], adSay = 0; const _b = new THREE.Box3(), _v = new THREE.Vector3();   // cisimEngel: cisimlerin ekran kutuları (3 karede bir hesaplanır)
+    // etiketin eni ve boyu yalnız yazısı ya da biçimi değişince ölçülür (her karede ölçmek tarayıcıya bütün sayfayı yeniden dizdirir); 60 karede bir yoklanır
+    const olcu = d => { const k = (d._h || '') + d.className; if (d._ok !== k || --d._os < 0) { d._ok = k; d._os = 60; d._oe = d.offsetWidth; d._ob = d.offsetHeight; } return d; };
     function adKaldir() {
       const adT = []; for (const k in TAG) { const d = TAG[k]; if (d._on && /ad\d$/.test(k)) adT.push(d); }
       if (!adT.length || !GR) return;
@@ -95,9 +97,9 @@
         if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > 1920) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
         engel.push([x0, x1, y0, y1]); }); }
       const engel = cisimEngel.slice();
-      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = d.offsetWidth / 2, h = d.offsetHeight / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
+      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = olcu(d)._oe / 2, h = d._ob / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
       adT.sort((a, b) => parseFloat(b.style.getPropertyValue('--y')) - parseFloat(a.style.getPropertyValue('--y')));
-      for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = d.offsetWidth / 2 + 4, h = d.offsetHeight / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;
+      for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = olcu(d)._oe / 2 + 4, h = d._ob / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;
         for (let n = 0; n < 30; n++) { const e = engel.find(r => r[0] < x + w && r[1] > x - w && r[2] < y + h && r[3] > y - h); if (!e) break; y = e[2] - h - 2; }
         y = Math.max(175, Math.max(y, y0 - 420)); d.style.setProperty('--y', y + 'px'); engel.push([x - w, x + w, y - h, y + h]); }
     }

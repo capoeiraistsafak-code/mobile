@@ -50,9 +50,10 @@
       const deg = (P, t) => { for (let i = 1; i < P.length; i++) if (t <= P[i][0] || i === P.length - 1) { const [t0, y0] = P[i - 1], [t1, y1] = P[i]; return y0 + (y1 - y0) * Math.max(0, Math.min(1, (t - t0) / ((t1 - t0) || 1))); } return 0; };
       T.egri.forEach((m, k) => { const P = S.eg[k]; m.visible = !!P; T.nokta[k].visible = false; if (!P) return;
         // grafik verilen noktalardan BİREBİR geçen kırık çizgi (köşelerde taşma/yuvarlanma yok); eğriler (ör. P–V) yoğun noktayla verilir
+        if (DONANIM.degisti(m, 'egri', P.join(), S.tmax, S.ymin, S.ymax)) {   // boru yalnız eğri değişince kurulur ve ekran kartına bir kez gönderilir
         const yol = new THREE.CurvePath(); let seg = 0; for (let i = 1; i < P.length; i++) { const a = V3(X(P[i - 1][0]), Y(P[i - 1][1]), Z + 0.02), b = V3(X(P[i][0]), Y(P[i][1]), Z + 0.02); if (a.distanceTo(b) > 1e-4) { yol.add(new THREE.LineCurve3(a, b)); seg++; } }
-        if (!seg) { m.visible = false; return; }
-        m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(yol, Math.max(64, seg * 24), 0.035, 6);
+        m.userData.bos = !seg; if (seg) { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(yol, Math.max(64, seg * 24), 0.035, 6); } }
+        if (m.userData.bos) { m.visible = false; return; }
         if (S.tt > 0) { const tq = Math.max(P[0][0], Math.min(P[P.length - 1][0], S.tt)); T.nokta[k].visible = true; T.nokta[k].position.set(X(tq), Y(deg(P, tq)), Z + 0.05); }   // nokta her zaman eğrinin üstünde
         if (S.adlar && S.adlar[k]) { const [tl, yl] = S.adlar[k]; FZ.setTag(['grA', 'grB', 'grC'][k], S.adlar[k][2]); FZ.show(['grA', 'grB', 'grC'][k], V3(X(tl), Y(yl), Z), 1, 0, -14); } });
       // hareket grafiklerinde arabalar: x–t'de doğrudan, v–t'de integral, a–t'de iki kez integral

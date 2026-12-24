@@ -140,7 +140,7 @@
         const hy = S.yag * S.yagH, x = 0.4 * hy, y0 = 2.0, ara = y0 - x, sag = y0 + x, ust = ara + hy;
         const sL = y => 3.3 - y, sR = y => 2.4 + Math.PI + (y - 0.9), T = o.uYol.getLength();
         const parca = (s0, s1) => { const n = 60, pts = []; for (let i = 0; i <= n; i++) pts.push(o.uYol.getPointAt(Math.min(1, (s0 + (s1 - s0) * i / n) / T))); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.23, 12, false); };
-        o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); o.uYag.visible = hy > 0.01; if (hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
+        o.uYag.visible = hy > 0.01; const yeni = DONANIM.degisti(o.uSu, 'boy', hy); if (yeni) { o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); } if (yeni && hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
         o.ubMus.akis.visible = !!(S.kos && S.yag < 1); o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
         if (S.kos) { S.yag = Math.min(1, S.yag + dt * 0.3); if (S.yag >= 1) S.kos = 0; }
         FZ.setTag('bsA', `yağ ${Math.round(hy * 10)} cm`); FZ.show('bsA', V3(-1.85, (ara + ust) / 2, 0), hy > 0.05 ? 1 : 0);

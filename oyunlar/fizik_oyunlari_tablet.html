@@ -338,6 +338,55 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır. Yazılı izin olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması YASAKTIR.
  * (c) 2026 Safak Ulusoy. All rights reserved. Copying, modifying or distributing without written permission is PROHIBITED.
  */
+// DONANIM MOTORU — hangi iş hangi donanımda çalışır, tek yerden yönetilir: DONANIM (FZ.DONANIM).
+// İLKE: SONUCU BİR SAYI OLAN iş işlemcide, SONUCU BİR GÖRÜNTÜ OLAN iş ekran kartında yapılır. Ekran kartından işlemciye değer okunmaz (bekletir).
+// İşlemci ekran kartına nokta ya da piksel listesi değil, birkaç SAYI gönderir (dalga boyu, evre, derinlik…); noktayı ve pikseli kart hesaplar.
+// Konu dosyasında kullanılacak araçlar:
+//   DONANIM.yuzey(cisim, deger, glsl)  : düz yüzeyi kartta eğer (dalga, çukur). glsl: float Y(vec2 p) işlevi, p = (x, z). Eğim (ışık) kendiliğinden bulunur.
+//   DONANIM.boya(cisim, deger, glsl)   : yüzeyin her pikselini kartta boyar. glsl: vec3 R(vec2 u) işlevi, u = 0…1, sonuç ekran rengi 0…1.
+//        ikisi de deger nesnesini döndürür; her karede yalnız d.ad.value = sayı yazılır.
+//   DONANIM.evre(aci)                  : sürekli büyüyen açıyı 0…2π arasına indirir (kart küçük sayılarla daha doğru çalışır)
+//   DONANIM.degisti(nesne, ad, …deger) : değerler son çağrıdan beri değiştiyse true. Biçimi değişmeyen eğri ve boru bununla yeniden kurulmaz.
+(function () {
+  const T = window.THREE;
+  class DonanimMotoru extends Motor {
+    constructor() { super('donanim', 'hangi iş hangi donanımda'); }
+    /** Yüzeyi köşe hesabında eğer; malzemenin ışığı, rengi ve sisi olduğu gibi kalır */
+    yuzey(m, deger, glsl) { const M = m.material; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = m.userData.golgesiz = true;   // gölge haritası eğilmemiş yüzeyi görür: yüzey gölge düşürmez, üstüne düşeni alır
+      this._ekle(M, 'y' + glsl, sh => { Object.assign(sh.uniforms, deger);
+        sh.vertexShader = sh.vertexShader.replace('void main() {', this._bas(deger) + glsl + '\nvoid main() {')
+          .replace('#include <beginnormal_vertex>', 'const float eY = 0.01; vec3 objectNormal = normalize(vec3(Y(position.xz - vec2(eY, 0.0)) - Y(position.xz + vec2(eY, 0.0)), 2.0 * eY, Y(position.xz - vec2(0.0, eY)) - Y(position.xz + vec2(0.0, eY))));')
+          .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, position.y + Y(position.xz), position.z);'); }); return deger; }
+    /** Yüzeyin rengini piksel hesabında verir (MeshBasicMaterial gibi resim alan malzemede) */
+    boya(m, deger, glsl) { const M = m.material; M.defines = Object.assign(M.defines || {}, { USE_UV: '' }); this._ekle(M, 'b' + glsl, sh => { Object.assign(sh.uniforms, deger);
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', this._bas(deger) + glsl + '\nvoid main() {')
+          .replace('#include <map_fragment>', 'vec3 rD = clamp(R(vUv), 0.0, 1.0); diffuseColor.rgb = mix(pow((rD + 0.055) / 1.055, vec3(2.4)), rD / 12.92, vec3(lessThanEqual(rD, vec3(0.04045))));'); }); return deger; }
+    _bas(d) { return Object.keys(d).map(k => { const v = d[k].value; return `uniform ${v && v.isTexture ? 'sampler2D' : v && v.isVector2 ? 'vec2' : v && (v.isVector3 || v.isColor) ? 'vec3' : 'float'} ${k};\n`; }).join(''); }
+    _ekle(M, ad, is) { M.onBeforeCompile = is; M.customProgramCacheKey = () => ad; M.needsUpdate = true; }
+    evre(a) { const t = 2 * Math.PI; return ((a % t) + t) % t; }
+    degisti(n, ad, ...d) { const K = n._dn || (n._dn = {}), e = K[ad]; if (e && e.length === d.length && d.every((v, i) => v === e[i])) return false; K[ad] = d; return true; }
+    /** İş bölümü tablosu (konsolda DONANIM.tablo()) */
+    tablo() { console.table(DonanimMotoru.IS.map(([is, yer, neden]) => ({ iş: is, donanım: yer, neden }))); }
+  }
+  DonanimMotoru.IS = [
+    ['Fizik yasaları (kuvvet, hız, çarpışma, devre, ip gerilmesi, dalga denklemi)', 'işlemci', 'sonuç sayıdır; etikete, ölçü aletine ve cevaba gider'],
+    ['Kamera, cisimlerin yeri, akış, bulmaca, sürükleme', 'işlemci', 'az sayıda cisim, sıralı karar'],
+    ['Ekran yazıları, sorular, paneller', 'işlemci', 'sayfa düzeni; yazı yalnız değişince ölçülür'],
+    ['Işık, gölge, yansıma, malzeme, kenar yumuşatma', 'ekran kartı', 'her piksel için aynı hesap'],
+    ['Dalga yüzeyi, eğri uzay ızgarası (DONANIM.yuzey)', 'ekran kartı', 'binlerce nokta, sonuç görüntü'],
+    ['Girişim deseni, dalga leğeninin rengi (DONANIM.boya)', 'ekran kartı', 'binlerce piksel, sonuç görüntü'],
+    ['LED rotanın akışı, lazer halesi, kara delik, Güneş, Dünya', 'ekran kartı', 'işlemci yalnız zamanı gönderir'],
+    ['Sahne birleştirme, resim hazırlama', 'işlemci, bir kez', 'sahne açılırken yapılır, her karede yinelenmez'],
+  ];
+  DonanimMotoru.SINIR = { islemci: 2, veri: 40, resim: 150 };   // bir karede: işlemci süresi (ms), karta giden nokta verisi (KB), resim verisi (KB). denetim.js ölçer
+  window.DonanimMotoru = DonanimMotoru; window.DONANIM = new DonanimMotoru();
+})();
+</script>
+<script>/*
+ * FİKRÎ MÜLKİYET UYARISI
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır. Yazılı izin olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması YASAKTIR.
+ * (c) 2026 Safak Ulusoy. All rights reserved. Copying, modifying or distributing without written permission is PROHIBITED.
+ */
 // GRAFİK MOTORU — bütün sahnelerin ışığı, malzemesi, yansıması ve yuvarlatılmış kenarları tek yerden.
 // Görünüm (ışık, parlaklık, metal, kenar yumuşaklığı) değişecekse yalnız bu dosya değişir; konu dosyalarına dokunulmaz.
 //  1) Malzeme: eski Lambert/Phong malzemeler fizik temelli malzemeye (pürüzlülük + metallik) çevrilir; metal çevreyi yansıtır, boya parlar, tahta mat kalır.
@@ -1591,7 +1640,7 @@ function setSes(on) { AU.on = on; sesGuncelle(); }
 function setSeviye(v) { AU.sev = Math.max(0, Math.min(1, v)); if (AU.sev > 0) AU.on = true; sesGuncelle(); }
 
 // ======================= 3D TEMEL (Tinkercad tarzı) =======================
-const R3 = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true });
+const R3 = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
 R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.matrixAutoUpdate = false;   // kök sahne hiç taşınmaz: her karede bütün alt sahneleri zorla yeniden hesaplatmasın (gizli sahneler atlanır)
 const cam = new THREE.PerspectiveCamera(36, 1920 / 1080, 0.1, 200);
@@ -4695,6 +4744,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       d.material = new T.MeshBasicMaterial({ color: o.renk ?? 0xfacc15 });   // yalnız renk tutucu, çizilmez (rengi sonradan değiştirilebilir)
       const K = G.map((geo, j) => { const m = new T.InstancedMesh(geo, this.malzeme(j, d.material.color), N);
         m.count = 0; m.frustumCulled = false; m.renderOrder = 7 - j; m.userData.dekor = m.userData.golgesiz = true; m.castShadow = m.receiveShadow = false; d.add(m); return m; });
+      const YER = K[0].instanceMatrix, YA = YER.array; let fark = false, enCok = 0; YER.onUpload(() => { enCok = 0; }); K[1].instanceMatrix = K[2].instanceMatrix = YER;   // üç katman aynı yerdedir: liste ekran kartına bir kez, yalnız değişince ve yalnız kullanılan kısmıyla gönderilir
       const M4 = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), nrm = new T.Vector3(); let say = 0, kal = 0;
       // yolun düzleminin normali yolun kendisinden bulunur; yatay yolda oklar zemine gömülmesin diye yarıçapları kadar yukarıda durur
       const duzlem = (pts) => { const n = pts.length; nrm.set(0, 0, 0); for (let i = 1; i < n - 1; i++) { X.subVectors(pts[i], pts[i - 1]); Y.subVectors(pts[i + 1], pts[i]); nrm.add(Z.crossVectors(X, Y)); }
@@ -4702,8 +4752,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         nrm.normalize(); if (nrm.y < -0.3 || (Math.abs(nrm.y) <= 0.3 && nrm.z < 0)) nrm.negate(); kal = nrm.y > 0.7 ? kalin + 0.012 : 0; };
       const koy = (P) => {   // X: gidiş yönü (birim)
         Y.copy(nrm).addScaledVector(X, -nrm.dot(X)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(X, -X.y); if (Y.lengthSq() < 1e-8) Y.set(0, 0, 1); Y.normalize(); Z.crossVectors(X, Y);
-        M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); K.forEach(m => m.setMatrixAt(say, M4)); say++; };
-      const bitir = () => { K.forEach(m => { m.count = say; m.instanceMatrix.needsUpdate = true; }); return d; }, P = new T.Vector3();
+        M4.makeBasis(X, Y, Z).setPosition(P.x + Y.x * kal, P.y + Y.y * kal, P.z + Y.z * kal); const e = M4.elements, b = say * 16; for (let i = 0; i < 16; i++) if (Math.abs(YA[b + i] - e[i]) > 1e-5) { M4.toArray(YA, b); fark = true; break; } say++; };
+      const bitir = () => { K.forEach(m => { m.count = say; }); if (fark) { fark = false; enCok = Math.max(enCok, say); YER.clearUpdateRanges(); YER.addUpdateRange(0, enCok * 16); YER.needsUpdate = true; } return d; }, P = new T.Vector3();
       let son = null, surum = this.surum;   // son çizim: aralık ayarı değişince yeniden dizilir
       d.ciz = (pts) => {
         son = () => d.ciz(pts); surum = this.surum;
@@ -7406,16 +7456,15 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     kur(g) {
       const geo = new THREE.PlaneGeometry(9, 6.5, 120, 90); geo.rotateX(-Math.PI / 2); geo.translate(0, 0.2, 2.75);
       const su = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })); g.add(su);
+      // su yüzeyini ekran kartı kabartır; işlemci yalnız dalga sayısını ve evreyi gönderir
+      const dg = DONANIM.yuzey(su, { uK: { value: 1 }, uE: { value: 0 } }, 'float Y(vec2 p) { return 0.07 * (sin(uK * length(p + vec2(1.5, 0.0)) - uE) + sin(uK * length(p - vec2(1.5, 0.0)) - uE)); }');
       const k1 = top(g, 0.12, 0xef4444, -1.5, 0.3, 0), k2 = top(g, 0.12, 0xef4444, 1.5, 0.3, 0), P = top(g, 0.1, 0x111827, -1.875, 0.35, 2.977);
       const l1 = FZ.cizgi(g, 0xb91c1c), l2 = FZ.cizgi(g, 0x1d4ed8);
       etiket('w20a', 'K₁', '#dc2626'); etiket('w20b', 'K₂', '#dc2626'); etiket('w20p', 'P', '#111827'); kart('w20t', '', '#F5C400');
-      return { su, k1, k2, P, l1, l2 };
+      return { su, dg, k1, k2, P, l1, l2 };
     },
     tick(S, dt, o) {
-      const pos = o.su.geometry.attributes.position, k = 2 * Math.PI / S.lam, w = 2 * Math.PI * 0.8;
-      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), r1 = Math.hypot(x + 1.5, z), r2 = Math.hypot(x - 1.5, z);
-        pos.setY(i, 0.2 + 0.07 * (Math.sin(k * r1 - w * S.t) + Math.sin(k * r2 - w * S.t))); }
-      pos.needsUpdate = true; o.su.geometry.computeVertexNormals();
+      o.dg.uK.value = 2 * Math.PI / S.lam; o.dg.uE.value = DONANIM.evre(2 * Math.PI * 0.8 * S.t);
       FZ.show('w20a', V3(-1.5, 0.8, 0), 1); FZ.show('w20b', V3(1.5, 0.8, 0), 1);
       const Pp = o.P.position; o.l1.visible = o.l2.visible = false; o.P.visible = !!S.P; if (S.P) { FZ.setLine(o.l1, [V3(-1.5, 0.4, 0), Pp]); FZ.setLine(o.l2, [V3(1.5, 0.4, 0), Pp]); FZ.show('w20p', Pp.clone().add(V3(0, 0.5, 0)), 1); }
       const r1 = Math.hypot(Pp.x + 1.5, Pp.z) * 4, r2 = Math.hypot(Pp.x - 1.5, Pp.z) * 4, fark = Math.abs(r2 - r1) / (4 * S.lam);
@@ -8692,15 +8741,14 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
     kur(g) {
       const geo = new THREE.PlaneGeometry(10, 8, 60, 48); geo.rotateX(-Math.PI / 2);
       const lev = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x3f6fae, wireframe: true })); lev.position.y = 1.8; g.add(lev); // ızgara tabanın üstünde dursun
+      const dg = DONANIM.yuzey(lev, { uD: { value: 1.2 }, uB: { value: 1 } }, 'float Y(vec2 p) { return -uD / sqrt(dot(p, p) / uB + 0.6) + 0.3; }');   // çukuru ekran kartı eğer
       const kut = FZ.gunes(g, 0.4, 0, 0, 0), ufuk = FZ.karaDelik(g);
       const isin = duz(g, 0xef4444), duzIsin = FZ.cizgi(g, 0x94a3b8);
       kart('ggt', '', '#F5C400'); etiket('ggi', 'ışık', '#dc2626');
-      return { lev, kut, ufuk, isin, duzIsin, y0: geo.attributes.position.array.slice() };
+      return { lev, dg, kut, ufuk, isin, duzIsin };
     },
     tick(S, dt, o) {
-      const pos = o.lev.geometry.attributes.position, d = S.kd ? 2.5 : 1.2 * S.M;
-      for (let i = 0; i < pos.count; i++) { const x = o.y0[i * 3], z = o.y0[i * 3 + 2], r = Math.hypot(x, z); pos.setY(i, -d / Math.sqrt(r * r / (S.kd ? 0.5 : 1) + 0.6) + 0.3); }
-      pos.needsUpdate = true;
+      const d = S.kd ? 2.5 : 1.2 * S.M; o.dg.uD.value = d; o.dg.uB.value = S.kd ? 0.5 : 1;
       o.kut.visible = !S.kd; o.ufuk.visible = !!S.kd; o.kut.position.y = 1.8 - d / Math.sqrt(0.6) + 0.7; o.ufuk.position.y = o.kut.position.y; o.ufuk.scale.setScalar(0.6);
       const b = 1.6, sap = (S.kd ? 0.9 : 0.25 * S.M), pts = [];
       for (let i = 0; i <= 100; i++) { const x = -5 + i / 10; const aci = sap * (Math.atan(x / b) / (Math.PI / 2) + 1) / 2; pts.push(V3(x, 2.4, b - aci * (x + 5) * 0.25)); }
@@ -10511,7 +10559,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
         const hy = S.yag * S.yagH, x = 0.4 * hy, y0 = 2.0, ara = y0 - x, sag = y0 + x, ust = ara + hy;
         const sL = y => 3.3 - y, sR = y => 2.4 + Math.PI + (y - 0.9), T = o.uYol.getLength();
         const parca = (s0, s1) => { const n = 60, pts = []; for (let i = 0; i <= n; i++) pts.push(o.uYol.getPointAt(Math.min(1, (s0 + (s1 - s0) * i / n) / T))); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.23, 12, false); };
-        o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); o.uYag.visible = hy > 0.01; if (hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
+        o.uYag.visible = hy > 0.01; const yeni = DONANIM.degisti(o.uSu, 'boy', hy); if (yeni) { o.uSu.geometry.dispose(); o.uSu.geometry = parca(sL(ara), sR(sag)); } if (yeni && hy > 0.01) { o.uYag.geometry.dispose(); o.uYag.geometry = parca(sL(ust), sL(ara)); }
         o.ubMus.akis.visible = !!(S.kos && S.yag < 1); o.ubMus.akis.material.color.setHex(0xfacc15); const al = 3.65 - ust; o.ubMus.akis.scale.y = al; o.ubMus.akis.position.y = -0.17 - al / 2;
         if (S.kos) { S.yag = Math.min(1, S.yag + dt * 0.3); if (S.yag >= 1) S.kos = 0; }
         FZ.setTag('bsA', `yağ ${Math.round(hy * 10)} cm`); FZ.show('bsA', V3(-1.85, (ara + ust) / 2, 0), hy > 0.05 ? 1 : 0);
@@ -12697,9 +12745,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
       const deg = (P, t) => { for (let i = 1; i < P.length; i++) if (t <= P[i][0] || i === P.length - 1) { const [t0, y0] = P[i - 1], [t1, y1] = P[i]; return y0 + (y1 - y0) * Math.max(0, Math.min(1, (t - t0) / ((t1 - t0) || 1))); } return 0; };
       T.egri.forEach((m, k) => { const P = S.eg[k]; m.visible = !!P; T.nokta[k].visible = false; if (!P) return;
         // grafik verilen noktalardan BİREBİR geçen kırık çizgi (köşelerde taşma/yuvarlanma yok); eğriler (ör. P–V) yoğun noktayla verilir
+        if (DONANIM.degisti(m, 'egri', P.join(), S.tmax, S.ymin, S.ymax)) {   // boru yalnız eğri değişince kurulur ve ekran kartına bir kez gönderilir
         const yol = new THREE.CurvePath(); let seg = 0; for (let i = 1; i < P.length; i++) { const a = V3(X(P[i - 1][0]), Y(P[i - 1][1]), Z + 0.02), b = V3(X(P[i][0]), Y(P[i][1]), Z + 0.02); if (a.distanceTo(b) > 1e-4) { yol.add(new THREE.LineCurve3(a, b)); seg++; } }
-        if (!seg) { m.visible = false; return; }
-        m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(yol, Math.max(64, seg * 24), 0.035, 6);
+        m.userData.bos = !seg; if (seg) { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(yol, Math.max(64, seg * 24), 0.035, 6); } }
+        if (m.userData.bos) { m.visible = false; return; }
         if (S.tt > 0) { const tq = Math.max(P[0][0], Math.min(P[P.length - 1][0], S.tt)); T.nokta[k].visible = true; T.nokta[k].position.set(X(tq), Y(deg(P, tq)), Z + 0.05); }   // nokta her zaman eğrinin üstünde
         if (S.adlar && S.adlar[k]) { const [tl, yl] = S.adlar[k]; FZ.setTag(['grA', 'grB', 'grC'][k], S.adlar[k][2]); FZ.show(['grA', 'grB', 'grC'][k], V3(X(tl), Y(yl), Z), 1, 0, -14); } });
       // hareket grafiklerinde arabalar: x–t'de doğrudan, v–t'de integral, a–t'de iki kez integral
@@ -16132,6 +16181,8 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
     const yon = (a, b) => { const e = 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); return a > b + e ? 'arttı' : a < b - e ? 'azaldı' : 'değişmedi'; };
     // AD ETİKETLERİ (K, L, M, Referans, Şimdiki): cismin önünü kapatmasın — ekranda cismin (ve öbür etiketlerin) üstüne, biraz arkasına kaydırılır
     let GR = null, cisimEngel = [], adSay = 0; const _b = new THREE.Box3(), _v = new THREE.Vector3();   // cisimEngel: cisimlerin ekran kutuları (3 karede bir hesaplanır)
+    // etiketin eni ve boyu yalnız yazısı ya da biçimi değişince ölçülür (her karede ölçmek tarayıcıya bütün sayfayı yeniden dizdirir); 60 karede bir yoklanır
+    const olcu = d => { const k = (d._h || '') + d.className; if (d._ok !== k || --d._os < 0) { d._ok = k; d._os = 60; d._oe = d.offsetWidth; d._ob = d.offsetHeight; } return d; };
     function adKaldir() {
       const adT = []; for (const k in TAG) { const d = TAG[k]; if (d._on && /ad\d$/.test(k)) adT.push(d); }
       if (!adT.length || !GR) return;
@@ -16145,9 +16196,9 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
         if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > 1920) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
         engel.push([x0, x1, y0, y1]); }); }
       const engel = cisimEngel.slice();
-      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = d.offsetWidth / 2, h = d.offsetHeight / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
+      for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = olcu(d)._oe / 2, h = d._ob / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
       adT.sort((a, b) => parseFloat(b.style.getPropertyValue('--y')) - parseFloat(a.style.getPropertyValue('--y')));
-      for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = d.offsetWidth / 2 + 4, h = d.offsetHeight / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;
+      for (const d of adT) { const x = parseFloat(d.style.getPropertyValue('--x')), w = olcu(d)._oe / 2 + 4, h = d._ob / 2 + 4; let y = parseFloat(d.style.getPropertyValue('--y')); const y0 = y;
         for (let n = 0; n < 30; n++) { const e = engel.find(r => r[0] < x + w && r[1] > x - w && r[2] < y + h && r[3] > y - h); if (!e) break; y = e[2] - h - 2; }
         y = Math.max(175, Math.max(y, y0 - 420)); d.style.setProperty('--y', y + 'px'); engel.push([x - w, x + w, y - h, y + h]); }
     }
@@ -17784,7 +17835,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   // =====================================================================
   // 20) DALGA MEKANİĞİ — dalga leğeninde iki kaynağın girişimi
   // =====================================================================
-  { const TW = 30, TD = 20, SC = .1, NX = 120, NY = 80;   // leğen 30 cm × 20 cm; 1 cm = 0,1 birim
+  { const TW = 30, TD = 20, SC = .1;   // leğen 30 cm × 20 cm; 1 cm = 0,1 birim
     const say = (d, l) => { const q = d / l; return [2 * Math.ceil(q - 1e-9) - 1, 2 * (Math.ceil(q + .5 - 1e-9) - 1)]; };
     const hes = v => { const l = v.v / v.f, [ka, du] = say(v.d, l); return { l, ka, du, q: v.d / l, T: 1 / v.f }; };
     yorumKonu({ sinav: 'AYT', konu: 'Dalga Mekaniği', kod: 'AYT20', icon: '🌊', baslik: 'Dalga leğeninde girişim',
@@ -17809,19 +17860,17 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
           y: `Frekans aynı (10 Hz) · λ: 1,6 · 2,5 · 4 cm → katar: 7 · 5 · 3 · düğüm: 8 · 4 · 2<br>→ <b>Derin (hızlı) suda çizgi sayısı azalır</b>`, n: ['Dalga derin bölgeye geçince hızlanır, frekansı değişmez, dalga boyu uzar.'] }],
       kur(g) { adKur('AYT20'); const o = { S: [] };
         for (let i = 0; i < 3; i++) { const t = new THREE.Group(); g.add(t); const W = TW * SC, D = TD * SC;
-          kutu(t, W + .16, .12, D + .16, 0x374151, 0, .06, 0); const cv = document.createElement('canvas'); cv.width = NX; cv.height = NY; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-          const su = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ map: tx })); su.rotation.x = -Math.PI / 2; su.position.y = .125; t.add(su);
+          kutu(t, W + .16, .12, D + .16, 0x374151, 0, .06, 0); const su = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial());
+          // girişim desenini ekran kartı boyar: işlemci yalnız kaynak aralığını, dalga sayısını ve evreyi gönderir
+          const dg = DONANIM.boya(su, { uD: { value: 6 }, uK: { value: 1 }, uE: { value: 0 }, uB: { value: new THREE.Vector2(TW, TD) } }, `vec3 R(vec2 u) { vec2 c = vec2((u.x - 0.5) * uB.x, (1.0 - u.y) * uB.y - 1.0); float a = length(c + vec2(uD / 2.0, 0.0)), b = length(c - vec2(uD / 2.0, 0.0));
+            float h = (cos(uK * a - uE) / sqrt(1.0 + a * 0.3) + cos(uK * b - uE) / sqrt(1.0 + b * 0.3)) * 0.5; return vec3(70.0 + 60.0 * h, 110.0 + 70.0 * h, 180.0 + 110.0 * h) / 255.0; }`); su.rotation.x = -Math.PI / 2; su.position.y = .125; t.add(su);
           const kay = [0, 1].map(() => silindir(t, .03, .03, .5, 0x111827, 0, .35, 0, { edge: false })); kutu(t, W * .5, .04, .06, 0x6b7280, 0, .6, -D / 2 + .05, { edge: false });
-          const img = cv.getContext('2d').createImageData(NX, NY);
-          o.S.push({ t, cv, tx, img, kay, ctx: cv.getContext('2d') }); [['l', '#0369a1'], ['n', '#a16207']].forEach(([q, c]) => etiket('AYT20' + q + i, '', c)); }
+          o.S.push({ t, dg, kay }); [['l', '#0369a1'], ['n', '#a16207']].forEach(([q, c]) => etiket('AYT20' + q + i, '', c)); }
         return o; },
       ciz(o, L, Hs, S, ad) { const D = YP.diz(L.map(() => TW * SC / 2 + .1), 1.4);
-        o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], ks = 2 * Math.PI / H.l, wt = 2 * Math.PI * v.f * S.t * .25, y0 = -TD / 2 + 1;   // yavaş çekim (¼)
+        o.S.forEach((n, i) => { const v = L[i]; n.t.visible = !!v; if (!v) return; const H = Hs[i], X = D.xs[i], ks = 2 * Math.PI / H.l, wt = 2 * Math.PI * v.f * S.t * .25;   // yavaş çekim (¼)
           n.t.position.set(X, 0, 0); n.kay.forEach((k, j) => k.position.set((j ? 1 : -1) * v.d / 2 * SC, .35, (-TD / 2 + 1) * SC));
-          const dd = n.img.data; for (let yy = 0; yy < NY; yy++) { const cy = (yy + .5) / NY * TD - TD / 2; for (let xx = 0; xx < NX; xx++) { const cx = (xx + .5) / NX * TW - TW / 2;
-            const r1 = Math.hypot(cx + v.d / 2, cy - y0), r2 = Math.hypot(cx - v.d / 2, cy - y0), h = (Math.cos(ks * r1 - wt) / Math.sqrt(1 + r1 * .3) + Math.cos(ks * r2 - wt) / Math.sqrt(1 + r2 * .3)) * .5;
-            const q = (yy * NX + xx) * 4, b = 140 + 110 * h; dd[q] = 30 + 60 * h + 40; dd[q + 1] = 110 + 70 * h; dd[q + 2] = Math.max(0, Math.min(255, b + 40)); dd[q + 3] = 255; } }
-          n.ctx.putImageData(n.img, 0, 0); n.tx.needsUpdate = true;
+          n.dg.uD.value = v.d; n.dg.uK.value = ks; n.dg.uE.value = DONANIM.evre(wt);
           YP.tag(S, 'AYT20n' + i, `${S._kisa ? '' : 'λ = '}${fs(H.l, 2)} cm<br>${H.ka} katar<br>${H.du} düğüm`, V3(X, .15, TD * SC / 2 + .1), 0, 46);
           adYaz('AYT20', i, ad[i], '', V3(X, .3, -TD * SC / 2 - .1), -30); });
         return { w: D.w, h: 2.6, cy: 0 }; } }); }
@@ -21159,7 +21208,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
     foy: [['Takoz koyup diski üst kenardan <b>serbest bırakın</b> (hız 0).', E => E.h > 0 && E.kos && E.bul('disk').some(n => !n.p.v)], ['Hız ölçerle <b>v ve t</b> değerlerini 4 kez yazın.', E => E.olcum('t') >= 4], ['<b>Başka takozla</b> yineleyin.', E => E.say.egim >= 2], ['<b>Farklı kütleli</b> iki diski yan yana bırakın.', E => new Set(E.bul('disk').map(n => n.p.m)).size >= 2 && E.h > 0 && E.kos], ['v – t grafiğini çizin.', E => E.say.grafik]], sonuc: [{ ad: 'Yer çekimi ivmesi', k: 'g', b: 'm/s²', d: 9.81, tol: .06 }],
     yapilis: ['<b>1.</b> Diski arka kenara koyun, itme hızını 0 yapın.', '<b>2.</b> Havayı açın; disk inerken birkaç kez ÖLÇ deyin (duraklatıp da ölçebilirsiniz).', '<b>3.</b> v – t grafiğinin eğimi ivmedir (cm/s²).', `<b>4.</b> g = ${F('a', 'sin θ')}, sin θ = ${F('takoz', '80')}.`, HN], formul: [FM('m · g · sin θ = m · a')], ogren: 'Kütle iki yanda sadeleşir: sürtünmesiz eğik düzlemde ivme yalnız eğime ve g’ye bağlıdır.' });
 
-  // =====================================================================================================  DALGA LEĞENİ (üstten; dalga denklemi işlemcide çözülür)
+  // =====================================================================================================  DALGA LEĞENİ (üstten; dalga denklemi işlemcide çözülür, suyun rengini ekran kartı boyar)
   const NX = 176, NZ = 116, HC = 8.8 / NX, DD = [4.4, 2.9];   // hücre boyu (birim); 1 birim = 4 cm
   const VC = d => Math.sqrt(981 * d) , LT = { nokta: { ad: () => 'Noktasal dalga kaynağı', r: .4, h: .6, tutY: .1, kur(g) { sil(g, .12, .5, 0xdc2626, 0, .25, 0); sil(g, .17, .1, 0x111827, 0, .55, 0); }, bilgi: 'Titreşip dairesel dalga üretir.' }, duz: { ad: () => 'Doğrusal dalga kaynağı', r: .8, h: .5, tutY: .1, don: PI / 12, kur(g) { kut(g, .1, .3, 4.6, 0xdc2626, 0, .15, 0); kut(g, .2, .1, .5, 0x111827, 0, .35, 0); }, isabet: null },
     engel: { ad: p => `Engel ${fs(p.L * 4, 0)} cm`, p0: { L: 1.2 }, r: .6, h: .3, tutY: .1, don: PI / 12, kur(g, p) { kut(g, .14, .34, p.L, 0x475569, 0, .17, 0); } }, kavis: { ad: () => 'Kavisli engel', r: .9, h: .3, tutY: .1, don: PI / 12, kur(g) { for (let i = -7; i <= 7; i++) { const t = i * .085, m = kut(g, .14, .34, .27, 0x475569, 3 * Math.cos(t) - 3, .17, 3 * Math.sin(t)); m.rotation.y = -t; } } },
@@ -21170,9 +21219,9 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   function lgHazir(E) { const a = JSON.stringify(E.N.map(n => [n.tip, n.x, n.z, n.aci, n.p.L])); if (a === E.la) return; E.la = a; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, x = (i + .5) * HC - 4.4, z = (j + .5) * HC - 2.9; let m = 1; E.N.forEach(n => { if (n.tip === 'engel' && ic(n, x, z, .08, n.p.L / 2)) m = 0; if (n.tip === 'kavis') { const c = Math.cos(n.aci), s = Math.sin(n.aci), dx = x - n.x, dz = z - n.z, u = dx * c - dz * s + 3, v = dx * s + dz * c; if (Math.abs(Math.hypot(u, v) - 3) < .09 && Math.abs(Math.atan2(v, u)) < .62) m = 0; } }); const v = (sigMi(E, x, z) ? E.vs : E.vd) / 4; E.C[q] = v * v; const k = Math.min(i, j, NX - 1 - i, NZ - 1 - j); E.K[q] = k < 12 ? (12 - k) * .9 : .06; E.M[q] = m; } }
   function lgAdim(E, dt) { lgHazir(E); E.vd = 32; E.vs = 20; const v = E.vd / 4, h = .55 * HC / v, W = 2 * PI * E.fr; if (E.vis !== false) { E.bk = Math.min(.06, (E.bk || 0) + dt * .3); const U = E.U, P = E.P, G = E.G, { C, K, M } = E, kn = []; E.N.forEach(n => { if (n.yeni) return; const ek = (x, z) => { const i = Math.round((x + 4.4) / HC - .5), j = Math.round((z + 2.9) / HC - .5); if (i > 0 && j > 0 && i < NX - 1 && j < NZ - 1) kn.push(j * NX + i); }; if (n.tip === 'nokta') { ek(n.x, n.z); ek(n.x + HC, n.z); ek(n.x, n.z + HC); ek(n.x - HC, n.z); ek(n.x, n.z - HC); } if (n.tip === 'duz') for (let q = -2.3; q <= 2.3; q += HC * .7) ek(n.x + q * Math.sin(n.aci), n.z + q * Math.cos(n.aci)); }); let ad = 0;
       while (E.bk > h && ad++ < 14) { E.bk -= h; E.ft = (E.ft || 0) + h; const s = h * h / HC / HC, su = Math.sin(W * E.ft) * (E.N.some(n => n.tip === 'duz') ? 1 : 1.5); for (let j = 1; j < NZ - 1; j++) for (let i = 1, q = j * NX + 1; i < NX - 1; i++, q++) { if (!M[q]) { G[q] = 0; continue; } const u = U[q], l = (M[q - 1] ? U[q - 1] : u) + (M[q + 1] ? U[q + 1] : u) + (M[q - NX] ? U[q - NX] : u) + (M[q + NX] ? U[q + NX] : u) - 4 * u, d = K[q] * h; G[q] = (2 * u - (1 - d) * P[q] + C[q] * s * l) / (1 + d); } kn.forEach(q => { if (M[q]) G[q] = su; }); const T = E.P; E.P.set(E.U); E.U.set(E.G); } }
-    const D = E.o.im.data; for (let q = 0; q < NX * NZ; q++) { const u = E.U[q], s = Math.max(-1, Math.min(1, u * 1.15)), k = (NZ - 1 - Math.floor(q / NX)) * NX + q % NX, w = .5 + s * .5, j = q * 4; D[j] = 20 + 190 * w * w; D[j + 1] = 70 + 165 * w; D[j + 2] = 130 + 120 * w; D[j + 3] = 255; } E.o.kc.putImageData(E.o.im, 0, 0); E.o.tx.needsUpdate = true; }
+    const D = E.o.tx.image.data, U = E.U; for (let q = 0; q < NX * NZ; q++) D[q] = U[q] * 146.625 + 127.5; E.o.tx.needsUpdate = true; }   // karta nokta başına yalnız su yüksekliği gider, rengi kart hesaplar
   SB.masa('dalga', { icon: '🌊', ortam: 'lab', cam: [[.42, 11.2, 6.6], [.42, 0, .75]], plate: [15, 10, 0, 0], sinir: [-4.1, 4.1, -2.6, 2.6], tur: LT, basla(E) { const n = NX * NZ; E.fr = 20; E.vd = 32; E.vs = 20; ['U', 'P', 'G', 'C', 'K', 'M'].forEach(k => { E[k] = new Float32Array(n); }); }, adim: lgAdim,
-    zemin(g, o) { const c = document.createElement('canvas'); c.width = NX; c.height = NZ; o.kc = c.getContext('2d'); o.im = o.kc.createImageData(NX, NZ); o.tx = new THREE.CanvasTexture(c); o.tx.colorSpace = THREE.SRGBColorSpace; o.tx.magFilter = THREE.LinearFilter; o.tx.generateMipmaps = false; o.tx.minFilter = THREE.LinearFilter; const m = koy(g, new THREE.PlaneGeometry(8.8, 5.8), new THREE.MeshBasicMaterial({ map: o.tx }), 0, .03, 0); m.rotation.x = -PI / 2; m.castShadow = false; [[0, 2.98, 9.1, .16], [0, -2.98, 9.1, .16]].forEach(([x, z, w, d]) => kut(g, w, .36, d, 0, x, .14, z, FZ.camMat(0xbfe6ff, .5))); [-1, 1].forEach(s => kut(g, .16, .36, 6, 0, s * 4.48, .14, 0, FZ.camMat(0xbfe6ff, .5))); [-1, 1].forEach(s => [-1, 1].forEach(t => sil(g, .1, .3, 0, s * 4.5, .1, t * 3, MT()))); },
+    zemin(g, o) { o.tx = new THREE.DataTexture(new Uint8ClampedArray(NX * NZ).fill(128), NX, NZ, THREE.RedFormat, THREE.UnsignedByteType); o.tx.magFilter = o.tx.minFilter = THREE.LinearFilter; o.tx.needsUpdate = true; const m = koy(g, new THREE.PlaneGeometry(8.8, 5.8), new THREE.MeshBasicMaterial(), 0, .03, 0); DONANIM.boya(m, { uSu: { value: o.tx } }, 'vec3 R(vec2 u) { float w = texture2D(uSu, vec2(u.x, 1.0 - u.y)).r; return vec3(20.0 + 190.0 * w * w, 70.0 + 165.0 * w, 130.0 + 120.0 * w) / 255.0; }'); m.rotation.x = -PI / 2; m.castShadow = false; [[0, 2.98, 9.1, .16], [0, -2.98, 9.1, .16]].forEach(([x, z, w, d]) => kut(g, w, .36, d, 0, x, .14, z, FZ.camMat(0xbfe6ff, .5))); [-1, 1].forEach(s => kut(g, .16, .36, 6, 0, s * 4.48, .14, 0, FZ.camMat(0xbfe6ff, .5))); [-1, 1].forEach(s => [-1, 1].forEach(t => sil(g, .1, .3, 0, s * 4.5, .1, t * 3, MT()))); },
     dugme: E => [['Frekans −', e => { e.fr = Math.max(8, e.fr - 2); e.olay('frekans'); }], [`f = ${E.fr} Hz`, () => {}], ['Frekans +', e => { e.fr = Math.min(32, e.fr + 2); e.olay('frekans'); }], [E.vis === false ? 'Sürdür ▶' : 'Dondur ⏸', e => { e.vis = e.vis === false; e.olay('dondur'); }], ['Suyu durult', e => { ['U', 'P', 'G'].forEach(k => e[k].fill(0)); }]] });
   const LR = [['Dalga kaynakları', [['duz'], ['nokta'], ['nokta'], ['nokta']]], ['Engeller', [...[.6, 1.2, 2, 2.4, 3].map(L => ['engel', { L }]), ['kavis']]], ['Sığ bölge', [['sig'], ['sig']]], ['Ölçüm', [['olcer'], ['olcer']]]], kn = E => E.bul('duz').length + E.bul('nokta').length, LN = 'Parçaya dokununca döndürülür. Dondur düğmesi, stroboskop ışığı gibi görüntüyü durdurur.';
   const lg = (kod, s, k, D) => dny('dalga', s, k, Object.assign({ kod, ikon: '🌊', raf: LR, formul: [FM('v = λ · f')], graf: 'Düşeye λ, yataya f alıp "1/x" seçin: eğim dalganın hızıdır.' }, D));
@@ -22268,6 +22317,7 @@ S(["Birsaatdağıntepesinde,öb"], c => { const s = (x, y) => c.D(x, y, 46, '#f8
   B('hikaye', FZ.HIKAYE, 'hikaye.js', 'bulmacalı serüven oyunları', ['ekle', 'kapat', 'yildiz']);
   B('guvenlik', window.GUVENLIK, 'guvenlik.js', 'şifre ve cihaz kaydı', ['giris']);
   B('ekranKilidi', window.EKRANKILIT, 'ekran_kilidi.js', 'ekran döndürme kilidi', ['bagla']);
+  B('donanim', window.DONANIM, 'donanim.js', 'hangi iş hangi donanımda', ['yuzey', 'boya', 'degisti']);
   B('hiz', HIZ, 'hiz.js', 'derleme, gölge, kademe, birleştirme', ['ciz', 'derle', 'birlestir', 'seyrek', 'oku', 'bosta']);
   // her kart aynı temelden türemiş ve eksiksiz mi?
   for (const k in FZ.HAZIR) for (const t of ['dersler', 'hikaye', 'lab', 'yorum', 'gorevler']) (FZ.HAZIR[k][t] || []).forEach(M => { const E = SISTEM.kartDenetle(M); if (E.length) console.warn(`SİSTEM kart ${k} ${t} "${M.name}": ${E.join('; ')}`); });

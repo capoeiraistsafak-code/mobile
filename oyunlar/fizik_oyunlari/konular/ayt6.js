@@ -28,16 +28,15 @@
     kur(g) {
       const geo = new THREE.PlaneGeometry(9, 6.5, 120, 90); geo.rotateX(-Math.PI / 2); geo.translate(0, 0.2, 2.75);
       const su = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })); g.add(su);
+      // su yüzeyini ekran kartı kabartır; işlemci yalnız dalga sayısını ve evreyi gönderir
+      const dg = DONANIM.yuzey(su, { uK: { value: 1 }, uE: { value: 0 } }, 'float Y(vec2 p) { return 0.07 * (sin(uK * length(p + vec2(1.5, 0.0)) - uE) + sin(uK * length(p - vec2(1.5, 0.0)) - uE)); }');
       const k1 = top(g, 0.12, 0xef4444, -1.5, 0.3, 0), k2 = top(g, 0.12, 0xef4444, 1.5, 0.3, 0), P = top(g, 0.1, 0x111827, -1.875, 0.35, 2.977);
       const l1 = FZ.cizgi(g, 0xb91c1c), l2 = FZ.cizgi(g, 0x1d4ed8);
       etiket('w20a', 'K₁', '#dc2626'); etiket('w20b', 'K₂', '#dc2626'); etiket('w20p', 'P', '#111827'); kart('w20t', '', '#F5C400');
-      return { su, k1, k2, P, l1, l2 };
+      return { su, dg, k1, k2, P, l1, l2 };
     },
     tick(S, dt, o) {
-      const pos = o.su.geometry.attributes.position, k = 2 * Math.PI / S.lam, w = 2 * Math.PI * 0.8;
-      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), r1 = Math.hypot(x + 1.5, z), r2 = Math.hypot(x - 1.5, z);
-        pos.setY(i, 0.2 + 0.07 * (Math.sin(k * r1 - w * S.t) + Math.sin(k * r2 - w * S.t))); }
-      pos.needsUpdate = true; o.su.geometry.computeVertexNormals();
+      o.dg.uK.value = 2 * Math.PI / S.lam; o.dg.uE.value = DONANIM.evre(2 * Math.PI * 0.8 * S.t);
       FZ.show('w20a', V3(-1.5, 0.8, 0), 1); FZ.show('w20b', V3(1.5, 0.8, 0), 1);
       const Pp = o.P.position; o.l1.visible = o.l2.visible = false; o.P.visible = !!S.P; if (S.P) { FZ.setLine(o.l1, [V3(-1.5, 0.4, 0), Pp]); FZ.setLine(o.l2, [V3(1.5, 0.4, 0), Pp]); FZ.show('w20p', Pp.clone().add(V3(0, 0.5, 0)), 1); }
       const r1 = Math.hypot(Pp.x + 1.5, Pp.z) * 4, r2 = Math.hypot(Pp.x - 1.5, Pp.z) * 4, fark = Math.abs(r2 - r1) / (4 * S.lam);
