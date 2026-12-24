@@ -112,15 +112,17 @@
         const z = setInterval(() => { if (this.kapali) return clearInterval(z); if (CTL.dur) return; n = Math.min(duz.length, n + 2); s.innerHTML = duz.slice(0, n).join(''); if (n - son > 7 && n < duz.length) { son = n; tone((k.ses || 500) * (.92 + (n * 37 % 17) / 100), .045, { type: k.dalga || 'triangle', vol: .09 }); } if (n >= duz.length) { clearInterval(z); this.konusan = null; } }, 34);
         s.innerHTML = ''; this._gec = bit; e.onclick = () => { if (n < duz.length) { n = duz.length; s.innerHTML = metin; } else { SFX.click(); bit(); } }; }); }
     /** Bulmaca sürerken görünen kısa söz; oyunu durdurmaz */
-    mesaj(m, kim = 'Teneke', iyi) { const e = this.$('#hkMesaj'); clearTimeout(this._mz); e.classList.toggle('hide', !m); e.classList.toggle('y', !!iyi); if (m) { e.innerHTML = `<b>${kim}:</b> ${m}`; this._mz = setTimeout(() => e.classList.add('hide'), 9000); } }
+    mesaj(m, kim = 'Teneke', iyi) { this._hm = false; const e = this.$('#hkMesaj'); clearTimeout(this._mz); e.classList.toggle('hide', !m); e.classList.toggle('y', !!iyi); if (m) { e.innerHTML = `<b>${kim}:</b> ${m}`; this._mz = setTimeout(() => e.classList.add('hide'), 9000); } }
     gorev(m, ust = 'BULMACA') { this.$('#hkGorev').innerHTML = m ? `<small>${ust}</small>${m}` : ''; }
     alt(html) { const a = this.$('#hkAlt'); a.innerHTML = html; return a; }
 
     // ---------- bulmaca ----------
     async bulmaca(B, oyna) { this.hizli = false; if (this._durak()) { if (B.sarildi) B.sarildi(); else await oyna(this.B = { hata: 0, ip: 0 }); return; } this.B = Object.assign({ hata: 0, ip: 0 }, B); this.gorev(B.gorev, B.ad); this.$('#hkIpucu').classList.remove('hide'); this.bulmacada = true; await oyna(this.B); this.bulmacada = false; this.$('#hkIpucu').classList.add('hide'); this.gorev(''); this.alt(''); this.mesaj('');
       const y = this.B.hata ? 0 : 1, i = this.bno; this.K.y[i] = Math.max(this.K.y[i] || 0, y); yazKayit(); this.bas = null; SFX.win(); try { fxDogru(); } catch (e) { /* konfeti kapalı */ }
-      this.mesaj(y ? 'Yanlışsız çözdünüz, <b>1 yıldız</b> kazandınız!' : 'Çözdünüz! Yanlışsız çözerseniz yıldız da kazanırsınız.', 'Teneke', true); await this.bekle(1.7); this.mesaj(''); }
-    yanlis(m) { if (this.B) this.B.hata++; SFX.bad(); this.mesaj(m); this.sars = .4; }
+      this.mesaj(y ? 'Doğru! İlk denemede çözdünüz, <b>1 yıldız</b> kazandınız!' : 'Doğru, bulmacayı çözdünüz! İlk denemede çözünce yıldız da gelir.', 'Teneke', true); await this.bekle(1.7); this.mesaj(''); }
+    yanlis(m) { if (this.B) this.B.hata++; SFX.bad(); this.mesaj(m); this._hm = true; this.sars = .4; }
+    /** Ekranda önceki yanlışın uyarısı kaldıysa siler (yeni deneme başlarken) */
+    hataSil() { if (this._hm) this.mesaj(''); }
     _ipucu() { const B = this.B; if (!B) return; const L = typeof B.ipucu === 'function' ? B.ipucu() : B.ipucu; this.mesaj(L[Math.min(B.ip, L.length - 1)] + (L.length > 1 ? ` <small style="opacity:.7">(${L.length} ipucundan ${Math.min(B.ip + 1, L.length)}.)</small>` : '')); B.ip++; tone(740, .12, { type: 'square', vol: .04 }); }
 
     // ekran ↔ sahne
@@ -151,7 +153,7 @@
         if (y.dolu && y.dolu !== n) { const d = y.dolu; d.yuva = null; if (d.P.cok) yok(d); else git(d, d.ev); }
         y.dolu = n; n.yuva = y; if (n.e) { n.e.sil(); n.e = null; } SFX.snap(); git(n, otur(n, y), .16); if (oldu) oldu(n, y); if (degisti) degisti(yuvalar); if (bitti ? bitti(yuvalar) : yuvalar.every(q => q.dolu)) { this.bas = null; setTimeout(tamam, 450); } };
       this.bas = p => { let s = null, en = 95; N.forEach(n => { if (n.yolda || n.kilit || (tur === 'hemen' && n.yuva)) return; const q = this.ekran(n.g.position), m = Math.hypot(q.x - p.x, q.y - p.y); if (m < en) { en = m; s = n; } }); if (!s) return null;
-        if (s.P.cok && !s.yuva) { const g = s.P.yap(); g.position.copy(s.ev); this.g.add(g); s = ekle(s.P, g); } if (s.yuva) { s.yuva.dolu = null; s.yuva = null; if (degisti) degisti(yuvalar); } SFX.click(); s.g.scale.setScalar(s.s0 * 1.14); yuvalar.forEach(y => { y.halka.visible = !y.dolu; });
+        if (s.P.cok && !s.yuva) { const g = s.P.yap(); g.position.copy(s.ev); this.g.add(g); s = ekle(s.P, g); } if (s.yuva) { s.yuva.dolu = null; s.yuva = null; if (degisti) degisti(yuvalar); } SFX.click(); this.hataSil(); s.g.scale.setScalar(s.s0 * 1.14); yuvalar.forEach(y => { y.halka.visible = !y.dolu; });
         const n = V3(0, 0, 1), w = s.g.position.clone(); w.z = Math.max(w.z, yuvalar[0].p.z) + onde; let son = p;
         const tut = q => { son = q; const v = this.duzlem(q, n, w); if (v) s.g.position.copy(v); yuvalar.forEach(y => { const e = this.ekran(y.p); y.halka.scale.setScalar(Math.hypot(e.x - q.x, e.y - q.y) < yakin ? 1.35 : 1); }); }; tut(p);
         return { tut, birak: () => { let y = null, m = yakin; yuvalar.forEach(q => { if (tur === 'hemen' && q.dolu) return; const e = this.ekran(q.p), a = Math.hypot(e.x - son.x, e.y - son.y); if (a < m) { m = a; y = q; } }); birak(s, y); } }; }; }); }
