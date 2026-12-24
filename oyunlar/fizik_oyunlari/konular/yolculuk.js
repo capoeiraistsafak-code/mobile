@@ -14,7 +14,7 @@
   const gor = H => ['teneke', 'ece', 'can', 'nuri', 'prof'].filter(k => H.kisi[k] && H.kisi[k].a.visible);
   /** Perde açılıp mekân bir an göründükten sonra sürer */
   HO.perde = H => H._perde || Promise.resolve();
-  const dugme = (H, ac) => { const d = H.$('#hkGec'); if (!d) return; d.classList.toggle('hide', !ac); d.textContent = ac ? 'Yolu geç ⏭' : 'Konuşmayı geç ⏭'; };
+  const dugme = (H, ac) => { H._yolda = ac; const d = H.$('#hkGec'); if (!d) return; d.classList.toggle('hide', !ac); d.textContent = ac ? 'Yolu geç ⏭' : 'Konuşmayı geç ⏭'; };
   const izle = (H, nerede, [dx, dy, dz] = [-1, 2.4, 9.5]) => H.surekli(() => { const p = nerede(); if (p) H.kam([p.x + dx, p.y + dy, p.z + dz], [p.x, p.y + 1, p.z], 3); });
 
   HO.yuru = async (H, yol, { kim, hiz = 3, kam } = {}) => { const L = kim || gor(H), son = L.map(k => { const y = (H._yer || {})[k], q = H.kisi[k]; return y ? { p: V3(y[0], y[3] || 0, y[1]), a: (y[2] || 0) * PI / 180 } : { p: q.yer.clone(), a: q.hyon }; }), P = yol.map(([x, z, y = 0]) => V3(x, y, z)); if (H.sariyor || !P.length) { L.forEach((k, i) => { const q = H.kisi[k]; q.a.visible = true; q.yol = null; q.yer.copy(son[i].p); q.hyon = q.yon = son[i].a; H._kisiKare(q, 0); }); return; }
@@ -23,12 +23,12 @@
     L.forEach((k, i) => { const q = H.kisi[k]; q.a.visible = !dik || !i; q.yer.copy(P[0]).addScaledVector(y0, dik ? 0 : -i * .85); q.hyon = q.yon = Math.atan2(-y0.z, y0.x); q.yol = null; H._kisiKare(q, 0); });
     await HO.perde(H); const dur = izle(H, () => { const o = V3(); L.forEach(k => o.add(H.kisi[k].yer)); return o.multiplyScalar(1 / L.length); }, kam); dugme(H, true); const esk = H._hz;
     await Promise.all(L.map((k, i) => (dik && i ? H.bekle(i * .9) : Promise.resolve()).then(() => H.soz(r => { const q = H.kisi[k]; q.a.visible = true; q.yol = P.slice(1).map(p => p.clone()).concat([son[i].p.clone()]); q.hiz = hiz; q.var = r; if (i) q.yol.unshift(P[0].clone()); }))));
-    dur(); dugme(H, false); H._hz = esk; L.forEach((k, i) => { H.kisi[k].hyon = son[i].a; }); };
+    dur(); dugme(H, false); if (!H._yolcu) H._hz = esk; L.forEach((k, i) => { H.kisi[k].hyon = son[i].a; }); };
 
   HO.bin = async (H, a, yol, o = {}) => { const P = yol.map(p => V3(...p)), bas = p => { a.position.copy(p); }, U = [0]; for (let i = 1; i < P.length; i++) U.push(U[i - 1] + P[i].distanceTo(P[i - 1])); const top = U[U.length - 1], yer = u => { let i = 1; while (i < P.length - 1 && u > U[i]) i++; return P[i - 1].clone().lerp(P[i], Math.max(0, Math.min(1, (u - U[i - 1]) / (U[i] - U[i - 1] || 1)))); };
     (o.gizli || []).forEach(k => H.gizle(k)); const otur = () => { for (const k in o.yolcu || {}) { const [x, y, z, d = 0] = o.yolcu[k], q = H.kisi[k], c = Math.cos(a.rotation.y), s = Math.sin(a.rotation.y); q.a.visible = true; q.yol = null; q.yer.set(a.position.x + x * c + z * s, a.position.y + y, a.position.z - x * s + z * c); q.hyon = q.yon = a.rotation.y + d; H._kisiKare(q, 0); } };
     if (H.sariyor) { bas(P[P.length - 1]); if (o.kare) o.kare(1, top); return; } bas(P[0]); otur(); if (o.kare) o.kare(0, 0); await HO.perde(H); const dur = izle(H, () => a.position, o.kam || [-1.5, 2.6, 12]), lp = o.ses === null ? null : FZ.loopSnd(o.ses || 'engine'); dugme(H, true); const esk = H._hz; if (lp) lp.set(.07, .3);
-    await H.canlandir(o.sure || Math.max(2.5, top / 5), k => { const u = top * (o.sabit ? k : yum(k)); bas(yer(u)); otur(); if (o.kare) o.kare(k, u); }); if (lp) lp.stop(); dur(); dugme(H, false); H._hz = esk; };
+    await H.canlandir(o.sure || Math.max(2.5, top / 5), k => { const u = top * (o.sabit ? k : yum(k)); bas(yer(u)); otur(); if (o.kare) o.kare(k, u); }); if (lp) lp.stop(); dur(); dugme(H, false); if (!H._yolcu) H._hz = esk; };
 
   HO.gel = (H, k, x, z, aci, y = 0, n) => { if (H.sariyor || H.hizli) return H.koy(k, x, z, aci, y); n = n || [x + 7, z + 1.4, y]; H.koy(k, n[0], n[1], 180, n[2] === undefined ? y : n[2]); const q = H.kisi[k]; q.yol = [V3(x, y, z)]; q.hiz = 3.2; q.var = () => { q.hyon = aci * PI / 180; }; };
 
@@ -36,7 +36,7 @@
   HO.yolDuz = async (H, b) => { const { M, i, hepsi } = b.mekan, k = M.koseler[i], j = i ? i - 1 : -1, W = p => [p[0] - k[0], p[1] - k[2], (p[2] || 0) - k[1]]; let L;
     if (j < 0 || !M.koseler[j]) L = [M.giris ? W(M.giris) : [-8, 5.2, 0]]; else { const e = M.koseler[j], t = hepsi[j].yer.teneke; L = [W([e[0] + t[0], e[2] + t[1], e[1] + (t[3] || 0)])]; } if (M.ara && M.ara[i]) L.push(...M.ara[i].map(W)); await HO.yuru(H, L); };
 
-  HO.yolculuk = async (H, b, o) => { const f = b.yol || b.mekan && b.mekan.M.yol && b.mekan.M.yol[b.mekan.i]; if (f) return f(H, o); if (b.mekan) return HO.yolDuz(H, b); };
+  HO.yolculuk = async (H, b, o) => { const f = b.yol || b.mekan && b.mekan.M.yol && b.mekan.M.yol[b.mekan.i]; H._yolcu = true; /* “Yolu geç” yolculuğun tamamını geçer */ try { if (f) await f(H, o); else if (b.mekan) await HO.yolDuz(H, b); } finally { H._yolcu = false; H._hz = false; } };
 
   // ---------- yolcular ve giysiler ----------
   const RENK = { ece: [0xdb2777, true, .9], can: [0x2563eb, false, .93] };
