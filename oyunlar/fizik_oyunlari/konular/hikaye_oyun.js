@@ -45,6 +45,12 @@
   /** Birim boylu silindiri iki nokta arasına gerer (ip, halat, tel) */
   const Y1 = V3(0, 1, 0), f_ = V3(); HO.ger = (m, a, b) => { f_.subVectors(b, a); const L = f_.length() || 1e-4; m.position.addVectors(a, b).multiplyScalar(.5); m.scale.y = L; m.quaternion.setFromUnitVectors(Y1, f_.multiplyScalar(1 / L)); };
   HO.ip = (g, renk = 0xe7d3a3, r = .022) => { const m = K(g, S(r, r, 1, 8), Std(renk, 0, .9)); m.userData.oynar = true; return m; };
+  /** Üzerine çizilen ışıklı tahta: a.ciz((c, en, boy) => …) */
+  HO.tahta = (g, w, h, x, y, z, ciz, nokta = 200) => { K(g, B(w + .1, h + .1, .05), MT.koyu(), x, y, z - .035).userData.oynar = true; return HK.pano(g, w, h, x, y, z, ciz || ((c, e, b) => { c.fillStyle = '#0b1220'; c.fillRect(0, 0, e, b); }), { isik: 1, oynar: true, nokta }); };
+  /** Kitaplardaki gibi yüklü küre: (+) kırmızı, (−) mavi, üstünde işareti */
+  HO.yuk = (g, isaret, r = .25, yazi) => { const a = G(g); K(a, Ku(r, 30, 22), Std(isaret > 0 ? 0xdc2626 : 0x1d4ed8, .15, .3)); const m = new T.MeshBasicMaterial({ color: 0xffffff }); K(a, B(r * .8, r * .17, r * .1), m, 0, 0, r * .97); if (isaret > 0) K(a, B(r * .17, r * .8, r * .1), m, 0, 0, r * .97); if (yazi) HO.plaket(a, yazi, Math.max(.6, r * 2.4), .3, 0, -r - .24, 0, '#ffffff'); a.traverse(q => { q.userData.oynar = true; }); return a; };
+  /** Eksi – gösterge – artı – dene düğmeleri */
+  HO.artiEksi = (ad, eksi, arti, git) => [{ id: 'e', ad: eksi }, { g: 'g', ad }, { id: 'a', ad: arti }, { id: 'b', ad: git, ana: 1 }];
   /** Bombeli kapaklı, demir kuşaklı sandık (tabanı y = 0, en 1) */
   HO.sandik = (g, s = 1) => { const a = G(g), i = G(a); i.scale.setScalar(s); const t = MT.ahsap(), d = MT.pirinc(); K(i, B(1, .42, .62), t, 0, .21, 0); K(i, new T.CylinderGeometry(.31, .31, 1, 22, 1, false, 0, PI), t, 0, .42, 0, 0, 0, PI / 2).rotation.set(0, 0, PI / 2); for (const x of [-.36, 0, .36]) { K(i, B(.07, .44, .65), d, x, .215, 0); const q = K(i, new T.CylinderGeometry(.325, .325, .07, 22, 1, false, 0, PI), d, x, .42, 0); q.rotation.set(0, 0, PI / 2); } K(i, B(.16, .18, .05), d, 0, .42, .33); K(i, S(.03, .03, .03, 12), MT.siyah(), 0, .42, .36, PI / 2); HIZ.duzle(i); a.traverse(q => { q.userData.oynar = true; }); return a; };
   /** Palmiyeler: [[x, z]…] */
