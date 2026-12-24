@@ -92,7 +92,7 @@
     uzan(id, nokta, i = 1) { const k = this.kisi[id]; if (!k.a.kollar) return; if (!nokta) { k.elde = false; const q = k.a.kollar[i]; q.rotation.set(0, 0, 0); q.scale.set(1, 1, 1); q.dn.scale.set(1, 1, 1); q.dn.rotation.x = -q.yan * .07; q.alt.rotation.set(0, 0, .16); return; } k.elde = true; this._kisiKare(k, 0); FZ.koluUzat(k.a, i, V3(...nokta)); }
 
     // ---------- konuşma ----------
-    soyle(id, metin) { const k = this.kisi[id] || this.D.sesler[id]; if (this.hizli) return Promise.resolve(); this.konusan = id; this.mesaj(''); this.$('#hkGec').classList.remove('hide'); this.$('#hkUst').style.zIndex = 5;
+    soyle(id, metin) { const k = this.kisi[id] || this.D.sesler[id]; if (this.hizli) return Promise.resolve(); if (k && k.a && k.a.hale) FZ.HK.selektor(k.a, metin); this.konusan = id; this.mesaj(''); this.$('#hkGec').classList.remove('hide'); this.$('#hkUst').style.zIndex = 5;
       return this.soz(r => { const e = el(`<div id="hkKonus" style="--r:${k.renk}"><b class="kim">${k.ad}</b><span></span><button class="son">Devam ▶</button></div>`, this.kok), s = e.querySelector('span'), duz = metin.split(/(<[^>]+>)/).flatMap(q => q[0] === '<' ? [q] : [...q]); let n = 0, son = 0;
         const bit = () => { clearInterval(z); e.remove(); this._gec = null; this.konusan = null; this.$('#hkGec').classList.add('hide'); r(); };
         const z = setInterval(() => { if (this.kapali) return clearInterval(z); if (CTL.dur) return; n = Math.min(duz.length, n + 2); s.innerHTML = duz.slice(0, n).join(''); if (n - son > 7 && n < duz.length) { son = n; tone((k.ses || 500) * (.92 + (n * 37 % 17) / 100), .045, { type: k.dalga || 'triangle', vol: .035 }); } if (n >= duz.length) { clearInterval(z); this.konusan = null; } }, 34);

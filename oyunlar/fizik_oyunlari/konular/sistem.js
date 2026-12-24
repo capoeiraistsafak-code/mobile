@@ -23,6 +23,7 @@
   B('takma', FZ.TAKMA, 'takma.js', 'laboratuvarda takma, bağlama, çözme', ['kur']);
   B('serbest', FZ.SERBEST, 'serbest.js', 'serbest laboratuvar masası', ['kapat', 'ac']);
   B('hikaye', FZ.HIKAYE, 'hikaye.js', 'bulmacalı serüven oyunları', ['ekle', 'kapat', 'yildiz']);
+  B('teneke', FZ.TENEKE, 'teneke_anlatim.js', 'laboratuvarda deneyin yapılışını gösterir', ['ekle', 'basla', 'kapat']);
   B('guvenlik', window.GUVENLIK, 'guvenlik.js', 'şifre ve cihaz kaydı', ['giris']);
   B('ekranKilidi', window.EKRANKILIT, 'ekran_kilidi.js', 'ekran döndürme kilidi', ['bagla']);
   B('donanim', window.DONANIM, 'donanim.js', 'hangi iş hangi donanımda', ['yuzey', 'boya', 'degisti']);

@@ -150,6 +150,23 @@ Her konuda 5 düğme vardır: **Konu anlatımı · Hikâye (hikâyesi yazılmı�
   - **🎢 Hız treni masası** (AYT Çembersel Hareket; `konular/pist.js` yalnız hesap, `konular/s_hiztreni.js` çizim, malzeme, kamera; masa kodu `hiztreni`): ray biçimi (tepe ve döngü yüksekliği ayarlı, klotoid döngü) ile vagon hareketi metre–kg–saniye ile hesaplanır; 1 birim = 2 m. Vagonlar birbirine takılıp ayrılır; çözülen vagonlar ayrı trendir, değen trenler kenetlenir (momentum korunur). **Kamera yalnız bu masada özeldir:** **⌖ Ortala** treni ortada tutup izler (ekran döndürülse de izleme sürer), **🎯 Odakla** yoldaki trenin öndeki vagonunu yakından izler; bir vagona **1. şahıs kamerası** takılırsa o vagonun **ön sol koltuğundaki yolcunun gözünden**, **3. şahıs kamerası** takılırsa o vagonun arkasından gösterir (ekranı sürüklemek başı çevirir); yolcu 9 m ilerideki raya bakar, yol hep görünür, görüşü kapatan ön yolcular ve kemerleri gizlenir. Özel kamera, tren o karede yerini aldıktan **sonra** hesaplanır (önce hesaplanırsa göz koltuğun içine girer, ekran kararır). Başka sahne kendi kamerasını isterse aynı yol kullanılır: sahneye `kamOzel(mod, dt, dokunuldu)` yazılır (`{ l, p }`, `GRAFIK.KAMERA.birinci({…})` ya da `GRAFIK.KAMERA.ucuncu({…})`). Pist hesabı değişince enerji korunumu, döngüyü aşma sınırı ve uç ayarlar Node'da ölçülür.
 
 
+# 🤖 TENEKE MOTORU (yalnız Fizik Oyunları programı — deneyi robot gösterir)
+
+Laboratuvardaki **120 deneyin hepsinde**, föyün **"Deneyin yapılışı"** bölümünün en üstünde **"Teneke göstersin"** tuşu vardır. Basılınca robot Teneke gelir, örnek düzeneği kendisi kurar, **1-2 örnek ölçüm** alır ve adım adım, **yalnız yazıyla** anlatır (video ve seslendirme yok).
+- **Dosyalar:** `konular/teneke_anlatim.js` motor (`FZ.TENEKE`); `teneke_mek.js`, `teneke_elk.js`, `teneke_set.js` deneylerin adımları: `T.ekle('KOD1 KOD2', [['Anlatım', async t => {…}], …])`. İşlemlerin listesi motor dosyasının başındadır.
+- **Görünüş (onaylı, `kit_hikaye.js` `HK.teneke`; Hikâye'de de aynıdır):** kaplumbağa Vosvos farı gözler (çerçevesi ve öne çıkıntılı siperi **krom**; heyecan, sevinç, korkuda **iki kez selektör yapar**: `HK.selektor`), kafada tek araba anteni, **mavi-siyah ağız** (konuşunca cızırtılı ışık, susunca sakin çizgi), göğüste eski kazan basınç göstergesi, gri süpürge hortumu kollar (**sol: üçlü çengel, sağ: kerpeten**), altta beş tekerli amortisörlü döner sandalye ayağı.
+- **Konuşma:** çizgi roman **baloncuğunda** sözcük sözcük belirir (`#tgB`); düğmeler ve defter alttaki kutudadır (`#tgK`).
+- **El:** Teneke malzemeyi uzayan koluyla dolaptaki gözünden alır, üçlü çengeliyle taşır, yerine bırakır. `t.al`, `t.tut`, `t.sil`, `t.uc`, `t.tel` bunu kendiliğinden yapar; görünüm yalnız `_kol`/`_kolKur` içinde değişir.
+- **Ayrı canlandırma yapılmaz:** öğrencinin yaptığı işlemlerin aynısı gerçek hesapla yapılır. Öğrencinin masası kenara alınır, gösteri bitince (ya da kapatılınca) olduğu gibi geri gelir; gösteri yıldız ve föy işareti vermez.
+- **Anlatım:** kısa (en çok 225 harf), cevabı söylemez; bilinmeyen (X) malzeme kullanılmaz; son adım "Siz …" diye öğrenciye bırakılır. Önceki, Duraklat, Sonraki, hız ve Kapat düğmeleri bulunur. Uzun beklemeler `t.sar(sn)` ile hızlı ileri sarılır.
+- **Yeni deney eklenince** gösterisi de yazılır; yazılmayan deneyde tuş görünmez.
+
+
+# 🪶 HAFİFLETME MODÜLÜ (bütün programlarda)
+
+Kullanıcı **"hafifletme modülünü çalıştır / kullan"**, "sistemi hafiflet", "daha hafif yap", "hızlandır" dediğinde `.claude/skills/hafifletme/SKILL.md` okunur ve üzerinde çalışılan program ona göre hafifletilir: ölç → hafiflet → senkronizasyon → nesneye yönelik düzen (soyut sınıf, arayüz, kalıtım, kapsülleme, get/set) → grafik motoru → yeniden ölç. **Programın ana yapısı bozulmaz.** Fizik Oyunları'nda ayrıca ÇEKİRDEK, HIZ ve DONANIM kuralları geçerlidir.
+
+
 # 📚 HİKÂYE MOTORU (yalnız Fizik Oyunları programı — bulmacalı serüvenler)
 
 Hikâye modu, bulmaca çözdükçe ilerleyen, **başlangıcı, gelişmesi ve sonu olan** bir serüvendir. Akışı `konular/hikaye.js` içindeki **HikayeMotoru** (`FZ.HIKAYE`) yönetir; görüntü yine **aynı Grafik Motorundan** gelir, ayrı grafik sistemi kurulmaz.

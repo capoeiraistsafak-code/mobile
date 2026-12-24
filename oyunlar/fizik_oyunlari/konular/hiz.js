@@ -84,7 +84,7 @@
     _sabitTopla(kok) { const L = []; kok.traverse(o => { if (o.userData.sabit === true) L.push(o); }); L.forEach(o => { o.userData.sabit = 'toplandi'; this.duzle(o); }); }
     _birlesir(o) { const m = o.material, g = o.geometry; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.userData.oynar || Array.isArray(m) || m.transparent || m.vertexColors || m.isShaderMaterial || m.normalMap) return false;
       const A = g.attributes; return !!(A.position && A.normal && A.uv) && Object.keys(A).length === 3 && g.drawRange.count === Infinity; }
-    _anahtar(o) { const m = o.material; return [m.type, m.map && m.map.uuid, m.roughnessMap && m.roughnessMap.uuid, m.side, m.flatShading, m.roughness, m.metalness, m.shininess, m.specular && m.specular.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.toneMapped, m.envMapIntensity, m.onBeforeCompile === T.Material.prototype.onBeforeCompile ? 0 : m.uuid, o.renderOrder].join(); }
+    _anahtar(o) { const m = o.material; return [m.type, m.map && m.map.uuid, m.matcap && m.matcap.uuid, m.roughnessMap && m.roughnessMap.uuid, m.side, m.flatShading, m.roughness, m.metalness, m.shininess, m.specular && m.specular.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.toneMapped, m.envMapIntensity, m.onBeforeCompile === T.Material.prototype.onBeforeCompile ? 0 : m.uuid, o.renderOrder].join(); }
     birlestir(kap, liste) { const K = new Map(); (liste || kap.children.slice()).forEach(o => { if (o.parent !== kap || o.children.length || !this._birlesir(o)) return; const k = this._anahtar(o); if (!K.has(k)) K.set(k, []); K.get(k).push(o); });
       K.forEach(L => { if (L.length > 1) this._tek(kap, L); }); return kap; }
     _tek(kap, L) { const v = new T.Vector3(), nm = new T.Matrix3(); let nv = 0, ni = 0; L.forEach(o => { const g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; });
@@ -94,7 +94,7 @@
         const s = g.index ? g.index.count : p.count, al = i => a + (g.index ? g.index.getX(i) : i); for (let i = 0; i < s; i += 3) { I[b++] = al(i); I[b++] = al(ters ? i + 2 : i + 1); I[b++] = al(ters ? i + 1 : i + 2); } a += p.count; });
       const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(P, 3)); ge.setAttribute('normal', new T.BufferAttribute(N, 3)); ge.setAttribute('uv', new T.BufferAttribute(U, 2)); ge.setIndex(new T.BufferAttribute(I, 1)); let m = L[0].material;
       if (C) { ge.setAttribute('color', new T.BufferAttribute(C, 3)); m = m.clone(); m.color.setRGB(1, 1, 1); m.vertexColors = true; }
-      const t = new T.Mesh(ge, m); t.castShadow = L.some(o => o.castShadow); t.receiveShadow = L.some(o => o.receiveShadow); t.renderOrder = L[0].renderOrder; t.userData = Object.assign({}, L[0].userData);
+      const t = new T.Mesh(ge, m); t.castShadow = L.some(o => o.castShadow); t.receiveShadow = L.some(o => o.receiveShadow); t.renderOrder = L[0].renderOrder; t.userData = Object.assign({}, L[0].userData, { birlesik: true });
       L.forEach(o => { kap.remove(o); o.geometry.dispose(); }); kap.add(t); }
     /** İç içe gruplarıyla birlikte bütün sabit parçaları kap'ın altında toplar; saydam, çizgi, yazı ve oynar işaretli parçalar yerinde kalır */
     duzle(kap) { kap.updateWorldMatrix(true, true); const ters = kap.matrixWorld.clone().invert(), L = [];
