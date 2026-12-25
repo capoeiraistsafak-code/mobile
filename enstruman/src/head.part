@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Enstrüman Atölyesi</title>
+<meta name="claude:search" content="Türk ve batı enstrümanları için akort aleti, dokunarak çalınan enstrümanlar ve metronom, hepsi tek sayfada. Teller sap üzerinde görünür, dokununca ses verir, mikrofonla dinleyip arttır ya da azalt der; ibre görünümü de vardır. Metronomda bombeli kaydırmalı ölçü seçici, bateri, darbuka ve davul ritimleri bulunur. Tuner, metronome, virtual instruments, bağlama, gitar, klarnet, akordeon.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2b30;--pan:#103c42;--pan2:#174b52;--line:#2a636a;--ink:#effaf7;--mut:#a5c9c8;--acc:#62e3d0;--onacc:#05272a;--ok:#4be38a;--bad:#ff6257;--mid:#ffd257}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:12px;min-height:44px;padding:6px 14px;font-weight:600;touch-action:manipulation}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+button:focus-visible,select:focus-visible,input:focus-visible,.wheel:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--pan);padding:6px 10px;font-size:16px;max-width:100%}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) 0 env(safe-area-inset-left,0)}
+header{display:flex;gap:8px;padding:8px 10px;align-items:center}
+#pick{flex:1;margin-right:auto;display:flex;align-items:center;gap:10px;text-align:left;padding:4px 12px;max-width:440px}
+#pick span{flex:1;line-height:1.2;overflow:hidden}
+#pick b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pick small{white-space:nowrap;color:var(--mut);font-size:13px}
+.ic{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mini{white-space:nowrap;font-variant-numeric:tabular-nums;padding:6px 12px}
+.sq{width:46px;padding:0;display:grid;place-items:center;flex:none}
+main{position:relative;overflow:hidden}
+main>section{position:absolute;inset:0;display:flex;flex-direction:column;padding:0 10px 8px;gap:8px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--pan)}
+nav button{border-color:transparent;font-size:17px;min-height:48px}
+.row{display:flex;gap:8px;align-items:center}
+.row>select{flex:1}
+.seg{display:flex;background:var(--pan);border:1px solid var(--line);border-radius:12px;flex:none}
+.seg button{border:0;background:none;border-radius:11px;min-height:42px;padding:4px 12px}
+.seg button[aria-pressed=true]{background:var(--acc)}
+.stage{flex:1;position:relative;border-radius:16px;overflow:hidden;min-height:0;background:#07222680}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* akort */
+.read{background:var(--pan);border-radius:16px;padding:8px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px;align-items:center}
+.read .nt{font-size:42px;font-weight:800;line-height:1;min-width:2.1em}
+.read .nt sub{font-size:16px;font-weight:600;color:var(--mut);vertical-align:baseline}
+.read .vd{font-size:21px;font-weight:800;line-height:1.15}
+.read .ad{font-size:14px;color:var(--mut);line-height:1.25}
+.read .hz{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
+.read .hz b{display:block;font-size:20px;color:var(--ink)}
+.bar{grid-column:1/-1;height:14px;border-radius:7px;position:relative;margin-top:6px;background:linear-gradient(90deg,var(--bad),var(--mid) 32%,var(--ok) 46%,var(--ok) 54%,var(--mid) 68%,var(--bad));opacity:.9}
+.bar i{position:absolute;top:-4px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--bg);left:50%;transition:left .09s linear}
+#micB{font-weight:700}
+#micB.on{background:var(--bad);border-color:var(--bad);color:#2b0503}
+.msg{background:var(--pan2);border-radius:12px;padding:10px 14px;font-size:15px}
+.strs{display:flex;gap:6px;overflow-x:auto;padding:2px;flex:none}
+.strs button{flex:1 0 52px;min-height:58px;padding:4px 6px;line-height:1.15;font-size:19px}
+.strs small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.strs .ok{border-color:var(--ok);box-shadow:inset 0 -4px 0 var(--ok)}
+.edit{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.edit span{font-size:15px;color:var(--mut)}
+/* cal */
+.chips{display:flex;gap:6px;overflow-x:auto;flex:none;padding:2px}
+.chips button{flex:none;min-width:48px;padding:6px 12px}
+#calBar{flex:1;flex-wrap:wrap}
+#now{font-weight:800;font-size:24px;white-space:nowrap;color:var(--acc)}
+/* metronom */
+#t-met{overflow-y:auto;gap:12px;padding-bottom:20px;overscroll-behavior:contain}
+.mgrid{display:grid;gap:12px;width:100%;max-width:1180px;margin:0 auto}
+.card{background:var(--pan);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+.wheels{display:flex;justify-content:center;gap:12px;align-items:center}
+.wh{display:grid;gap:4px;justify-items:center;font-size:14px;color:var(--mut)}
+.wheel{position:relative;width:88px;height:212px;perspective:520px;overflow:hidden;border-radius:18px;touch-action:none;cursor:grab;background:linear-gradient(#04181b 0,#0c3237 22%,#1b5a62 50%,#0c3237 78%,#04181b 100%)}
+.wheel.w2{width:104px}
+.wheel div{position:absolute;left:0;right:0;top:50%;height:52px;margin-top:-26px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--ink);backface-visibility:hidden;will-change:transform,opacity;font-variant-numeric:tabular-nums}
+.wheel.sm div{font-size:23px}
+.wheel::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:60px;margin-top:-30px;border:3px solid var(--acc);border-radius:14px;pointer-events:none;box-shadow:0 0 18px #62e3d044}
+.slash{font-size:40px;font-weight:300;color:var(--mut)}
+#go{font-size:20px;min-height:60px;background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:800;flex:2}
+#go.on{background:var(--bad);border-color:var(--bad);color:#2b0503}
+.beats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.beats button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:19px;font-weight:700;background:var(--bg)}
+.beats button[data-a="2"]{border:3px solid var(--acc)}
+.beats button[data-a="0"]{opacity:.38}
+.beats button.on{background:var(--acc);color:var(--onacc);opacity:1}
+.beats button.on[data-a="2"]{background:var(--mid);border-color:var(--mid)}
+h2{font-size:18px;margin:0;font-weight:700}
+.note{font-size:14px;color:var(--mut);margin:0}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:15px}
+.fld input,.fld select{grid-column:1/-1}
+.fld output{color:var(--acc);font-weight:700}
+.gridw{overflow-x:auto;padding-bottom:6px}
+.pg{display:grid;gap:4px;width:max-content;min-width:100%}
+.pg button{min-height:34px;padding:0;border-radius:8px;background:var(--bg);border-color:#1d5057}
+.pg .nm{position:sticky;left:0;z-index:1;background:var(--pan2);font-size:13px;padding:0 8px;text-align:left;white-space:nowrap}
+.pg .b0{border-left:3px solid var(--line)}
+.pg .x{background:var(--acc);border-color:var(--acc)}
+.pg .p{filter:brightness(1.75)}
+/* pencereler */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:20px;width:min(680px,calc(100vw - 20px));max-height:88dvh;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#021113c0}
+.dh{display:flex;gap:8px;padding:12px;align-items:center;background:var(--pan)}
+.dh h2{flex:1}
+.dh input{flex:1;min-height:44px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 12px;-webkit-user-select:text;user-select:text}
+.db{overflow-y:auto;padding:12px;display:grid;gap:12px;overscroll-behavior:contain}
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.it{display:flex;gap:4px}
+.it>button:first-child{flex:1;display:flex;align-items:center;gap:10px;text-align:left;font-weight:600}
+.it .st{border-color:transparent;background:none;font-size:20px;color:var(--mut)}
+.it .st[aria-pressed=true]{color:var(--mid);background:none}
+@media(min-width:860px),(min-width:600px) and (max-height:520px){
+ .mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mgrid .wide{grid-column:1/-1}
+ #t-akort:not([hidden]){display:grid;grid-template-columns:minmax(280px,min(400px,46%)) minmax(0,1fr);grid-template-rows:repeat(5,auto) minmax(0,1fr)}
+ #t-akort>*{grid-column:1}#t-akort .stage{grid-column:2;grid-row:1/-1}
+ #t-akort .strs{flex-wrap:wrap;max-height:260px;overflow-y:auto}#t-akort .edit{align-self:start}
+}
+@media(max-width:480px){.seg button{padding:4px 9px}.wheel{width:74px}.wheel.w2{width:88px}.wheels{gap:6px}#mini{padding:6px 9px}.sq{width:44px}.read .nt{font-size:36px}}
+@media(max-height:520px){.read .nt{font-size:32px}.read{padding:4px 12px}main>section{gap:5px}#t-akort .strs{max-height:62px}nav button{min-height:40px}nav{padding-block:4px}header{padding-block:4px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <button id="pick" aria-haspopup="dialog"></button>
+ <button id="mini" aria-label="Metronomu başlat ya da durdur"></button>
+ <button id="setB" class="sq" aria-label="Ayarlar"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</header>
+<main>
+ <section id="t-akort">
+  <div class="row"><select id="tun" aria-label="Akort düzeni"></select><div class="seg" id="viewS"><button data-v="tel">Teller</button><button data-v="ibre">İbre</button></div></div>
+  <div class="read" aria-live="off"><div class="nt" id="rN">–</div><div><div class="vd" id="rV"></div><div class="ad" id="rA"></div></div><div class="hz" id="rH"></div><div class="bar" id="rB"><i id="rI"></i></div></div>
+  <div class="row"><button id="micB" style="flex:1">Mikrofonu aç, dinle</button><button id="autoB" aria-pressed="true">Teli kendi bulsun</button></div>
+  <div class="msg" id="micM" hidden></div>
+  <div class="stage"><canvas id="cvT" aria-label="Akort ekranı"></canvas></div>
+  <div class="strs" id="strs"></div>
+  <div class="edit" id="edit"></div>
+ </section>
+ <section id="t-cal" hidden>
+  <div class="row"><div class="row" id="calBar"></div><div id="now"></div></div>
+  <div class="chips" id="chords"></div>
+  <div class="stage"><canvas id="cvP" aria-label="Çalma ekranı"></canvas></div>
+ </section>
+ <section id="t-met" hidden>
+  <div class="mgrid">
+   <div class="card">
+    <div class="wheels">
+     <div class="wh"><div class="wheel" id="wN"></div>Vuruş</div><div class="slash">/</div>
+     <div class="wh"><div class="wheel" id="wD"></div>Birim</div>
+     <div class="wh"><div class="wheel w2" id="wB"></div>Hız</div>
+    </div>
+    <div class="row"><button id="go">Başlat</button><button id="tap" style="flex:1;min-height:60px">Hıza vur</button></div>
+    <div class="row"><button id="bm" class="sq" aria-label="Hızı azalt">−</button><input type="range" id="bR" min="20" max="300" aria-label="Hız"><button id="bp" class="sq" aria-label="Hızı arttır">+</button></div>
+    <p class="note" id="unit"></p>
+   </div>
+   <div class="card">
+    <div class="beats" id="beats"></div>
+    <p class="note">Vuruşa dokunun: kuvvetli (kalın çerçeve), normal, sessiz.</p>
+    <div id="grpW"><div class="chips" id="grp"></div></div>
+    <div class="seg" id="kind" style="justify-self:start"><button data-k="d">Davul</button><button data-k="e">Enstrüman</button><button data-k="b">Bip</button></div>
+    <div id="src" style="display:grid;gap:10px"></div>
+    <label class="fld">Metronom sesi<output id="vO"></output><input type="range" id="mv" min="0" max="100"></label>
+   </div>
+   <div class="card wide" id="patC">
+    <h2>Ritim</h2>
+    <div class="chips" id="pres"></div>
+    <div class="gridw"><div class="pg" id="pg"></div></div>
+    <p class="note">Karelere dokunarak ritmi değiştirebilirsiniz. Satırın adına dokunursanız o sesi duyarsınız.</p>
+   </div>
+  </div>
+ </section>
+</main>
+<nav role="tablist"><button role="tab" data-t="akort">Akort</button><button role="tab" data-t="cal">Çal</button><button role="tab" data-t="met">Metronom</button></nav>
+</div>
+<dialog id="dL" aria-label="Enstrüman listesi"><div class="dh"><input id="ara" type="search" placeholder="Enstrüman ara" aria-label="Enstrüman ara"><button data-x>Kapat</button></div><div class="db" id="lst"></div></dialog>
+<dialog id="dS" aria-label="Ayarlar"><div class="dh"><h2>Ayarlar</h2><button data-x>Kapat</button></div><div class="db" id="sets"></div></dialog>
