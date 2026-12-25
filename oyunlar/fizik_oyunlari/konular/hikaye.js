@@ -111,9 +111,9 @@
     // ---------- konuşma ----------
     soyle(id, metin) { const k = this.kisi[id] || this.D.sesler[id]; if (this._durak() || this.hizli) return Promise.resolve(); if (k && k.a && k.a.hale) FZ.HK.selektor(k.a, metin); if (k && k.a) JEST.basla(k.a, metin); this.konusan = id; this.mesaj(''); this.$('#hkGec').classList.remove('hide'); this.$('#hkUst').style.zIndex = 5;
       return this.soz(r => { const e = el(`<div id="hkKonus" style="--r:${k.renk}"><b class="kim">${k.ad}</b><span></span><button class="son">Devam ▶</button></div>`, this.kok), s = e.querySelector('span'), duz = metin.split(/(<[^>]+>)/).flatMap(q => q[0] === '<' ? [q] : [...q]); let n = 0, son = 0;
-        const bit = () => { clearInterval(z); e.remove(); this._gec = null; this.konusan = null; this.$('#hkGec').classList.add('hide'); r(); };
-        const z = setInterval(() => { if (this.kapali) return clearInterval(z); if (CTL.dur) return; n = Math.min(duz.length, n + 2); s.innerHTML = duz.slice(0, n).join(''); if (n - son > 7 && n < duz.length) { son = n; tone((k.ses || 500) * (.92 + (n * 37 % 17) / 100), .045, { type: k.dalga || 'triangle', vol: .09 }); } if (n >= duz.length) { clearInterval(z); this.konusan = null; } }, 34);
-        s.innerHTML = ''; this._gec = bit; e.onclick = () => { if (n < duz.length) { n = duz.length; s.innerHTML = metin; } else { SFX.click(); bit(); } }; }); }
+        const bit = () => { clearInterval(z); YAZISES.bitir('hikaye'); e.remove(); this._gec = null; this.konusan = null; this.$('#hkGec').classList.add('hide'); r(); };
+        const z = setInterval(() => { if (this.kapali) { YAZISES.bitir('hikaye'); return clearInterval(z); } if (CTL.dur) return YAZISES.bitir('hikaye'); if (!this.sariyor) YAZISES.basla('hikaye'); n = Math.min(duz.length, n + 2); s.innerHTML = duz.slice(0, n).join(''); if (n - son > 3 && n < duz.length) { son = n; YAZISES.tus(); } if (n >= duz.length) { clearInterval(z); YAZISES.bitir('hikaye'); this.konusan = null; } }, 34);
+        s.innerHTML = ''; this._gec = bit; e.onclick = () => { if (n < duz.length) { n = duz.length; s.innerHTML = metin; YAZISES.bitir('hikaye'); } else { SFX.click(); bit(); } }; }); }
     /** Bulmaca sürerken görünen kısa söz; oyunu durdurmaz */
     mesaj(m, kim = 'Teneke', iyi) { this._hm = false; const e = this.$('#hkMesaj'); clearTimeout(this._mz); e.classList.toggle('hide', !m); e.classList.toggle('y', !!iyi); if (m) { e.innerHTML = `<b>${kim}:</b> ${m}`; this._mz = setTimeout(() => e.classList.add('hide'), 9000); } }
     gorev(m, ust = 'BULMACA') { this.$('#hkGorev').innerHTML = m ? `<small>${ust}</small>${m}` : ''; }
@@ -129,9 +129,9 @@
     _ipucu() { const B = this.B; if (!B) return; const L = typeof B.ipucu === 'function' ? B.ipucu() : B.ipucu; this.mesaj(L[Math.min(B.ip, L.length - 1)] + (L.length > 1 ? ` <small style="opacity:.7">(${L.length} ipucundan ${Math.min(B.ip + 1, L.length)}.)</small>` : '')); B.ip++; tone(740, .12, { type: 'square', vol: .04 }); }
 
     // ekran ↔ sahne
-    px(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1920 / r.width, y: (e.clientY - r.top) * 1080 / r.height }; }
-    ekran(v) { p_.copy(v).applyMatrix4(this.g.matrixWorld).project(cam); return { x: (p_.x + 1) * 960, y: (1 - p_.y) * 540, on: p_.z < 1 }; }
-    duzlem(p, n, w) { nd.set(p.x / 960 - 1, 1 - p.y / 540); isin.setFromCamera(nd, cam); dz.setFromNormalAndCoplanarPoint(n, w); return isin.ray.intersectPlane(dz, V3()); }
+    px(e) { return EKRAN.px(e); }
+    ekran(v) { p_.copy(v).applyMatrix4(this.g.matrixWorld).project(cam); return { x: EKRAN.x(p_), y: EKRAN.y(p_), on: p_.z < 1 }; }
+    duzlem(p, n, w) { EKRAN.nd(p, nd); isin.setFromCamera(nd, cam); dz.setFromNormalAndCoplanarPoint(n, w); return isin.ray.intersectPlane(dz, V3()); }
     etiket(html, v, sinif = '') { const e = { v, h: html, d: el(`<div class="hkE ${sinif}">${html}</div>`, this.kok), yaz: h => { if (h !== e.h) { e.h = h; e.d.innerHTML = h; e.w = 0; } }, sil: () => { e.d.remove(); const i = this.etk.indexOf(e); if (i >= 0) this.etk.splice(i, 1); } }; this.etk.push(e); return e; }
     _etiket() { for (const e of this.etk) { const p = this.ekran(typeof e.v === 'function' ? e.v() : e.v); if (!e.w) { e.w = e.d.offsetWidth; e.yk = e.d.offsetHeight; } e.d.style.transform = p.on && !e.gizli ? `translate(${(p.x - e.w / 2).toFixed(1)}px,${(p.y - e.yk / 2).toFixed(1)}px)` : 'translate(-4000px,0)'; } }
 

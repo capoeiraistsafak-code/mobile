@@ -93,8 +93,8 @@
         if (!gm.boundingBox) gm.computeBoundingBox(); _b.copy(gm.boundingBox).applyMatrix4(m.matrixWorld);
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, arka = false;
         for (let i = 0; i < 8; i++) { _v.set(i & 1 ? _b.max.x : _b.min.x, i & 2 ? _b.max.y : _b.min.y, i & 4 ? _b.max.z : _b.min.z).project(cam);
-          if (_v.z > 1) { arka = true; break; } const X = (_v.x + 1) / 2 * 1920, Y = (1 - _v.y) / 2 * 1080; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-        if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > 1920) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
+          if (_v.z > 1) { arka = true; break; } const X = EKRAN.x(_v), Y = EKRAN.y(_v); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+        if (arka || x1 - x0 > 1100 || y1 - y0 > 560 || x1 < 0 || x0 > EKRAN.W) return;   // zemin, havuz gibi büyük yüzeyler engel sayılmaz
         engel.push([x0, x1, y0, y1]); }); }
       const engel = cisimEngel.slice();
       for (const k in TAG) { const d = TAG[k]; if (!d._on || adT.includes(d) || +d.style.opacity < .05) continue; const x = parseFloat(d.style.getPropertyValue('--x')), y = parseFloat(d.style.getPropertyValue('--y')), w = olcu(d)._oe / 2, h = d._ob / 2; if (isFinite(x) && isFinite(y)) engel.push([x - w, x + w, y - h, y + h]); }
@@ -113,8 +113,8 @@
         const r = sp.ciz(o, L, Hs, S, adlar, dt) || { w: 6, h: 3 };
         FZ.etiketSonra(adKaldir);   // etiketler kamera güncellendikten sonra yerleşince çakışma giderilir
         // kamera: düzenek sığsın (sigdir: görüş açısına göre tam sığdır — 36° dikey, 16:9, sağdaki panel ekranın %40'ı); panel sağda olduğu için hedef biraz sağa (düzenek ekranın solunda) — yalnız boyut değişince
-        const key = L.length + '|' + Math.round(r.w * 2) + '|' + Math.round(r.h * 2);
-        if (key !== S._camKey) { S._camKey = key; const uz = sp.sigdir ? Math.max(r.w / .62, r.h / .44, 6) * 1.3 * (sp.uzak || 1) : Math.max(r.w + 3, r.h * 2.1 + 3) * (sp.uzak || 1.75), kx = S.panel ? uz * (sp.sigdir ? .25 : .22) : 0, cy = r.cy != null ? r.cy : r.h * .42;
+        const key = EKRAN.duzen + L.length + '|' + Math.round(r.w * 2) + '|' + Math.round(r.h * 2);
+        if (key !== S._camKey) { S._camKey = key; const uz = sp.sigdir ? Math.max(r.w / .62, r.h / .44, 6) * 1.3 * (sp.uzak || 1) : Math.max(r.w + 3, r.h * 2.1 + 3) * (sp.uzak || 1.75), kx = S.panel && !EKRAN.dik ? uz * (sp.sigdir ? .25 : .22) : 0, cy = r.cy != null ? r.cy : r.h * .42;
           const cx = (r.cx || 0) + kx; S._cam = [[cx, cy + r.h * .2 + 1.4 + (sp.yukari || 0) * uz, uz], [cx, cy, 0]]; S._camYeni = true; } },
       cam2: S => { if (!S._camYeni) return null; S._camYeni = false; return S._cam; },
       takip: () => false,

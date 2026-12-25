@@ -40,11 +40,11 @@
   // ===================== ORTAK OYUN KABUĞU =====================
   let ACIK = null;
   function kapat() { if (!ACIK) return; const a = ACIK; ACIK = null; a.kok.remove(); if (a.bitir) a.bitir(); }
-  const px = e => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 1920, y: (e.clientY - r.top) / r.height * 1080 }; };
+  const px = e => EKRAN.px(e);
   const isin = new THREE.Raycaster(), duzlem = new THREE.Plane(V3(0, 1, 0), 0), nd = new THREE.Vector2();
   /** Ekran noktasının tezgâh düzlemindeki (y = h) yeri */
-  function yer(e, h = 0) { const p = px(e); nd.set(p.x / 960 - 1, 1 - p.y / 540); isin.setFromCamera(nd, cam); duzlem.constant = -h; return isin.ray.intersectPlane(duzlem, V3()); }
-  const ekran = p => { const q = p.clone().project(cam); return { x: (q.x + 1) * 960, y: (1 - q.y) * 540 }; };
+  function yer(e, h = 0) { const p = px(e); EKRAN.nd(p, nd); isin.setFromCamera(nd, cam); duzlem.constant = -h; return isin.ray.intersectPlane(duzlem, V3()); }
+  const ekran = p => { const q = p.clone().project(cam); return { x: EKRAN.x(q), y: EKRAN.y(q) }; };
   /** K: { kod, seviyeler:[{ad, am, sure, kosul(), soru, ogren}], kur(sv), kosul(sv) } */
   function kabuk(S, M, K) { kapat(); ['board', 'qc', 'go', 'ozelPanel'].forEach(i => { const e = document.getElementById(i); if (e) e.classList.add('hide'); });
     S.panel = true; const kok = document.createElement('div'); kok.id = 'tz'; stage.appendChild(kok); const T = { kok, S, M, K, sv: 0, sure: 0, zarar: 0, tut: 0, bitti: false, bitir: K.bitir }; ACIK = T;

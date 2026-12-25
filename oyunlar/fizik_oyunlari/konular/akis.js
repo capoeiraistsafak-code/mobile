@@ -316,10 +316,10 @@
       if (hepsi.isEmpty()) return; if (!k.base) k.base = [CAM.gp.clone(), CAM.gl.clone()];
       let ana = 0; const ekle = o => { if (!o || !o.parent || !o.visible) return; const bb = new T.Box3().setFromObject(o), sz = bb.getSize(V3()); if (Math.max(sz.x, sz.y, sz.z) > 30) return; eylem.union(bb); ana = Math.max(ana, Math.max(sz.x, sz.y, sz.z)); };
       har.forEach(ekle); if (k.sonIzlenen && !har.has(k.sonIzlenen)) ekle(k.sonIzlenen);
-      const vf = cam.fov * Math.PI / 180, ty = Math.tan(vf / 2), tx = ty * cam.aspect, yon = k.base[0].clone().sub(k.base[1]).normalize();
+      const vf = cam.fov * Math.PI / 180, [gx, gy] = EKRAN.oran, ty = Math.tan(vf / 2) * gy, tx = Math.tan(vf / 2) * cam.aspect * gx, yon = k.base[0].clone().sub(k.base[1]).normalize();
       const sag = V3().crossVectors(Math.abs(yon.y) > 0.999 ? V3(0, 0, -1) : V3(0, 1, 0), yon).normalize(), yuk = V3().crossVectors(yon, sag);
       // güvenli alan: üst menü bandı ile alttaki oynatma şeridi arasında, yanlarda pay bırakılarak (ekran yarısı = 1)
-      const UST = 0.74, ALT = 0.66, YAN = 0.9;
+      const UST = EKRAN.dik ? 0.88 : 0.74, ALT = EKRAN.dik ? 0.88 : 0.66, YAN = 0.9;   /* dik düzende boş alan zaten bantların dışıdır */
       const sigdir = B => { const c = B.getCenter(V3()), p = V3(); let d = 1.5; let y0, y1, x0, x1;   // kutunun 8 köşesinin gerçek izdüşümü güvenli alana sığana kadar
         for (let t = 0; t < 24; t++) { y0 = x0 = 9; y1 = x1 = -9; let kotu = false;
           for (let i = 0; i < 8; i++) { p.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).sub(c); const z = d - p.dot(yon); if (z < 0.2) { kotu = true; break; } const X = p.dot(sag) / (z * tx), Y = p.dot(yuk) / (z * ty); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
@@ -335,17 +335,17 @@
       if (GAME.mode === 'game' && GAME.q && !GAME.q._onizle && this.faz !== 'once' && this.faz !== 'sonra' && (this.kamMod || 'odak') === 'odak' && !qc.classList.contains('hide') && !qc.classList.contains('kucuk') && !(typeof usrDegisti === 'function' && usrDegisti())) {
         const p = V3(), ck = this._soruCisim(); let x0, x1, y0, y1, olc = 1; const sar = yalnizSoru => { x0 = 1e9; x1 = -1e9; y0 = 1e9; y1 = -1e9;
         for (const id in TAG) { const d = TAG[id]; if (!d._p3 || !(+d.style.opacity >= 0.5) || !(d._op >= 0.5) || id === 'qlab' && !d.textContent || yalnizSoru && !/\?/.test(d.textContent) && !d.classList.contains('cvSak')) continue; p.copy(d._p3).project(cam); if (p.z > 1) continue;
-          const w = (Math.min(d.offsetWidth, 900) / 2 + 12) / olc, h = (d.offsetHeight / 2 + 10) / olc, x = (p.x + 1) * 960 + d._dx, y = (1 - p.y) * 540 + d._dy; x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - h); y1 = Math.max(y1, y + h); } };
+          const w = (Math.min(d.offsetWidth, 900) / 2 + 12) / olc, h = (d.offsetHeight / 2 + 10) / olc, x = EKRAN.x(p) + d._dx, y = EKRAN.y(p) + d._dy; x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - h); y1 = Math.max(y1, y + h); } };
         // etiketlerin boyu uzaklaşınca küçülmez: bulunan ölçekle iki kez daha hesaplanır
         for (let tur = 0; tur < 3; tur++) {
-        sar(false); if (x1 - x0 > Math.min(1900 / olc, 2500)) { const e = [x0, x1, y0, y1]; sar(true); if (!(x1 > x0)) [x0, x1, y0, y1] = e; }   // etiketler çok dağınıksa önce sorulan nicelik görünür
-        if (ck) { if (!(x1 > x0)) [x0, x1, y0, y1] = ck; else { const n = [Math.min(x0, ck[0]), Math.max(x1, ck[1]), Math.min(y0, ck[2]), Math.max(y1, ck[3])]; if ((n[1] - n[0]) * 0.4 < 1920 - qc.offsetWidth - 70 && n[3] - n[2] < 1700) [x0, x1, y0, y1] = n;   /* bütün düzenek sığmıyorsa sorulan nicelik öne alınır */ } }
-        if (x1 > x0) { const sagS = 1920 - 24 - qc.offsetWidth - 16, pan = bd && !bd.classList.contains('hide') && !bd.classList.contains('kucuk'), bx = pan ? 24 + bd.offsetWidth + 12 : 30, by = pan ? 142 + bd.offsetHeight + 12 : 160;
-          const dene = (L, T, R, B) => { const s = Math.max(0.4, Math.min(1, (R - L) / (x1 - x0), (B - T) / (y1 - y0))), c = (a, b, A, Z) => { const g = (a - 960) * s + 960, z = (b - 960) * s + 960; return g < A ? A - g : z > Z ? Z - z : 0; }, cy = (a, b, A, Z) => { const g = (a - 540) * s + 540, z = (b - 540) * s + 540; return g < A ? A - g : z > Z ? Z - z : 0; }; const X = c(x0, x1, L, R), Y = cy(y0, y1, T, B); return { s, x: X, y: Y, m: (1 - s) * 1500 + Math.abs(X) + Math.abs(Y) + 20 * (Math.max(0, (x1 - x0) * s - (R - L)) + Math.max(0, (y1 - y0) * s - (B - T))) }; };
-          const a = dene(bx, 160, sagS, 850), b = dene(30, by, sagS, 850), e = a.m <= b.m ? a : b; hx = e.x; hy = e.y; hs = e.s; olc = e.s; if (olc > 0.97) break; } else break; } }
+        sar(false); if (x1 - x0 > Math.min((EKRAN.W - 20) / olc, 2500)) { const e = [x0, x1, y0, y1]; sar(true); if (!(x1 > x0)) [x0, x1, y0, y1] = e; }   // etiketler çok dağınıksa önce sorulan nicelik görünür
+        if (ck) { if (!(x1 > x0)) [x0, x1, y0, y1] = ck; else { const n = [Math.min(x0, ck[0]), Math.max(x1, ck[1]), Math.min(y0, ck[2]), Math.max(y1, ck[3])]; if ((n[1] - n[0]) * 0.4 < EKRAN.W - (EKRAN.dik ? 0 : qc.offsetWidth) - 70 && n[3] - n[2] < 1700) [x0, x1, y0, y1] = n;   /* bütün düzenek sığmıyorsa sorulan nicelik öne alınır */ } }
+        if (x1 > x0) { const dik = EKRAN.dik, OX = EKRAN.W / 2, OY = EKRAN.H / 2, altS = dik ? qc.offsetTop - 24 : EKRAN.H - 230, sagS = EKRAN.W - 24 - (dik ? 0 : qc.offsetWidth + 16), pan = bd && !bd.classList.contains('hide') && !bd.classList.contains('kucuk'), bx = pan ? 24 + bd.offsetWidth + 12 : 30, by = pan ? 142 + bd.offsetHeight + 12 : 160;
+          const dene = (L, T, R, B) => { const s = Math.max(0.4, Math.min(1, (R - L) / (x1 - x0), (B - T) / (y1 - y0))), c = (a, b, A, Z) => { const g = (a - OX) * s + OX, z = (b - OX) * s + OX; return g < A ? A - g : z > Z ? Z - z : 0; }, cy = (a, b, A, Z) => { const g = (a - OY) * s + OY, z = (b - OY) * s + OY; return g < A ? A - g : z > Z ? Z - z : 0; }; const X = c(x0, x1, L, R), Y = cy(y0, y1, T, B); return { s, x: X, y: Y, m: (1 - s) * 1500 + Math.abs(X) + Math.abs(Y) + 20 * (Math.max(0, (x1 - x0) * s - (R - L)) + Math.max(0, (y1 - y0) * s - (B - T))) }; };
+          const a = dene(dik ? 20 : bx, dik ? 335 : 160, sagS, altS), b = dene(dik ? 20 : 30, dik ? 335 : by, sagS, altS), e = a.m <= b.m ? a : b; hx = e.x; hy = e.y; hs = e.s; olc = e.s; if (olc > 0.97) break; } else break; } }
       const u = 1 - Math.exp(-6 * Math.min(dt, 0.2)); k.x += (hx - k.x) * u; k.y += (hy - k.y) * u; k.s += (hs - k.s) * u;
       if (Math.abs(k.x) < 0.3 && Math.abs(k.y) < 0.3 && Math.abs(k.s - 1) < 0.001) return;
-      const W = 1920 / k.s, H = 1080 / k.s; cam.setViewOffset(1920, 1080, CAM.vo + 960 - W / 2 - k.x / k.s, 540 - H / 2 - k.y / k.s, W, H); }
+      EKRAN.pencere(cam, k); }
     // Sorunun geçtiği cisimler (zemin, uzun yol ve dekor hariç) ekranda nereyi kaplıyor: kartın ve panelin arkasında kalmasınlar
     _soruCisim() { const sc = this._sc; if (!sc || !sc.group || !GAME.M || sc.S !== GAME.M.S || document.body.classList.contains('sekilli')) return null; const T = FZ.THREE, now = performance.now(), Q = GAME.q;
       let c = this._skc; if (!c || c.Q !== Q || (c.n < 3 && now - c.t > 350)) { const L = [], S = V3(); sc.group.updateMatrixWorld(true);
@@ -353,7 +353,7 @@
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = new T.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.getSize(S); if (isFinite(S.x) && Math.max(S.x, S.y, S.z) < 12) L.push(b); });
         c = this._skc = { Q, L, t: now, n: c && c.Q === Q ? c.n + 1 : 1 }; }
       const p = V3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const b of c.L) { let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, kotu = false; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); if (p.z > 1) { kotu = true; break; } const x = (p.x + 1) * 960, y = (1 - p.y) * 540; a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
+      for (const b of c.L) { let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, kotu = false; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); if (p.z > 1) { kotu = true; break; } const x = EKRAN.x(p), y = EKRAN.y(p); a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
         if (kotu || a1 - a0 > 1500 || b1 - b0 > 900 || a1 < -350 || a0 > 2150 || b1 < -200 || b0 > 1250) continue; x0 = Math.min(x0, a0); x1 = Math.max(x1, a1); y0 = Math.min(y0, b0); y1 = Math.max(y1, b1); }
       return x1 > x0 ? [x0, x1, y0, y1] : null; }
     // Soru sırasında parlayan etiketler üst üste binmesin: çakışanlardan alttaki aşağı kaydırılır (sahne donmuşken çalışır, titreme olmaz)

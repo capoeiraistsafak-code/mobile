@@ -69,6 +69,17 @@ Bu projede 4 yardımcı ajan vardır (tanımlar ve çalışma kuralları: `.clau
 Ses motoru `index.html`'de "SES" bölümündedir (`tone`, `noise`, `SFX`, `loopSnd`); yalnız tarayıcıda üretilen efektlerdir. Tablet hoparlörü 100 Hz altını veremez: her efektte 150 Hz üstü bileşen bulunur. Genel yükseltme `SES_GUC`, patlamayı önleyen sınırlayıcı arkasındadır. `loopSnd` sesleri motor yenilenince kendiliğinden yeniden bağlanır. "Dene" motoru her basışta yeniden kurar, çıkışı ölçer ve sonucu yazar.
 
 
+**✍️ Yazı sesi** (`konular/yazi_sesi.js`, `YAZISES`): ekrana yazı yazılırken çıkan ses tek yerden. Varsayılan **kâğıda yazma** sesidir (kullanıcının soru videoları için gönderdiği kalem kaydı); Ayarlar'daki ◀ ▶ seçiciyle **hafif klavye** ya da **sessiz** seçilir. Hikâye konuşması, Teneke'nin baloncuğu ve el yazısı çözümler bunu kullanır; konuşurken bip sesi çıkarılmaz.
+
+
+# 📱 EKRAN UYUMU (yalnız Fizik Oyunları programı — telefon, tablet, bilgisayar tek program)
+
+Ekran boyu ve düzeni `konular/ekran_uyum.js` içindeki **`EKRAN`**'dan yönetilir. Sahne sabit 1920×1080 **değildir**: `EKRAN.W × EKRAN.H` ekranın kendi oranındadır, kenarda boşluk kalmaz. Üç düzen vardır (`#stage` sınıfı): **`genis`** (tablet, bilgisayar), **`kisa`** (telefon yatay: ince üst bant, iki sütun menü), **`dik`** (dik tutulan telefon ve tablet: sahne üstte, soru kartı altta, malzeme dolabı altta yatay şerit, Verilenler ve Föy sekmeyle açılır).
+- Kamera hesabı eski 1920×1080 başvuru çerçevesinde kalır; gerçek ekran onun üstünde bir penceredir. Üç boyutlu noktanın ekrandaki yeri **`EKRAN.nd(p, v)` / `EKRAN.x(v)` / `EKRAN.y(v)`**, dokunma noktası **`EKRAN.px(e)`** ile bulunur; yeni kodda 1920, 1080, 960, 540 sayıları **yazılmaz**.
+- Düzene özel biçim yalnız `ekran_uyum.js`'teki `.kisa` ve `.dik` kurallarına yazılır. Ekran dönünce `ekranuyum` olayı gönderilir.
+- **Her yeni ekran ya da panel** telefonda (360×640 dik, 740×340 yatay), tablette ve bilgisayarda görüntüyle denetlenir: `node oyunlar/araclar/tasma.js en boy pay toplam` bütün kartları açıp ekran dışına taşan ve birbirini örten kutuları yazar; temiz çıkmadan yayınlanmaz.
+
+
 # 🎬 AKIŞ MOTORU (sahne akışı tek yerden)
 
 Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/akis.js` içindeki **Akış Motoru** (`FZ.AKIS`) ile yönetilir. Kullanıcı "akış motoru" dediğinde değişiklik bu dosyada yapılır; konu dosyalarına tek tek dokunulmaz.
