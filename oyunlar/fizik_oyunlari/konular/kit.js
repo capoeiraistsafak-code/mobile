@@ -502,7 +502,7 @@
     // Biçim (arkası yumuşak, önü dik kabarma; uçlara doğru incelir; tepede ve ön yüzde köpük) bir kez hazırlanır. Dalga suyun üstünde
     // bütün halinde kayar, büyüyüp küçülür; biçimi hiç bozulmaz (sabit nokta ağı üzerinden kaydırılmadığı için titreme olmaz).
     // İşlemci her karede yalnız dalgaların yerini ve boyunu ayarlar; çizimi ekran kartı yapar.
-    const dGeo = (() => { const G = new THREE.PlaneGeometry(3.2, 2, 48, 28), P = G.attributes.position, R = new Float32Array(P.count * 4), c = new THREE.Color();   // yerel: x akıntı yönü (−1,6…1,6), y kıyıya dik (−1…1), z yukarı
+    const dGeo = (() => { const G = new THREE.PlaneGeometry(3.2, 2, ...(o.bol || [48, 28])), P = G.attributes.position, R = new Float32Array(P.count * 4), c = new THREE.Color();   // yerel: x akıntı yönü (−1,6…1,6), y kıyıya dik (−1…1), z yukarı
       const hf = (u, v) => { const ss = u < 0.25 ? 0.55 : 0.3, w = (u - 0.25) / ss, aa = Math.max(0, 1 - v * v); return Math.exp(-w * w) * aa ** 1.4 * (0.82 + 0.18 * Math.sin(4.3 * v + 1.2)); };
       let mx = 0; for (let i = 0; i < P.count; i++) mx = Math.max(mx, hf(P.getX(i), P.getY(i)));
       for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getY(i), h = hf(u, v) / mx; P.setZ(i, h);

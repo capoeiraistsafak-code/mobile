@@ -15,7 +15,7 @@
   /** Perde açılıp mekân bir an göründükten sonra sürer */
   HO.perde = H => H._perde || Promise.resolve();
   const dugme = (H, ac) => { H._yolda = ac; const d = H.$('#hkGec'); if (!d) return; d.classList.toggle('hide', !ac); d.textContent = ac ? 'Yolu geç ⏭' : 'Konuşmayı geç ⏭'; };
-  const izle = (H, nerede, [dx, dy, dz] = [-1, 2.4, 9.5]) => H.surekli(() => { const p = nerede(); if (p) H.kam([p.x + dx, p.y + dy, p.z + dz], [p.x, p.y + 1, p.z], 3); });
+  /* kam: [dx, dy, dz] ya da yere göre değişen kamera: p => [dx, dy, dz] */ const izle = (H, nerede, kam = [-1, 2.4, 9.5]) => H.surekli(() => { const p = nerede(), [dx, dy, dz] = p && typeof kam === 'function' ? kam(p) : kam; if (p) H.kam([p.x + dx, p.y + dy, p.z + dz], [p.x, p.y + 1, p.z], 3); });
 
   /** İki ayrı tempo vardır: rahat yürüyüş ya da koşu. Arası (yarı koşu) doğal durmadığından kullanılmaz */
   HO.tempo = h => h < 2.6 ? Math.min(h, 1.65) : Math.max(h, 2.8);

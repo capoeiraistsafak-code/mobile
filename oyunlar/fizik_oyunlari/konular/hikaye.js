@@ -120,13 +120,24 @@
     alt(html) { const a = this.$('#hkAlt'); a.innerHTML = html; return a; }
 
     // ---------- bulmaca ----------
-    async bulmaca(B, oyna) { this.hizli = false; if (this._durak()) { if (B.sarildi) B.sarildi(); else await oyna(this.B = { hata: 0, ip: 0 }); return; } this.B = Object.assign({ hata: 0, ip: 0 }, B); this.gorev(B.gorev, B.ad); this.$('#hkIpucu').classList.remove('hide'); this.bulmacada = true; await oyna(this.B); this.bulmacada = false; this.$('#hkIpucu').classList.add('hide'); this.gorev(''); this.alt(''); this.mesaj('');
+    async bulmaca(B, oyna) { this.hizli = false; if (this._durak()) { if (B.sarildi) B.sarildi(); else await oyna(this.B = { hata: 0, ip: 0 }); return; } this.B = Object.assign({ hata: 0, ip: 0 }, B); this.gorev(B.gorev, B.ad); this.$('#hkIpucu').classList.remove('hide'); this.bulmacada = true; if (!$('notlar').classList.contains('hide')) notAc(true); await oyna(this.B); this.bulmacada = false; this.$('#hkIpucu').classList.add('hide'); this.gorev(''); this.alt(''); this.mesaj('');
       const y = this.B.hata ? 0 : 1, i = this.bno; this.K.y[i] = Math.max(this.K.y[i] || 0, y); yazKayit(); this.bas = null; SFX.win(); try { fxDogru(); } catch (e) { /* konfeti kapalı */ }
       this.mesaj(y ? 'Doğru! İlk denemede çözdünüz, <b>1 yıldız</b> kazandınız!' : 'Doğru, bulmacayı çözdünüz! İlk denemede çözünce yıldız da gelir.', 'Teneke', true); await this.bekle(1.7); this.mesaj(''); }
     yanlis(m) { if (this.B) this.B.hata++; SFX.bad(); this.mesaj(m); this._hm = true; this.sars = .4; }
     /** Ekranda önceki yanlışın uyarısı kaldıysa siler (yeni deneme başlarken) */
     hataSil() { if (this._hm) this.mesaj(''); }
-    _ipucu() { const B = this.B; if (!B) return; const L = typeof B.ipucu === 'function' ? B.ipucu() : B.ipucu; this.mesaj(L[Math.min(B.ip, L.length - 1)] + (L.length > 1 ? ` <small style="opacity:.7">(${L.length} ipucundan ${Math.min(B.ip + 1, L.length)}.)</small>` : '')); B.ip++; tone(740, .12, { type: 'square', vol: .04 }); }
+    /** Oyunun bilgi kaydı (hikaye_bilgi.js): nasıl oynanır, ek bilgiler. Oyun başlamadıysa bölümün sıradaki oyunu */
+    _bilgi(ad) { return FZ.HO.BILGI && FZ.HO.BILGI[String(ad || '').split('·').pop().trim()] || {}; }
+    /** Teneke'ye sor: ilk basışta oyunun NASIL OYNANDIĞINI anlatır, sonraki basışlarda ipucu verir */
+    _ipucu() { const B = this.B; if (!B) return; const n = this._bilgi(B.ad).nasil, i = typeof B.ipucu === 'function' ? B.ipucu() : B.ipucu || [], L = n ? ['🎮 <b>Nasıl oynanır?</b> ' + n, ...i] : i, k = Math.min(B.ip, L.length - 1); this.mesaj(L[k] + (n && !k ? ' <small style="opacity:.7">(İpucu için bir daha sorun. Formüller Notlar’da.)</small>' : i.length > 1 ? ` <small style="opacity:.7">(${i.length} ipucundan ${k + (n ? 0 : 1)}.)</small>` : '')); clearTimeout(this._mz); this._mz = setTimeout(() => this.$('#hkMesaj').classList.add('hide'), 16000); B.ip++; tone(740, .12, { type: 'square', vol: .04 }); }
+
+    /** NOTLAR düğmesi: bu oyunu geçmek için gereken her şey (verilenler, yasa ve formüller, düşünme sırası). Sonucu yazmaz */
+    notlar() { this.$('#hkMesaj').classList.add('hide'); const D = this.D, i = Math.min(this.bno || 0, D.bolumler.length - 1), b = D.bolumler[i] || {}, s = (b.b && b.b.sayfa) || b.sayfa, B = this.bulmacada && this.B, X = this._bilgi(B ? B.ad : ''), nt = m => `<div class="nt-m"><div>${m}</div></div>`, bas = (m, r = '#fde047') => `<div class="nt-k" style="color:${r};margin-top:12px">${m}</div>`; let h = '';
+      if (B) { h += `<div class="nt-k">${B.ad} · VERİLENLER</div>` + nt(this.$('#hkGorev').innerHTML.replace(/<small>.*?<\/small>/, '')); const e = this.etk.filter(q => q.d.offsetWidth && /\d/.test(q.d.textContent) && !/\?/.test(q.d.textContent)).map(q => q.d.innerHTML); if (e.length) h += nt('Sahnede yazan değerler: ' + e.join(' &nbsp;·&nbsp; ')); } else h += `<div class="nt-k">BÖLÜM ${i + 1} · ${b.ad || ''}</div>` + nt('Bu bölümdeki oyunu geçmek için bilmeniz gerekenler aşağıda. Oyun başlayınca verilen değerler de buraya yazılır.');
+      const bil = X.bilgi || []; if (s || bil.length) h += bas('FİZİK YASASI VE FORMÜLLER') + (s ? nt(`<b>${s[0]}</b><br>${s[1]}`) : '') + bil.map(nt).join('');
+      if (B) { const L = typeof B.ipucu === 'function' ? B.ipucu() : B.ipucu || []; if (L.length) h += bas('ÇÖZÜM YOLU · ADIM ADIM') + L.map((m, k) => nt(`<b>${k + 1}.</b> ${m}`)).join(''); }
+      const es = D.bolumler.slice(0, i).map(q => (q.b && q.b.sayfa) || q.sayfa).filter(Boolean).reverse(); if (es.length) h += bas('ÖNCEKİ BÖLÜMLERDEN') + es.map(q => nt(`<b>${q[0]}</b><br>${q[1]}`)).join('');
+      return h + bas('GENEL') + (D.notlar || []).map(nt).join(''); }
 
     // ekran ↔ sahne
     px(e) { return EKRAN.px(e); }

@@ -118,7 +118,8 @@ button{font-family:inherit;cursor:pointer;border:none}
 .nt-ic{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 40px 22px 26px;scrollbar-color:#60a5fa #16213a}
 .nt-k{font:800 26px Inter;color:#93c5fd;margin:6px 0 8px;letter-spacing:.5px}
 .nt-m{display:flex;gap:14px;font:600 29px/1.42 Inter;color:#e5e7eb;padding:14px 0;border-bottom:2px solid #2f4a80}
-.nt-k+.nt-m{padding-top:6px}
+.tkv{display:block;font-size:.82em;color:#fde047;margin-top:2px;white-space:nowrap}.nt-k+.nt-m{padding-top:6px}.nt-m>div{min-width:0;overflow-wrap:break-word}
+.nt-m table{border-collapse:collapse;margin-top:8px}.nt-m td,.nt-m th{border:2px solid #2f4a80;padding:4px 16px;text-align:center}.nt-m th{color:#F5C400}
 .nt-m:last-child{border-bottom:none}
 .nt-m::before{content:"";flex:none;width:12px;height:12px;margin-top:14px;border-radius:50%;background:#F5C400}
 .nt-m b{color:#F5C400}.nt-m .o{color:#fb923c;font-weight:800}.nt-m .r{color:#f87171;font-weight:800}.nt-m .g{color:#4ade80;font-weight:800}.nt-m .p{color:#c084fc;font-weight:800}
@@ -457,7 +458,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
     <div id="sekmeler"><div id="duzey"><button data-d="lise">🎒 Lise</button><button data-d="uni">🎓 Üniversite</button></div><div id="sekme"></div></div>
     <div id="konular"><div style="grid-column:1/-1;text-align:center;padding:90px 0;font-size:34px;font-weight:800;color:#e2e8f0">Konular yükleniyor…</div></div>
     <div class="a-acik"><span><i style="background:#00E05A"></i>Hazır</span><span><i style="background:#FF1A1A"></i>Yakında</span></div>
-    <div class="m-logo"><i></i>Şafak Hoca · Fizik</div>
+    <div class="m-logo"><i></i><span>Şafak Hoca · Fizik<small class="tkv">📅 <span data-takvim></span></small></span></div>
     <button class="m-ayar" id="bAyar">⚙ Ayarlar</button>
     <button class="m-fs" id="bFs2">⛶ Tam ekran</button><button class="m-fs m-kl" id="bKil2"></button>
     <canvas id="konf"></canvas><div id="flas"></div>
@@ -492,7 +493,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
       <div class="bil">Doğru cevapta devam · Yanlışta önce çözüm · Sahneyi sürükleyip döndürün, tekerlek / iki parmakla yakınlaştırın</div>
       <div class="ks"><span><kbd>1</kbd>–<kbd>5</kbd> şık seç</span><span><kbd>Boşluk</kbd> devam</span><span><kbd>P</kbd> duraklat</span><span><kbd>F</kbd> odakla</span><span><kbd>O</kbd> ortala</span><span><kbd>K</kbd> kalem</span><span><kbd>L</kbd> lazer</span><span><kbd>S</kbd> silgi</span><span><kbd>N</kbd> notlar</span><span><kbd>↑</kbd><kbd>↓</kbd> kaydır</span><span><kbd>−</kbd><kbd>+</kbd> hız</span><span><kbd>M</kbd> ses</span></div>
     </div>
-    <div class="m-logo"><i></i>Şafak Hoca · Fizik</div>
+    <div class="m-logo"><i></i><span>Şafak Hoca · Fizik<small class="tkv">📅 <span data-takvim></span></small></span></div>
     <button class="m-fs" id="bSifir"><svg class="ysv" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg> Yıldızları sıfırla</button>
     <button class="m-fs" id="bFs">⛶ Tam ekran</button><button class="m-fs m-kl" id="bKil"></button>
     <div id="sifirSor" class="hide"><div class="ov-k" style="width:900px"><div class="ov-ic"><svg class="ysv" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z" fill="none" stroke="#F5C400" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="ov-b" style="font-size:52px">Bütün yıldızlar silinsin mi?</div>
@@ -2023,7 +2024,7 @@ function soruBilgi(M, Q) {   // konunun anlatım kartlarından soruyla en çok k
 // Kesirler (a/b → bölü çizgili) ve birimler: YAZIM MOTORU (konular/yazim.js)
 const kesirYaz = h => YZ(h); window.__kesirYaz = kesirYaz;
 function notIcerik() {
-  const M = GAME.M; if (!M) return '';
+  const M = GAME.M; if (!M) return ''; if (M.hikaye && FZ.HIKAYE.oyun) return FZ.HIKAYE.oyun.notlar();   // hikâye: o oyunu geçmek için gereken yasa, formül ve değerler
   const Q = GAME.q ? GAME.q.q : SON_Q; let h = '';
   if (M.ders) {
     const nt = m => `<div class="nt-m"><div>${m}</div></div>`, K = dersKartlari(M), son = K[K.length - 1];
@@ -2512,9 +2513,11 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/kit_hikaye.js"></script>
 <script src="konular/h_fizikgiris.js"></script>
 <script src="konular/hikaye_ortak.js"></script>
+<script src="konular/takvim.js"></script>
 <script src="konular/mekan.js"></script>
 <script src="konular/yolculuk.js"></script>
 <script src="konular/hikaye_oyun.js"></script>
+<script src="konular/doga.js"></script>
 <script src="konular/kit_lunapark.js"></script>
 <script src="konular/h_tyt_oyun.js"></script>
 <script src="konular/h_tyt_oyun2.js"></script>
@@ -2541,5 +2544,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/teneke_mek.js"></script>
 <script src="konular/teneke_elk.js"></script>
 <script src="konular/teneke_set.js"></script>
+<script src="konular/hikaye_bilgi.js"></script>
 <script src="konular/sistem.js"></script>
 </body></html>
