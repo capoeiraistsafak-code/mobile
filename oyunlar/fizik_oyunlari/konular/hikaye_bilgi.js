@@ -100,6 +100,9 @@
   y('KENETLENME', 'Kırmızı kızağın hızını seçin, “Kaydır”a basın.', `Yapışınca duracaklarsa toplam momentum sıfırdır: ${FM('m₁ · v₁ = m₂ · v₂')}`);
   y('CAM KUPA', 'Minder koyup alın, “Kupa gelsin”e basın.', `${FM(`F · x = ${F('1', '2')} m · v²`)} x, minderlerin toplam ezilme yoludur.`);
   y('BUZLU VADİ', 'Tepeyi topuzundan tutup yüksekliği ayarlayın, kızağı bırakın.', `${FM('m · g · h₁ = m · g · h₂ + F(s) · x')}`);
+  y('BUZ ÇATLAĞI', 'Grafikteki kırmızı topuzu yukarı aşağı çekip son 4 metredeki kuvveti ayarlayın, vinci çalıştırın.', `Grafiğin altındaki alan = yapılan iş. ${FM(`W = ${F('1', '2')} m · v²`)} (duruştan başlayan, sürtünmesiz)`, 'Önce gereken kinetik enerjiyi bulun, ilk bölümün alanını çıkarın, kalanı yola bölün.');
+  y('DONMUŞ KAPI', 'Kütüğü topuzundan tutup geri çekin; açı 30°, 37°, 45°, 53°, 60° değerlerine oturur. Sonra bırakın.', `${FM('h = L − L · cos θ')} ${FM('v² = 2 · g · h')}`, 'İp gerilmesi harekete dik olduğu için iş yapmaz; mekanik enerji korunur.', ACI);
+  y('KÖYE İNİŞ', 'Boncuk’u kızağın duracağı yere sürükleyin, kızağı bırakın. Levhalar yamacın dibinden uzaklığı yazar.', `${FM('m · g · h = k · m · g · x')}`, 'Her iki yanda da kütle olduğundan 40 kg bilgisi sonucu etkilemez.');
   y('YAYLI İNİŞ', 'Yayın sertliğini (k) seçin, paketi bırakın.', `Paket yay sıkışırken de alçalır: ${FM(`m · g · (h + x) = ${F('1', '2')} k · x²`)}`);
   y('TELESKİ MOTORU', 'Motorun gücünü seçin, “Çek”e basın.', `Sabit hızda ${FM('F = m · g · sin θ + F(s)')} ${FM('P(yararlı) = F · v')} ${FM(`verim = ${F('P(yararlı)', 'P(motor)')}`)}`, ACI);
   y('DEV TAHTEREVALLİ', 'Teneke’yi tahta üstünde sürükleyin; desteğe uzaklığı (d) etikette yazar. “Desteği çek”e basın.', `${FM('m₁ · g · d₁ = m₂ · g · d₂')}`);
