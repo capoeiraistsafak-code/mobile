@@ -6,17 +6,20 @@ function yaziKoy(b, k = '') { $('yazi').classList.toggle('gizli', !b); $('yb').t
 let bildT; function bildir(t) { $('bild').textContent = t; goster('bild', true); clearTimeout(bildT); bildT = setTimeout(() => goster('bild', false), 3800); }
 
 // ---------- tam ekran ----------
-const tamMi = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-async function tamAc() { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (tamMi()) return true; if (!f) return false; try { await f.call(d, { navigationUI: 'hide' }); return true; } catch (e) { return false; } }
-async function tamDegis() { SFX.cik(); if (tamMi()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (!await tamAc()) bildir('Bu tarayıcı tam ekranı açmıyor. Oyun, görünen alanın tamamını kullanıyor.'); }
+const APP = window.PopitApp || null;   // Android uygulamasında (APK) tam ekran, kilit ve ekranı açık tutma cihazın kendisine yaptırılır
+let appTam = true;
+const tamMi = () => APP ? appTam : !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function tamAc() { if (APP) { if (!appTam) { appTam = true; APP.tam(true); tamEtiket(); } return true; } const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (tamMi()) return true; if (!f) return false; try { await f.call(d, { navigationUI: 'hide' }); return true; } catch (e) { return false; } }
+async function tamDegis() { SFX.cik(); if (APP && appTam) { appTam = false; APP.tam(false); tamEtiket(); return; } if (tamMi()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (!await tamAc()) bildir('Bu tarayıcı tam ekranı açmıyor. Oyun, görünen alanın tamamını kullanıyor.'); }
 const IC_TAM = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', IC_KUC = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function tamEtiket() { const t = tamMi(); $('bTam').innerHTML = t ? IC_KUC : IC_TAM; $('bTam').title = t ? 'Tam ekrandan çık' : 'Tam ekran'; $('bTam').setAttribute('aria-label', $('bTam').title); boyut(); }
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, tamEtiket);
 
 // ---------- ekran kilidi: çocuk oyundan çıkamasın, ekran kararmasın ----------
 let uyanik = null;
-async function uyanikTut() { try { if (!uyanik && !document.hidden && navigator.wakeLock && MOD !== 'giris' && MOD !== 'mola') { uyanik = await navigator.wakeLock.request('screen'); uyanik.addEventListener('release', () => { uyanik = null; }); } } catch (e) {} }
+async function uyanikTut() { if (APP) { APP.acikTut(MOD !== 'giris' && MOD !== 'mola'); return; } try { if (!uyanik && !document.hidden && navigator.wakeLock && MOD !== 'giris' && MOD !== 'mola') { uyanik = await navigator.wakeLock.request('screen'); uyanik.addEventListener('release', () => { uyanik = null; }); } } catch (e) {} }
 function kilitle(v) {
+  if (APP) APP.kilit(v);
   kilitli = v; document.body.classList.toggle('kilitli', v); $('bKilit').setAttribute('aria-pressed', v); $('bKilit').title = v ? 'Kilidi açmak için 3 saniye basılı tutun' : 'Ekranı kilitle'; $('bKilit').setAttribute('aria-label', $('bKilit').title);
   $('bKilit').innerHTML = `<i class="hal"></i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="${v ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V7a4 4 0 0 1 7.6-1.7'}"/></svg>`;
   if (v) { uyanikTut(); tamAc().then(() => navigator.keyboard?.lock?.().catch(() => {})); try { history.pushState({ kilit: 1 }, ''); } catch (e) {} bildir('Ekran kilitlendi. Açmak için kilidi 3 saniye basılı tutun.'); } else { navigator.keyboard?.unlock?.(); bildir('Ekran kilidi açıldı.'); }
@@ -25,6 +28,9 @@ addEventListener('popstate', () => { if (kilitli) try { history.pushState({ kili
 document.addEventListener('pointerup', () => { if (kilitli && !tamMi()) tamAc(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { dur3B(); AU.ctx?.suspend?.(); } else { if (!panelAcik()) basla3B(); uyanikTut(); AU.ctx?.resume?.().catch(() => {}); } });
 addEventListener('keydown', e => { if (kilitli) { if (!$('bKilit').contains(document.activeElement) || !['Enter', ' ', 'Tab'].includes(e.key)) e.preventDefault(); return; } if (e.target.tagName === 'INPUT') return; if (e.key === 'f' || e.key === 'F') tamDegis(); if (e.key === 'Escape') { if (panelAcik()) panel(false); else if (MOD === 'oyun') menu(); } }, true);
+// Android geri düğmesi: kilitliyken hiçbir şey yapmaz, oyundan rafa döner, raftayken uygulamadan çıkar
+window.appGeri = () => { if (kilitli) return 'kal'; if (panelAcik()) { panel(false); return 'kal'; } if (MOD === 'oyun') { menu(); return 'kal'; } return 'cik'; };
+if (APP) $('kilitNot').textContent = 'Kilit açıkken ana ekran ve son uygulamalar hareketleri de durur. İlk seferde Android onay sorar, "Anladım" ya da "Tamam" deyin. Açmak için kilit simgesini 3 saniye basılı tutun.';
 // basılı tutma: çocuk yanlışlıkla açamasın
 function basili(id, sn, ok) { const b = $(id); let z = null; const bas = e => { if (z || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; if (e.key) e.preventDefault(); b.style.setProperty('--sn', sn() + 's'); b.classList.add('tut'); z = setTimeout(() => { birak(); b.uzun = true; ok(); }, sn() * 1000); }, birak = () => { clearTimeout(z); z = null; b.classList.remove('tut'); }; b.addEventListener('pointerdown', bas); b.addEventListener('keydown', bas); for (const n of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) b.addEventListener(n, birak); }
 
@@ -59,7 +65,7 @@ async function oyna(o, bas = 0) {
 }
 const SON = new Set();
 setInterval(() => { if (MOD === 'oyun' && !document.hidden && !panelAcik()) sure++; }, 1000);
-function mola() { kosu++; TUR.iptal?.(); temizle(); MOD = 'mola'; uyanik?.release?.(); document.body.dataset.mod = 'mola'; goster('bEv', false); goster('noktalar', false); goster('mola', true); yaziKoy(''); TUR = new Tur(); const g = yuz('uykulu'); g.scale.setScalar(Math.min(TUR.H * .3, TUR.W * .36)); TUR.ekle(g, 0, TUR.H * .16, .5); TUR.gel(g); TUR.salin(g); [7, 4, 0].forEach((y, i) => setTimeout(() => SFX.zil(y - 12, .2), i * 450)); }
+function mola() { kosu++; TUR.iptal?.(); temizle(); MOD = 'mola'; uyanik?.release?.(); if (APP) APP.acikTut(false); document.body.dataset.mod = 'mola'; goster('bEv', false); goster('noktalar', false); goster('mola', true); yaziKoy(''); TUR = new Tur(); const g = yuz('uykulu'); g.scale.setScalar(Math.min(TUR.H * .3, TUR.W * .36)); TUR.ekle(g, 0, TUR.H * .16, .5); TUR.gel(g); TUR.salin(g); [7, 4, 0].forEach((y, i) => setTimeout(() => SFX.zil(y - 12, .2), i * 450)); }
 basili('bDevam', () => 2, () => { sure = 0; goster('mola', false); menu(); });
 
 // ---------- boyut: telefon, tablet, bilgisayar, dik ve yatay ----------

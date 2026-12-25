@@ -18,14 +18,14 @@ body{font:600 17px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);user-sel
 .gizli{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:4px solid #2f2350;outline-offset:2px}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;touch-action:none}
 #tepe{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sa)) calc(10px + var(--sr)) 0 calc(10px + var(--sl));pointer-events:none;z-index:5}
 #tepe button{pointer-events:auto}
 .bos{flex:1}
 .y{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #0003;overflow:hidden}
 .y:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
 .y svg,#sekme svg{position:relative;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.hal{position:absolute;inset:0;background:#ffcf14;transform:scaleY(0);transform-origin:bottom}
+.hal{position:absolute;top:0;right:0;bottom:0;left:0;background:#ffcf14;transform:scaleY(0);transform-origin:bottom}
 .tut .hal{transform:none;transition:transform var(--sn) linear}
 #bKilit[aria-pressed=true]{background:var(--ink);color:#fff}
 #bKilit[aria-pressed=true] .hal{background:#1a9c4b}
@@ -42,12 +42,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ad{position:fixed;transform:translate(-50%,-22%);background:#fff;border-radius:14px;padding:3px 13px;min-height:44px;font-size:clamp(15px,min(4.1vw,3.6vh),22px);font-weight:800;line-height:1.1;box-shadow:0 3px 0 #0003;z-index:1}
 #sekme{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:clamp(3px,1.4vw,16px);padding:0 6px calc(6px + var(--sb));z-index:2}
 #sekme button{flex:0 1 110px;min-width:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px}
-#sekme span{display:grid;place-items:center;width:clamp(44px,min(13.5vw,11vh),70px);aspect-ratio:1;border-radius:50%;background:var(--r);color:#fff;border:4px solid #fff;box-shadow:0 4px 0 #0003;font-size:clamp(15px,4.4vw,22px)}
+#sekme span{display:grid;place-items:center;width:clamp(44px,min(13.5vw,11vh),70px);height:clamp(44px,min(13.5vw,11vh),70px);border-radius:50%;background:var(--r);color:#fff;border:4px solid #fff;box-shadow:0 4px 0 #0003;font-size:clamp(15px,4.4vw,22px)}
 #raf-harf span{color:#4a2c00!important}
 #sekme svg.d{fill:currentColor;stroke:none}
 #sekme em{font-style:normal;font-size:clamp(11.5px,3vw,16px);line-height:1;height:2em;display:grid;place-items:center;text-align:center;font-weight:800}
 #sekme button[aria-pressed=true] span{border-color:var(--ink);transform:translateY(-5px)}
-#giris,#mola{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:4;gap:6px}
+#giris,#mola{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:4;gap:6px}
 #giris h2,#mola h2{margin:0;font-size:clamp(46px,min(14vw,17vh),110px);line-height:1;font-weight:800;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 #giris p,#mola p{margin:0;font-size:clamp(20px,5vw,30px);font-weight:800;background:#fff;border-radius:20px;padding:4px 18px}
 #giris small{background:#fff;border-radius:14px;padding:2px 12px;font-size:16px}
@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #bBasla:disabled{background:#6b6480}
 #bDevam{font-size:19px;color:var(--ink);background:#fff;padding:8px 26px;isolation:isolate}#bDevam .hal{z-index:-1}
 #bild{position:fixed;top:calc(70px + var(--sa));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:#fff;border-radius:18px;padding:10px 18px;z-index:9;text-align:center;pointer-events:none}
-#panel{position:fixed;inset:0;background:#fbf9ff;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:8;user-select:text;-webkit-user-select:text}
+#panel{position:fixed;top:0;right:0;bottom:0;left:0;background:#fbf9ff;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:8;user-select:text;-webkit-user-select:text}
 .ic{max-width:760px;margin:0 auto;padding:calc(14px + var(--sa)) calc(18px + var(--sr)) calc(40px + var(--sb)) calc(18px + var(--sl))}
 .pbas{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#fbf9ff;padding:8px 0;z-index:1}
 #panel h2{margin:26px 0 4px;font-size:24px;line-height:1.1;font-weight:800}.pbas h2{margin:0!important}
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #panel a{color:#4527a0}
 fieldset{border:0;padding:0;margin:20px 0}legend,.alan{font-size:20px;font-weight:800;padding:0;margin:0 0 6px;display:block}
 .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.sec label{position:relative;cursor:pointer}.sec input{position:absolute;opacity:0;inset:0}
+.sec label{position:relative;cursor:pointer}.sec input{position:absolute;opacity:0;top:0;right:0;bottom:0;left:0}
 .sec span{display:block;height:100%;min-height:48px;padding:9px 14px;border-radius:16px;border:3px solid #ded6f3;background:#fff;font-weight:800}
 .sec small,.alan small{display:block;font-weight:600;font-size:14.5px;line-height:1.25}
 .sec input:checked+span{border-color:var(--mor);background:#ece5ff}.sec input:focus-visible+span{outline:4px solid var(--ink)}
@@ -107,7 +107,7 @@ fieldset{border:0;padding:0;margin:20px 0}legend,.alan{font-size:20px;font-weigh
     <label><input type="radio" name="hafif" value="2"><span>En hafif<small>Eski cihazlar için</small></span></label></div><p id="hafifSimdi"></p></fieldset>
   <fieldset><legend>Mola hatırlatması</legend><div class="sec"><label><input type="radio" name="mola" value="10"><span>10 dakika</span></label><label><input type="radio" name="mola" value="15"><span>15 dakika</span></label><label><input type="radio" name="mola" value="20"><span>20 dakika</span></label><label><input type="radio" name="mola" value="0"><span>Kapalı</span></label></div></fieldset>
   <label class="alan" for="sSes">Ses düzeyi</label><input id="sSes" type="range" min="0" max="100">
-  <h2>Ekran kilidi</h2><p>Kilit açıkken tam ekran ve ebeveyn düğmeleri kapanır, ekran kararmaz. Açmak için kilit simgesini 3 saniye basılı tutun. Telefonun ana ekran hareketini web sayfası engelleyemez. Onun için cihazın kendi özelliğini açın: Android'de "Uygulama sabitleme", iPhone ve iPad'de "Denetimli Erişim".</p>
+  <h2>Ekran kilidi</h2><p id="kilitNot">Kilit açıkken tam ekran ve ebeveyn düğmeleri kapanır, ekran kararmaz. Açmak için kilit simgesini 3 saniye basılı tutun. Telefonun ana ekran hareketini web sayfası engelleyemez. Onun için cihazın kendi özelliğini açın: Android'de "Uygulama sabitleme", iPhone ve iPad'de "Denetimli Erişim".</p>
   <h2>Oyun nasıl öğretiyor?</h2><ul class="kay">
     <li>Sayarken her nesneye bir kez dokunulur, sonunda "Hepsi üç tane" yazılır. Sayılar 1, 2, 3 ile başlar. <a href="https://modules.ilabs.uw.edu/module/early-numeracy/building-one-to-one-correspondence-skills" target="_blank" rel="noopener">Washington Üniversitesi I-LABS</a>, <a href="https://headstart.gov/school-readiness/article/supporting-early-math-learning-infants-toddlers" target="_blank" rel="noopener">Head Start</a></li>
     <li>Önce nesne, sonra renk söylenir: "Balon kırmızı". <a href="https://www.scientificamerican.com/article/a-simple-trick-helps-kids-learn-colors/" target="_blank" rel="noopener">Scientific American</a></li>
@@ -703,17 +703,20 @@ function yaziKoy(b, k = '') { $('yazi').classList.toggle('gizli', !b); $('yb').t
 let bildT; function bildir(t) { $('bild').textContent = t; goster('bild', true); clearTimeout(bildT); bildT = setTimeout(() => goster('bild', false), 3800); }
 
 // ---------- tam ekran ----------
-const tamMi = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-async function tamAc() { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (tamMi()) return true; if (!f) return false; try { await f.call(d, { navigationUI: 'hide' }); return true; } catch (e) { return false; } }
-async function tamDegis() { SFX.cik(); if (tamMi()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (!await tamAc()) bildir('Bu tarayıcı tam ekranı açmıyor. Oyun, görünen alanın tamamını kullanıyor.'); }
+const APP = window.PopitApp || null;   // Android uygulamasında (APK) tam ekran, kilit ve ekranı açık tutma cihazın kendisine yaptırılır
+let appTam = true;
+const tamMi = () => APP ? appTam : !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function tamAc() { if (APP) { if (!appTam) { appTam = true; APP.tam(true); tamEtiket(); } return true; } const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (tamMi()) return true; if (!f) return false; try { await f.call(d, { navigationUI: 'hide' }); return true; } catch (e) { return false; } }
+async function tamDegis() { SFX.cik(); if (APP && appTam) { appTam = false; APP.tam(false); tamEtiket(); return; } if (tamMi()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (!await tamAc()) bildir('Bu tarayıcı tam ekranı açmıyor. Oyun, görünen alanın tamamını kullanıyor.'); }
 const IC_TAM = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', IC_KUC = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function tamEtiket() { const t = tamMi(); $('bTam').innerHTML = t ? IC_KUC : IC_TAM; $('bTam').title = t ? 'Tam ekrandan çık' : 'Tam ekran'; $('bTam').setAttribute('aria-label', $('bTam').title); boyut(); }
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, tamEtiket);
 
 // ---------- ekran kilidi: çocuk oyundan çıkamasın, ekran kararmasın ----------
 let uyanik = null;
-async function uyanikTut() { try { if (!uyanik && !document.hidden && navigator.wakeLock && MOD !== 'giris' && MOD !== 'mola') { uyanik = await navigator.wakeLock.request('screen'); uyanik.addEventListener('release', () => { uyanik = null; }); } } catch (e) {} }
+async function uyanikTut() { if (APP) { APP.acikTut(MOD !== 'giris' && MOD !== 'mola'); return; } try { if (!uyanik && !document.hidden && navigator.wakeLock && MOD !== 'giris' && MOD !== 'mola') { uyanik = await navigator.wakeLock.request('screen'); uyanik.addEventListener('release', () => { uyanik = null; }); } } catch (e) {} }
 function kilitle(v) {
+  if (APP) APP.kilit(v);
   kilitli = v; document.body.classList.toggle('kilitli', v); $('bKilit').setAttribute('aria-pressed', v); $('bKilit').title = v ? 'Kilidi açmak için 3 saniye basılı tutun' : 'Ekranı kilitle'; $('bKilit').setAttribute('aria-label', $('bKilit').title);
   $('bKilit').innerHTML = `<i class="hal"></i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="${v ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V7a4 4 0 0 1 7.6-1.7'}"/></svg>`;
   if (v) { uyanikTut(); tamAc().then(() => navigator.keyboard?.lock?.().catch(() => {})); try { history.pushState({ kilit: 1 }, ''); } catch (e) {} bildir('Ekran kilitlendi. Açmak için kilidi 3 saniye basılı tutun.'); } else { navigator.keyboard?.unlock?.(); bildir('Ekran kilidi açıldı.'); }
@@ -722,6 +725,9 @@ addEventListener('popstate', () => { if (kilitli) try { history.pushState({ kili
 document.addEventListener('pointerup', () => { if (kilitli && !tamMi()) tamAc(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { dur3B(); AU.ctx?.suspend?.(); } else { if (!panelAcik()) basla3B(); uyanikTut(); AU.ctx?.resume?.().catch(() => {}); } });
 addEventListener('keydown', e => { if (kilitli) { if (!$('bKilit').contains(document.activeElement) || !['Enter', ' ', 'Tab'].includes(e.key)) e.preventDefault(); return; } if (e.target.tagName === 'INPUT') return; if (e.key === 'f' || e.key === 'F') tamDegis(); if (e.key === 'Escape') { if (panelAcik()) panel(false); else if (MOD === 'oyun') menu(); } }, true);
+// Android geri düğmesi: kilitliyken hiçbir şey yapmaz, oyundan rafa döner, raftayken uygulamadan çıkar
+window.appGeri = () => { if (kilitli) return 'kal'; if (panelAcik()) { panel(false); return 'kal'; } if (MOD === 'oyun') { menu(); return 'kal'; } return 'cik'; };
+if (APP) $('kilitNot').textContent = 'Kilit açıkken ana ekran ve son uygulamalar hareketleri de durur. İlk seferde Android onay sorar, "Anladım" ya da "Tamam" deyin. Açmak için kilit simgesini 3 saniye basılı tutun.';
 // basılı tutma: çocuk yanlışlıkla açamasın
 function basili(id, sn, ok) { const b = $(id); let z = null; const bas = e => { if (z || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; if (e.key) e.preventDefault(); b.style.setProperty('--sn', sn() + 's'); b.classList.add('tut'); z = setTimeout(() => { birak(); b.uzun = true; ok(); }, sn() * 1000); }, birak = () => { clearTimeout(z); z = null; b.classList.remove('tut'); }; b.addEventListener('pointerdown', bas); b.addEventListener('keydown', bas); for (const n of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) b.addEventListener(n, birak); }
 
@@ -756,7 +762,7 @@ async function oyna(o, bas = 0) {
 }
 const SON = new Set();
 setInterval(() => { if (MOD === 'oyun' && !document.hidden && !panelAcik()) sure++; }, 1000);
-function mola() { kosu++; TUR.iptal?.(); temizle(); MOD = 'mola'; uyanik?.release?.(); document.body.dataset.mod = 'mola'; goster('bEv', false); goster('noktalar', false); goster('mola', true); yaziKoy(''); TUR = new Tur(); const g = yuz('uykulu'); g.scale.setScalar(Math.min(TUR.H * .3, TUR.W * .36)); TUR.ekle(g, 0, TUR.H * .16, .5); TUR.gel(g); TUR.salin(g); [7, 4, 0].forEach((y, i) => setTimeout(() => SFX.zil(y - 12, .2), i * 450)); }
+function mola() { kosu++; TUR.iptal?.(); temizle(); MOD = 'mola'; uyanik?.release?.(); if (APP) APP.acikTut(false); document.body.dataset.mod = 'mola'; goster('bEv', false); goster('noktalar', false); goster('mola', true); yaziKoy(''); TUR = new Tur(); const g = yuz('uykulu'); g.scale.setScalar(Math.min(TUR.H * .3, TUR.W * .36)); TUR.ekle(g, 0, TUR.H * .16, .5); TUR.gel(g); TUR.salin(g); [7, 4, 0].forEach((y, i) => setTimeout(() => SFX.zil(y - 12, .2), i * 450)); }
 basili('bDevam', () => 2, () => { sure = 0; goster('mola', false); menu(); });
 
 // ---------- boyut: telefon, tablet, bilgisayar, dik ve yatay ----------
