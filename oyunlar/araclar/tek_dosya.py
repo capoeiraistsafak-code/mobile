@@ -39,11 +39,5 @@ for m in re.findall(r'<script src="(konular/[^"]+)"></script>', html):
     html = html.replace(f'<script src="{m}"></script>', '<script>' + js.replace('</script', '<\\/script') + '</script>')
 html = html.replace('url(logo.png)', 'url(data:image/png;base64,' + logo + ')')
 assert '<script src="three.min.js">' not in html and 'url(logo.png)' not in html
-# soru ve çözüm kitapçıkları (Ayarlar'daki PDF düğmeleri): dosyanın içine gömülür, sayfa kodundan sonra gelir ki açılışı bekletmesin
-pdf_kl = os.path.join(kl, 'pdf')
-pdfler = sorted(f for f in os.listdir(pdf_kl) if f.endswith('.pdf')) if os.path.isdir(pdf_kl) else []
-gomulu = '\n'.join(f'<script type="text/plain" id="pdf-{f[:-4]}">' + base64.b64encode(open(os.path.join(pdf_kl, f), 'rb').read()).decode() + '</script>' for f in pdfler)
-i = html.rindex('</body>')
-html = html[:i] + gomulu + '\n' + html[i:]
 open(cikti, 'w', encoding='utf-8').write(html)
 print(cikti, round(len(html.encode()) / 1e6, 2), 'MB', len(onbellek), 'yazı tipi dosyası')

@@ -1776,7 +1776,7 @@ function dlgOnKur() { if (DLG.r) return; const T = THREE, cv = $('dlgOn');
   const g = new T.Group(); DLG.sc.add(g);
   DLG.su = FZ.akanSu(g, 20, 5, { olc: 0.8, sayi: 31, alanX: 20, alanZ: 5 });   // ayt1 nehriyle aynı yoğunluk (100 dalga / 32 × 10 m → 31 dalga / 20 × 5 m)
   for (const z of [-3.2, 3.2]) { const k = new T.Mesh(new T.BoxGeometry(20, 0.5, 1.4), new T.MeshLambertMaterial({ color: 0x4d8a3a })); k.position.set(0, 0.05, z); g.add(k); } }   // iki yeşil kıyı
-function dlgDongu(t) { if (!DLG.acik) return; const dt = Math.min(0.05, (t - (DLG.son || t)) / 1000); DLG.son = t;
+function dlgDongu(t) { if (HIZ.mola) return requestAnimationFrame(dlgDongu); if (!DLG.acik) return; const dt = Math.min(0.05, (t - (DLG.son || t)) / 1000); DLG.son = t;
   DLG.su.guncelle(dt, 1.6, 0, 0); DLG.r.render(DLG.sc, DLG.cam); requestAnimationFrame(dlgDongu); }
 // OKLARIN ARASI (1–20 kat): konular/led_rota.js modülünün ayarı; Ayarlar ekranında ve sahnedeki 🔊 panelinde aynı kaydırıcı
 function okAraYaz() { const k = FZ.LEDROTA.kat; document.querySelectorAll('.okAraKay').forEach(r => { r.value = k; }); document.querySelectorAll('.okAraYaz').forEach(b => { b.textContent = k + ' kat'; }); }
@@ -2401,7 +2401,7 @@ SISTEM.asama('kamera', k => camStep(k.rdt));
 SISTEM.asama('etiket', () => etiketYerles());
 SISTEM.asama('cizim', k => HIZ.ciz(cam, !k.oyun));
 SISTEM.asama('kalem', () => cizCiz());
-function frame(now) { const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+function frame(now) { if (HIZ.mola) { requestAnimationFrame(frame); return; }   /* PDF hazırlanırken 3D çizim bekler (kitapcik.js) */ const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   SISTEM.kare({ rdt, dt: (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1), oyun: GAME.mode === 'game' && !!GAME.M }); requestAnimationFrame(frame); }
 // ---- Konu modülleri (konular/*.js) için API ----
 // Yazıda ₁ ² ³ gibi hazır üst/alt simge karakterleri el yazısı yazı tipinde harfin içine giriyor:
@@ -2556,6 +2556,8 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/teneke_elk.js"></script>
 <script src="konular/teneke_set.js"></script>
 <script src="konular/hikaye_bilgi.js"></script>
+<script src="konular/kitapcik_sorular.js"></script>
+<script src="konular/kitapcik_kaynak.js"></script>
 <script src="konular/kitapcik.js"></script>
 <script src="konular/sistem.js"></script>
 </body></html>

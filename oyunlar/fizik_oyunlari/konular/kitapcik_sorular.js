@@ -1,6 +1,7 @@
-// SORU KİTAPÇIĞI — hikâye oyunlarının kâğıttaki soru ve çözümleri (yeni oyun yazılınca buraya da satır eklenir; kitapcik.js eksikleri yazar).
+// SORU KİTAPÇIĞI — hikâye oyunlarının kâğıttaki soru ve çözümleri (yeni oyun yazılınca buraya da satır eklenir; araclar/kitapcik/dene.js eksikleri yazar).
 // S(konu, [oyunun adı, soru, çözüm satırı, …], …)   « … » sarı çerçeveli formül · a/b kendiliğinden bölü çizgili kesir olur · __ … __ sonuç (altı çizili)
-const H = module.exports = {}; const S = (k, ...L) => { H[k] = L.map(([ad, soru, ...coz]) => ({ ad, soru, coz })); };
+(function () {
+const H = (window.FZ = window.FZ || {}).KITAPCIK_HIKAYE = {}; const S = (k, ...L) => { H[k] = L.map(([ad, soru, ...coz]) => ({ ad, soru, coz })); };
 
 // ================================================================= TYT
 S('TYT|Fizik Bilimine Giriş',
@@ -276,3 +277,4 @@ S('SEC|Genel Görelilik ve Kara Delikler',
   ['YAPAY AĞIRLIK', 'Uzayda hızlanan gemide bırakılan top 1,25 m’yi 0,5 s’de alıyor. Geminin ivmesi kaç m/s²’dir?', 'Eşdeğerlik ilkesi: gemideki kişi bunu yerçekimi gibi hisseder.', '«h = 1/2 · a · t²» → 1,25 = (a · 0,25)/2 → a = __10 m/s²__'],
   ['EĞİLEN IŞIK', 'Kara deliğin yakınından geçen ışığın yolu neden bükülür? Işık kara deliğe daha yakın geçerse sapma nasıl değişir?', 'Kütle uzay-zamanı büker; ışık bu eğri uzayda __en kısa yolu__ izler.', 'Yakın geçtikçe eğrilik büyüktür → sapma __artar__; ışık halkasının içine girerse geri çıkamaz.'],
   ['YAVAŞLAYAN SAAT', 'Olay ufku yarıçapı 30 km olan kara deliğin yakınındaki gemide 1 saat geçerken Dünya’da 2 saat geçiyor. Geminin kara deliğin merkezine uzaklığı kaç km’dir?', '«t<sub>gemi</sub> = t<sub>Dünya</sub> · √(1 − R<sub>s</sub>/r)»', '1/2 = √(1 − 30/r) → 1/4 = 1 − 30/r', '30/r = 3/4 → r = __40 km__']);
+})();
