@@ -36,7 +36,7 @@
   /** Açılış çekimi: mekânın tamamı → bölümün köşesi */
   HO.mekanGenis = b => { const { M, i } = b.mekan, k = M.koseler[i]; let q = M.genis && M.genis(i); if (!q) { const X = M.koseler.filter(Boolean).map(c => c[0]), a = Math.min(...X) - 6, c = Math.max(...X) + 6, m = (a + c) / 2, w = c - a; q = [[m, 3.4 + w * .04, w * .74], [m, 3.8, 0]]; } return q.map(p => [p[0] - k[0], p[1] - k[1], p[2] - k[2]]); };
     const ekle0 = HO.ekle;
-  HO.ekle = (sinav, konu, D) => { if (D.mekan) { const L = D.bolumler.map(q => q.b); L.forEach((b, i) => { if (D.mekan.koseler[i]) b.mekan = { M: D.mekan, i, hepsi: L }; }); } return ekle0(sinav, konu, D); };
+  HO.ekle = (sinav, konu, D) => { /* parça sırası yazılmamışsa bölüm sırasıdır: bölüm bitince çantadaki yeri dolar */ if (D.parcalar && D.parcalar.length === D.bolumler.length) D.bolumler.forEach((q, i) => { if (q.b && q.b.parca === undefined) q.b.parca = i; }); if (D.mekan) { const L = D.bolumler.map(q => q.b); L.forEach((b, i) => { if (D.mekan.koseler[i]) b.mekan = { M: D.mekan, i, hepsi: L }; }); } return ekle0(sinav, konu, D); };
 
   /** Uzak tepeler ve ağaçlar: uzun mekânın bütün boyunca; [x0, x1] aralığı */
   HO.ufuk = (D, x0, x1, renk = 0x4f7a45, y = 0, z = -40) => { const m = Std(renk, 0, 1), n = Math.ceil((x1 - x0) / 13); for (let i = 0; i <= n; i++) { const q = K(D, new T.SphereGeometry(9 + i * 5 % 4 * 2, 18, 10), m, x0 + (x1 - x0) * i / n, y - 4, z - i * 3 % 5 * 3); q.scale.y = .8; q.castShadow = false; } };
