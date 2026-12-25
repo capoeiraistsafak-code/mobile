@@ -50,9 +50,11 @@ function adYerles() { for (const d of $('adlar').children) { const p = d.yer.clo
 // ---------- oyun akışı: kısa bölümler, sonunda kutlama ----------
 async function oyna(o, bas = 0) {
   const no = ++kosu; TUR.iptal?.(); MOD = 'oyun'; OY = o; document.body.dataset.mod = 'oyun'; for (const k of ['sekme', 'baslik', 'adlar']) goster(k, false); goster('bEv', true); goster('noktalar', o.tur > 1); $('noktalar').innerHTML = '<i></i>'.repeat(o.tur); duvarMat.color.set(RAF.find(r => r.id === o.raf).duvar); uyanikTut();
+  if (!bas) OZET = [];
   try {
     for (let i = bas; i < o.tur; i++) { turNo = i; [...$('noktalar').children].forEach((n, j) => n.classList.toggle('dolu', j < i)); TUR.iptal?.(); temizle(); TUR = new Tur(); await o.kur(TUR, i); if (no !== kosu) return; [...$('noktalar').children][i]?.classList.add('dolu'); if (sure > AYAR.mola * 60 && AYAR.mola) return mola(); }
-    SON.add(o.id); TUR.iptal(); temizle(); TUR = new Tur(); yaziKoy('Aferin!', o.ad); const g = nesne('yildiz'); g.scale.setScalar(Math.min(TUR.H, TUR.W) * .36); TUR.ekle(g, 0, 0, .5); TUR.gel(g); TUR.salin(g); TUR.zipla(g); TUR.hedef({ g, r: 1, aktif: true }, () => { SFX.pop(); TUR.zipla(g); sac(V3(0, 0, 3), Object.values(RENK), 14); }); await TUR.kutla(); await TUR.bekle(1.2); if (no === kosu) menu();
+    SON.add(o.id); if (OZET.filter(Boolean).length > 1) { TUR.iptal(); temizle(); TUR = new Tur(); await ozetGoster(TUR); }
+    TUR.iptal(); temizle(); TUR = new Tur(); yaziKoy('Aferin!', o.ad); const g = nesne('yildiz'); g.scale.setScalar(Math.min(TUR.H, TUR.W) * .36); TUR.ekle(g, 0, 0, .5); TUR.gel(g); TUR.salin(g); TUR.zipla(g); TUR.hedef({ g, r: 1, aktif: true }, () => { SFX.pop(); TUR.zipla(g); sac(V3(0, 0, 3), Object.values(RENK), 14); }); await TUR.kutla(); await TUR.bekle(1.2); if (no === kosu) menu();
   } catch (e) { if (e !== IPTAL) { console.error(e); if (no === kosu) menu(); } }
 }
 const SON = new Set();
@@ -61,12 +63,12 @@ function mola() { kosu++; TUR.iptal?.(); temizle(); MOD = 'mola'; uyanik?.releas
 basili('bDevam', () => 2, () => { sure = 0; goster('mola', false); menu(); });
 
 // ---------- boyut: telefon, tablet, bilgisayar, dik ve yatay ----------
-let bz; function boyut() { clearTimeout(bz); bz = setTimeout(() => { const w = EK.W, h = EK.H, pw = EK.w, ph = EK.h; sigdir(); if (panelAcik() || MOD === 'giris') return; const fark = Math.abs(EK.W - w) + Math.abs(EK.H - h) > .4; if (MOD === 'menu' && (fark || pw !== EK.w || ph !== EK.h)) menu(); else if (MOD === 'oyun' && fark) oyna(OY, turNo); }, 160); }
+let bz; function boyut() { clearTimeout(bz); bz = setTimeout(() => { const w = EK.W, h = EK.H, pw = EK.w, ph = EK.h; sigdir(); if (panelAcik()) return; if (MOD === 'giris') { if (hazir) girisSahne(); return; } const fark = Math.abs(EK.W - w) + Math.abs(EK.H - h) > .4; if (MOD === 'menu' && (fark || pw !== EK.w || ph !== EK.h)) menu(); else if (MOD === 'oyun' && fark) oyna(OY, turNo); }, 160); }
 addEventListener('resize', boyut); addEventListener('orientationchange', boyut);
 
 // ---------- ebeveyn bölümü ----------
 const panelAcik = () => !$('panel').classList.contains('gizli');
-function panel(v) { goster('panel', v); if (v) { dur3B(); $('sAd').value = AYAR.ad; $('sSes').value = AYAR.ses * 100; for (const n of ['seviye', 'hafif', 'mola']) document.querySelectorAll(`[name=${n}]`).forEach(r => { r.checked = r.value === String(AYAR[n]); }); hafifYaz(); $('pKapat').focus(); } else { basla3B(); if (MOD === 'menu') menu(); else if (MOD === 'oyun') oyna(OY, turNo); } }
+function panel(v) { goster('panel', v); if (v) { dur3B(); $('sAd').value = AYAR.ad; $('sSes').value = AYAR.ses * 100; for (const n of ['seviye', 'hafif', 'mola']) document.querySelectorAll(`[name=${n}]`).forEach(r => { r.checked = r.value === String(AYAR[n]); }); hafifYaz(); $('pKapat').focus(); } else { basla3B(); if (MOD === 'menu') menu(); else if (MOD === 'oyun') oyna(OY, turNo); else if (MOD === 'giris') girisSahne(); } }
 const hafifYaz = () => { $('hafifSimdi').textContent = `Şu an kullanılan: ${HAFIF[hafifK].ad.toLocaleLowerCase('tr')}`; };
 document.addEventListener('hafif', hafifYaz);
 $('panel').addEventListener('change', e => { const { name, value } = e.target; if (name === 'seviye' || name === 'mola') AYAR[name] = +value; if (name === 'hafif') { AYAR.hafif = value === 'oto' ? 'oto' : +value; hafiflet(value === 'oto' ? 0 : +value); } ayarYaz(); });
@@ -87,7 +89,11 @@ $('bBasla').onclick = async () => { ac(); SFX.pop(); SFX.kutla(); tamAc(); goste
 // ---------- başlangıç ----------
 kilitli = false; { const b = $('bKilit'); b.innerHTML = '<i class="hal"></i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>'; }
 hafiflet(hafifK); tamEtiket();
-(document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'A3'), document.fonts.load('800 40px "Baloo 2"', 'ĞİŞ')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => {}).then(() => {
+let hazir = false;
+function girisSahne() { TUR.iptal?.(); temizle();
   const T = TUR = new Tur(), H = T.H, W = T.W; duvarMat.color.set(RAF[0].duvar); [['yildiz', 'turuncu', -.34, .33], ['kedi', 'mor', .33, .36], ['kalp', 'kirmizi', -.33, -.36], ['daire', 'gok', .34, -.34]].forEach(([s, r, x, y], i) => { const B = sekilTahta(s, r); B.scale.setScalar(Math.min(W, H) * .4 / B.boy); T.ekle(B, x * W, y * H); T.gel(B, i * .1); T.salin(B, .15); });
+}
+(document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'A3'), document.fonts.load('800 40px "Baloo 2"', 'ĞİŞ')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => {}).then(() => {
+  hazir = true; girisSahne();
   $('bBasla').disabled = false; $('bBasla').textContent = 'BAŞLA'; basla3B();
 });
