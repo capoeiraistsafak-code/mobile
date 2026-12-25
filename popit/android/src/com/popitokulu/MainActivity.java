@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String SAYFA = "file:///android_asset/popit-okulu.html";
     private WebView web;
-    private boolean tam = true;
+    private boolean tam = true, kilitIstendi = false;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {   // bellek yetmezse oyun kapanmasın, baştan açılsın
-                web = null; v.destroy(); kur(); return true;
+                web = null; kilitIstendi = false; v.destroy(); kur(); return true;
             }
         });
         setContentView(web);
@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean odak) { super.onWindowFocusChanged(odak); if (odak) ekran(); }
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); ekran(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); ekran(); if (kilitIstendi && !kilitli()) sabitle(); }   // onay kaçırıldıysa yeniden sorulur
     @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { geri(); }
 
@@ -87,13 +87,14 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.appGeri?appGeri():'cik'", r -> { if ("\"cik\"".equals(r)) finish(); });
     }
 
+    private void sabitle() { try { startLockTask(); } catch (Exception e) { /* cihaz sabitlemeyi desteklemiyor */ } }
     private boolean kilitli() { return ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE; }
 
     /** Oyundaki düğmelerin çağırdığı işlemler. */
     private class Kopru {
         @JavascriptInterface public void tam(boolean v) { runOnUiThread(() -> { tam = v; ekran(); }); }
         @JavascriptInterface public void kilit(boolean v) {
-            runOnUiThread(() -> { try { if (v) startLockTask(); else if (kilitli()) stopLockTask(); } catch (Exception e) { /* cihaz sabitlemeyi desteklemiyor */ } });
+            runOnUiThread(() -> { kilitIstendi = v; if (v) sabitle(); else try { if (kilitli()) stopLockTask(); } catch (Exception e) { /* zaten açık */ } });
         }
         @JavascriptInterface public void acikTut(boolean v) {
             runOnUiThread(() -> { if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });

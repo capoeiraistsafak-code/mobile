@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #sekme em{font-style:normal;font-size:clamp(11.5px,3vw,16px);line-height:1;height:2em;display:grid;place-items:center;text-align:center;font-weight:800}
 #sekme button[aria-pressed=true] span{border-color:var(--ink);transform:translateY(-5px)}
 #giris,#mola{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:4;gap:6px}
-#giris h2,#mola h2{margin:0;font-size:clamp(46px,min(14vw,17vh),110px);line-height:1;font-weight:800;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
+#giris h2,#mola h2{margin:0;font-size:clamp(46px,min(14vw,17vh),110px);line-height:1;font-weight:800;color:#fff;text-shadow:5.0px 0.0px 0 var(--ink),4.6px 1.9px 0 var(--ink),3.5px 3.5px 0 var(--ink),1.9px 4.6px 0 var(--ink),0.0px 5.0px 0 var(--ink),-1.9px 4.6px 0 var(--ink),-3.5px 3.5px 0 var(--ink),-4.6px 1.9px 0 var(--ink),-5.0px 0.0px 0 var(--ink),-4.6px -1.9px 0 var(--ink),-3.5px -3.5px 0 var(--ink),-1.9px -4.6px 0 var(--ink),-0.0px -5.0px 0 var(--ink),1.9px -4.6px 0 var(--ink),3.5px -3.5px 0 var(--ink),4.6px -1.9px 0 var(--ink)}
 #giris p,#mola p{margin:0;font-size:clamp(20px,5vw,30px);font-weight:800;background:#fff;border-radius:20px;padding:4px 18px}
 #giris small{background:#fff;border-radius:14px;padding:2px 12px;font-size:16px}
 #mola{justify-content:flex-end;padding-bottom:12vh}
@@ -342,8 +342,8 @@ let hafifK = AYAR.hafif === 'oto' ? ((navigator.deviceMemory || 8) <= 2 || (navi
 const olcum = { n: 0, t: 0 };
 function hafiflet(k) { hafifK = k; const h = HAFIF[k]; gunes.castShadow = h.golge; scene.environment = h.ort ? ORTAM : null; olcum.n = olcum.t = 0; sigdir(); document.dispatchEvent(new Event('hafif')); }
 function hafifOlc(ms) {   // ~1,5 saniyelik kare ortalaması 30 kare/saniyenin altındaysa hafiflet
-  if (AYAR.hafif !== 'oto' || hafifK > 1 || ms > 400) return;
-  if (++olcum.n <= 20) return; olcum.t += ms; if (olcum.n >= 65) { const o = olcum.t / 45; olcum.n = olcum.t = 0; if (o > 33) hafiflet(hafifK + 1); }
+  if (AYAR.hafif !== 'oto' || hafifK > 1) return;
+  if (++olcum.n <= 20) return; olcum.t += Math.min(ms, 200); if (olcum.n >= 65) { const o = olcum.t / 45; olcum.n = olcum.t = 0; if (o > 33) hafiflet(hafifK + 1); }
 }
 
 // ======================= GÖRÜŞ: sahne kutusu her ekrana sığar =======================

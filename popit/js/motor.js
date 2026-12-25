@@ -212,8 +212,8 @@ let hafifK = AYAR.hafif === 'oto' ? ((navigator.deviceMemory || 8) <= 2 || (navi
 const olcum = { n: 0, t: 0 };
 function hafiflet(k) { hafifK = k; const h = HAFIF[k]; gunes.castShadow = h.golge; scene.environment = h.ort ? ORTAM : null; olcum.n = olcum.t = 0; sigdir(); document.dispatchEvent(new Event('hafif')); }
 function hafifOlc(ms) {   // ~1,5 saniyelik kare ortalaması 30 kare/saniyenin altındaysa hafiflet
-  if (AYAR.hafif !== 'oto' || hafifK > 1 || ms > 400) return;
-  if (++olcum.n <= 20) return; olcum.t += ms; if (olcum.n >= 65) { const o = olcum.t / 45; olcum.n = olcum.t = 0; if (o > 33) hafiflet(hafifK + 1); }
+  if (AYAR.hafif !== 'oto' || hafifK > 1) return;
+  if (++olcum.n <= 20) return; olcum.t += Math.min(ms, 200); if (olcum.n >= 65) { const o = olcum.t / 45; olcum.n = olcum.t = 0; if (o > 33) hafiflet(hafifK + 1); }
 }
 
 // ======================= GÖRÜŞ: sahne kutusu her ekrana sığar =======================
