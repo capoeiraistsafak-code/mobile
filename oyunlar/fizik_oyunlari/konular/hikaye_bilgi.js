@@ -23,6 +23,8 @@
   y('SİYAH KÜPLER', 'Küplerin üstünde kütlesi ve hacmi yazar. Kütleyi hacme bölün, çıkan sayı hangi gözde yazıyorsa küpü oraya sürükleyin. Bir küp hiçbir göze uymaz.', `${FM(`özkütle = ${F('kütle', 'hacim')}`)}`);
   y('SIVI KİLİDİ', 'Şişeleri tutup raflara sürükleyin: en alttaki sıvı 1. rafa, en üstteki 4. rafa.', 'Yaklaşık özkütleler (g/cm³): zeytinyağı 0,9 · su 1 · bal 1,4 · cıva 13,6. Karışmayan sıvılarda özkütlesi büyük olan altta kalır.');
   y('KIL GİBİ BORULAR', 'Kalın borudaki su yüksekliğini cetvelden okuyun. Kırmızı halkayı ince borunun yanında suyun çıkacağını düşündüğünüz yere sürükleyin, sonra “Boruyu daldır”a basın.', `Suyun kılcal boruda yükselmesi yarıçapla ters orantılıdır: ${FM('h · r = sabit')} Yarıçap kaçta birine inerse yükseklik o kadar kat artar. Cıva ise cama tutunmaz, boruda alçalır.`);
+  y('TIKIRDAYAN BAYKUŞ', '−/+ ile boşluğun hacmini ayarlayın, “Şifreyi dene”ye basın.', `Bronzun hacmi: ${FM(`V = ${F('m', 'd')}`)} Su düzeyindeki artış dış hacmi verir.`, `${FM('V(boşluk) = V(dış) − V(madde)')}`);
+  y('DEV VAZO', 'Halat sayısını seçin, “Kaldır”a basın. Az halat kopar.', 'Bütün boyutlar k katına çıkarsa: uzunluk k, kesit alanı k², <b>hacim ve ağırlık k³</b> katına çıkar.');
   y('TACIN SIRRI', 'Eksi ve artı düğmeleriyle altın ve gümüşün hacmini değiştirin. Levhadaki iki değer de (gram ve taşan su) taçınkiyle aynı olunca “Karşılaştır”a basın.', `Altının özkütlesi 19,3 g/cm³, gümüşünki 10,5 g/cm³. ${FM('kütle = özkütle · hacim')} Taşan suyun hacmi, batan cismin hacmine eşittir.`);
 
   y('KOLU BAS', '“Kola bas” düğmesine art arda dokunun, her basış sizi hızlandırır. Hızınızı ve süreyi göstergelerden izleyin; makasa trenle aynı anda varın.', `${FM('yol = hız · zaman')} Trenin makasa varma süresini bulun: kalan yolunu hızına bölün. Siz de o sürede başlangıçtan makasa kadar gideceksiniz.`);
@@ -33,6 +35,8 @@
   y('GÜLLE SARKACI', 'Gülleyi tutup yukarı çekin; h etiketi yüksekliği yazar. Hesapladığınız yükseklikte “Bırak”a basın.', `${FM(`m · g · h = ${F('1', '2')} m · v²`)} Kütle iki yanda da olduğu için sadeleşir.`);
   y('ÜÇ BALON', 'Kırmızı kolu aşağı çekin; x yayın sıkışmasını, h balonun yüksekliğini yazar. “Bırak”a basın. Üç balon sırayla gelir.', `${FM(`${F('1', '2')} k · x² = m · g · h`)} x metre cinsinden yazılır: 10 cm = 0,1 m.`);
   y('HALI USTASI', 'Halının ucunu sürükleyip boyunu (d) ayarlayın, sonra sandığı bırakın. Sandık halının tam ucunda durmalı.', `Baştaki potansiyel enerjinin hepsi halıda ısıya döner: ${FM('m · g · h = f · d')}`);
+  y('PERVANELİ ARABA', 'Arabayı tutup çizginin gerisine sürükleyin, “Pervaneyi çalıştır”a basın.', `${FM('F(net) = F − f')} ${FM(`F(net) · x = ${F('1', '2')} · m · v²`)}`);
+  y('ENERJİ ZİNCİRİ', 'Aletlerden birini tutup başka yuvaya bırakın; ikisi yer değiştirir.', 'Pil içindeki maddelerin enerjisini verir; motor döndürür; lamba aydınlatır; güneş paneli ışıkla çalışır.', 'Toplam enerji değişmez, her dönüşümde bir kısmı ısıya gider.');
   y('KOL GÜCÜ', 'Düğmeye eşit aralıklarla art arda dokunun: hızlı dokununca güç artar. Güç gereken değerde sabit kalınca yükü bağlayın ve aynı tempoyu sürdürün.', `${FM(`yararlı güç = ${F('m · g · h', 't')}`)} ${FM(`verim = ${F('yararlı güç', 'verilen güç')}`)}`);
 
   y('ÜÇ TERMOMETRE', 'Kelvin ve Fahrenheit göstergelerini eksi ve artı ile değiştirin. Üçü de aynı sıcaklığı gösterince “Karşılaştır”a basın.', `${FM('K = °C + 273')} ${FM(`°F = ${F('9', '5')} · °C + 32`)}`);
