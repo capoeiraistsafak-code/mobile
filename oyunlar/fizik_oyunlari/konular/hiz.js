@@ -33,6 +33,7 @@
     bagla(R, scene, sun, { cevre, sigdir }) {
       this.R = R; this.scene = scene; this.sun = sun; this.cevre = cevre; this.sigdir = sigdir;
       R.debug.checkShaderErrors = false;   // derleme hata denetimi ekran kartını her derlemede bekletir
+      R.domElement.addEventListener('webglcontextrestored', () => { sun.shadow.map = null; this._g.zor = true; });   // ekran kartı sıfırlanırsa gölge yeri baştan kurulur
       R.shadowMap.autoUpdate = false; setTimeout(() => this._bosDongu(), 900); }
 
     // ---------- SAHNE AÇILIŞI ve KARE ----------
@@ -45,7 +46,7 @@
       this._g.zor = true; }
     /** Her karede tek çizim noktası. Sahne hazırlanıyorsa çizmez (en çok 1,5 s). arka: kart açık değil, sahne menünün koyu perdesinin ardında ağır ağır dönüyor; üç karede bir çizilir */
     ciz(cam, arka) { if (arka && !this._g.zor && (this._ar = (this._ar || 0) + 1) % 3) return false; const i = this._isi; if (i) { if (performance.now() - i.t < HizMotoru.BEKLE && !this.hazirMi(i.L)) return false; this._isi = null; }
-      this._golge(); this.R.render(this.scene, cam); return true; }
+      this._golge(); if (!this.sun.shadow.map) this._golgeYeri(); this.R.render(this.scene, cam); return true; }
 
     // ---------- 1) ISITMA ----------
     /** Verilen köklerdeki bütün malzemeleri (gizliler de) derlemeye başlar; hazirMi(kume) true olunca hepsi hazırdır */
@@ -68,6 +69,18 @@
       const v = (p ? p.version || 0 : 0) + (o.instanceMatrix ? o.instanceMatrix.version * 7 + o.count * 1e4 : 0) + o.geometry.drawRange.count % 1e6 * 1e-7 + (o.material.visible === false ? .5 : 0);
       let f = k[12] !== v || k[13] !== o.geometry.id; if (!f) for (let i = 0, j = 0; i < 15; i++) { if ((i & 3) === 3) continue; if (Math.abs(m[i] - k[j++]) > 2e-4) { f = true; break; } }
       if (f) { for (let i = 0, j = 0; i < 15; i++) if ((i & 3) !== 3) k[j++] = m[i]; k[12] = v; k[13] = o.geometry.id; } return f; }
+
+    /** Gölge haritası yalnız derinlik olarak tutulur (16 bit: 60 m'de 1 mm). Hazır yol aynı bilgiyi bir de renk olarak saklar ve ekran kartında 4 kat yer tutar; gölgenin çözünürlüğü ve yumuşaklığı aynıdır. */
+    _golgeYeri() { if (!HizMotoru.DERINLIK) return; const R = this.R, gl = R.getContext(), s = this.sun.shadow, w = s.mapSize.x, h = s.mapSize.y, en = { minFilter: T.NearestFilter, magFilter: T.NearestFilter }, m = new T.WebGLRenderTarget(w, h, Object.assign({ depthTexture: new T.DepthTexture(w, h, T.UnsignedShortType) }, en)), e = R.getRenderTarget(), renk = m.texture;
+      R.setRenderTarget(m); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); const p = R.properties.get(renk); gl.deleteTexture(p.__webglTexture); R.properties.remove(renk); m.texture = m.depthTexture; R.setRenderTarget(e); s.map = m; s.camera.updateProjectionMatrix(); }
+
+    // ---------- EKRAN KARTI BELLEĞİ (VRAM) ----------
+    /** Açılan sahne: son HizMotoru.SAKLA sahnenin resimleri kartta kalır, daha eskilerinki bırakılır (sahne yeniden açılınca kendiliğinden yüklenir) */
+    sahneOnce(M) { const L = this._acik || (this._acik = []), g = M && M.group; if (!g) return; const i = L.indexOf(g); if (i >= 0) L.splice(i, 1); L.push(g); if (L.length > HizMotoru.SAKLA) this.dokuBirak(L.splice(0, L.length - HizMotoru.SAKLA)); }
+    _dokular(kok, f, atla) { const gez = o => { if (atla && atla.includes(o)) return; const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(q => { for (const k in q) { const t = q[k]; if (t && t.isTexture && k !== 'envMap' && !t.isRenderTargetTexture) f(t); } }); for (const c of o.children) gez(c); }; gez(kok); }
+    /** Verilen grupların resimlerini ekran kartından siler; sahnede duran başka grupların da kullandığı resme dokunmaz */
+    dokuBirak(gruplar) { const A = new Set(); gruplar.forEach(g => this._dokular(g, t => A.add(t))); if (!A.size) return 0; const acik = new Set(this._acik || []);
+      this.scene.children.forEach(c => { if (c.visible || acik.has(c)) this._dokular(c, t => A.delete(t), gruplar); }); A.forEach(t => t.dispose()); return A.size; }
 
     // ---------- 3) KADEME ----------
     olc(dt) { const k = this._k; if (!(dt > 0) || this.sabit || this._isi) return; k.top += Math.min(dt, 0.05); if (++k.say < 60) return; const o = k.top / k.say; k.top = k.say = 0;
@@ -128,6 +141,9 @@
     rapor() { const r = this.R.info.render, S = HizMotoru.SINIR, o = { cizim: r.calls, ucgen: r.triangles, golge: this._g.say, program: this.R.info.programs.length, kademe: this.kademe, asan: [] };
       for (const k in S) if (o[k] > S[k]) o.asan.push(`${k} ${o[k]} > ${S[k]}`); return o; }
   }
+  /* gölge okuyan parça: renkten çözmek yerine derinliği doğrudan okur (highp: tabletlerde derinlik yuvarlanmasın) */
+  { const C = T.ShaderChunk, k = 'shadowmap_pars_fragment', e = 'unpackRGBAToDepth( texture2D( depths, uv ) )'; HizMotoru.DERINLIK = C[k].includes(e); if (HizMotoru.DERINLIK) C[k] = C[k].replace(e, 'texture2D( depths, uv ).r').replace(/(uniform|\() ?sampler2D/g, '$1 highp sampler2D'); }
+  HizMotoru.SAKLA = 3;                         // resimleri ekran kartında kalan son sahne sayısı
   HizMotoru.BEKLE = 1500;                      // sahne hazırlanırken en çok bekleme (ms)
   HizMotoru.ORAN = [1, 0.85, 0.72, 0.6];       // kademeye göre çözünürlük
   HizMotoru.GOLGE_ARA = [0, 1, 1, 2];          // kademeye göre gölge kaç kare atlar

@@ -65,7 +65,7 @@
     _sarBit() { this.sariyor = false; AU.sus = false; const e = this.$('#hkSar'); if (e) e.remove(); }
     kapat() { if (this.kapali) return; this.kapali = true; if (this._gl0) this.golge(); this._sarBit(); stopLoops(); ['bOnc', 'bSon'].forEach(i => { $(i).textContent = $(i).dataset.yz; }); this.kok.remove(); document.body.classList.remove('hikayede'); this.M.group.remove(this.g); this._bosalt(this.g); this.isler.length = 0; HIZ.R.toneMappingExposure = this.ilkIsik.poz; this.sun.intensity = this.ilkIsik.gunes; this.sun.color.copy(this.ilkIsik.renk); }
     /** Ekran kartındaki yer boşaltılır (yeniden kullanılırsa kendiliğinden yüklenir) */
-    _bosalt(g) { g.traverse(m => { if (!m.geometry) return; m.geometry.dispose(); if (m.userData.kendi) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
+    _bosalt(g) { HIZ.dokuBirak([g]); g.traverse(m => { if (!m.geometry) return; m.geometry.dispose(); if (m.userData.kendi) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
     /** Kapanan oyunun bekleyen işleri bir daha ilerlemez */
     soz(f) { return new Promise(r => { if (!this.kapali) f(v => { if (!this.kapali) r(v); }); }); }
 
