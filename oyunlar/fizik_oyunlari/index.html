@@ -321,6 +321,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 
 .sf-in{display:block;width:100%;margin-top:10px;font:800 36px Inter;padding:12px 24px;border-radius:18px;border:3px solid #556070;background:#1f232c;color:#fff;text-align:center;letter-spacing:2px}
 .sf-in:focus{outline:none;border-color:#F5C400}
+.pdfSatir{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #ffffff1a;font:700 25px Inter;color:#e2e8f0}.pdfSatir>span{flex:1 1 100%;text-align:left}.pdfSatir>div{display:flex;flex-wrap:wrap;gap:10px;flex:0 1 auto}.pdfSatir .btn{font-size:22px;padding:8px 16px}.pdfMsj{min-height:1.4em;margin-top:6px;text-align:left;font:700 21px/1.35 Inter;color:#86efac}
 .sf-et{margin-top:14px;text-align:left;font:700 26px Inter;color:#cbd5e1}
 .sf-msj{min-height:44px;margin-top:16px;font:800 30px Inter}
 .sf-msj.hata{color:#f87171}.sf-msj.iyi{color:#4ade80}
@@ -467,6 +468,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
       <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
       <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek.</div>
+      <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">📄 Soru ve çözüm PDF'leri</div><div class="dlgNot" style="text-align:left">Beyaz kâğıtta soru, altında adım adım çözümü. Dokunduğunuz kitapçık iner; internet gerekmez.</div><div id="pdfKutu"></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Depo kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu depoya kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
       <div class="ckSatir">Program şu depoda: <b class="dpAd" style="color:#fde047"></b></div>
       <div class="ckSatir">Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em;color:#fff"></b><button class="btn" id="ckKopya">Kopyala</button></div>
@@ -2534,6 +2536,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/h_ayt_cember.js"></script>
 <script src="konular/h_ayt1.js"></script>
 <script src="konular/h_ayt_bagil.js"></script>
+<script src="konular/h_ayt_newton.js"></script>
 <script src="konular/h_ayt2.js"></script>
 <script src="konular/h_ayt3.js"></script>
 <script src="konular/h_ayt4.js"></script>
@@ -2553,5 +2556,6 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/teneke_elk.js"></script>
 <script src="konular/teneke_set.js"></script>
 <script src="konular/hikaye_bilgi.js"></script>
+<script src="konular/kitapcik.js"></script>
 <script src="konular/sistem.js"></script>
 </body></html>
