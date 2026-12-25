@@ -152,9 +152,15 @@
   y('PİLSİZ IŞIKLAR', 'Mıknatısı parmağınızla bobine itin, sonra geri çekin. Yavaş hareket lambayı yakmaz, hızlı davranın.', 'Akım yalnız bobinden geçen manyetik akı <b>değişirken</b> oluşur; yönü bu değişime karşı koyacak biçimdedir (Lenz). İtme ve çekme zıt yönlü akım verir.');
   y('DALGA GİBİ AKIM', 'Dalganın ilk tepesini sürükleyin: yukarı–aşağı gerilimin en büyük değerini, sağa–sola periyodu değiştirir. Sonra “Bağla”.', `${FM(`V(etkin) = ${F('V(en büyük)', '√2')}`)} ${FM(`T = ${F('1', 'f')}`)} İlk tepe, periyodun dörtte birinde olur.`);
   y('TRAFO SARIMI', '“Sar”a basılı tutun, sarım sayısı artar; fazla olursa “Çöz”. Sonra “Gerilim ver”.', `${FM(`${F('V₁', 'V₂')} = ${F('N₁', 'N₂')}`)}`);
+  y('IŞIK DİZİSİ', 'Kırmızı mandalı tel boyunca sürükleyin; solunda kalan yuvalara ampul takılır. “Şalteri kaldır”a basın.', `${FM('P = V · I')} ${FM(`verim = ${F('alınan güç', 'verilen güç')}`)}`, 'Sigorta girişteki akımı sınırlar; çıkışa giden güç, giriş gücünün verim kadarıdır.');
+  y('HORON HOPARLÖRÜ', 'Siyah düğmeyi kırmızı topuzdan çevirin, “Müziği aç”a basın.', `${FM(`Z = ${F('V', 'I')}`)} ${FM('Z² = R² + (X(bobin) − X(sığaç))²')}`, '3–4–5 üçgeninin katları: 30–40–50.');
+  y('TEK YÖNLÜ SOKAK', 'Diyota dokunun, yönü değişsin. “Akımı ver”e basınca kırmızı akımın yolunu izleyin; kaynak önce sol, sonra sağ uçtan akım verir.', 'Diyot akımı yalnız <b>gri çizgili uca</b> doğru geçirir.', 'Akım aletten geçmeden kaynağa dönerse <b>kısa devre</b> olur. Alet + ucundan girip − ucundan çıkan akımla çalışır.');
   y('DAĞIN ÖBÜR YANI', 'Hat gerilimini seçip şalteri kaldırın.', `${FM('P(kayıp) = I² · R')} ${FM('P(taşınan) = V · I')}`);
   y('YUVARLANMA YARIŞI', 'Her cismin sırasını düğmesine dokunarak seçin, “Bırak”a basın.', `Eylemsizlik momentleri: halka m · r², silindir ${F('1', '2')} m · r², küre ${F('2', '5')} m · r². Dönmeye çok enerji harcayan cisim yavaş iner.`);
   y('DÖNEN TABURE', 'Kol açıklığını seçin, “Kollarını çek”e basın.', `${FM('I₁ · ω₁ = I₂ · ω₂')} ${FM('I = I(tabure) + 2 · m · r²')}`);
+  y('KADEMELİ KASNAK', 'Kayışı kırmızı topuzdan tutup başka basamağa sürükleyin, “Motoru çalıştır”a basın.', `Kenar hızları eşittir: ${FM('ω₁ · r₁ = ω₂ · r₂')}`);
+  y('KİL TOPLARI', 'Topları tutup tepsiye bırakın; geri almak için masaya sürükleyin. “Tepsiyi aç”a basın.', `${FM('I₁ · ω₁ = (I₁ + I(kil)) · ω₂')}`, 'Durgun kilin açısal momentumu sıfırdır; toplam değişmez.');
+  y('FIRININ KÖRÜĞÜ', 'Ağırlığı yukarı–aşağı sürükleyip yüksekliğini seçin, “Bırak”a basın.', `${FM(`m · g · h = ${F('1', '2')} m · v² + ${F('1', '2')} I · ω²`)} ${FM('v = ω · r')}`, '50 cm = 0,5 m, g = 10 m/s²');
   y('USTANIN VAZOSU', 'Sürtünme kuvvetini seçin, “Frene bas”a basın.', `${FM(`α = ${F('ω', 't')}`)} ${FM('F · r = I · α')}`);
   y('KAYIP UYDU', 'Uydunun hızını seçin, “Fırlat”a basın.', `${FM(`v = √${F('G · M', 'r')}`)} Uzaklık 4 katına çıkarsa hız kaçta birine iner, karekökünü düşünün.`);
   y('EŞİT PAY', 'Sarı dilimin ucunu topuzundan sürükleyin; mavi dilimle aynı sayıda kare kaplasın. “Yıldızı yürüt”e basın.', 'Kepler’in 2. yasası: gezegeni yıldıza bağlayan çizgi eşit sürede <b>eşit alan</b> tarar. Yıldıza yakınken hızlı gider.');
