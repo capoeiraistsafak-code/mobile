@@ -122,6 +122,8 @@
   y('UÇAN BALIKLAR', 'Çubuğu sürükleyip halkanın yerini seçin; yeri etikette yazar. “Asılı bırak”a basın.', `${FM(`x = ${F('m₁ · x₁ + m₂ · x₂ + m₃ · x₃', 'm₁ + m₂ + m₃')}`)}`);
   y('YOLDAKİ KAYA', 'Takozu sırığın altında sürükleyin; iki kolun boyu etikette yazar. “Sırığa bas”a basın.', `${FM('yük · yük kolu = kuvvet · kuvvet kolu')} İki kolun toplamı sırığın boyudur.`);
   y('RAMPA', 'Rampanın ucunu topuzundan sürükleyip boyunu (L) değiştirin, “Çekin”e basın.', `${FM('F · L = G · h')}`);
+  y('PALANGA', 'Yükü taşıyan ip sayısını seçin; makaralar ona göre dizilir. “Çek”e basın.', `Yükü n ip taşıyorsa ${FM(`F = ${F('P', 'n')}`)} Çekilen ip: ${FM('n · h')}`, 'Çekilen uç üstteki sabit makaradan iner; yükü taşımaz, sayılmaz.');
+  y('DİŞLİ KAPI', '“Yönü çevir” ile dönme yönünü, − ve + ile tur sayısını seçin.', `${FM('z₁ · n₁ = z₃ · n₃')} (z diş sayısı, n tur sayısı)`, 'Komşu dişliler ters döner; aradaki dişli yalnız yönü değiştirir.');
   y('ALTIN MÜHÜR', 'Kolun ucundaki sarı topuzu çekip boyunu (R) ayarlayın, “Çevir”e basın.', `${FM('F · R = G · r')} R kolun boyu, r silindirin yarıçapı.`);
   y('KAÇ TUR?', 'Tur sayısını seçip “Çevir”e basın.', `Bir turda ip, silindirin çevresi kadar sarılır: ${FM('h = n · 2 · π · r')}`);
   y('HAVADA DURAN POLEN', 'Poleni yukarı–aşağı sürükleyin; uzaklık (d) etikette yazar. “Bırak”a basın.', `${FM(`k · ${F('q₁ · q₂', 'd²')} = G`)}`);
