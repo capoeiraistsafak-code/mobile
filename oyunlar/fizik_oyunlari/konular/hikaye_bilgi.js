@@ -190,11 +190,17 @@
   y('RENKLİ GAZ', 'Başlangıç ve bitiş basamağını (n) dokunarak seçin, “Atla”ya basın. İkinci kilit başka renk ister.', `Foton enerjisi iki basamağın farkıdır. Hidrojenin basamakları (eV): n = 1: −13,6 · n = 2: −3,4 · n = 3: −1,51 · n = 4: −0,85. ${FM('E(foton) = E(üst) − E(alt)')}`);
   y('TAŞIN SOYAĞACI', '“Alfa +1” ve “Beta +1” düğmeleriyle sayıları seçin (5’ten sonra 0’a döner), “Bozun”a basın.', 'Alfa: A 4 azalır, Z 2 azalır. Beta (−): A değişmez, Z 1 artar.', 'Önce kütle numarasından alfa sayısını bulun, sonra atom numarasını denkleştirin.');
   y('IŞIYAN TAŞLAR', 'Kalkanları tutup yerlerini değiştirin, “Işınları aç”a basın.', 'Alfa en az, gama en çok içe işler: alfayı kâğıt, betayı ince alüminyum, gamayı kalın kurşun durdurur.');
-  y('İNATÇI ELEKTRONLAR', 'Parlaklığa ve dalga boyuna dokunarak değiştirin, “Ölç”e basın.', `${FM(`E(foton) = ${F('1240', 'λ')}`)} (λ nm, E eV) ${FM('E(kinetik) = E(foton) − bağlanma enerjisi')} Parlaklık elektronun <b>sayısını</b> artırır, enerjisini değiştirmez.`);
+  y('İNATÇI ELEKTRONLAR', 'Parlaklığa ve dalga boyuna dokunarak değiştirin, “Ölç”e basın.', `${FM(`E(foton) = ${F('1200', 'λ')}`)} (λ nm, E eV) ${FM('E(kinetik) = E(foton) − bağlanma enerjisi')} Parlaklık elektronun <b>sayısını</b> artırır, enerjisini değiştirmez.`);
   y('FREN GERİLİMİ', 'Sürgüyü sürükleyip ters gerilimi artırın. Elektronların ulaşamadığı ilk değerde “Bu kadar yeter”.', `${FM('e · V(durdurma) = E(foton) − bağlanma enerjisi')}`);
+  y('FOTON BİLARDOSU', 'Yeşil dedektörü yay üstünde sürükleyip açıyı seçin, “Işını gönder”e basın.', `${FM('λ’ − λ = λ(c) · (1 − cos θ)')}`, ACI);
+  y('ELEKTRON DALGASI', 'Elektronun hızını seçin, “Elektron gönder”e basın; halkalar dalga boyuyla küçülür.', `${FM(`λ = ${F('h', 'm · v')}`)} Hız kaç katına çıkarsa dalga boyu o kadar küçülür.`);
+  y('GENÇ KALAN PİLOT', 'Geminin hızını seçin, “Fırlat”a basın, iki saati karşılaştırın.', `${FM(`Δt = ${F('Δt₀', '√(1 − v²/c²)')}`)} Δt₀ gemideki süre`, '0,6² = 0,36 ve 0,8² = 0,64');
   y('YILDIZ TERMOMETRESİ', 'Eğrinin tepesini sağa–sola sürükleyin, “Eğri bu”ya basın.', `${FM(`λ(tepe) = ${F('3 000 000', 'T')}`)} (nm ve kelvin) Sıcak yıldız mavi, soğuk yıldız kırmızı görünür.`);
   y('YUTULAN SOMUN', 'Mavi çerçeveyi ayıcığın üstünde gezdirin; içi görünür. Artı işareti en parlak parçanın üstündeyken “Çek”e basın.', 'X ışınlarını atom numarası büyük, yoğun maddeler (metal) çok soğurur; filmde en belirgin görünür. Plastik ve tahta az soğurur.');
   y('ÇINLAYAN PROTONLAR', 'Radyonun frekansını seçin, “Dalgayı gönder”e basın.', `${FM('f = 42 MHz · B')} (B tesla)`);
+  y('SESLE GÖRMEK', 'Sarı işareti derinlik cetvelinde sürükleyin, “Sesi gönder”e basın.', `${FM(`d = ${F('v · t', '2')}`)} Ses gider ve geri döner.`, '1 µs = 10⁻⁶ s, 0,01 m = 1 cm');
+  y('PARLAYAN GÖZLER', 'Dirençlerden birini tutup devredeki yuvaya bırakın, “Anahtarı kapat”a basın.', `${FM(`R = ${F('V(pil) − V(LED)', 'I')}`)}`, '20 mA = 0,02 A');
+  y('HAVADA GİDEN SEDYE', 'Bir diski tutup sıvı azot kabına bırakın, “Soğut ve tak”a basın.', 'Madde, sıcaklığı <b>kritik sıcaklığının altına</b> inince süperiletken olur: direnci sıfırdır ve mıknatısın üstünde havada durur.', 'Sıvı azot 77 K’dir; içindeki disk de 77 K’ye iner.');
   y('NANO İLAÇ', 'Kenarın kaça bölüneceğini seçin, “Suya at”a basın.', `Kenarı 1 cm olan küpün yüzeyi 6 cm²’dir. Her kenar n parçaya bölünürse ${FM('toplam yüzey = 6 · n')}`);
 
   // ---------- ÜNİVERSİTE ----------

@@ -234,13 +234,19 @@ S('AYT|Atom Fiziğine Giriş ve Radyoaktivite',
   ['IŞIYAN TAŞLAR', 'Alfa, beta ve gama ışınlarını durdurabilen en ince engeller kâğıt, alüminyum levha ve kalın kurşun arasından seçilecektir. Eşleştiriniz.', 'Alfa: +2 yüklü, ağır, giriciliği en az → __kâğıt__', 'Beta: elektron → __alüminyum levha__', 'Gama: yüksüz, enerjisi yüksek, giriciliği en çok → __kalın kurşun__']);
 
 S('AYT|Modern Fizik',
-  ['İNATÇI ELEKTRONLAR', 'Bağlanma enerjisi 2,5 eV olan metalden en çok 0,6 eV kinetik enerjili elektronlar koparan ışığın dalga boyu kaç nm’dir? (hc = 1240 eV·nm)', '«E<sub>foton</sub> = E<sub>b</sub> + E<sub>k</sub>» = 2,5 + 0,6 = 3,1 eV', '«E = h · c / λ» → λ = 1240/3,1 = __400 nm__'],
-  ['FREN GERİLİMİ', 'Enerjisi 3,5 eV olan fotonlar bağlanma enerjisi 2 eV olan metale düşüyor. Fotoelektronları durduran kesme gerilimi kaç volttur?', 'E<sub>k</sub> = 3,5 − 2 = 1,5 eV', '«E<sub>k</sub> = e · V<sub>k</sub>» → V<sub>k</sub> = __1,5 V__'],
+  ['İNATÇI ELEKTRONLAR', 'Bağlanma enerjisi 2 eV olan metalden en çok 1 eV kinetik enerjili elektronlar koparan ışığın dalga boyu kaç nm’dir? (hc = 1200 eV·nm)', '«E<sub>foton</sub> = E<sub>b</sub> + E<sub>k</sub>» = 2 + 1 = 3 eV', '«E = h · c / λ» → λ = 1200/3 = __400 nm__'],
+  ['FREN GERİLİMİ', 'Enerjisi 5 eV olan fotonlar bağlanma enerjisi 3 eV olan metale düşüyor. Fotoelektronları durduran kesme gerilimi kaç volttur?', 'E<sub>k</sub> = 5 − 3 = 2 eV', '«E<sub>k</sub> = e · V<sub>k</sub>» → V<sub>k</sub> = __2 V__'],
+  ['FOTON BİLARDOSU', 'Dalga boyu 48 · 10⁻¹³ m olan X ışını serbest elektrona çarpıp saçılıyor; dalga boyu 60 · 10⁻¹³ m oluyor. Saçılma açısı kaç derecedir? (λ<sub>c</sub> = 24 · 10⁻¹³ m)', '«λ’ − λ = λ<sub>c</sub> · (1 − cos θ)» → 12 = 24 · (1 − cos θ)', 'cos θ = 0,5 → θ = __60°__'],
+  ['ELEKTRON DALGASI', 'Hızı 1000 km/s olan elektronun de Broglie dalga boyu 720 pm’dir. Dalga boyunun 180 pm olması için hızı kaç km/s olmalıdır?', '«λ = h / (m · v)»: hız ile dalga boyu ters orantılıdır.', '720/180 = 4 → hız 4 katına çıkar: __4000 km/s__'],
+  ['GENÇ KALAN PİLOT', 'Dünya saatiyle 5 yıl süren yolculuk, gemideki saatle 3 yıl sürüyor. Geminin hızı kaç c’dir?', '«Δt = Δt₀ / √(1 − v²/c²)» → √(1 − v²/c²) = 3/5 = 0,6', 'v²/c² = 1 − 0,36 = 0,64 → v = __0,8c__'],
   ['YILDIZ TERMOMETRESİ', 'Yüzey sıcaklıkları 3000 K, 6000 K ve 12 000 K olan yıldızların en çok ışıma yaptığı dalga boyları kaç nm’dir? (λ<sub>max</sub> · T = 3 000 000 nm·K)', '«λ<sub>max</sub> = 3 000 000 / T»', '3000 K: __1000 nm__ · 6000 K: __500 nm__ · 12 000 K: __250 nm__', 'Sıcaklık arttıkça tepe kısa dalga boyuna (maviye) kayar.']);
 
 S('AYT|Modern Fiziğin Uygulamaları',
   ['YUTULAN SOMUN', 'Oyuncak ayının içinde plastik düğme, tahta çubuk, plastik bilye ve metal somun var. Röntgen filminde hangisi en açık (beyaz) görünür? Neden?', 'X ışınını özkütlesi ve atom numarası büyük olan madde daha çok soğurur.', 'Metal somun ışınları geçirmez, filme ışın ulaşmaz → __en beyaz görünen somundur__.'],
-  ['ÇINLAYAN PROTONLAR', 'MR cihazında alan 1,5 T’dır. Protonlar her tesla için 42 MHz frekansla döndüğüne göre rezonans için radyo dalgasının frekansı kaç MHz olmalıdır?', '«f = 42 · B» = 42 · 1,5 = __63 MHz__'],
+  ['ÇINLAYAN PROTONLAR', 'MR cihazında alan 2 T’dır. Protonlar her tesla için 42 MHz frekansla döndüğüne göre rezonans için radyo dalgasının frekansı kaç MHz olmalıdır?', '«f = 42 · B» = 42 · 2 = __84 MHz__'],
+  ['SESLE GÖRMEK', 'Ultrason dalgası dokuda 1500 m/s hızla ilerliyor. Yankı 40 µs sonra alındığına göre yansıtan cisim kaç cm derindedir?', 'Toplam yol: 1500 · 40 · 10⁻⁶ = 0,06 m = 6 cm', '«d = v · t / 2» → 6/2 = __3 cm__'],
+  ['PARLAYAN GÖZLER', '8 V’luk pile bağlı LED yanarken üstünde 2 V kalıyor. LED’den 20 mA geçmesi için seri bağlanacak direnç kaç Ω olmalıdır?', 'Direncin gerilimi: 8 − 2 = 6 V', '«R = V / I» = 6/0,02 = __300 Ω__'],
+  ['HAVADA GİDEN SEDYE', 'Kritik sıcaklıkları civa 4 K, niyobyum 9 K, MgB₂ 39 K ve YBCO 92 K’dir. 77 K’lik sıvı azotta hangisi süperiletken olur?', 'Süperiletkenlik için maddenin sıcaklığı kritik sıcaklığından küçük olmalıdır.', '77 K yalnız 92 K’den küçüktür → __YBCO__'],
   ['NANO İLAÇ', 'Kenarı 1 cm olan küp, her kenarı n eşit parçaya bölünerek küpçüklere ayrılıyor. Toplam yüzey alanı 36 cm² olduğuna göre n kaçtır?', 'Küpçük sayısı n³, her birinin yüzeyi 6 · (1/n)²', 'Toplam yüzey: «n³ · 6/n² = 6 · n» → 6n = 36 → n = __6__', 'Parçalar küçüldükçe hacim aynı kalır, yüzey büyür.']);
 
 // ================================================================= ÜNİVERSİTE
