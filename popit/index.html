@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Popit Okulu</title>
+<meta name="claude:search" content="3 yaşına kadar çocuklar için 3 boyutlu eğitici popit oyunu. Baloncuklar patlama sesiyle içeri çöker. 24 oyunda sayılar, harfler, hayvanlar ve sesleri, renkler, şekiller, eşleştirme, hafıza, duygular ve müzik öğretir. Toddler pop it learning game in Turkish: numbers, alphabet, animals, colours, shapes, memory, music.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#8fd6ff">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Oyun alanı"></canvas>
+<div id="adlar" class="gizli"></div>
+<header id="tepe">
+  <button id="bEv" class="y gizli" title="Oyuncak rafına dön" aria-label="Oyuncak rafına dön"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <h1 id="baslik" class="gizli"></h1>
+  <div id="noktalar" class="gizli" aria-hidden="true"></div>
+  <span class="bos"></span>
+  <button id="bAile" class="y" title="Ebeveyn bölümü: 2 saniye basılı tutun" aria-label="Ebeveyn bölümü: 2 saniye basılı tutun"><i class="hal"></i><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3.2"/><circle cx="17" cy="11" r="2.3"/><path d="M2.5 20c0-4 2.5-6.5 5.5-6.500s5.5 2.5 5.5 6.500M14.5 16.500c3-1.5 6.5.500 6.5 3.5"/></svg></button>
+  <button id="bKilit" class="y" title="Ekranı kilitle" aria-label="Ekranı kilitle" aria-pressed="false"></button>
+  <button id="bTam" class="y" title="Tam ekran" aria-label="Tam ekran"></button>
+</header>
+<div id="yazi" class="gizli" aria-live="polite"><b id="yb"></b><span id="yk"></span></div>
+<nav id="sekme" class="gizli" aria-label="Oyun rafları"></nav>
+<section id="giris"><h2>Popit Okulu</h2><p>Dokun, patlat, öğren</p><button id="bBasla" disabled>Hazırlanıyor…</button><small>3 yaşına kadar · bir büyükle birlikte</small></section>
+<section id="mola" class="gizli"><h2>Mola zamanı</h2><p>Gözler dinlensin, biraz hareket edelim.</p><button id="bDevam"><i class="hal"></i>Devam etmek için 2 saniye basılı tutun</button></section>
+<div id="bild" class="gizli" role="status"></div>
+<section id="panel" class="gizli" role="dialog" aria-modal="true" aria-label="Ebeveyn bölümü"><div class="ic">
+  <div class="pbas"><h2>Ebeveyn bölümü</h2><button id="pKapat">Oyuna dön</button></div>
+  <fieldset><legend>Çocuğun yaşı</legend><div class="sec">
+    <label><input type="radio" name="seviye" value="1"><span>18 aya kadar<small>2 seçenek, 1–2 arası sayılar</small></span></label>
+    <label><input type="radio" name="seviye" value="2"><span>18–24 ay<small>2 seçenek, 1–3 arası sayılar</small></span></label>
+    <label><input type="radio" name="seviye" value="3"><span>2–3 yaş<small>3 seçenek, 1–5 arası sayılar</small></span></label></div></fieldset>
+  <label class="alan" for="sAd">Çocuğun adı<small>"Sözcük patlat" oyununda harf harf çıkar. Yalnız bu cihazda saklanır.</small></label><input id="sAd" type="text" maxlength="9" autocomplete="off" placeholder="Örnek: ELİF">
+  <fieldset><legend>Hafifletme</legend><p>Oyun takılırsa ya da cihaz ısınırsa daha hafif bir görüntü seçin.</p><div class="sec">
+    <label><input type="radio" name="hafif" value="oto"><span>Otomatik<small>Takılma olursa kendisi hafifler</small></span></label>
+    <label><input type="radio" name="hafif" value="0"><span>Tam görüntü<small>Gölgeler açık, en net</small></span></label>
+    <label><input type="radio" name="hafif" value="1"><span>Hafif<small>Gölgeler kapalı</small></span></label>
+    <label><input type="radio" name="hafif" value="2"><span>En hafif<small>Eski cihazlar için</small></span></label></div><p id="hafifSimdi"></p></fieldset>
+  <fieldset><legend>Mola hatırlatması</legend><div class="sec"><label><input type="radio" name="mola" value="10"><span>10 dakika</span></label><label><input type="radio" name="mola" value="15"><span>15 dakika</span></label><label><input type="radio" name="mola" value="20"><span>20 dakika</span></label><label><input type="radio" name="mola" value="0"><span>Kapalı</span></label></div></fieldset>
+  <label class="alan" for="sSes">Ses düzeyi</label><input id="sSes" type="range" min="0" max="100">
+  <h2>Ekran kilidi</h2><p>Kilit açıkken tam ekran ve ebeveyn düğmeleri kapanır, ekran kararmaz. Açmak için kilit simgesini 3 saniye basılı tutun. Telefonun ana ekran hareketini web sayfası engelleyemez. Onun için cihazın kendi özelliğini açın: Android'de "Uygulama sabitleme", iPhone ve iPad'de "Denetimli Erişim".</p>
+  <h2>Oyun nasıl öğretiyor?</h2><ul class="kay">
+    <li>Sayarken her nesneye bir kez dokunulur, sonunda "Hepsi üç tane" yazılır. Sayılar 1, 2, 3 ile başlar. <a href="https://modules.ilabs.uw.edu/module/early-numeracy/building-one-to-one-correspondence-skills" target="_blank" rel="noopener">Washington Üniversitesi I-LABS</a>, <a href="https://headstart.gov/school-readiness/article/supporting-early-math-learning-infants-toddlers" target="_blank" rel="noopener">Head Start</a></li>
+    <li>Önce nesne, sonra renk söylenir: "Balon kırmızı". <a href="https://www.scientificamerican.com/article/a-simple-trick-helps-kids-learn-colors/" target="_blank" rel="noopener">Scientific American</a></li>
+    <li>Hayvan adı, sesiyle birlikte ve sık tekrarla verilir. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5477750" target="_blank" rel="noopener">PMC araştırması</a></li>
+    <li>Her dokunuş hemen karşılık alır, yanlışta ceza yoktur. Birlikte oynamak öğrenmeyi artırır: yazıları çocuğunuza siz okuyun. <a href="https://www.frontiersin.org/articles/10.3389/fpsyg.2016.01078/full" target="_blank" rel="noopener">Frontiers in Psychology</a></li>
+    <li>Hedefler büyük, seçenek az, tek hareket dokunmaktır. <a href="https://www.nngroup.com/articles/children-ux-physical-development/" target="_blank" rel="noopener">Nielsen Norman Group</a>, <a href="https://developers.google.com/building-for-kids/designing-engaging-apps" target="_blank" rel="noopener">Google çocuk uygulamaları rehberi</a></li>
+    <li>Dünya Sağlık Örgütü 1 yaşından önce ekran önermez, 5 yaşından küçükler için günde en fazla 1 saat der. <a href="https://news.un.org/en/node/1037201" target="_blank" rel="noopener">BM Haber</a></li></ul>
+  <h2>24 oyun ne öğretiyor?</h2><div id="oyunListe"></div>
+</div></section>
+<script src="three.min.js"></script>
+<script src="js/motor.js"></script><script src="js/modeller.js"></script><script src="js/oyunlar.js"></script><script src="js/arayuz.js"></script>
+</body>
+</html>
