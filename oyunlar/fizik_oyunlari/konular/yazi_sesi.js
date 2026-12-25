@@ -1,5 +1,5 @@
 // ======================= YAZI SESİ (yazı ekrana yazılırken çıkan ses — tek yerden) =======================
-// Hikâye konuşmaları, Teneke'nin baloncuğu ve el yazısı çözümler bu motoru kullanır. Ayarlar > "Yazı sesi": kâğıda yazma (varsayılan; soru videolarındaki
+// Hikâye konuşmaları, Teneke'nin baloncuğu sahne alt yazıları (YAZISES.yaz) ve el yazısı çözümler bu motoru kullanır. Ayarlar > "Yazı sesi": kâğıda yazma (varsayılan; soru videolarındaki
 // kalem kaydının 9 saniyelik parçası, sürtünme sesi) · hafif klavye (tarayıcıda üretilen kısık tuş) · sessiz. Kayıt: ch_yaziSes.
 //   YAZISES.basla(kim)   yazı yazılıyor (yinelenen çağrı zararsız)     YAZISES.bitir(kim)   yazı bitti     YAZISES.tus()   yeni harfler göründü (yalnız klavyede duyulur)
 'use strict';
@@ -28,6 +28,15 @@
   let bekci = 0; const say = new Set(), kal = e => { say.delete(e.target); if (!say.size) YAZISES.bitir('elyazi'); };
   addEventListener('animationstart', e => { if (e.animationName !== 'yaz') return; say.forEach(q => { if (!q.isConnected) say.delete(q); }); say.add(e.target); YAZISES.basla('elyazi'); clearTimeout(bekci); bekci = setTimeout(() => { say.forEach(q => { if (!q.isConnected || !q.offsetWidth) say.delete(q); }); if (!say.size) YAZISES.bitir('elyazi'); else bekci = setTimeout(() => { say.clear(); YAZISES.bitir('elyazi'); }, 1500); }, 1400); });
   addEventListener('animationend', e => { if (e.animationName === 'yaz') kal(e); }); addEventListener('animationcancel', e => { if (e.animationName === 'yaz') kal(e); });
+  // sahne alt yazıları kalemle yazılıyormuş gibi soldan sağa belirir. Yazının kendisi baştan yerindedir (ölçü, taşma ve cevap denetimi değişmez); yalnız henüz yazılmamış kısım saydam boyanır.
+  const saydam = window.CSS && CSS.highlights && window.Highlight ? new Highlight() : null; let yz = null;
+  if (saydam) { CSS.highlights.set('yazilacak', saydam); const st = document.createElement('style'); st.textContent = '::highlight(yazilacak){color:transparent}'; document.head.appendChild(st); }
+  const yzBit = () => { if (!yz) return; clearInterval(yz.z); saydam.clear(); yz = null; YAZISES.bitir('alt'); };
+  YAZISES.yaz = e => { if (!saydam) return; const m = e.innerHTML; if (yz && yz.m === m) return; yzBit(); if (!m) return;
+    const L = []; let n = 0; for (let w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), d; (d = w.nextNode());) { L.push([d, n]); n += d.length; } if (!n) return;
+    const r = document.createRange(); r.selectNodeContents(e); saydam.add(r); let i = 0, t = performance.now(); const hiz = Math.max(42, n / 1.8);
+    yz = { m, z: setInterval(() => { const s = performance.now(), dt = Math.min(.1, (s - t) / 1000); t = s; if (CTL.dur) return YAZISES.bitir('alt'); if (e.innerHTML !== m) return yzBit(); if (!e.offsetWidth || e.classList.contains('altSakla')) return yzBit();
+      YAZISES.basla('alt'); YAZISES.tus(); i += hiz * dt; if (i >= n) return yzBit(); let k = L.length - 1; while (k && L[k][1] > i) k--; r.setStart(L[k][0], Math.min(L[k][0].length, Math.floor(i - L[k][1]))); }, 33) }; };
   // Ayarlar: ◀ seçim ▶
   addEventListener('DOMContentLoaded', () => { const k = document.querySelector('#ayar .okAra'); if (!k) return; const d = document.createElement('div'); d.className = 'sesSatir yzSes'; d.innerHTML = '<span class="sesEt">Yazı sesi</span><button class="btn" type="button" aria-label="Önceki yazı sesi">◀</button><b style="flex:1;text-align:center;color:#fff;font-size:28px;white-space:nowrap"></b><button class="btn" type="button" aria-label="Sonraki yazı sesi">▶</button>'; k.before(d);
     const b = d.querySelectorAll('button'), y = () => { d.querySelector('b').textContent = TUR.find(q => q[0] === tur)[1]; }, sec = i => { YAZISES.tur = TUR[(TUR.findIndex(q => q[0] === tur) + i + TUR.length) % TUR.length][0]; y(); YAZISES.dene(); }; b[0].onclick = () => sec(-1); b[1].onclick = () => sec(1); y(); });

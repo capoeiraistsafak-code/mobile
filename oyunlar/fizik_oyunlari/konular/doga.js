@@ -27,12 +27,12 @@
     return su; };
 
   // ===================== KAYA =====================
-  const KG = [], KM = {}; let kayaT = null;
+  const KG = {}, KM = {}; let kayaT = null;
   /** Birim kaya: küre rastgele düzlemlerle kırılır (gerçek taşın kırık yüzleri), sonra ince pürüz verilir; altı düzleşir */
-  const birimKaya = n => { if (KG[n]) return KG[n]; const r = rast(97 + n * 131), g = new T.IcosahedronGeometry(1, 7), P = g.attributes.position, v = V3(), D = Array.from({ length: 15 }, () => [V3(r() - .5, (r() - .5) * .9, r() - .5).normalize(), .62 + r() * .3]), f = [r() * 6, r() * 6, r() * 6], yer = new Map();
+  const birimKaya = (n, ince = 7) => { const ka = n + '|' + ince; if (KG[ka]) return KG[ka]; const r = rast(97 + n * 131), g = new T.IcosahedronGeometry(1, ince), P = g.attributes.position, v = V3(), D = Array.from({ length: 15 }, () => [V3(r() - .5, (r() - .5) * .9, r() - .5).normalize(), .62 + r() * .3]), f = [r() * 6, r() * 6, r() * 6], yer = new Map();
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); for (const [q, m] of D) { const e = v.dot(q) - m; if (e > 0) v.addScaledVector(q, -e * .94); } const k = 1 + .035 * Math.sin(v.x * 7 + f[0]) * Math.sin(v.y * 8 + f[1]) + .022 * Math.sin(v.z * 15 + f[2] + v.x * 9) + .012 * Math.sin(v.y * 27 + v.x * 21); v.multiplyScalar(k); if (v.y < -.45) v.y = -.45 + (v.y + .45) * .2; P.setXYZ(i, v.x, v.y, v.z); }
     /* aynı yerdeki noktaların normali ortaklaşır: köşeler yumuşak, yüzler düz görünür */ g.computeVertexNormals(); const N = g.attributes.normal, ad = i => Math.round(P.getX(i) * 500) + ',' + Math.round(P.getY(i) * 500) + ',' + Math.round(P.getZ(i) * 500); for (let i = 0; i < P.count; i++) { const k = ad(i), e = yer.get(k) || V3(); e.x += N.getX(i); e.y += N.getY(i); e.z += N.getZ(i); yer.set(k, e); } const U = g.attributes.uv; for (let i = 0; i < P.count; i++) { v.copy(yer.get(ad(i))).normalize(); N.setXYZ(i, v.x, v.y, v.z); const j = i - i % 3; const nx = Math.abs(N.getX(j)), ny = Math.abs(N.getY(j)), nz = Math.abs(N.getZ(j)); const [a, b] = ny > nx && ny > nz ? [P.getX(i), P.getZ(i)] : nx > nz ? [P.getZ(i), P.getY(i)] : [P.getX(i), P.getY(i)]; U.setXY(i, a * .55, b * .55); }
-    return KG[n] = g; };
+    return KG[ka] = g; };
   HO.kayaGeo = (r = 1, tohum = 0) => { const g = birimKaya(Math.abs(Math.round(tohum)) % 5).clone(); g.scale(r, r, r); return g; };
   HO.kayaMat = (renk = 0x8a8278) => { if (KM[renk]) return KM[renk]; if (!kayaT) { const [c, x] = tuval(256, 256), r = rast(41); x.fillStyle = '#dcd8d2'; x.fillRect(0, 0, 256, 256); const sar = (X, Y, b, f) => { for (const i of [0, 256, -256]) for (const j of [0, 256, -256]) if (X + i > -b && X + i < 256 + b && Y + j > -b && Y + j < 256 + b) f(X + i, Y + j); };
         for (let i = 0; i < 90; i++) { const b = 14 + r() * 34, q = r() > .5 ? '255,252,245' : '96,90,84', a = .05 + r() * .09; sar(r() * 256, r() * 256, b, (X, Y) => { const k = x.createRadialGradient(X, Y, 0, X, Y, b); k.addColorStop(0, `rgba(${q},${a})`); k.addColorStop(1, `rgba(${q},0)`); x.fillStyle = k; x.fillRect(X - b, Y - b, b * 2, b * 2); }); }
@@ -41,7 +41,7 @@
         kayaT = dokuYap(c); } return KM[renk] = new T.MeshStandardMaterial({ map: kayaT, color: renk, roughness: .96 }); };
   HO.kaya = (P, r, x, y, z, { renk, tohum = 0, don = tohum * 1.7, ez = 1 } = {}) => { const m = K(P, HO.kayaGeo(r, tohum), HO.kayaMat(renk), x, y, z); m.rotation.y = don; m.scale.y = ez; return m; };
   /** Çok sayıda kaya: üç biçim, üç çizim */
-  HO.kayalik = (P, L, renk) => { const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(); for (let n = 0; n < 3; n++) { const S_ = L.filter((_, i) => i % 3 === n); if (!S_.length) continue; const m = new T.InstancedMesh(birimKaya(n), HO.kayaMat(renk), S_.length); S_.forEach(([x, y, z, r, ez = .8], i) => m.setMatrixAt(i, M.compose(V3(x, y, z), q.setFromEuler(e.set(0, i * 2.4 + n, (i % 3 - 1) * .18)), V3(r, r * ez, r)))); m.castShadow = false; m.receiveShadow = true; m.userData.oynar = m.userData.golgesiz = true; m.frustumCulled = false; P.add(m); } };
+  HO.kayalik = (P, L, renk) => { const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(); for (let n = 0; n < 3; n++) { const S_ = L.filter((_, i) => i % 3 === n); if (!S_.length) continue; const m = new T.InstancedMesh(birimKaya(n, S_.length > 6 ? 3 : 5), HO.kayaMat(renk), S_.length); S_.forEach(([x, y, z, r, ez = .8], i) => m.setMatrixAt(i, M.compose(V3(x, y, z), q.setFromEuler(e.set(0, i * 2.4 + n, (i % 3 - 1) * .18)), V3(r, r * ez, r)))); m.castShadow = false; m.receiveShadow = true; m.userData.oynar = m.userData.golgesiz = true; m.frustumCulled = false; P.add(m); } };
 
   // ===================== AĞAÇ =====================
   let yapT = null, AG = null; const yaprakDoku = () => { if (yapT) return yapT; const [c, x] = tuval(512, 256), r = rast(23);   /* sol: geniş yaprak öbeği, sağ: çam dalı */

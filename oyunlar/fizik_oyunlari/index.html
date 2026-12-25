@@ -444,9 +444,9 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 
   <div id="ov" class="hide"></div>
 
-  <div id="ckSor" class="hide"><div class="ov-k"><div class="ov-ic">🛡️</div><div class="ov-b" style="font-size:48px">Bu cihaz kaydedilsin mi?</div>
-    <div class="ov-t" style="font-size:27px;line-height:1.45;text-align:left">Evet derseniz program kaydı <b>yalnız bu cihaza</b> bağlanır. Bu kayıt başka bir cihaza taşınırsa doğru şifre de kabul edilmez: <b>doğru şifrede ya da 3. yanlış denemede program o cihazda kendini siler</b> ve yalnız “CROW” karga ekranı görünür.<br><br>Cihaz değiştirmek için: Ayarlar → Cihaz kaydı → “Kaydı sıfırla”.</div>
-    <div class="ov-dg"><button class="btn" id="ckHayir">Hayır</button><button class="btn ana" id="ckEvet">Evet, bu cihazı kaydet</button></div></div></div>
+  <div id="ckSor" class="hide"><div class="ov-k"><div class="ov-ic">🛡️</div><div class="ov-b" style="font-size:48px">Bu depoya kaydedilsin mi?</div>
+    <div class="ov-t" style="font-size:27px;line-height:1.45;text-align:left">Programın bulunduğu depo: <b class="dpAd"></b><br><br>Evet derseniz kayıt <b>bu cihazda</b> tutulur; aynı cihazda başka bir belleğe kopyalanan program açılmaz. Numara düz yazılmaz, koda çevrilip saklanır.<br><br>Dosyayı <b>her cihazda yalnız bu depoda</b> çalışacak biçimde kilitlemek için programı bilgisayarda <b>BASLAT</b> dosyasıyla açın.<br><br>Vazgeçmek için: Ayarlar → Depo kaydı → “Kaydı sıfırla”.</div>
+    <div class="ov-dg"><button class="btn" id="ckHayir">Hayır</button><button class="btn ana" id="ckEvet">Evet, bu depoya kaydet</button></div></div></div>
   <div id="kilit"><div class="ov-k"><div class="ov-ic">🔒</div><div class="ov-b">Fizik Oyunları</div>
     <div class="ov-t">Devam etmek için şifreyi girin.</div>
     <input class="sf-in" id="kSifre" type="password" autocomplete="off" placeholder="Şifre">
@@ -467,7 +467,8 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
       <div class="fxSatir"><label><input type="checkbox" id="fxDogru"> 🎉 Doğru cevapta konfeti ve konfeti sesi</label><label><input type="checkbox" id="fxCanl"> 🎬 Sorudan sonra olayı 3D canlandır</label><label><input type="checkbox" id="fxYanlis"> 💥 Yanlış cevapta efekt (kırmızı parlama, sarsılma, ses)</label></div>
       <div class="dlgSatir"><div class="sesSatir" style="margin:0;border:0;padding:0"><span class="sesEt">🌊 Dalga yoğunluğu</span><input type="range" class="sesKay" id="dlgKay" min="0" max="100" step="5" value="50" aria-label="Dalga yoğunluğu"><b class="sesYuzde" id="dlgYuzde">%50</b></div><canvas id="dlgOn" width="760" height="190" aria-label="Dalga ön izlemesi"></canvas><div class="dlgNot">Ön izleme: kaydırdıkça nehirdeki dalgalar değişir (kayık soruları)</div></div>
       <div class="sesSatir okAra"><span class="sesEt">➤ Okların arası</span><input type="range" class="sesKay okAraKay" min="1" max="20" step="1" value="3" aria-label="Rota oklarının arası"><b class="sesYuzde okAraYaz">3 kat</b></div><div class="dlgNot">Yol gösteren ışıklı okların arası, ok boyunun kaç katı olsun? 1 sık, 20 çok seyrek.</div>
-      <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Cihaz kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu cihazı kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
+      <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">🛡️ Depo kaydı</div><div class="ckSatir"><span id="ckDurum"></span><button class="btn" id="ckKaydet">Bu depoya kaydet</button><button class="btn" id="ckSifir">Kaydı sıfırla</button><button class="btn" id="ckKilit">🔒 Çıkış</button></div>
+      <div class="ckSatir">Program şu depoda: <b class="dpAd" style="color:#fde047"></b></div>
       <div class="ckSatir">Cihaz kodu: <b id="ckKod" style="letter-spacing:.06em;color:#fff"></b><button class="btn" id="ckKopya">Kopyala</button></div>
       <div class="sf-et" style="margin-top:14px;color:#F5C400;font-size:28px">Şifre değiştir</div>
       <div class="sf-et">Mevcut şifre</div><input class="sf-in" id="sfEski" type="password" autocomplete="off">
@@ -1420,7 +1421,7 @@ let dersBitti = {}; try { dersBitti = JSON.parse(localStorage.getItem('ch_ders')
 const GAME = { M: null, i: -1, wait: null, timer: 0, q: null, first: 0, total: 0, qn: 0, mode: 'menu' };
 let done = {}; try { done = JSON.parse(localStorage.getItem('ch_yildiz2') || '{}'); } catch (e) {}
 const yildizKaydet = () => { try { localStorage.setItem('ch_yildiz2', JSON.stringify(done)); } catch (e) {} };
-function sub(t) { $('sub').innerHTML = YZ(t || ''); $('sub').classList.remove('altSakla'); subSigdir(); }
+function sub(t) { $('sub').innerHTML = YZ(t || ''); $('sub').classList.remove('altSakla'); subSigdir(); if (window.YAZISES) YAZISES.yaz($('sub')); }
 function subSigdir() {                                   // alt yazı taşmasın: en çok 2–3 satıra sığana kadar yazıyı küçült
   const e = $('sub'); e.style.fontSize = ''; if (!e.innerHTML) return;
   const q = e.classList.contains('q'), sinir = q ? 128 : 140; let fs = q ? 30 : 34;
@@ -1532,11 +1533,13 @@ document.querySelectorAll('#palet .renk').forEach(b => b.addEventListener('click
 async function kilitGir() { const b = $('kGir'); if (b.disabled) return; b.disabled = true; $('kMsj').textContent = ''; const bek = setTimeout(() => { $('kMsj').textContent = 'Denetleniyor…'; }, 250); let c = 'yanlis';
   try { c = await GUVENLIK.giris($('kSifre').value); } catch (e) { console.error(e); } finally { b.disabled = false; clearTimeout(bek); $('kMsj').textContent = ''; }
   if (c === 'imha') return;
-  if (c === 'tamam') { try { SFX.ok(); } catch (e) {} $('kilit').classList.add('hide'); $('kSifre').value = ''; if (GUVENLIK.sorulsunMu()) $('ckSor').classList.remove('hide'); }
+  if (c === 'tamam') { try { SFX.ok(); } catch (e) {} $('kilit').classList.add('hide'); $('kSifre').value = ''; if (GUVENLIK.sorulsunMu()) { depoYaz(); $('ckSor').classList.remove('hide'); } }
+  else if (c === 'depo') { try { SFX.bad(); } catch (e) {} $('kMsj').textContent = 'Bu program başka bir depoya kayıtlı; yalnız o depoda çalışır.'; }
   else { try { SFX.bad(); } catch (e) {} $('kMsj').textContent = 'Şifre yanlış. Tekrar deneyin.'; const k = $('kilit').firstElementChild; k.classList.remove('salla'); void k.offsetWidth; k.classList.add('salla'); $('kSifre').select(); } }
 $('ckHayir').onclick = () => { SFX.click(); GUVENLIK.hayir(); $('ckSor').classList.add('hide'); };
 $('ckEvet').onclick = async () => { SFX.ok(); await GUVENLIK.cihazKaydet(); $('ckSor').classList.add('hide'); };
-function ckAyarYaz() { const k = GUVENLIK.kayit(), v = !!(k && k.ozet); $('ckKod').textContent = GUVENLIK.cihazKodu(); $('ckDurum').innerHTML = v ? `<b style="color:#4ade80">✓ Bu cihaz kayıtlı</b> (${k.tarih})` : 'Kayıtlı cihaz yok · program her cihazda açılır'; $('ckKaydet').classList.toggle('hide', v); $('ckSifir').classList.toggle('hide', !k); }
+function depoYaz() { const d = GUVENLIK.depo(); document.querySelectorAll('.dpAd').forEach(e => { e.textContent = d.ad || (/^Win/i.test(navigator.platform) ? 'numarası okunamadı (BASLAT dosyasıyla açın)' : 'bu cihaz'); }); }
+function ckAyarYaz() { depoYaz(); const k = GUVENLIK.kayit(), v = !!(k && k.ozet), dosya = GUVENLIK.depo().durum === 'dogru'; $('ckKod').textContent = GUVENLIK.cihazKodu(); $('ckDurum').innerHTML = dosya ? '<b style="color:#4ade80">✓ Program dosyası bu depoya kilitli</b> · başka depoda açılmaz' : v ? `<b style="color:#4ade80">✓ ${k.depo ? 'Bu depoya kayıtlı' : 'Bu cihaza kayıtlı'}</b> (${k.tarih})` : 'Depo kaydı yok'; $('ckKaydet').classList.toggle('hide', v || dosya); $('ckSifir').classList.toggle('hide', !k); }
 $('ckKaydet').onclick = async () => { SFX.ok(); await GUVENLIK.cihazKaydet(); ckAyarYaz(); };
 $('ckSifir').onclick = async () => { const b = $('ckSifir'); SFX.click(); if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = 'Emin misiniz? Sıfırla'; setTimeout(() => { delete b.dataset.emin; b.textContent = 'Kaydı sıfırla'; }, 4000); return; } delete b.dataset.emin; b.textContent = 'Kaydı sıfırla'; await GUVENLIK.cihazSifirla(); ckAyarYaz(); };
 $('ckKilit').onclick = () => { SFX.click(); $('ayar').classList.add('hide'); DLG.acik = false; $('kMsj').textContent = ''; $('kilit').classList.remove('hide'); $('kSifre').focus(); };
@@ -2531,6 +2534,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/h_ayt2.js"></script>
 <script src="konular/h_ayt3.js"></script>
 <script src="konular/h_ayt4.js"></script>
+<script src="konular/h_manyetik.js"></script>
 <script src="konular/h_ayt5.js"></script>
 <script src="konular/h_ayt6.js"></script>
 <script src="konular/h_ayt7.js"></script>

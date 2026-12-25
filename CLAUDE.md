@@ -69,7 +69,7 @@ Bu projede 4 yardımcı ajan vardır (tanımlar ve çalışma kuralları: `.clau
 Ses motoru `index.html`'de "SES" bölümündedir (`tone`, `noise`, `SFX`, `loopSnd`); yalnız tarayıcıda üretilen efektlerdir. Tablet hoparlörü 100 Hz altını veremez: her efektte 150 Hz üstü bileşen bulunur. Genel yükseltme `SES_GUC`, patlamayı önleyen sınırlayıcı arkasındadır. `loopSnd` sesleri motor yenilenince kendiliğinden yeniden bağlanır. "Dene" motoru her basışta yeniden kurar, çıkışı ölçer ve sonucu yazar.
 
 
-**✍️ Yazı sesi** (`konular/yazi_sesi.js`, `YAZISES`): ekrana yazı yazılırken çıkan ses tek yerden. Varsayılan **kâğıda yazma** sesidir (kullanıcının soru videoları için gönderdiği kalem kaydı); Ayarlar'daki ◀ ▶ seçiciyle **hafif klavye** ya da **sessiz** seçilir. Hikâye konuşması, Teneke'nin baloncuğu ve el yazısı çözümler bunu kullanır; konuşurken bip sesi çıkarılmaz.
+**✍️ Yazı sesi** (`konular/yazi_sesi.js`, `YAZISES`): ekrana yazı yazılırken çıkan ses tek yerden. Varsayılan **kâğıda yazma** sesidir (kullanıcının soru videoları için gönderdiği kalem kaydı); Ayarlar'daki ◀ ▶ seçiciyle **hafif klavye** ya da **sessiz** seçilir. Hikâye konuşması, Teneke'nin baloncuğu, **sahne alt yazıları** (`YAZISES.yaz`: soldan sağa yazılır) ve el yazısı çözümler bunu kullanır; konuşurken bip sesi çıkarılmaz.
 
 
 # 📱 EKRAN UYUMU (yalnız Fizik Oyunları programı — telefon, tablet, bilgisayar tek program)
@@ -101,7 +101,7 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 - Şifre PBKDF2-SHA256 (200 000 tekrar) özetiyle denetlenir; düz yazı hiçbir yerde durmaz. İlk girişte "Bu cihaz kaydedilsin mi?" sorulur.
 - Kayıt başka cihazda bulunursa doğru şifrede ya da 3. yanlış denemede oyun kayıtları o cihazda silinir ve yalnız CROW görünür. Doğru cihazda sürücü/tarayıcı güncellemesi kilitlemez (ikinci özet: cihaz anahtarı).
 - **Dosya kilidi** (isteğe bağlı ek): `python3 oyunlar/araclar/cihaz_ekle.py KOD` ile IZIN listesine cihaz eklenince dosya yalnız o cihazlarda açılır. Liste boşken kapalıdır. Sonra tablet dosyası ve ZIP yenilenir.
-
+- **💾 DEPO KAYDI (kullanıcı kuralı):** program, bulunduğu **deponun** (USB bellek, SATA/NVMe disk, hafıza kartı, tablet) kimlik numarasına kaydolur ve **yalnız o depoda** çalışır; Ayarlar'da hangi depoda olduğu yazar. Numara düz yazılmaz: koda, sonra ikinci özete çevrilir (`DEPO` satırı). Tarayıcı depo numarasını kendisi okuyamaz: **Windows'ta** program `BASLAT.bat` ile açılır (numarayı okur, 3 dakika geçerli imzalı `depo.js` bırakır, kaydı dosyanın içine yazar); **Android'de** numara dosyanın adresinden okunur (`depoAdres`); tabletin iç belleğinde kayıt cihaza yapılır. Depo uymazsa program açılmaz ama kayıtlar **silinmez**. BASLAT.bat'taki özet hesabı `guvenlik.js` ile aynı kalır; değişince ikisi birlikte değişir. `depo.js` depoya (git) konmaz.
 
 # 🖥️ GRAFİK MOTORU, ÇEVRE, GÖK (yalnız Fizik Oyunları programı)
 

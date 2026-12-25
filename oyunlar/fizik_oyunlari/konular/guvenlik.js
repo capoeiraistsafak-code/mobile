@@ -12,7 +12,14 @@
 //     (ozetA) de saklanır; ikisinden biri tutarsa cihaz doğrudur ve tutmayan özet sessizce yenilenir.
 //  4) Şifre yavaş özetle (PBKDF2-SHA256, 200 000 tekrar) denetlenir; düz yazı olarak hiçbir yerde durmaz.
 //  5) DOSYA KİLİDİ (ek): IZIN listesine cihaz eklenirse dosyanın kopyası da yalnız o cihazlarda açılır (araclar/cihaz_ekle.py KOD). Liste boşsa kapalıdır.
+//  6) DEPO KAYDI: program, bulunduğu deponun (USB bellek, disk, SSD, hafıza kartı) kimlik numarasına kaydolur; başka depoda açılmaz.
+//     Kimlik numarası düz yazılmaz: önce koda, sonra ikinci özete çevrilir. Kaynağı:
+//       Windows : BASLAT.bat deponun numarasını okur, yanına 3 dakika geçerli imzalı depo.js bırakır, kaydı bu dosyanın içindeki DEPO satırına yazar.
+//       Android : dosyanın adresindeki depo numarası (…/storage/1A2B-3C4D/…). FAT32/exFAT bellekte bu numara Windows'takiyle aynıdır.
+//       Tabletin iç belleği : numarası adreste yazmaz; kayıt cihazın kendisine yapılır.
+//     Depo uymazsa program açılmaz ama kayıtlar SİLİNMEZ.
 (function () {
+const DEPO = [/*DEPO_KAYIT*/];
 const IZIN = [/*CIHAZ_IZIN*/];
 const CK_SIR = 'b7e3c1a95d2f4e60', CK_SIR2 = '9a41d7c2e8f03b56', SIFRE_TUR = 200000;
 const VARSAYILAN = { tuz: 'Zml6aWstb3l1bmxhcmktMjAyNi10eg==', ozet: 'JxxyB33kRx3F9ZHF0N0KQx7TEp/Kjm8QiWBFDKRzu7w=' };
@@ -86,7 +93,7 @@ function cihazKodu() { if (KOD) return KOD; const h = hmacHex(CK_SIR, 'cihaz|' +
 const cihazOzet = () => hmacHex(CK_SIR2, 'izin|' + cihazKodu()).slice(0, 40), anahtarOzet = () => hizliOzet('cihaz|' + ANAHTAR);
 const kayitli = () => !!(KAYIT && KAYIT.ozet), dogruMu = o => o.ozet === cihazOzet() || (!!o.ozetA && o.ozetA === anahtarOzet()), yanlisMi = () => kayitli() && !dogruMu(KAYIT);
 const kayitYaz = () => { yaz('ch_cihaz', KAYIT ? JSON.stringify(KAYIT) : null); return kvYaz('kayit', KAYIT ? JSON.stringify(KAYIT) : ''); };
-function cihazKaydet() { KAYIT = { ozet: cihazOzet(), ozetA: anahtarOzet(), surum: 2, tarih: new Date().toLocaleDateString('tr-TR') }; return kayitYaz(); }
+function cihazKaydet() { KAYIT = { ozet: cihazOzet(), ozetA: anahtarOzet(), depo: depoOzet() || undefined, depoAd: D_AD || undefined, surum: 3, tarih: new Date().toLocaleDateString('tr-TR') }; return kayitYaz(); }
 function cihazSifirla() { KAYIT = null; return kayitYaz(); }
 /** Kayıt ve anahtar iki yerden okunur; şifre denetiminden önce beklenir. */
 const HAZIR_ = (async () => { ANAHTAR = oku('ch_cihazAnahtari') || (await kvOku('anahtar')) || '';
@@ -100,12 +107,32 @@ async function imha() { try { Object.keys(localStorage).filter(k => k.startsWith
   const y = yaz('ch_imha', '1'); await kvYaz('imha', '1'); await kvYaz('kayit', ''); if (y) location.reload(); else kargaGoster(''); }
 /** Giriş denemesi: 'tamam' | 'yanlis' | 'imha' */
 async function giris(s) { await HAZIR_; const d = await sifreKontrol(s);
+  if (d && depoBaska()) return 'depo';
   if (yanlisMi()) { if (d) { await imha(); return 'imha'; } KAYIT.deneme = (KAYIT.deneme || 0) + 1; if (KAYIT.deneme >= 3) { await imha(); return 'imha'; } await kayitYaz(); return 'yanlis'; }
   if (!d) return 'yanlis';
   if (kayitli() && (KAYIT.ozet !== cihazOzet() || KAYIT.ozetA !== anahtarOzet())) { KAYIT.ozet = cihazOzet(); KAYIT.ozetA = anahtarOzet(); await kayitYaz(); }
   return 'tamam'; }
 
-function kargaGoster(kod) {
+// ---------- depo ----------
+const WIN = /^Win/i.test(navigator.platform || '');
+let D_KOD = '', D_AD = '';   // bulunulan deponun kodu (okunabildiyse) ve görünen adı
+const koda = h => { const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; let k = ''; for (let i = 0; i < 20; i++) k += A[parseInt(h.substr(i * 2, 2), 16) & 31]; return k.match(/.{4}/g).join('-'); };
+const depoKod = no => koda(hmacHex(CK_SIR, 'depo|' + no.toUpperCase())), depoOzet = () => D_KOD && hmacHex(CK_SIR2, 'depo-izin|' + D_KOD).slice(0, 40);
+/** Android adresindeki depo: { no } sökülebilir bellek · { ic: true } tabletin iç belleği · null okunamadı */
+function depoAdres(adres) { let a = adres; try { a = decodeURIComponent(adres); } catch (e) { /* olduğu gibi */ }
+  let m = a.match(/^file:\/\/\/(?:storage|mnt\/media_rw)\/([0-9A-F]{4}-[0-9A-F]{4}|[0-9A-F]{16})\//i) || a.match(/^content:\/\/com\.android\.externalstorage\.documents\/.*?(?:document|tree)\/([0-9A-F]{4}-[0-9A-F]{4}|[0-9A-F]{16}):/i); if (m) return { no: m[1] };
+  m = /^file:\/\/\/(storage\/emulated|sdcard|data)\//i.test(a) || /^content:\/\/com\.android\.externalstorage\.documents\/.*?(document|tree)\/primary:/i.test(a); return m ? { ic: true } : null; }
+function depoBul() { const p = window.FZ_DEPO; try { delete window.FZ_DEPO; } catch (e) { /* yok say */ }
+  if (WIN) { const yer = location.pathname; let q = null; if (p && p.k && hmacHex(CK_SIR2, p.k + '|' + p.t) === p.i && Math.abs(Date.now() - p.t) < 180000) q = p; try { if (q) sessionStorage.setItem('fz_depo', JSON.stringify({ k: q.k, ad: q.ad, yer })); else { const e = JSON.parse(sessionStorage.getItem('fz_depo') || 'null'); if (e && e.yer === yer) q = e; } } catch (e) { /* oturum kaydı kapalı */ } if (q) { D_KOD = q.k; D_AD = q.ad || 'Depo'; } return; }
+  const d = depoAdres(location.href); if (!d) return; if (d.no) { D_KOD = depoKod(d.no); D_AD = 'USB bellek ya da hafıza kartı'; } else { D_KOD = depoKod('ic'); /* kayıt zaten bu tabletin defterinde durur */ D_AD = 'Tabletin iç belleği'; } }
+/** Dosyanın içindeki kayıt: 'yok' | 'dogru' | 'yanlis' | 'okunamadi' */
+const depoDurum = () => !DEPO.length ? 'yok' : !D_KOD ? 'okunamadi' : DEPO.includes(depoOzet()) ? 'dogru' : 'yanlis';
+/** Kayıt defterindeki depo başka mı? (aynı cihazda dosya başka depoya kopyalanmışsa) */
+const depoBaska = () => !DEPO.length && !!(KAYIT && KAYIT.depo && D_KOD && KAYIT.depo !== depoOzet());
+const D_YANLIS = 'Bu program başka bir depoya kayıtlıdır ve yalnız o depoda çalışır.', D_BASLAT = 'Depo numarası okunamadı. Programı, bulunduğu depodaki <b>BASLAT</b> dosyasına çift tıklayarak açın.', D_TABLET = 'Depo numarası okunamadı. Dosyayı <b>Dosyalar</b> uygulamasında, kayıtlı olduğu belleğin içinden açın.';
+function depoBak() { depoBul(); const d = depoDurum(); if (d === 'yanlis') { window.FZ_YASAK = true; kargaGoster('', D_YANLIS); } else if (d === 'okunamadi') { window.FZ_YASAK = true; kargaGoster('', WIN ? D_BASLAT : D_TABLET); } }
+
+function kargaGoster(kod, soz) {
   if (document.readyState === 'loading' && !document.body) document.write('<body style="background:#000"><plaintext style="display:none">');   // sayfanın geri kalanı düz yazı sayılır: programın hiçbir parçası çalışmaz
   const ciz = () => { if (document.getElementById('kargaEkran')) return;
     try { document.querySelectorAll('script').forEach(x => x.remove()); } catch (e) {}
@@ -127,15 +154,17 @@ function kargaGoster(kod) {
     d.innerHTML = `<div class="karga-sis"></div><div class="karga-ic">
       <img class="karga-img" src="${window.KUZGUN_IMG || ''}" alt="">
       <div class="karga-crow">CROW</div>
-      <p class="karga-alay">Beni hacklemek için daha zeki olman lazım.</p>
+      <p class="karga-alay">${soz || 'Beni hacklemek için daha zeki olman lazım.'}</p>
       ${kod ? `<p class="karga-kod">Bu cihazın kodu: <b>${kod}</b> — Şafak Hoca'ya iletin.</p>` : ''}
       <p class="karga-telif">© 2026 <b>Şafak Ulusoy</b>. Tüm hakları saklıdır. Bu yazılım, kodu, tasarımı ve içeriği Şafak Ulusoy'un fikrî mülkiyetidir (5846 sayılı Fikir ve Sanat Eserleri Kanunu). İzinsiz kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması ya da satılması YASAKTIR.</p></div>`;
     document.body.appendChild(d); };
   if (document.readyState !== 'loading') return ciz();
   document.addEventListener('DOMContentLoaded', () => { const e = document.getElementById('kargaEkran'); if (e) e.remove(); ciz(); }); }
 
-window.GUVENLIK = { giris, sifreKontrol, sifreKur, cihazKodu, cihazKaydet, cihazSifirla, kilitliDosya: IZIN.length > 0, kayit: () => KAYIT,
-  sorulsunMu: () => !KAYIT, hayir: () => { KAYIT = { kayitsiz: true }; return kayitYaz(); } };
+window.GUVENLIK = { depoBak, depoAdres, depo: () => ({ ad: D_AD, kod: D_KOD, durum: depoDurum() }), giris, sifreKontrol, sifreKur, cihazKodu, cihazKaydet, cihazSifirla, kilitliDosya: IZIN.length > 0, kayit: () => KAYIT,
+  sorulsunMu: () => !KAYIT && depoDurum() !== 'dogru', hayir: () => { KAYIT = { kayitsiz: true }; return kayitYaz(); } };
 if (oku('ch_imha') === '1') { window.FZ_YASAK = true; kargaGoster(''); }
 else if (IZIN.length && IZIN.indexOf(cihazOzet()) < 0) { window.FZ_YASAK = true; kargaGoster(cihazKodu()); }
+else if (WIN && location.protocol === 'file:' && document.readyState === 'loading') document.write('<script src="depo.js"><\/script><script>GUVENLIK.depoBak()<\/script>');
+else depoBak();
 })();
