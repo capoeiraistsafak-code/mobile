@@ -109,8 +109,10 @@ S('AYT|İki Boyutta Hareket (Atışlar)',
 
 S('AYT|Çembersel Hareket',
   ['MÜZİK KUTUSU', 'Atlıkarıncada merkezden 4 m uzaktaki at bir turu 4 s’de tamamlıyor. Atın çizgisel hızı kaç m/s’dir? Merkezden 2 m uzaktaki atın hızı 2 m/s olsaydı dıştaki atın hızı kaç olurdu? (π = 3)', '«v = 2 · π · r / T» → (2 · 3 · 4)/4 = __6 m/s__', 'Açısal hız aynıdır: ω = v/r = 2/2 = 1 rad/s', 'Dıştaki: v = 1 · 4 = __4 m/s__'],
+  ['DÖNEN FIÇI', 'Yarıçapı 5 m olan dönen fıçının duvarı ile insanlar arasındaki sürtünme katsayısı 0,5’tir. Taban indiğinde kimsenin kaymaması için duvarın hızı en az kaç m/s olmalıdır? (g = 10 m/s²)', 'Sınırda: «µ · N = m · g» ve «N = m · v² / r»', 'v² = g · r/µ = (10 · 5)/0,5 = 100 → v = __10 m/s__'],
   ['PİRİNÇ HALKALAR', 'Uçan salıncağın zinciri düşeyle 37°, 45° ve 53° açı yaptığında koltuğun merkezcil ivmesi kaç m/s²’dir? (g = 10 m/s²)', 'Düşey: T · cos θ = m · g · Yatay: T · sin θ = m · a', 'Taraf tarafa bölünür: «a = g · tan θ»', '37°: 10 · 3/4 = __7,5__ · 45°: __10__ · 53°: 10 · 4/3 ≈ __13,3 m/s²__'],
   ['KÖR FREN', 'Dönme dolapta sabit hızla dönen kabindeki tartı nerede en büyük, nerede en küçük değeri gösterir? Net kuvvet hangi konumda yatay ve sağa doğrudur?', 'Net kuvvet hep merkeze doğrudur ve büyüklüğü «m · v² / r» kadardır.', 'En altta: N − mg = mv²/r → N __en büyük__', 'En üstte: mg − N = mv²/r → N __en küçük__', 'Sağa doğru net kuvvet: merkez sağda → kabin __en solda__ (merkezle aynı yükseklikte)'],
+  ['YATIK VİRAJ', 'Sürtünmesiz virajın yarıçapı 10 m’dir. 10 m/s ile giden kartın kaymaması için yol yatayla kaç derecelik açı yapmalıdır? (g = 10 m/s²)', 'N · cos θ = m · g · N · sin θ = m · v²/r', '«tan θ = v² / (r · g)» = 100/(10 · 10) = 1 → θ = __45°__'],
   ['KARA DÖNGÜ', 'Yarıçapı 5 m, tepesi yerden 15 m yüksekte olan sürtünmesiz döngüden trenin rayı terk etmeden geçmesi için en az kaç metre yüksekten bırakılması gerekir? (g = 10 m/s²)', 'Sınırda N = 0: «m · g = m · v² / r» → v² = g · r = 50', 'Enerji: «g · h = g · 15 + 1/2 · v²»', '10h = 150 + 25 → h = __17,5 m__']);
 
 S('AYT|Enerji ve Hareket',

@@ -169,8 +169,10 @@
   y('EŞİT PAY', 'Sarı dilimin ucunu topuzundan sürükleyin; mavi dilimle aynı sayıda kare kaplasın. “Yıldızı yürüt”e basın.', 'Kepler’in 2. yasası: gezegeni yıldıza bağlayan çizgi eşit sürede <b>eşit alan</b> tarar. Yıldıza yakınken hızlı gider.');
   y('PİRİNÇ GÖKYÜZÜ', 'Periyodu (yıl) seçip makineyi çalıştırın.', `${FM(`${F('T²', 'r³')} = sabit`)} Dünya için T = 1 yıl, r = 1 birimdir.`);
   y('MÜZİK KUTUSU', '“Hızlandır” ve “Yavaşlat” ile atın hızını ayarlayın, sonra “Müziği aç”.', `${FM(`v = ${F('2 · π · r', 'T')}`)}`);
+  y('DÖNEN FIÇI', 'Duvarın hızını seçin, “Döndür”e basın; hızlanınca taban iner.', `Duvarın itmesi: ${FM(`N = ${F('m · v²', 'r')}`)} Kaymama sınırı: ${FM('µ · N = m · g')}`, 'İkisi birleşince kütle sadeleşir. En büyük hız değil, yeten <b>en küçük</b> hız aranır.');
   y('PİRİNÇ HALKALAR', '“Hızlandır” ile merkezcil ivmeyi artırın; koltuklar açılır. Açı, sıradaki halkanın yazdığı açıya eşitken ve halkanın önünden geçerken “Kap!”a basın.', `${FM(`tan θ = ${F('a', 'g')}`)}`, ACI);
   y('KÖR FREN', 'Tartının gösterdiği değeri izleyin, en büyük olduğu anda “Freni çek!”e basın.', `Çemberin en altında merkez yukarıdadır: ${FM(`N − m · g = ${F('m · v²', 'r')}`)} En tepede ise ${FM(`m · g − N = ${F('m · v²', 'r')}`)}`);
+  y('YATIK VİRAJ', 'Yolun eğimini seçin, “Kartı sür”e basın.', `N’nin yatay parçası merkezcil kuvvet, düşey parçası m · g’dir: ${FM(`tan θ = ${F('v²', 'r · g')}`)}`, ACI);
   y('KARA DÖNGÜ', 'Treni yokuşta tutup sürükleyin; h etikette yazar. “Treni bırak”a basın. Az yükselirse döngüde raydan ayrılır, çok yükselirse istasyonda duramaz.', `Tepede ayrılma sınırı: ${FM('v² = g · r')} Enerji korunur: ${FM(`g · h = g · h(tepe) + ${F('1', '2')} v²`)}`, 'İstasyon freni treni en çok 22 m’den bırakılmışsa durdurur.');
   y('SARKACIN BOYU', 'Topuzu yukarı–aşağı sürükleyip boyu (L) değiştirin, “Salla”ya basın.', `${FM(`T = 2 · π · √${F('L', 'g')}`)}`);
   y('ÇANIN YAYI', 'Asılı kütleyi seçin, “Bırak”a basın.', `${FM(`T = 2 · π · √${F('m', 'k')}`)}`);
