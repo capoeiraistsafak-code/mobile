@@ -11,9 +11,11 @@
 // Motor bu soruyu masanın her yeri için kendisi sorar; bütün halkaları ve alanları oradan çıkarır (konu dosyalarında liste tutulmaz).
 // hedef sonucu nokta: true → kaç tane olursa olsun ayrı ayrı halka çizilir.
 // Tür ayarları: yersiz: true → zemine konmaz (yalnız kendi yuvası vardır) · uclu: true → tutulan noktadan taşınır.
+// DOLU NOKTA PASİFTİR (kural): kancada, halkada, olukta, yuvada bir şey varken oraya ikinci bir şey takılmaz; `hedef` dolu noktayı hiç döndürmez, böylece halkası da yanmaz. İp ve kablo da buna uyar.
+// SERİ TAKMA: hedef sonucu surer: true ise (ip makaradan geçer) uç halkanın üstünde SERI ms tutulunca takılır ve ip elde kalır; el kaldırılmadan sıradaki noktaya geçilir.
 // İp ve kablo ucu: her karede E.ipUcu(kimlik, { p, k, sahip, tur: 'ip' | 'kablo', bagli, ad, hedef(w), cek(w), birak(w), degis() })
 (function () {
-  const { THREE, V3 } = FZ, YESIL = 0x22e060, BEKLE = 1000;   // BEKLE: ışıklar kaç ms basılı tutunca yansın
+  const { THREE, V3 } = FZ, YESIL = 0x22e060, BEKLE = 1000, SERI = 650;   // BEKLE: ışıklar kaç ms basılı tutunca yansın
   const css = document.createElement('style'); css.textContent = `
 #sb .tkY,#sb .tkK,#sb .tkU{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;display:none}
 #sb .tkY i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:5px solid #22e060;background:rgba(34,224,96,.16);box-shadow:0 0 16px #22e060,inset 0 0 14px #22e060;opacity:.72;animation:tkn .8s infinite alternate}
@@ -76,7 +78,9 @@
     function ucTut(e, u) { e.stopPropagation(); e.preventDefault(); const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, sz = u.p.z, sy = u.p.y; let bas = false; o.kapatPencere(); temizle();
       const yer = q => { const w = nokta(q, dik, dik ? sz : sy); if (w) { w.x = Math.max(SN[0] - 1, Math.min(SN[1] + 1, w.x)); if (dik) w.y = Math.max(.05, w.y); else w.y = sy; } return w; };
       u.tara = () => tara((x, b) => u.hedef(dik ? V3(x, b, sz) : V3(x, sy, b)), 1.2); const ad = aday = { u, p: px(e), t: performance.now() };
-      const g = q => { if (q.pointerId !== id) return; if (!bas && Math.hypot(q.clientX - x0, q.clientY - y0) < 9) return; bas = true; const w = yer(q); if (!w) return; u.tut = true; u.cek(w); const p = ad.p = px(q); if (!ad.yanik) return; kNokta(p); sec(yakin(p)); };
+      const g = q => { if (q.pointerId !== id) return; if (!bas && Math.hypot(q.clientX - x0, q.clientY - y0) < 9) return; bas = true; const w = yer(q); if (!w) return; u.tut = true; ad.w = w; u.cek(w, ad.yanik); const p = ad.p = px(q); if (!ad.yanik) return; kNokta(p); sec(yakin(p)); };
+      /* seri takma: uç bir makaranın üstünde bekletildi → ip geçer, uç elde kalır, sıradaki boş noktalar yanar */
+      ad.seri = () => { const r = secili; if (!bas || !ad.yanik || !r || !r.h.surer) { ad.sr = null; return; } if (ad.sr !== r) { ad.sr = r; ad.st = performance.now(); return; } if (performance.now() - ad.st < SERI) return; ad.sr = null; u.birak(dik ? V3(r.s[0], r.s[1], sz) : V3(r.s[0], sy, r.s[1])); ses('snap'); E.olay('baglandi'); if (ad.w) u.cek(ad.w, true); sondur(); u.tara(); kNokta(ad.p); sec(yakin(ad.p)); };
       const b = q => { if (q.pointerId !== id) return; removeEventListener('pointermove', g); removeEventListener('pointerup', b); removeEventListener('pointercancel', b); const r = secili, yn = ad.yanik; temizle(); u.tut = false; if (!bas) { if (u.sahip && !yn) o.dokun(u.sahip); return; }
         // ışıklar yanıkken halkanın dışında bırakılan uç boşta kalır; hızlı çekilip bırakılırsa en yakın yere bağlanır
         const w = r ? (dik ? V3(r.s[0], r.s[1], sz) : V3(r.s[0], sy, r.s[1])) : yn ? V3(999, 999, 999) : yer(q) || u.p.clone(), h = r || !yn && u.hedef(w); u.birak(w); ses(h ? 'snap' : 'whoosh'); E.olay(h ? 'baglandi' : 'cozuldu'); };
@@ -89,8 +93,8 @@
 
     /** Her karede: halkalar kamerayla birlikte yer değiştirir, alanlar hafifçe nabız atar */
     function kare() { UC.forEach((u, id) => { if (u.kare !== E.kare && !u.tut || u.sahip && !E.N.includes(u.sahip)) { u.e.remove(); UC.delete(id); return; } const a = ekran(u.p); u.e.style.display = 'block'; u.e.classList.toggle('coz', !u.bagli); u.e.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`; });
-      if (aday && !aday.yanik && performance.now() - aday.t > BEKLE) yak(); if (!H.length && !G.children.length) return; H.forEach(h => { koy(h.e, h.h); h.e.style.visibility = h === secili ? 'hidden' : ''; }); if (HL.style.display === 'block') koy(HL, HL._h); const f = .42 + .16 * Math.sin(performance.now() / 260); G.children.forEach(m => { m.material.opacity = f; }); }
+      if (aday && !aday.yanik && performance.now() - aday.t > BEKLE) yak(); if (aday && aday.seri) aday.seri(); if (!H.length && !G.children.length) return; H.forEach(h => { koy(h.e, h.h); h.e.style.visibility = h === secili ? 'hidden' : ''; }); if (HL.style.display === 'block') koy(HL, HL._h); const f = .42 + .16 * Math.sin(performance.now() / 260); G.children.forEach(m => { m.material.opacity = f; }); }
     const kapat = () => { temizle(); E.g.remove(G); UC.clear(); };
-    return { kapat, bas, BEKLE, goster, sur, birak, temizle, ipBas, uclari, kare, G, UC, halkalar: () => H }; }
+    return { kapat, bas, BEKLE, yanik: () => !!(aday && aday.yanik), goster, sur, birak, temizle, ipBas, uclari, kare, G, UC, halkalar: () => H }; }
   FZ.TAKMA = { kur };
 })();
