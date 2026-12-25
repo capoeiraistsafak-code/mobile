@@ -121,8 +121,11 @@ async function micOn(){AC();$('micM').hidden=true;
  ses();micSrc=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;abuf=new Float32Array(4096);micSrc.connect(an);
  mic.getTracks().forEach(t=>t.onended=micOff);micUI();wake();hear()}
 function micOff(){if(mic)mic.getTracks().forEach(t=>{t.onended=null;t.stop()});try{micSrc.disconnect()}catch(e){}mic=null;read=null;ses();micUI();show()}
-function micErr(n){const m=$('micM');m.hidden=false;m.textContent=n==='NotFoundError'?'Bu cihazda mikrofon bulunamadı. Tellere dokunup çıkan sesi dinleyerek akort edebilirsiniz.':'Mikrofona izin verilmedi. Claude uygulamasının içinde mikrofon çalışmaz: sayfayı Chrome ya da Safari tarayıcısında açın ve mikrofona izin verin. İzin vermeden de tellere dokunup sesi dinleyerek akort edebilirsiniz.';micUI()}
-function micUI(){$('micB').textContent=mic?'Dinliyor (kapat)':'Mikrofonu aç, dinle';$('micB').classList.toggle('on',!!mic)}
+function micErr(n){const m=$('micM');m.hidden=false;m.textContent=n==='NotFoundError'?'Bu cihazda mikrofon bulunamadı. Tellere dokunup çıkan sesi dinleyerek akort edebilirsiniz.':(APP?'Mikrofona izin verilmedi. Telefonun Ayarlar bölümünde Uygulamalar, Enstrüman Atölyesi, İzinler yolundan mikrofonu açın.':'Mikrofon açılamadı. Tarayıcı izin sorarsa izin verin. Claude uygulamasının içinde ve bazı telefonlarda indirilen dosyada mikrofon çalışmaz; orada Android uygulamasını kullanın ya da sayfayı bağlantısından Chrome veya Safari ile açın.')+' İzin vermeden de tellere dokunup sesi dinleyerek akort edebilirsiniz.';micUI()}
+function micUI(){$('micB').textContent=mic?'Dinliyor (kapat)':'Mikrofonu aç, dinle';$('micB').classList.toggle('on',!!mic);app()}
+/* Android uygulaması köprüsü; tarayıcıda yoktur */
+const APP=window.EnstrumanApp;let appM=false;
+function app(){if(!APP)return;try{APP.ekran(!!(mic||met.on));if(appM!==!!met.on){appM=!!met.on;APP.metronom(appM)}}catch(e){}}
 let lockW=null;async function wake(){try{if((mic||met.on)&&!lockW&&navigator.wakeLock){lockW=await navigator.wakeLock.request('screen');lockW.onrelease=()=>lockW=null}}catch(e){}}
 function hear(){if(!mic)return;const now=performance.now();
  if(!document.hidden&&S.tab==='akort'&&now>mute){an.getFloatTimeDomainData(abuf);
@@ -399,7 +402,8 @@ let iv;function tick(){if(!met.on)return;const ah=document.hidden?1.6:.13,now=ac
 function start(){AC();met.on=1;met.i=0;met.q=[];met.next=ac.currentTime+.09;tick();if(wk)wk.postMessage(25);else iv=setInterval(tick,25);wake();requestAnimationFrame(beat);goUI()}
 function stop(){met.on=0;if(wk)wk.postMessage(0);clearInterval(iv);const n=ac.currentTime;met.live.forEach(l=>{if(l.t>n)l.o.kill?l.o.kill():l.o.stop()});met.live=[];met.q=[];mark(-1);goUI()}
 function restart(){if(met.on){const n=ac.currentTime;met.live.forEach(l=>{if(l.t>n)l.o.kill?l.o.kill():l.o.stop()});met.live=[];met.i=0;met.q=[];met.next=n+.1}}
-function goUI(){$('go').textContent=met.on?'Durdur':'Başlat';$('go').classList.toggle('on',!!met.on);miniUI()}
+function goUI(){$('go').textContent=met.on?'Durdur':'Başlat';$('go').classList.toggle('on',!!met.on);miniUI();app()}
+window.enstrumanDurdur=()=>{if(met.on)stop()};
 const miniUI=()=>{$('mini').textContent=`${met.on?'■':'▶'} ${M.n}/${M.d} · ${M.bpm}`};
 let pb=-1,pi=-1,cols=[];
 function beat(){if(!met.on)return;const t=ac.currentTime-(ac.outputLatency||0)*0;let c=null;while(met.q.length&&met.q[0][0]<=t)c=met.q.shift();if(c)mark(c[1]);requestAnimationFrame(beat)}
