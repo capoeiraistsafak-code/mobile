@@ -16,6 +16,8 @@
 (function () {
   const T = window.THREE, PI = Math.PI, HK = FZ.HK, HO = FZ.HO, { K, G, S, Ku, B, H: Hl, Std, m: MT } = HK, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   HO.V3 = V3;
+  /** Sınav açısı → radyan: 37° ve 53° tam 3-4-5 üçgeninin açısıdır (sin 37° = 0,6 tam çıkar) */
+  HO.rad = a => a === 37 ? Math.atan(.75) : a === 53 ? Math.atan(4 / 3) : a * PI / 180;
   HO.topuz = (g, x, y, z, renk = 0xdc2626, r = .13) => { const a = G(g, x, y, z); K(a, Ku(r, 20, 14), Std(renk, .1, .3, { emissive: renk, emissiveIntensity: .25 })); K(a, Hl(r * 1.25, .018, 8, 28), MT.celik()); a.traverse(q => { q.userData.oynar = true; }); return a; };
   const topla = (H, [x, z]) => { H.koy('teneke', x, z, -90); H.koy('ece', x - 1.2, z - .3, -70); H.koy('can', x + 1.2, z - .3, -110); };
   HO.topla = topla;
@@ -39,8 +41,8 @@
   /** Kapalı mekân: aralarında duvar olmayan, yan yana n bölmeli tek salon */
   HO.salon = ({ n = 3, w = 16, d = 11, h = 6, ad, adW = 9, duvar = '#8fa6b3', alt = '#3f5666', zemin = 'tahta', dis = 0xd0c4ae, gok = 'gunduz', yer = 'cim', saclik, sutun, ek, L, agac = true, giris }) => ({ giris: giris || [-w / 2 - 2.5, d / 2 + 2.6, -.1], koseler: Array.from({ length: n }, (_, i) => [i * w, 0, 0]),
     kur(P, D, o) { HO.dis(P, D, { gok, yer, r: 200, y: -.14 }); if (agac) { HO.ufuk(D, -60, n * w + 40); HO.orman(P, Array.from({ length: 6 + n * 4 }, (_, i) => [-24 + i * 6, -.14, -15 - i * 5 % 3 * 3, 5 + i % 3])); } HO.bina(P, D, { ad, adW, dis, korkuluk: 0xf1ebdf, saclik, sutun, odalar: Array.from({ length: n }, (_, i) => Object.assign({ x: i * w, w: w - .16, d, h, duvar, alt, zemin, acik: i < n - 1, kapi: null }, L && L[i])) }); if (ek) ek(P, D, o); } });
-  /** Açık hava: köşeler [[x, y, z]…]; ek(P, D) yerin kendisini kurar; agacsiz [[x, z, r]…]: yapıların çevresi, buraya ağaç dikilmez */
-  HO.saha = ({ koseler, gok = 'gunduz', yer = 'cim', ufuk = 0x4f7a45, agac = true, agacsiz = [], ek, giris, ara, yol, genis }) => { const X = koseler.map(k => k[0]), a = Math.min(...X), c = Math.max(...X); return { koseler, giris: giris || [a - 10, 4, 0], ara, yol, genis, kur(P, D, o) { HO.dis(P, D, { gok, yer, r: 220 }); if (ufuk) HO.ufuk(D, a - 60, c + 60, ufuk); if (agac) HO.orman(P, Array.from({ length: 14 }, (_, i) => [a - 18 + (c - a + 36) * i / 13, 0, -12 - i * 5 % 4 * 3, 4.5 + i % 3]).filter(q => agacsiz.every(([x, z, r]) => Math.hypot(q[0] - x, q[2] - z) > r))); if (ek) ek(P, D, o); } }; };
+  /** Açık hava (yerine(i, P, D) doğru dönerse o bölümde sahanın yerine başka yer kurulur; ör. mağaranın içi): köşeler [[x, y, z]…]; ek(P, D) yerin kendisini kurar; agacsiz [[x, z, r]…]: yapıların çevresi, buraya ağaç dikilmez */
+  HO.saha = ({ yerine, koseler, gok = 'gunduz', yer = 'cim', ufuk = 0x4f7a45, agac = true, agacsiz = [], ek, giris, ara, yol, genis }) => { const X = koseler.map(k => k[0]), a = Math.min(...X), c = Math.max(...X); return { koseler, giris: giris || [a - 10, 4, 0], ara, yol, genis, kur(P, D, o) { if (yerine && yerine(o.i, P, D)) return; HO.dis(P, D, { gok: typeof gok === 'function' ? gok(o.i) : gok, yer, r: 220 }); if (ufuk) HO.ufuk(D, a - 60, c + 60, ufuk); if (agac) HO.orman(P, Array.from({ length: 14 }, (_, i) => [a - 18 + (c - a + 36) * i / 13, 0, -12 - i * 5 % 4 * 3, 4.5 + i % 3]).filter(q => agacsiz.every(([x, z, r]) => Math.hypot(q[0] - x, q[2] - z) > r))); if (ek) ek(P, D, o); } }; };
   // ---------- küçük ortak parçalar ----------
   /** Gidilen yolun izi (LED rota) */
   HO.oyunIz = (H, renk, en) => FZ.ledRota(H.g, { renk, en });

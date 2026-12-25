@@ -13,6 +13,23 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/ajanlar/ajan_anahtar.py\"",
             "timeout": 10,
             "statusMessage": "Ajan durumu kontrol ediliyor"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/izin/otomatik_izin.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|Read|SendUserFile|mcp__claude-code-remote__send_later",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/izin/otomatik_izin.py\"",
+            "timeout": 10
           }
         ]
       }
