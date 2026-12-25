@@ -203,7 +203,10 @@ S('AYT|Dönme ve Açısal Momentum',
 
 S('AYT|Kütle Çekim ve Kepler Yasaları',
   ['KAYIP UYDU', 'Dünya’nın yüzeyine çok yakın yörüngede hız 8 km/s’dir. Dünya’nın merkezinden 4R uzaklıkta çembersel yörüngede dolanan uydunun hızı kaç km/s’dir?', '«v² = G · M / r» → v, √r ile ters orantılıdır.', 'r 4 katına çıkınca v yarıya iner: 8/2 = __4 km/s__'],
+  ['GÖĞE ÇIKAN TARTI', 'Dünya yüzeyinde 40 N gelen cisim, yüzeyden kaç R yükseğe çıkarılırsa 10 N gelir? (R: Dünya’nın yarıçapı)', '«g = G · M / r²»: ağırlık 1/4 olduğuna göre r² 4 katına, r 2 katına çıkmıştır.', 'Merkezden uzaklık 2R → yüzeyden yükseklik 2R − R = __R__'],
   ['EŞİT PAY', 'Bir kuyruklu yıldızı Güneş’e birleştiren çizgi, yıldız Güneş’e yakınken 1 ayda S alanını tarıyor. Yıldız uzaktayken 1 ayda taradığı alan ne olur? Hızı nerede büyüktür?', 'Kepler’in 2. yasası: eşit sürelerde eşit alan taranır → __yine S__', 'Yakında dilim kısa ve geniş olduğundan alınan yol daha uzundur → hız __Güneş’e yakınken__ büyüktür.'],
+  ['HAYALİ GEZEGEN', 'Kütlesi Dünya’nın 8 katı olan gezegenin yüzeyinde çekim ivmesi 20 m/s²’dir. Dünya’da g = 10 m/s² olduğuna göre gezegenin yarıçapı kaç R’dir?', '«g = G · M / R²» → 20/10 = 8/n²', 'n² = 4 → n = 2 → yarıçap __2R__'],
+  ['ÇEKİLMEYEN YER', 'Dünya ile Ay’ın merkezleri arasındaki uzaklık 60 birim, Dünya’nın kütlesi Ay’ın kütlesinin 81 katıdır. İki çekimin eşitlendiği nokta Dünya’nın merkezinden kaç birim uzaktadır?', '81/x² = 1/(60 − x)² → 9/x = 1/(60 − x)', '9 · (60 − x) = x → x = __54 birim__'],
   ['PİRİNÇ GÖKYÜZÜ', 'Dünya Güneş’e 1 birim uzakta ve 1 yılda dolanıyor. Güneş’e 4 birim uzaktaki gezegen kaç yılda dolanır?', 'Kepler’in 3. yasası: «T² / r³ = sabit»', 'T² = 4³ = 64 → T = __8 yıl__']);
 
 S('AYT|Basit Harmonik Hareket',

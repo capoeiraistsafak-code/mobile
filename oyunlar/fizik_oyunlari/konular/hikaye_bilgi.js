@@ -163,6 +163,9 @@
   y('FIRININ KÖRÜĞÜ', 'Ağırlığı yukarı–aşağı sürükleyip yüksekliğini seçin, “Bırak”a basın.', `${FM(`m · g · h = ${F('1', '2')} m · v² + ${F('1', '2')} I · ω²`)} ${FM('v = ω · r')}`, '50 cm = 0,5 m, g = 10 m/s²');
   y('USTANIN VAZOSU', 'Sürtünme kuvvetini seçin, “Frene bas”a basın.', `${FM(`α = ${F('ω', 't')}`)} ${FM('F · r = I · α')}`);
   y('KAYIP UYDU', 'Uydunun hızını seçin, “Fırlat”a basın.', `${FM(`v = √${F('G · M', 'r')}`)} Uzaklık 4 katına çıkarsa hız kaçta birine iner, karekökünü düşünün.`);
+  y('GÖĞE ÇIKAN TARTI', 'Kapsülü cetvel boyunca sürükleyin, “Tart”a basın.', `${FM(`g = ${F('G · M', 'r²')}`)} r <b>merkezden</b> uzaklıktır: yükseklik + R.`, 'Ağırlık da g ile aynı oranda azalır.');
+  y('HAYALİ GEZEGEN', 'Gezegenin kenarındaki sarı topuzu çekip yarıçapını seçin, “Topu bırak”a basın.', `${FM(`g = ${F('G · M', 'R²')}`)} Dünya’da M, R için g = 10 m/s².`, 'Kütle kaç kat artarsa g o kadar artar; yarıçap kaç kat artarsa g onun karesi kadar azalır.');
+  y('ÇEKİLMEYEN YER', 'Gemiyi cetvel boyunca sürükleyin, “Motoru kapat”a basın.', `Çekimler eşit olmalı: ${FM(`${F('81', 'x²')} = ${F('1', 'y²')}`)} ve x + y = 60`, '9² = 81');
   y('EŞİT PAY', 'Sarı dilimin ucunu topuzundan sürükleyin; mavi dilimle aynı sayıda kare kaplasın. “Yıldızı yürüt”e basın.', 'Kepler’in 2. yasası: gezegeni yıldıza bağlayan çizgi eşit sürede <b>eşit alan</b> tarar. Yıldıza yakınken hızlı gider.');
   y('PİRİNÇ GÖKYÜZÜ', 'Periyodu (yıl) seçip makineyi çalıştırın.', `${FM(`${F('T²', 'r³')} = sabit`)} Dünya için T = 1 yıl, r = 1 birimdir.`);
   y('MÜZİK KUTUSU', '“Hızlandır” ve “Yavaşlat” ile atın hızını ayarlayın, sonra “Müziği aç”.', `${FM(`v = ${F('2 · π · r', 'T')}`)}`);
