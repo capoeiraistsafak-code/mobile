@@ -1,5 +1,5 @@
 // ================================================================
-// kitapcik.js — SORU VE ÇÖZÜM KİTAPÇIKLARI (Ayarlar'daki PDF düğmeleri)
+// kitapcik.js — SORU VE ÇÖZÜM KİTAPÇIKLARI (Ayarlar → PDF indir paneli)
 //   Hazır PDF saklanmaz: düğmeye basılınca program kendi sorularını ve çözümlerini beyaz kâğıt düzenine döker,
 //   PDF'i burada (tarayıcının içinde, internetsiz) yazar ve indirir. Program böylece hafif kalır.
 //   Sayfa düzenini tarayıcı kurar (gizli çerçeve), buradaki yazıcı her sözcüğün yerini okuyup PDF'e aynı yere yazar: yazılar seçilir, aranır.
@@ -137,8 +137,8 @@ sub,sup{font-size:.68em;line-height:0}table{border-collapse:collapse;margin:1.6m
   const konuYaz = (ad, D, tur) => { let no = 0, h = ''; for (const M of D) { if (M.ad) h += `<div class="gor"><h3>${M.ad}</h3>${M.gorev ? `<p>${M.gorev}</p>` : ''}${M.veri && M.veri.length ? `<div class="ver">${M.veri.map(([a, d]) => `<span>${a}: <b>${d}</b></span>`).join('')}</div>` : ''}</div>`; for (const q of M.L) h += soruYaz(q, ++no, tur); } return `<section class="konu"><h2>${ad}</h2>${h}</section>`.replace(/⟂/g, '⊥'); };
 
   const K_ = FZ.KITAPCIK = { sapma: 0, ozet, konular, konuYaz, resimYok: 0,
-    /** Kitapçığı yapar: PDF dosyası (Blob) döner. ilerle(yapılan, toplam) */
-    async yap(tur, s, ilerle = () => 0) { const F = (await tipHazirla()).map(f => Object.assign(f, { var: false })), pdf = new Pdf(F), eksik = new Set(), sAd = SINAV.find(x => x[0] === s)[1], bAd = BOLUM.find(x => x[0] === tur)[3], D = konular(tur, s), say = D.map(([, L]) => L.reduce((a, M) => a + M.L.length, 0)), uzun = [];
+    /** Kitapçığı yapar: PDF dosyası (Blob) döner. ilerle(yapılan, toplam); secili: yalnız bu konular (Set) */
+    async yap(tur, s, ilerle = () => 0, secili = null) { const F = (await tipHazirla()).map(f => Object.assign(f, { var: false })), pdf = new Pdf(F), eksik = new Set(), sAd = SINAV.find(x => x[0] === s)[1], bAd = BOLUM.find(x => x[0] === tur)[3], D = konular(tur, s).filter(([k]) => !secili || secili.has(k)), say = D.map(([, L]) => L.reduce((a, M) => a + M.L.length, 0)), uzun = [];
       K_.sapma = 0; K_.resimYok = 0; const cer = document.createElement('iframe'); cer.setAttribute('aria-hidden', 'true'); cer.style.cssText = 'position:fixed;left:-20000px;top:0;width:900px;height:1200px;border:0;opacity:0;pointer-events:none'; document.body.appendChild(cer); HIZ.mola = true;   /* 3D çizim bekler: iş on kat hızlanır */
       try { const d = cer.contentDocument, W = cer.contentWindow; d.open(); d.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>${CSS}</style></head><body></body></html>`); d.close();
         for (const f of F) { const y = new W.FontFace(f.ad, f.tt.buffer.slice(0), { weight: String(f.k) }); d.fonts.add(y); await y.load(); }
@@ -162,14 +162,23 @@ sub,sup{font-size:.68em;line-height:0}table{border-collapse:collapse;margin:1.6m
         const b = await pdf.bitir(`${sAd} Fizik · ${bAd} ve Çözümleri`); b.bilgi = { konu: D.length, soru: say.reduce((a, x) => a + x, 0), sayfa: pdf.sayfa.length, eksikHarf: [...eksik].join(''), uzun, sapma: K_.sapma }; return b; }
       finally { HIZ.mola = false; cer.remove(); RES = []; } } };
 
-  // ---------- 5 · Ayarlar'daki düğmeler ----------
-  const kutu = document.getElementById('pdfKutu'); if (!kutu) return;
-  kutu.innerHTML = BOLUM.map(([b, ad]) => `<div class="pdfSatir"><span>${ad}</span><div>${SINAV.filter(([s]) => !YOK.has(b + '_' + s)).map(([s, a]) => `<button class="btn" type="button" data-pdf="${b}_${s}">⬇ ${a}</button>`).join('')}</div></div>`).join('') + '<div class="pdfMsj" role="status"></div>';
-  const msj = kutu.querySelector('.pdfMsj'), dugme = v => kutu.querySelectorAll('[data-pdf]').forEach(e => { e.disabled = v; }); let adres = '';
-  kutu.addEventListener('click', async e => { const d = e.target.closest('[data-pdf]'); if (!d) return; const [b, s] = d.dataset.pdf.split('_'), ad = `Fizik ${SINAV.find(x => x[0] === s)[2]} - ${BOLUM.find(x => x[0] === b)[2]} - Soru ve Cozum.pdf`, yz = d.textContent;
-    dugme(true); msj.textContent = 'PDF hazırlanıyor…';
-    try { const p = await K_.yap(b, s, (i, n) => { d.textContent = `⏳ %${Math.round(i / n * 100)}`; msj.textContent = `PDF hazırlanıyor… ${i + 1}. konu (toplam ${n})`; });
-      if (adres) URL.revokeObjectURL(adres); adres = URL.createObjectURL(p); msj.innerHTML = `✅ Hazır: ${p.bilgi.soru} soru, ${p.bilgi.sayfa} sayfa. İndirilenler klasörüne iniyor. <a style="color:#fde047">İnmediyse buraya dokunun.</a>`; const a = msj.querySelector('a'); a.href = adres; a.download = ad; a.click(); }
+  // ---------- 5 · Ayarlar → "PDF indir" paneli: ana menüdeki sırayla seçilir (bölüm → Lise / Üniversite → TYT, AYT / Temel, Seçmeli → konular) ----------
+  const pn = document.getElementById('pdfPanel'), acan = document.getElementById('bPdf'); if (!pn || !acan) return;
+  const S_ = { tur: 'hikaye', s: 'TYT', konu: new Set() }, var_ = (t, s) => !YOK.has(t + '_' + s), duz = t => t.replace(/[çğıöşüÇĞİÖŞÜâîûÂ–—:’']/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U', â: 'a', î: 'i', û: 'u', Â: 'A', '–': '-', '—': '-' }[c] || '')); let L = [], adres = '', mesgul = false;
+  pn.innerHTML = `<div class="ov-k"><div class="pdBas">📄 Soru ve çözüm PDF'i</div><div class="pdEt">1. Bölüm</div><div class="pdSira" id="pdTur">${BOLUM.map(([k, a]) => `<button type="button" data-k="${k}">${a}</button>`).join('')}</div><div class="pdEt">2. Düzey ve ders</div><div class="pdSira" id="pdDuzey"><button type="button" data-k="lise">🎒 Lise</button><button type="button" data-k="uni">🎓 Üniversite</button></div><div class="pdSira" id="pdSinav" style="margin-top:8px"></div><div class="pdEt">3. Konular</div><div id="pdKonu"></div><div class="pdfMsj" role="status"></div><div class="ov-dg" style="margin-top:8px;flex:none"><button class="btn" type="button" id="pdKapat">Kapat</button><button class="btn ana" type="button" id="pdIndir"></button></div></div>`;
+  const $p = q => pn.querySelector(q), msj = $p('.pdfMsj'), indir = $p('#pdIndir'), say = () => L.reduce((a, [k, n]) => a + (S_.konu.has(k) ? n : 0), 0);
+  const isaret = () => { const hep = S_.konu.size === L.length; $p('#pdKonu').querySelectorAll('button').forEach(b => { const v = b.dataset.k ? S_.konu.has(b.dataset.k) : hep; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); const n = say(); if (!mesgul) { indir.textContent = n ? `⬇ PDF indir (${n} soru)` : 'Konu seçin'; indir.disabled = !n; } };
+  const ciz = () => { const dz = duzeyOf(S_.s); pn.querySelectorAll('#pdTur button').forEach(b => b.classList.toggle('on', b.dataset.k === S_.tur)); pn.querySelectorAll('#pdDuzey button').forEach(b => { b.classList.toggle('on', b.dataset.k === dz); b.disabled = !DUZEY[b.dataset.k].some(([s]) => var_(S_.tur, s)); });
+    $p('#pdSinav').innerHTML = DUZEY[dz].map(([s, a]) => `<button type="button" data-k="${s}" class="${s === S_.s ? 'on' : ''}">${a}</button>`).join('');
+    L = konular(S_.tur, S_.s).map(([k, D]) => [k, D.reduce((a, M) => a + M.L.length, 0)]); S_.konu = new Set(L.map(x => x[0])); const T = L.reduce((a, x) => a + x[1], 0);
+    $p('#pdKonu').innerHTML = `<button type="button" class="hep"><i>✓</i>Bütün konular<small>${T} soru</small></button>` + L.map(([k, n], i) => `<button type="button" data-k="${k.replace(/"/g, '&quot;')}"><i>✓</i><span>${i + 1}. ${k.split('|')[1]}</span><small>${n} soru</small></button>`).join(''); $p('#pdKonu').scrollTop = 0; msj.textContent = ''; isaret(); };
+  acan.onclick = () => { SFX.click(); ciz(); pn.classList.remove('hide'); }; $p('#pdKapat').onclick = () => { SFX.click(); if (!mesgul) pn.classList.add('hide'); };
+  pn.addEventListener('click', e => { const b = e.target.closest('.pdSira button, #pdKonu button'); if (!b || mesgul || b.disabled) return; SFX.click(); const k = b.dataset.k, y = b.parentNode.id;
+    if (y === 'pdKonu') { if (!k) S_.konu = S_.konu.size === L.length ? new Set() : new Set(L.map(x => x[0])); else if (S_.konu.size === L.length) S_.konu = new Set([k]); /* hepsi seçiliyken dokunulan konu tek başına seçilir */ else if (!S_.konu.delete(k)) S_.konu.add(k); return isaret(); }
+    if (y === 'pdTur') { S_.tur = k; if (!var_(k, S_.s)) S_.s = 'TYT'; } else if (y === 'pdDuzey') { if (duzeyOf(S_.s) !== k) S_.s = DUZEY[k][0][0]; } else S_.s = k; ciz(); });
+  indir.onclick = async () => { if (mesgul || !say()) return; SFX.click(); mesgul = true; const { tur, s } = S_, sec = L.map(x => x[0]).filter(k => S_.konu.has(k)), ad = `Fizik ${SINAV.find(x => x[0] === s)[2]} - ${BOLUM.find(x => x[0] === tur)[2]}${sec.length === L.length ? '' : ' - ' + (sec.length === 1 ? duz(sec[0].split('|')[1]) : sec.length + ' Konu')} - Soru ve Cozum.pdf`; pn.querySelectorAll('button').forEach(b => { b.dataset.p = b.disabled ? 1 : ''; b.disabled = true; }); msj.textContent = 'PDF hazırlanıyor…';
+    try { const p = await K_.yap(tur, s, (i, n) => { indir.textContent = `⏳ %${Math.round(i / n * 100)}`; msj.textContent = `PDF hazırlanıyor… ${i + 1}. konu (toplam ${n})`; }, new Set(sec));
+      if (adres) URL.revokeObjectURL(adres); adres = URL.createObjectURL(p); msj.innerHTML = `✅ Hazır: ${p.bilgi.soru} soru, ${p.bilgi.sayfa} sayfa. İndirilenler klasörüne iniyor. <a>İnmediyse buraya dokunun.</a>`; const a = msj.querySelector('a'); a.href = adres; a.download = ad; a.click(); }
     catch (h) { console.warn(h); msj.textContent = window.DecompressionStream ? 'PDF yapılamadı. Programı kapatıp yeniden deneyin.' : 'Bu tarayıcı çok eski. Chrome’u güncelleyip yeniden deneyin.'; }
-    d.textContent = yz; dugme(false); });
+    mesgul = false; pn.querySelectorAll('button').forEach(b => { b.disabled = b.dataset.p === '1'; }); isaret(); };
 })();

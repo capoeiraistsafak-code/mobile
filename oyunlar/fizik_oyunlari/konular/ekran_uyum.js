@@ -70,6 +70,7 @@
 .kisa .ov-k{padding:22px 48px}.kisa .ov-ic{font-size:72px}.kisa .ov-b{margin-top:8px;font-size:54px}.kisa .ov-t{margin-top:12px;font-size:32px}.kisa .ov-s{margin-top:10px;font-size:28px}.kisa .ov-y{margin-top:8px}.kisa .ov-dg{margin-top:20px}
 .kisa #kilit .ov-ic{display:none}
 #stage #ayar .ov-k{max-height:calc(100% - 24px);overflow:hidden}
+.kisa #pdfPanel .ov-k{width:calc(100% - 40px);padding:12px 26px;display:grid;grid-template-columns:44% 1fr;grid-template-rows:repeat(7,auto) 1fr auto;column-gap:26px}.kisa #pdfPanel .ov-k>*{grid-column:1}.kisa #pdfPanel .pdEt:nth-child(7){grid-column:2;grid-row:1}.kisa #pdfPanel #pdKonu{grid-column:2;grid-row:2/-1;min-height:0}.kisa .pdBas{font-size:32px}.kisa .pdEt{margin:6px 0 4px}
 .kisa #sesPan,.kisa #palet{top:104px}
 /* ana menü ve konu menüsü (telefon yatay) */
 .kisa .a-bas{margin-top:10px;font-size:46px}.kisa .a-alt,.kisa .telifAlt,.kisa .m-alt,.kisa .m-not .ks,.kisa .a-acik{display:none}
