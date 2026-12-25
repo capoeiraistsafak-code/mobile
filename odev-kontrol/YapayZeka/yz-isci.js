@@ -137,6 +137,120 @@ function YZ_ISCI() {
     });
     return sonucDisari;
   }
+  // ---------- Canlı nöron (Program/canli-noron.js): eğitilen ağın bütün hücrelerinin gerçek sayıları ----------
+  // İzleyen yokken (IZLE null) hiçbir hesap yapılmaz; eğitim yavaşlamaz.
+  let IZLE = null; // { hucre: { harf: 3, rakam: null, ... } }
+  const NRN = { son: 0, secim: 0, sinifZamani: 0, kosu: 0, no: 0, o: null, tur: "", W0: null };
+  const noronKosu = () => ((NRN.kosu++, (NRN.W0 = null), (NRN.o = null)));
+  const noronAra = new WeakMap();
+  const enBuyuk = (v, bas, n) => { let e = 0; for (let i = 1; i < n; i++) if (v[bas + i] > v[bas + e]) e = i; return e; };
+  const sinifAdi = (tur, j, anahtar) => (tur === "kelime" ? anahtar[j] : tur === "harf" ? Y.HARFLER[j].toLocaleUpperCase("tr-TR") : tur === "rakam" ? String(j) : "İşaretli");
+  /** İzlenecek örneği ve hücreyi seçer (örnek ~2,4 sn ekranda kalır ki göz takip edebilsin). */
+  function noronSec(tur, { havuz, kelime, anahtar }, t) {
+    const istek = IZLE.hucre?.[tur];
+    if (NRN.o && NRN.tur === tur && NRN.istek === istek && t - NRN.secim < 2400) return NRN.o;
+    let o;
+    if (tur === "kelime") {
+      const C = Y.KELIME_C, T = kelime.ornek.w / 8, dolu = [];
+      for (let a = 0; a < T; a++) { const j = enBuyuk(kelime.hedef, a * C, C); if (j) dolu.push([a, j]); }
+      if (!dolu.length) return NRN.tur === tur ? NRN.o : null;
+      const [a, j] = dolu[Math.floor(Math.random() * dolu.length)];
+      o = { ham: kelime.ornek, a, j, beklenen: kelime.hedef[a * C + j], etiket: kelime.ornek.duzeltme || kelime.ornek.ham || "", resim: { v: kelime.ornek.girdi, h: Y.KELIME_H, w: kelime.ornek.w, ters: true } };
+    } else {
+      if (!havuz?.length) return null;
+      const rast = () => havuz[Math.floor(Math.random() * havuz.length)];
+      let j = 0;
+      if (tur !== "isaret") {
+        if (istek != null) j = istek;
+        else if (NRN.tur === tur && NRN.o && t - NRN.sinifZamani < 12000) j = NRN.o.j;
+        else (j = rast().y), (NRN.sinifZamani = t);
+      }
+      // Yarısında bu hücrenin harfi, yarısında başka bir harf gösterilir: ikisinde de doğru davranmayı öğrenir.
+      const olumlu = NRN.no % 2 === 0, uyar = (o) => ((tur === "isaret" ? o.y === 1 : o.y === j) === olumlu);
+      let s = rast();
+      for (let i = 0; i < 400 && !uyar(s); i++) s = rast();
+      const [h, w] = tur === "isaret" ? [Y.ISARET_Y, Y.ISARET_X] : [Y.RAKAM, Y.RAKAM];
+      o = { ham: s, a: 0, j, beklenen: tur === "isaret" ? s.y : +(s.y === j), etiket: tur === "isaret" ? (s.y ? "İşaretli" : "Boş") : sinifAdi(tur, s.y), resim: { v: s.x, h, w, ters: false } };
+    }
+    Object.assign(o, { no: ++NRN.no, yeni: true, ids: null, eIds: null });
+    Object.assign(NRN, { o, tur, istek, secim: t });
+    return o;
+  }
+  /** Hücrenin hesabını (z = Σ w·x + b, çıkış) sayfaya yollar. ek: { kaynak, i, n, kayip, dogruluk, mod } */
+  function noronYolla(model, tur, veri, ek) {
+    if (!IZLE || !model) return;
+    const t = performance.now();
+    if (t - NRN.son < 140) return;
+    NRN.son = t;
+    try {
+      const o = noronSec(tur, veri, t);
+      if (!o) return;
+      let ara = noronAra.get(model);
+      const son = model.layers[model.layers.length - 1];
+      if (!ara) {
+        // Evrişim haritaları + son gizli katmandan önceki katman + son gizli katman + çıkış
+        const conv = model.layers.filter((l) => l.getClassName() === "Conv2D");
+        const once = model.layers.find((l) => l.getClassName() === (tur === "kelime" ? "Conv1D" : "Flatten"));
+        const gizli = tur === "kelime" ? null : model.layers.filter((l) => l.getClassName() === "Dense").slice(-2)[0];
+        ara = { conv, gizli, m: tf.model({ inputs: model.inputs, outputs: [once.output, son.input, son.output, ...conv.map((l) => l.output)] }) };
+        noronAra.set(model, ara);
+      }
+      const haritali = o.yeni || t - (NRN.haritaT || 0) > 600;
+      let harita = null;
+      const [e, f, p, W, B, W1] = tf.tidy(() => {
+        const g = tur === "kelime" ? Y.kelimeTensor([o.ham]) : Y.tensor(tur, [o.ham.x]);
+        // Kelime ağında BatchNorm ortalamaları eğitim sonunda hesaplanır; eğitim sürerken eğitim kipinde bakılır.
+        const [u, c, q, ...hv] = tur === "kelime" ? ara.m.apply(g, { training: true }) : ara.m.predict(g);
+        const [w, b] = son.getWeights();
+        if (haritali) {
+          NRN.haritaT = t;
+          harita = hv.map((h, k) => {
+            const [, hh, ww, kk] = h.shape, v = h.dataSync(), liste = [];
+            for (let m = 0; m < Math.min(6, kk); m++) {
+              let en = 1e-6;
+              const im = new Uint8Array(hh * ww);
+              for (let i = 0; i < hh * ww; i++) en = Math.max(en, v[i * kk + m]);
+              for (let i = 0; i < hh * ww; i++) im[i] = (Math.max(0, v[i * kk + m]) / en) * 255;
+              liste.push(im);
+            }
+            return { h: hh, w: ww, kanal: kk, liste };
+          });
+        }
+        return [u, c, q, w, b, ...(ara.gizli ? [ara.gizli.getWeights()[0]] : [])].map((x) => x.dataSync().slice());
+      });
+      // Önceki katmanın en etkin 24 hücresi ve (yoğun katmansa) onlardan gizli hücrelere giden ağırlıklar
+      const nE = tur === "kelime" ? e.length / (o.ham.w / 8) : e.length, eb = tur === "kelime" ? o.a * nE : 0;
+      if (!o.eIds) o.eIds = [...Array(nE).keys()].sort((a, b) => e[eb + b] - e[eb + a]).slice(0, 24).sort((a, b) => a - b);
+      const nC = B.length, nF = W.length / nC, fb = o.a * nF, j = o.j;
+      const z = new Float64Array(nC);
+      for (let c = 0; c < nC; c++) { let s = B[c]; for (let i = 0; i < nF; i++) s += f[fb + i] * W[i * nC + c]; z[c] = s; }
+      let enZ = -Infinity, rakip = 0;
+      if (nC > 1) {
+        for (let c = 0; c < nC; c++) if (c !== j) enZ = Math.max(enZ, z[c]);
+        for (let c = 0; c < nC; c++) if (c !== j) rakip += Math.exp(z[c] - enZ);
+        rakip = enZ + Math.log(rakip);
+      }
+      if (!NRN.W0 || NRN.W0.length !== W.length) NRN.W0 = W;
+      if (!o.ids) o.ids = [...Array(nF).keys()].sort((a, b) => Math.abs(f[fb + b] * W[b * nC + j]) - Math.abs(f[fb + a] * W[a * nC + j])).slice(0, 5).sort((a, b) => a - b);
+      const x = o.ids.map((i) => f[fb + i]), w = o.ids.map((i) => W[i * nC + j]);
+      let dEn = 0;
+      for (let i = 1; i < nF; i++) if (Math.abs(W[i * nC + j] - NRN.W0[i * nC + j]) > Math.abs(W[dEn * nC + j] - NRN.W0[dEn * nC + j])) dEn = i;
+      const en = nC > 1 ? enBuyuk(p, o.a * nC, nC) : 0;
+      olay({
+        tip: "noron", ag: tur, kosu: NRN.kosu, ...ek, hucre: sinifAdi(tur, j, veri.anahtar), nF, nC,
+        f: f.slice(fb, fb + nF), p: p.slice(o.a * nC, (o.a + 1) * nC), W, j, harita,
+        etiketler: Array.from({ length: nC }, (_, c) => sinifAdi(tur, c, veri.anahtar)),
+        onceki: { n: nE, ids: o.eIds, x: o.eIds.map((i) => e[eb + i]), W: W1 ? Float32Array.from(o.eIds.flatMap((i) => Array.from(W1.subarray(i * nF, (i + 1) * nF)))) : null },
+        ids: o.ids, x, w, b: B[j], z: z[j], diger: z[j] - B[j] - x.reduce((s, v, i) => s + v * w[i], 0), rakip, taban: 0, a: p[o.a * nC + j], beklenen: o.beklenen,
+        tahmin: tur === "isaret" ? (p[0] >= 0.5 ? "İşaretli" : "Boş") : en || tur !== "kelime" ? sinifAdi(tur, en, veri.anahtar) : "(boşluk)",
+        degisen: { id: dEn, once: NRN.W0[dEn * nC + j], sonra: W[dEn * nC + j] },
+        ornek: { no: o.no, etiket: o.etiket, yer: tur === "kelime" ? (o.a + 0.5) / (o.ham.w / 8) : null, resim: o.yeni ? o.resim : null },
+      });
+      o.yeni = false;
+    } catch (e) {
+      console.warn("Canlı nöron:", e.message); // izleme hatası eğitimi durdurmaz
+    }
+  }
   let DEMO = null; // canlı eğitim gösterisi: asıl ağın KOPYASI üzerinde
 
   /** Hesabı yapan ekran kartının adı (tarayıcı söylüyorsa). */
@@ -223,11 +337,13 @@ function YZ_ISCI() {
         };
         const eski = M.kelime;
         const once = await puan(eski);
+        noronKosu();
         const yeni = await Y.modelAc(await Y.modelPaketle(eski));
         const r = await Y.kelimeEgit(yeni, egitim, anahtar, {
           epoch,
           durdur: mod && mod !== "elle" ? () => durdur : null,
           ilerleme: (e, n, k) => olay({ tip: "ilerleme", tur: "kelime", mod: mod || "elle", epoch: e, toplam: n, kayip: k }),
+          adim: (d) => noronYolla(yeni, "kelime", { kelime: d, anahtar }, { kaynak: "egitim", mod: mod || "elle", i: d.i, n: d.n, kayip: d.kayip }),
         });
         if (r.durduruldu) {
           yeni.dispose();
@@ -271,12 +387,16 @@ function YZ_ISCI() {
         }
         const once = { sinama: await Y.dogruluk(eski, tur, kontrol), tekrar: tekrarKontrol ? await Y.dogruluk(eski, tur, tekrarKontrol) : null };
         const yeni = await Y.modelAc(await Y.modelPaketle(eski));
+        noronKosu();
         const r = await Y.egit(yeni, tur, egitimListesi, {
           epoch,
           ogrenmeOrani,
           durdur: mod === "bosta" ? () => durdur : null,
           ilerleme: (e, n, l) => olay({ tip: "ilerleme", tur, mod, epoch: e, toplam: n, kayip: l.loss }),
-          adim: (b, l) => olay({ tip: "adim", tur, mod, kayip: l.loss, dogruluk: l.acc ?? l.accuracy }),
+          adim: (b, l, { i, n }) => {
+            olay({ tip: "adim", tur, mod, kayip: l.loss, dogruluk: l.acc ?? l.accuracy });
+            noronYolla(yeni, tur, { havuz: egitimListesi }, { kaynak: "egitim", mod, i, n, kayip: l.loss, dogruluk: l.acc ?? l.accuracy });
+          },
         });
         if (r.durduruldu) {
           yeni.dispose();
@@ -293,12 +413,21 @@ function YZ_ISCI() {
     /** YZ Eğitimi ekranı: bir örneğin ASIL ağdan (ya da gösteri kopyasından) geçişi. */
     gorsel: ({ tur, x, secili, kopya }) => kullan(async () => gorselVeri(kopya && DEMO?.tur === tur ? DEMO.model : M[tur], tur, x, secili)),
     /** Canlı eğitim gösterisi: asıl ağın kopyasını kurar (asıl ağ değişmez). */
-    demoBasla: ({ tur, ornekler }) =>
+    /** Eğitim yokken: ağın şu anki hâli bir örnekle denenir, sonuç canlı nöron ekranına gider. */
+    noronDene: ({ tur }) =>
+      kullan(async () => {
+        if (NRN.bekleme !== NRN.kosu || NRN.tur !== tur) noronKosu(), (NRN.bekleme = NRN.kosu);
+        noronYolla(M[tur], tur, { havuz: tekrar(tur) }, { kaynak: "bekleme" });
+        return true;
+      }),
+    demoBasla: ({ tur, ornekler, sifirdan }) =>
       kullan(async () => {
         DEMO?.model.dispose();
         DEMO = null;
-        const model = await Y.modelAc(await Y.modelPaketle(M[tur]));
+        // sifirdan: hiç eğitilmemiş yeni bir ağ (canlı nöron gösterisi: öğrenme baştan izlenir)
+        const model = sifirdan ? { harf: Y.harfModeliKur, rakam: Y.rakamModeliKur, isaret: Y.isaretModeliKur }[tur]() : await Y.modelAc(await Y.modelPaketle(M[tur]));
         Y.derle(model, tur, 0.001);
+        noronKosu();
         DEMO = { tur, model, veri: [...ornekler, ...karistir(tekrar(tur)).slice(0, 600)], adim: 0 };
         return { ornek: DEMO.veri.length };
       }),
@@ -317,6 +446,8 @@ function YZ_ISCI() {
         xs.dispose();
         ys.dispose();
         G.adim++;
+        noronYolla(model, tur, { havuz: veri }, { kaynak: "gosteri", i: G.adim, kayip, dogruluk });
+        if (!x) return { adim: G.adim, kayip, dogruluk };
         const g = gorselVeri(model, tur, x, secili);
         const fark = new Float32Array(onceW.length);
         for (let i = 0; i < onceW.length; i++) fark[i] = g.cikisW[i] - onceW[i];
@@ -329,7 +460,7 @@ function YZ_ISCI() {
     },
   };
   // Ortak işçi motoru (Motor/isci.js): mesajlaşma, hata ve aktarım orada.
-  self.isciKur(ISLER, { ozel: { durdur: () => (durdur = true) } }); // "durdur": eğitim bir sonraki adımda durur
+  self.isciKur(ISLER, { ozel: { durdur: () => (durdur = true), izle: (v) => ((IZLE = v), v && NRN.o && (NRN.o.yeni = true)) } }); // "durdur": eğitim bir sonraki adımda durur
 }
 
 /** ANA SAYFA TARAFI: işçiyi kurar ve onunla konuşur. */
@@ -351,6 +482,8 @@ window.YZIsci = (() => {
       return isci.cagir(tip, veri);
     },
     durdur: () => isci.gonder("durdur"),
+    /** Canlı nöron ekranı: { hucre } → yayın açılır, null → kapanır. */
+    izle: (v) => isci.gonder("izle", v),
     dinle: (f) => isci.dinle(f),
   };
 })();

@@ -587,6 +587,8 @@
     const ys = tf.tensor2d(karisik.map((o) => [o.y]), [karisik.length, 1]);
     let son = {};
     let durduruldu = false;
+    let adimNo = 0;
+    const adimSayisi = Math.ceil(karisik.length / 32) * epoch;
     await model.fit(xs, ys, {
       epochs: epoch,
       batchSize: 32,
@@ -599,7 +601,7 @@
         },
         // durdur() true dönerse (ör. öğretmen programı kullanmaya başladı) eğitim bir sonraki adımda durur.
         onBatchEnd: async (b, l) => {
-          if (adim) adim(b, l);
+          if (adim) adim(b, l, { i: ++adimNo, n: adimSayisi });
           if (durdur && durdur()) {
             model.stopTraining = true;
             durduruldu = true;
@@ -798,7 +800,7 @@
     });
   }
   /** Öğrenciyi eğitir. ornekler: [{girdi, w, olasilik (T*128, 0-255), duzeltme?}]. Aynı genişliktekiler aynı yığında. */
-  async function kelimeEgit(model, ornekler, anahtar, { epoch = 8, ogrenmeOrani = 0.002, durdur, ilerleme } = {}) {
+  async function kelimeEgit(model, ornekler, anahtar, { epoch = 8, ogrenmeOrani = 0.002, durdur, ilerleme, adim } = {}) {
     const sozluk = new Map(anahtar.map((c, i) => [c, i]).filter(([c, i]) => i > 0 && c));
     const hedefler = ornekler.map((o) => kelimeHedef(o, sozluk));
     const opt = tf.train.adam(ogrenmeOrani);
@@ -813,6 +815,7 @@
       }
       yiginlar.sort(() => Math.random() - 0.5);
       let top = 0;
+      let no = 0;
       for (const [w, idx] of yiginlar) {
         if (durdur && durdur()) return { kayip: son, durduruldu: true };
         const T = w / 8;
@@ -824,7 +827,10 @@
           const p = model.apply(x, { training: true });
           return tf.neg(tf.mean(tf.sum(tf.mul(hedef, tf.log(tf.add(p, 1e-7))), -1)));
         }, true);
-        top += (await k.data())[0];
+        const kayip = (await k.data())[0];
+        top += kayip;
+        no++;
+        if (adim) adim({ i: e * yiginlar.length + no, n: epoch * yiginlar.length, kayip, ornek: ornekler[idx[0]], hedef: hedefler[idx[0]] }); // canlı izleme
         k.dispose();
         x.dispose();
         hedef.dispose();
@@ -875,7 +881,7 @@
   return {
     ISARET_Y, ISARET_X, RAKAM, HARFLER, harfSinifi, sadeKelime,
     isaretKirp, rakamlariBul, harfleriBul, karakterleriAyir, tekParca,
-    isaretModeliKur, rakamModeliKur, harfModeliKur, kelimeModeliKur, kelimeTahmin, kelimeEgit, kelimeHizala, metinBenzerlik, KELIME_H, KELIME_C,
+    isaretModeliKur, rakamModeliKur, harfModeliKur, kelimeModeliKur, kelimeTensor, kelimeTahmin, kelimeEgit, kelimeHizala, metinBenzerlik, KELIME_H, KELIME_C,
     isaretTahmin, rakamTahmin, harfTahmin, sayiOku, kelimeOku, egit, dogruluk, derle, tensor,
     modelPaketle, modelAc, b64,
   };

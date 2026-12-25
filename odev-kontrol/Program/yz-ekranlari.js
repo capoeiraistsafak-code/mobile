@@ -51,7 +51,7 @@ EKRAN.yz = (el) => {
       <div>
         <div class="card"><h2>Eğitim</h2>
           ${YZ.egitimde ? `<p data-canli="yz-ilerleme"><span class="spinner"></span> ${esc(YZ.ilerleme)}</p>` : `<p class="muted small" style="margin-top:0">${ogretmen || dosyaOrnek ? `${ogretmen} öğretmen düzeltmesi, ${dosyaOrnek} dosya örneği var.` : "Henüz örnek yok. Ödev Kontrol'de bir sayfanın sonucunu açıp yanlış okunanları düzeltin ya da yukarıdan dosya ekleyin."}</p>`}
-          <div class="toolbar"><button class="btn primary" id="yzEgit" ${YZ.egitimde || !YZ.hazir ? "disabled" : ""}>🧠 Şimdi eğit</button></div>
+          <div class="toolbar"><button class="btn primary" id="yzEgit" ${YZ.egitimde || !YZ.hazir ? "disabled" : ""}>🧠 Şimdi eğit</button><button class="btn" data-noron>👁️ Canlı izle</button></div>
           <div class="form-grid">
             <label>Şıkları yapay zekâ okusun<select id="yzKullan"><option value="1" ${A.yzKullan ? "selected" : ""}>Evet</option><option value="0" ${!A.yzKullan ? "selected" : ""}>Hayır (eşik kuralı)</option></select></label>
             <label>Öğrenci ödevlerinden boşta kendi kendine öğrensin<select id="yzKendi"><option value="1" ${A.yzKendiOgren ? "selected" : ""}>Evet (çok emin olduğu okumalardan)</option><option value="0" ${!A.yzKendiOgren ? "selected" : ""}>Hayır (sadece düzeltmelerden)</option></select></label>
@@ -540,6 +540,8 @@ EKRAN.yzegitim = (el) => {
   el.innerHTML = `
     <h1>🔬 Yapay Zekâ Eğitimi</h1>
     <p class="muted" style="margin-top:-6px">Yapay zekânızın içi: bir el yazısı örneği ağa girer, katman katman hücrelerden geçer ve ağ bir karar verir. Bir hücreye tıklayın, içindeki hesabı görün. Aşağıda ağın nasıl eğitildiğini canlı izleyebilirsiniz.</p>
+    <div class="hero" style="margin-bottom:16px"><div class="logo-buyuk" aria-hidden="true">🧠</div><div><h2 style="margin:0 0 4px">Canlı nöron</h2>
+      <p>Eğitimi canlı izleyin: üstte biyolojik sinir ağı, yanında yapay ağın bütün hücreleri ve ağırlıkları. Sayılar eğitilen ağın gerçek sayılarıdır.</p><button class="btn primary" data-noron>🧠 Canlı nöronu aç</button></div></div>
     <div class="card"><div class="toolbar" style="align-items:center">
       <b>Ağ:</b> ${dugme("harf", "🔤 Harf ağı")} ${dugme("rakam", "🔢 Rakam ağı")} ${dugme("isaret", "✔️ İşaret ağı")}
       <button class="btn small" id="yzeYeni">🎲 Başka örnek</button>

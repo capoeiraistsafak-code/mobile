@@ -386,9 +386,9 @@ function keKartHtml() {
   return `<div class="ke">
     <p class="small" style="margin-top:0"><b>📴 Offline eğit:</b> program rastgele el yazısı üretir, sizin yazınızdan da yeni hâller türetir; kendini sınar, yanlışlarını saklar ve onlarla çalışır. İnternet gerekmez.<br>
       <b>🌐 Online eğit:</b> internetteki gerçek Türkçe el yazılarını indirip aynısını onlarla yapar. Yalnız indirir; sizin yazılarınız ve öğrenci bilgileri dışarı gönderilmez.</p>
-    ${KE.calisan ? `<p data-canli="ke-ilerleme"><span class="spinner"></span> ${esc(KE.ilerleme)}</p><div class="toolbar"><button class="btn small danger" id="keDur">⏹️ Durdur</button></div>` : `
+    ${KE.calisan ? `<p data-canli="ke-ilerleme"><span class="spinner"></span> ${esc(KE.ilerleme)}</p><div class="toolbar"><button class="btn small primary" data-noron>🧠 Canlı izle</button><button class="btn small danger" id="keDur">⏹️ Durdur</button></div>` : `
     <div class="form-grid"><label>Ne kadar çalışsın<select id="keBoy">${Object.entries(KE_BOY).map(([k, [a]]) => `<option value="${k}" ${k === (A.yzKendiBoy || "orta") ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
-    <div class="toolbar"><button class="btn primary" id="keOffline" ${kapali}>📴 Offline eğit</button><button class="btn primary" id="keOnline" ${kapali}>🌐 Online eğit</button></div>`}
+    <div class="toolbar"><button class="btn primary" id="keOffline" ${kapali}>📴 Offline eğit</button><button class="btn primary" id="keOnline" ${kapali}>🌐 Online eğit</button><button class="btn" data-noron>🧠 Canlı izle</button></div>`}
     ${KE.sonuc ? `<div class="ey-sonuc ok"><b>Son eğitim (${KE.sonuc.mod === "online" ? "online" : "offline"} · ${tarihYaz(KE.sonuc.tarih)})</b><ul class="small">${keOzet(KE.sonuc).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <table class="small"><tr><td>Sizin yazılarınızdan kelime</td><td class="sag"><b>${say(keGercek)}</b></td></tr>
       <tr><td>Üretilen kelime (en çok ${KE_SINIR.uretim})</td><td class="sag"><b>${say((o) => o.kaynak === "uretim")}</b></td></tr>

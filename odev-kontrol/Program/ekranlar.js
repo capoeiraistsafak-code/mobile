@@ -73,6 +73,7 @@ document.addEventListener("focusout", () => {
 
 let acildi = false; // veri deposu ve yapay zekâ hazır (büyük kütüphaneler gerektiğinde ayrıca yüklenir)
 function motorDurumu() {
+  if (typeof NORON !== "undefined") NORON.cip(); // eğitim sürerken "canlı izle" düğmesi
   const el = document.getElementById("motor");
   if (!el) return;
   const yz = YZ.egitimde ? ` · <span class="spinner"></span> 🧠 ${esc(YZ.ilerleme)}` : YZ.hazir ? " · 🧠" : "";

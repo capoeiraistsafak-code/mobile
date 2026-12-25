@@ -95,6 +95,39 @@ const griden = (o) => {
   return { x, w: son };
 };
 let dur = false;
+let izle = null; // canlı nöron ekranı açıksa { }
+// Düzeltme katmanındaki bir hücrenin gerçek sayıları (z = hazır okuyucunun puanı + Σ f·D + d)
+const NRN = { no: 0, o: null, secim: 0, son: 0, kosu: 0, D0: null };
+const noronYolla = (o, u, C, F, ek) => {
+  const t = performance.now();
+  if (t - NRN.son < 140) return;
+  NRN.son = t;
+  if (!NRN.o || t - NRN.secim > 1500) {
+    const y = uygula(o.p, o.f, o.T, C, u), g = ctc(y, o.T, C, o.et), dolu = [];
+    if (!g) return;
+    for (let a = 0; a < o.T; a++) for (let c = 1; c < C; c++) if (g[a * C + c] > 0.5) dolu.push([a, c, g[a * C + c]]);
+    if (!dolu.length) return;
+    const [a, j, beklenen] = dolu[Math.floor(Math.random() * dolu.length)];
+    const buyukluk = (i) => Math.abs(o.f[a * F + i]) * (Math.abs(u.D[i * C + j]) + 1e-9);
+    NRN.o = { o, a, j, beklenen, no: ++NRN.no, yeni: true, ids: [...Array(F).keys()].sort((p, q) => buyukluk(q) - buyukluk(p)).slice(0, 5).sort((p, q) => p - q) };
+    NRN.secim = t;
+  }
+  const s = NRN.o, q = s.o, j = s.j, z = new Float64Array(C);
+  for (let c = 0; c < C; c++) { let v = Math.log(q.p[s.a * C + c] + 1e-12) + u.d[c]; for (let i = 0; i < F; i++) v += q.f[s.a * F + i] * u.D[i * C + c]; z[c] = v; }
+  let en = -Infinity, r = 0, tah = 0;
+  for (let c = 0; c < C; c++) { if (c !== j) en = Math.max(en, z[c]); if (z[c] > z[tah]) tah = c; }
+  for (let c = 0; c < C; c++) if (c !== j) r += Math.exp(z[c] - en);
+  const rakip = en + Math.log(r), taban = Math.log(q.p[s.a * C + j] + 1e-12), x = s.ids.map((i) => q.f[s.a * F + i]), w = s.ids.map((i) => u.D[i * C + j]);
+  let d = 0;
+  for (let i = 1; i < F; i++) if (Math.abs(u.D[i * C + j] - NRN.D0[i * C + j]) > Math.abs(u.D[d * C + j] - NRN.D0[d * C + j])) d = i;
+  let top = 0;
+  const p = Float32Array.from(z, (v) => Math.exp(v - Math.max(en, z[j])));
+  for (const v of p) top += v;
+  self.olay({ tip: "noron", ag: "okuyucu", kaynak: "egitim", f: q.f.slice(s.a * F, (s.a + 1) * F), p: p.map((v) => v / top), W: Float32Array.from(u.D), j, etiketler: anahtar, onceki: null, harita: null, kosu: "o" + NRN.kosu, ...ek, hucre: anahtar[j], nF: F, nC: C, ids: s.ids, x, w, b: u.d[j], z: z[j], taban, rakip, a: 1 / (1 + Math.exp(rakip - z[j])), beklenen: s.beklenen,
+    diger: z[j] - taban - u.d[j] - x.reduce((m, v, i) => m + v * w[i], 0), tahmin: tah ? anahtar[tah] : "(boşluk)", degisen: { id: d, once: NRN.D0[d * C + j], sonra: u.D[d * C + j] },
+    ornek: { no: s.no, etiket: q.hedef, yer: Math.min(1, ((s.a + 0.5) * 8) / q.gw), resim: s.yeni ? { v: q.girdi, h: 48, w: q.gw, ters: true } : null } });
+  s.yeni = false;
+};
 const nefes = () => new Promise((r) => setTimeout(r, 0)); // "durdur" ve okuma mesajları araya girebilsin
 self.isciKur({
     kur: async (veri) => {
@@ -156,20 +189,24 @@ self.isciKur({
         if (!et.length || et.includes(0)) continue;
         const g = griden(o), s = await kos(g.x, g.w, 48);
         if (!s.f) throw new Error("Bu okuyucu kişisel uyarlamayı desteklemiyor.");
-        if (et.length <= s.T) E.push({ et, T: s.T, C: s.C, F: s.F, p: Float32Array.from(s.p), f: Float32Array.from(s.f), a: o.agirlik || 1 });
+        if (et.length <= s.T) E.push({ et, T: s.T, C: s.C, F: s.F, p: Float32Array.from(s.p), f: Float32Array.from(s.f), a: o.agirlik || 1, girdi: o.girdi, gw: o.w, hedef: o.hedef });
         if (E.length % 8 === 0) { await nefes(); if (dur) return { durduruldu: true }; self.olay({ tip: "uyum", asama: "hazirlik", i: E.length, n: egitim.length }); }
       }
       if (E.length < 8) return { az: true, n: E.length };
       const { C, F } = E[0], u = uyum && uyum.F === F ? { F, D: Float32Array.from(uyum.D), d: Float32Array.from(uyum.d) } : { F, D: new Float32Array(F * C), d: new Float32Array(C) };
       const vD = new Float32Array(F * C), vd = new Float32Array(C), gD = new Float32Array(F * C), gd = new Float32Array(C);
+      Object.assign(NRN, { kosu: NRN.kosu + 1, o: null, D0: Float32Array.from(u.D) });
+      const yigin = Math.ceil(E.length / 16);
       for (let e = 0; e < tur; e++) {
         for (let i = E.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [E[i], E[j]] = [E[j], E[i]]; }
         for (let b = 0; b < E.length; b += 16) {
           const P = E.slice(b, b + 16), top = P.reduce((q, o) => q + o.a, 0);
           gD.fill(0); gd.fill(0);
+          let kayip = 0;
           for (const o of P) {
             const y = uygula(o.p, o.f, o.T, C, u), g = ctc(y, o.T, C, o.et);
             if (!g) continue;
+            if (izle) { let k = 0; for (let i = 0; i < g.length; i++) if (g[i] > 1e-4) k -= g[i] * Math.log(y[i] + 1e-12); kayip += k / o.T / P.length; }
             const k1 = o.a / top / o.et.length, k2 = (o.a / top / o.T) * cipa;
             for (let t = 0; t < o.T; t++) {
               const z = new Float32Array(C);
@@ -179,6 +216,7 @@ self.isciKur({
           }
           for (let i = 0; i < gD.length; i++) u.D[i] -= oran * (vD[i] = 0.9 * vD[i] + gD[i]);
           for (let i = 0; i < C; i++) u.d[i] -= oran * (vd[i] = 0.9 * vd[i] + gd[i]);
+          if (izle) noronYolla(P[0], u, C, F, { i: e * yigin + b / 16 + 1, n: tur * yigin, kayip });
           await nefes();
           if (dur) return { durduruldu: true };
         }
@@ -195,7 +233,7 @@ self.isciKur({
       }
       return { uyum: u, okumalar, n: E.length };
     },
-}, { ozel: { durdur: () => (dur = true) } });`;
+}, { ozel: { durdur: () => (dur = true), izle: (v) => ((izle = v), v && NRN.o && (NRN.o.yeni = true)) } });`;
 
   // Ortak işçi motoru (Motor/isci.js): kurulum, mesajlaşma ve hatalar orada.
   const isci = window.IsciMotoru.yeni({
@@ -273,8 +311,10 @@ self.isciKur({
     uyumKaydi = u && (!u.surum || u.surum === SURUM) ? u : null;
     if (durum.hazir) await gonder("uyumKoy", uyumKaydi);
   }
+  let izleme = null; // canlı nöron ekranı (Program/canli-noron.js)
   async function uyarla(veri) {
     await kur();
+    isci.gonder("izle", izleme);
     return gonder("uyarla", veri);
   }
   async function topluOku(xs) {
@@ -297,6 +337,7 @@ self.isciKur({
   window.PaddleOkuyucu = {
     benzerlik, durum, kur, oku, uyarla, uyumKoy, topluOku,
     durdur: () => isci.gonder("durdur"),
+    izle: (v) => ((izleme = v), isci.gonder("izle", v)),
     dinle: (f) => isci.dinle(f),
     get uyum() {
       return uyumKaydi;
