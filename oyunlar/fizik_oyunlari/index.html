@@ -1902,7 +1902,7 @@ document.addEventListener('fullscreenchange', () => { tamEtiket(); fit(); }); do
 tamEtiket();
 $('bSifir').onclick = () => { SFX.click(); $('sifirSor').classList.remove('hide'); };
 $('sifirHayir').onclick = () => { SFX.click(); $('sifirSor').classList.add('hide'); };
-$('sifirEvet').onclick = () => { SFX.click(); done = {}; yildizKaydet(); try { localStorage.removeItem('ch_yildiz'); } catch (e) {} FZ.LAB.sifirla(); FZ.TEZGAH.sifirla(); $('sifirSor').classList.add('hide'); buildMenu(); anaKur(); };
+$('sifirEvet').onclick = () => { SFX.click(); done = {}; yildizKaydet(); try { localStorage.removeItem('ch_yildiz'); } catch (e) {} FZ.HIKAYE.sifirla(); FZ.LAB.sifirla(); FZ.TEZGAH.sifirla(); $('sifirSor').classList.add('hide'); buildMenu(); anaKur(); };
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return; // şifre yazarken kısayollar çalışmasın
   if (!$('kilit').classList.contains('hide')) return;

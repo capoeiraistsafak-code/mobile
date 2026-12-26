@@ -35,7 +35,7 @@
 
   /* konuşan kişilerin ayakları mesaj kutusunun üstünde kalsın: bakış noktası buna göre alçalır */ const kisKam = (g, l, kz) => { const d = g[2] - kz, D = g[2] - l[2]; if (d < 2 || D < 2) return l; const cy = .17 * d, y = g[1] + (cy - g[1]) * D / d; return y < l[1] ? [l[0], y, l[2]] : l; };
   HO.kisa = b => { const k = b.kisi || [0, 3.4]; if (b.giris) b.giris = b.giris.map(q => q[2] ? [q[0], q[1], q[2], kisKam(q[2], q[3], k[1])] : q); const cek = b.cek || [[k[0] + .2, 2, k[1] + 5.7], [k[0] + .2, 1.35, k[1] - .8]];
-    return Object.assign({ b, k, cek }, HO.bolum({ ad: b.ad, parca: b.parca, sayfa: b.sayfa, isik: b.isik || 'ic', L: b.L || [[k[0], 5, 4, 30], [k[0] - 6, 4, 4, 16], [k[0] + 6, 4, 4, 16]], yer: { teneke: [k[0], k[1], -90], ece: [k[0] - 1.2, k[1] - .3, -70], can: [k[0] + 1.2, k[1] - .3, -110] }, kam: cek, yolKam: b.yolKam, kis: b.kis, kur: b.kur, cozuk: b.cozuk, dur: b.dur, kendi: b.kendi, once: b.once, yol: b.yol,
+    return Object.assign({ b, k, cek }, HO.bolum({ ad: b.ad, yildiz: b.yildiz, parca: b.parca, sayfa: b.sayfa, isik: b.isik || 'ic', L: b.L || [[k[0], 5, 4, 30], [k[0] - 6, 4, 4, 16], [k[0] + 6, 4, 4, 16]], yer: { teneke: [k[0], k[1], -90], ece: [k[0] - 1.2, k[1] - .3, -70], can: [k[0] + 1.2, k[1] - .3, -110] }, kam: cek, yolKam: b.yolKam, kis: b.kis, kur: b.kur, cozuk: b.cozuk, dur: b.dur, kendi: b.kendi, once: b.once, yol: b.yol,
       async oyna(H, o) { if (b.giris) await HO.konus(H, b.giris); for (const f of [].concat(b.oyun)) await HO.oyna(H, o, f, k); if (b.sonra) await b.sonra({ H, o, topla: () => topla(H, k) }); H.kam(...cek); }, bitis: b.bitis })); };
 
   /** Kapalı mekân: aralarında duvar olmayan, yan yana n bölmeli tek salon */

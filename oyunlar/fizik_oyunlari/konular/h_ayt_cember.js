@@ -18,7 +18,7 @@
   const park = (g, d, i) => LP.kur(g, d, { merkez: SIRA[i], uyanik: SIRA.slice(0, i) });
   /** Bölüm açılışı: bütün parktan aletin önüne süzülen kamera */
   /** Bir aletten öbürüne yürünür (park koordinatı → aletin yerel koordinatı) */
-  const yolu = i => H => { const y = H._yer.teneke, M = LP.YER[SIRA[i]], P = i ? LP.YER[SIRA[i - 1]] : [M[0] - 20, M[1] + 14], dx = i === 5 ? 14 : P[0] - M[0], dz = i === 5 ? 1 : P[1] - M[1], L = Math.hypot(dx, dz) || 1; return HO.yuru(H, [[y[0] + dx / L * 14, y[1] + Math.max(1.5, dz / L * 14)]], { hiz: 3.4, kam: [0, 3, 12] }); };
+  const yolu = i => H => { /* ilk bölüm: park kapısından girilir, taş yoldan atlıkarıncaya yürünür */ if (!i) { const M = LP.YER.atli; return HO.yuru(H, [[0 - M[0], 36 - M[1]], [-1 - M[0], 25 - M[1]]], { hiz: 3.4, kam: [0, 3, 12] }); } const M = LP.YER[SIRA[i]]; /* salıncağın çitinin dışından dolaşılır */ if (i === 3) return HO.yuru(H, [[4 - M[0], 16], [15 - M[0], 13.5]], { hiz: 3.4, kam: [0, 3, 12] }); const y = H._yer.teneke, P = LP.YER[SIRA[i - 1]], dx = i === 5 ? 14 : P[0] - M[0], dz = i === 5 ? 1 : P[1] - M[1], L = Math.hypot(dx, dz) || 1; return HO.yuru(H, [[y[0] + dx / L * 14, y[1] + Math.max(1.5, dz / L * 14)]], { hiz: 3.4, kam: [0, 3, 12] }); };
   const usta = H => { HO.kisiler(H); const g = new T.Group(), a = FZ.insan(g, 0x9a5b26, 1); a.removeFromParent(); H.kisiEkle('nuri', 'Nuri Usta', '#fb923c', a, { ses: 340 }); };
   const isitir = (am, H, sn = 1.2) => { const a = am.emissiveIntensity; return H.canlandir(sn, k => { am.emissiveIntensity = a + (2.2 - a) * k; }); };
   const gizle = (H, ...L) => L.forEach(k => H.gizle(k));
