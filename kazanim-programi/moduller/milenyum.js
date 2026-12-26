@@ -98,7 +98,7 @@ function noronCizimleri() {
     constructor() { this.don = 0; this.olcek = 1; this.yatik = 0; this.g = { dalga: 0, kalp: 0, dunya: 0 }; this.acik = []; this.kalan = 0; this.faz = 0; this.d = [0, 1, 2].map(i => ({ yas: i * 2, omur: 0 })); }
     /** can: kalbin canlılığı (0 ölmek üzere … 1 sağlıklı). Verilirse kalp hep atar; hız, güç, düzen ve hareketlilik ona göre olur. */
     ilerle(dt, mod = 'yok', can = null) {
-      const kalpli = can != null, canli = kalpli ? .25 + .75 * can : 1;
+      const kalpli = can != null, canli = kalpli ? .35 + .65 * can : 1;
       if (mod === 'karisik') { this.kalan -= dt; if (this.kalan <= 0) { const l = ['dalga', 'kalp', 'dunya'], yeni = l.filter(x => x !== this.acik[0]), a = yeni[Math.floor(Math.random() * yeni.length)]; this.acik = Math.random() < .35 ? [a, l[Math.floor(Math.random() * 3)]] : [a]; this.kalan = 4 + Math.random() * 5; } } else { this.acik = [mod]; this.kalan = 0; }
       const g = this.g, yak = Math.min(1, dt * 1.6); for (const k in g) g[k] += ((this.acik.includes(k) || kalpli && k === 'kalp' ? 1 : 0) - g[k]) * yak;
       this.don += dt * (.3 + .95 * g.dunya) * canli; this.yatik = .41 * g.dunya;   // dünyanın 23,4° eğik ekseni
@@ -286,8 +286,9 @@ class TutarlilikKuresi {
     daire(r, [0, renk(100, 1)], [.22, renk(88, 1)], [.45, renk(60, .95 * p)], [.7, renk(52, .5 * p)], [1, renk(50, 0)]);
     for (const [u, v] of [[1, 0], [0, 1]]) { const b = r * (1.7 + .5 * vurus), g = c.createLinearGradient(x - u * b, y - v * b, x + u * b, y + v * b); g.addColorStop(0, renk(60, 0)); g.addColorStop(.5, renk(90, .85 * p)); g.addColorStop(1, renk(60, 0)); c.strokeStyle = g; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - u * b, y - v * b); c.lineTo(x + u * b, y + v * b); c.stroke(); }
   }
-  static CEKIRDEK = .4;   // ortalamadaki noktaların durduğu kürenin yarıçapı
-  #n; #uzak; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
+  static CEKIRDEK = .6;   // ortalamadaki noktaların durduğu kürenin yarıçapı
+  #t = 0;
+  #n; #uzak; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1; #q = [0, 0, 0];
   tekKare = true; ustunde = false; hareket = 'karisik';
   constructor({ noktalar }, canli) {
     const l = noktalar, n = this.#n = l.length, genel = ortalama(l.map(p => p.v / p.tam)), hamGenel = ortalama(l.map(p => p.v)), tek = new Set(l.map(p => p.sid)).size === n;   // her sınavda tek nokta varsa kendi ortalaması kendisidir: genel ortalamaya bakılır
@@ -296,8 +297,14 @@ class TutarlilikKuresi {
     const kok = getComputedStyle(document.documentElement), k = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = new Map();
     const oku = r => { if (!rgb.has(r)) { k.fillStyle = kok.getPropertyValue(r.slice(4, -1)).trim() || '#888'; k.fillRect(0, 0, 1, 1); rgb.set(r, [...k.getImageData(0, 0, 1, 1).data].slice(0, 3)); } return rgb.get(r); };
     this.#renk = l.map(p => ({ c: oku(p.renk), a: p.soluk ? .4 : 1 }));
-    this.#yon = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = i * 7919 % n, y = 1 - 2 * (j + .5) / n, q = Math.sqrt(1 - y * y), f = j * 2.39996323; this.#yon.set([Math.cos(f) * q, y, Math.sin(f) * q], i * 3); }   // aynı sınıfın noktaları küreye karışık dağılır
+    this.#yuzey(n);
     this.#acilis = canli ? 0 : 1; this.dg = l.map(p => p.dg); this.#yer = new Float32Array(n * 3);
+  }
+  /** Noktalar uzaklık sırasıyla yumuşak bir yüzeye yerleşir: ortalamadakiler çukurlara, uzaktakiler tepelere. Tutarlı grafikte yüzey düzgün küredir. */
+  #yuzey(n) {
+    const yon = new Float32Array(n * 3), tepe = new Float32Array(n), sirala = v => Array.from({ length: n }, (_, i) => i).sort((a, b) => v[a] - v[b]); this.#yon = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), f = i * 2.39996323, x = Math.cos(f) * q, z = Math.sin(f) * q; yon.set([x, y, z], i * 3); tepe[i] = Math.sin(2.3 * x + 1.7 * y + .6) + Math.sin(2.6 * y - 1.9 * z + 2.1) + Math.sin(2.8 * z + 1.4 * x + 4); }
+    const us = sirala(this.#uzak); sirala(tepe).forEach((k, r) => this.#yon.set(yon.subarray(k * 3, k * 3 + 3), us[r] * 3));
   }
   /** Tıklanan yere en yakın nokta (öndekiler önceliklidir); yakında nokta yoksa -1. */
   bul(x, y, sinir = 24) { let en = sinir * sinir, b = -1; const Y = this.#yer; for (let i = 0; i < this.#n; i++) { const u = (Y[i * 3] - x) ** 2 + (Y[i * 3 + 1] - y) ** 2 + (1 - Y[i * 3 + 2]) * 60; if (u < en) { en = u; b = i; } } return b; }
@@ -306,22 +313,28 @@ class TutarlilikKuresi {
     const sec = dgSec ? `${dgSec.s}|${dgSec.o}|${dgSec.c}` : ''; if (sec !== this.#seciliDg) { this.#seciliDg = sec; this.#secili = this.dg.indexOf(sec); }
     // Hareket bütün noktalara ve ortalama halkasına aynı oranda uygulanır: noktaların birbirine göre uzaklığı bozulmaz
     const hr = this.#h; hr.ilerle(dt * this.#dur, this.hareket, this.can); const isik = Math.min(1.15, .42 + .58 * this.can + .3 * hr.vurus);   // sönük kalp, sönük nokta (renk aynı kalır)
-    const cy = Math.cos(hr.yatik), sy = Math.sin(hr.yatik); this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .47 * hr.olcek, C = TutarlilikKuresi.CEKIRDEK, a = hr.don, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
+    const cy = Math.cos(hr.yatik), sy = Math.sin(hr.yatik); this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .4 * hr.olcek, C = TutarlilikKuresi.CEKIRDEK, a = hr.don, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
     c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, this.isikTon, .08 + .12 * hr.vurus);
-    this.#isik(c, W / 2, H / 2, Math.min(W, H) * .47 * C * .5, hr.vurus);   // boyut hep aynı, yalnız renk değişir
+    this.#isik(c, W / 2, H / 2, Math.min(W, H) * .094, hr.vurus);   // boyut hep aynı, yalnız renk değişir
     c.globalCompositeOperation = 'source-over';
     c.beginPath(); c.arc(W / 2, H / 2, R * C, 0, 7); c.strokeStyle = 'rgba(134,173,190,.35)'; c.setLineDash([3, 5]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);   // kesikli halka: ortalama
     const w = Math.round(W * d), h = Math.round(H * d), boy = Math.max(1, Math.round(1.3 * d)); let v;
     if (cok) { if (this.#resim?.width !== w || this.#resim.height !== h) { this.#resim = document.createElement('canvas'); this.#resim.width = w; this.#resim.height = h; this.v = this.#resim.getContext('2d').createImageData(w, h); } v = this.v.data; v.fill(0); }
-    const r0 = Math.max(1.5, Math.min(4.2, Math.min(W, H) * .24 / Math.sqrt(n) + .9));
+    // Ana sayfadaki kürenin hareketi: yüzey sürekli hafif dalgalanır, üstüne gelen dalgalar gezer, öndeki noktalar yakındır
+    this.#t += dt * this.#dur * (.35 + .65 * this.can); const t = this.#t, oynak = .03 + .07 * (1 - this.can), Q = this.#q;
+    const yer = (Y, U, i) => {
+      const x0 = Y[i * 3], y0 = Y[i * 3 + 1], z0 = Y[i * 3 + 2], u = 1 - (1 - U[i]) * e, r = R * (C + (1 - C) * u) * (1 + oynak * (Math.sin(x0 * 2.6 + t * .9) * Math.cos(y0 * 2.9 - t * .7) + .6 * Math.sin(z0 * 4.1 + y0 * 2 + t * 1.3)) + .22 * hr.dalga(x0, y0, z0));
+      const Z = z0 * ca - x0 * sa, p = 3.6 / (3.6 - Z), x1 = (x0 * ca + z0 * sa) * r * p, y1 = (y0 * .95 - Z * .31) * r * p; Q[0] = W / 2 + x1 * cy - y1 * sy; Q[1] = H / 2 + x1 * sy + y1 * cy; Q[2] = (Z + 1) / 2;
+    };
+    const r0 = Math.max(.95, Math.min(2.4, 24 / Math.sqrt(n)));   // ince noktalar; sayı arttıkça daha da incelir
     for (let i = 0; i < n; i++) {
-      const u = 1 - (1 - this.#uzak[i]) * e, x0 = this.#yon[i * 3], y0 = this.#yon[i * 3 + 1], z0 = this.#yon[i * 3 + 2], r = R * (C + (1 - C) * u) * (1 + .1 * hr.dalga(x0, y0, z0)), Z = z0 * ca - x0 * sa, x1 = (x0 * ca + z0 * sa) * r, y1 = (y0 * .95 - Z * .31) * r, x = W / 2 + x1 * cy - y1 * sy, y = H / 2 + x1 * sy + y1 * cy, on = (Z + 1) / 2, k = this.#renk[i], al = Math.min(1, (.35 + .65 * on) * k.a * isik);
+      yer(this.#yon, this.#uzak, i); const x = Q[0], y = Q[1], on = Q[2], k = this.#renk[i], al = Math.min(1, (.6 + .55 * on) * k.a * isik);
       this.#yer[i * 3] = x; this.#yer[i * 3 + 1] = y; this.#yer[i * 3 + 2] = on;
       if (cok) { const px = Math.round(x * d), py = Math.round(y * d); for (let yy = py; yy < py + boy; yy++) for (let xx = px; xx < px + boy; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) { const q = (yy * w + xx) * 4; if (v[q + 3] < al * 255) { v[q] = k.c[0]; v[q + 1] = k.c[1]; v[q + 2] = k.c[2]; v[q + 3] = al * 255; } } }
       else { c.globalAlpha = al; c.fillStyle = `rgb(${k.c})`; c.beginPath(); c.arc(x, y, r0 * (.7 + .45 * on), 0, 7); c.fill(); }
     }
     c.globalAlpha = 1; if (cok) { this.#resim.getContext('2d').putImageData(this.v, 0, 0); c.drawImage(this.#resim, 0, 0, W, H); }
-    if (this.#secili >= 0) { const i = this.#secili, x = this.#yer[i * 3], y = this.#yer[i * 3 + 1]; c.fillStyle = `rgb(${this.#renk[i].c})`; c.beginPath(); c.arc(x, y, r0 + 2, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }   // ayrıntısı açık olan nokta
+    if (this.#secili >= 0) { const i = this.#secili, x = this.#yer[i * 3], y = this.#yer[i * 3 + 1]; c.fillStyle = `rgb(${this.#renk[i].c})`; c.beginPath(); c.arc(x, y, r0 + 2.6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }   // ayrıntısı açık olan nokta
   }
 }
 
