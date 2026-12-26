@@ -18232,7 +18232,7 @@ class GirisEfekti {
 }
 
 /** Şifreden sonra bütün ekranda bir kez oynar. Tıklayınca, dokununca ya da tuşa basınca hemen biter.
- *  kisa: bölüm geçişi; aynı efekt iki kat hızlı oynar. */
+ *  kisa: bölüm geçişi; aynı efekt, noktaların ışığa girdiği andan başlar ve hızlı oynar (yaklaşık 2 sn). */
 class GirisSahnesi {
   static #acik = null;
   static oynat(kisa = false) {
@@ -18257,8 +18257,8 @@ class GirisSahnesi {
     try {
       if (document.querySelector('dialog[open]') || !document.querySelector('#kilit')?.hidden) return this.bitir(true);
       const t = this.#el.firstChild, W = innerWidth, H = innerHeight, d = Math.min(1.5, devicePixelRatio || 1), c = t.getContext('2d'), dt = this.#once ? Math.min(.05, (z - this.#once) / 1000) : .001; this.#once = z;
-      if (!this.#efekt) { t.width = Math.round(W * d); t.height = Math.round(H * d); this.#efekt = new GirisEfekti({ W, H, parcalar: () => GirisEfekti.topla(document.body, { left: 0, top: 0, right: W, bottom: H }, W < 700 ? 60 : 120) }); }
-      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); this.#efekt.ciz(c, W, H, dt * (this.#kisa ? 2 : 1));
+      if (!this.#efekt) { t.width = Math.round(W * d); t.height = Math.round(H * d); this.#efekt = new GirisEfekti({ W, H, parcalar: () => GirisEfekti.topla(document.body, { left: 0, top: 0, right: W, bottom: H }, W < 700 ? 60 : 120) }); if (this.#kisa) this.#efekt.t = .75; }
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); this.#efekt.ciz(c, W, H, dt * (this.#kisa ? 2.7 : 1));
       if (this.#efekt.bitti) this.bitir(); else this.#raf = requestAnimationFrame(this.#kare);
     } catch (e) { this.bitir(true); }
   };
