@@ -7,7 +7,7 @@
 class EfektGalerisi {
   /** ad · nerede kullanıldığı · ne yaptığı · çizim (tuval) ya da grafik (örnek grafiğin üstünde) */
   static LISTE = [
-    { ad: 'Giriş Efekti', yer: 'Şifreden sonra', ne: 'Renkli imleçler sayfayı parça parça kurar: çerçeve çizer, yazıları harf harf yazar, sonra ekrandan çıkar.', alt: () => EfektGalerisi.#miniSayfa(), cizim: (W, H, d) => EfektGalerisi.#giris(W, H, d), tam: true },
+    { ad: 'Giriş Efekti', yer: 'Şifreden sonra', ne: 'Renkli ışıklar sayfayı parça parça kurar: çerçeveyi dolaşarak çizer, kutu ortaya çıkar, yazıları kalem gibi yazar.', alt: () => EfektGalerisi.#miniSayfa(), cizim: (W, H, d) => EfektGalerisi.#giris(W, H, d), tam: true },
     { ad: 'Hücresel Nöron', yer: 'Bekleme ekranı', ne: 'Hücre yavaşça dolar, eşiğe gelince ateşler; sinyal kolundan komşusuna gider.', cizim: () => NoronKitap.hucresel() },
     { ad: 'Yapay Zekâ Ağı', yer: 'Şifre ekranı', ne: 'Sinyaller katman katman soldan sağa akar, bağlar güçlendikçe parlar.', cizim: () => NoronKitap.yapay() },
     { ad: 'Canlı Kalp', yer: 'Dağılım grafiğinin sağı', ne: 'Sonuçlar bir aradaysa canlı ve yeşil, dağınıksa yavaş ve kırmızı atar.', cizim: () => EfektGalerisi.#kalp() },
