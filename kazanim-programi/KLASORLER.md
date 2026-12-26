@@ -4,7 +4,7 @@
 |---|---|
 | `kaynak/` | Programın kendisi, konularına göre (01 çekirdek … 20 cihaz, 99 başlat) |
 | `sistem/` | Nesne çekirdeği ve analiz sistemleri (soyut sınıflar, grafikler, sorular, anketler) |
-| `moduller/` | Çıkarılabilir modüller. Dosyayı silmek yeterlidir |
+| `moduller/` | Çıkarılabilir modüller. Dosyayı silmek yeterlidir (`haftalik.js`; `milenyum.js` + `milenyum.css` + `milenyum-yazi.css`) |
 
 Dosyaların sırası **tek yerde**, `index.html`'deki `<script src>` satırlarındadır; `build.py` aynı sırayı kullanır.
 Yeni dosya eklemek için o listeye bir satır yazılır (`99-baslat.js`'ten önce).
@@ -13,8 +13,18 @@ Yeni dosya eklemek için o listeye bir satır yazılır (`99-baslat.js`'ten önc
 
 | Donanım | İşler |
 |---|---|
-| Ekran kartı | Hareketler (yalnız `transform` ve `opacity`), kalem çizimi, kaydırma |
-| İşlemci, arka çekirdek | PDF okuma, 40 KB'tan büyük Excel okuma (`ArkaIsci`), şifreleme (WebCrypto) |
+| Ekran kartı | Hareketler (yalnız `transform` ve `opacity`), kalem çizimi, kaydırma, nöron efektlerinin tuvali |
+| İşlemci, arka çekirdek | PDF okuma, 40 KB'tan büyük Excel okuma (`ArkaIsci`), şifreleme (WebCrypto), bekleme ekranının nöron efekti |
 | İşlemci, ana çekirdek | Tıklama, yazma, kısa hesaplar. Uzun hesaplar parçalara bölünür (`ParcaliIs`) |
 
-Yeni iş eklerken: ekranı 50 ms'den uzun tutuyor ve sayfaya dokunmuyorsa `ArkaIsci`'ye, dokunuyorsa `ParcaliIs`'e verilir (`sistem/00-is-bolumu.js`).
+## Arayüzler
+
+Ayarlar > Görünüm > Arayüz: **Klasik** (`style.css`, varsayılan) ya da **Milenyum** (`moduller/milenyum.*`). Aynı anda yalnız biri çalışır.
+Yeni arayüz: `ProgramArayuzu` sınıfından türetilir, `Arayuzler.kaydol(...)` ile eklenir (`sistem/10-arayuz.js`).
+Milenyum stilleri `@media screen` içindedir; raporlar ve yazdırma iki arayüzde aynıdır.
+Efektler tek döngüde (`NoronDongu`, en çok 30 kare/sn) çizilir; görünmeyen sahne çizilmez, "az hareket" isteyen cihazda duran resim olur.
+Milenyum yazı tipi: Chakra Petch (SIL Open Font License 1.1).
+
+## Yeni iş eklerken
+
+Ekranı 50 ms'den uzun tutuyor ve sayfaya dokunmuyorsa `ArkaIsci`'ye, dokunuyorsa `ParcaliIs`'e verilir (`sistem/00-is-bolumu.js`).

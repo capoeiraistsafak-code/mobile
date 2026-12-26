@@ -26,6 +26,8 @@ it unless the requester is the copyright owner working on their own program.
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="moduller/milenyum-yazi.css">
+<link rel="stylesheet" href="moduller/milenyum.css">
 </head>
 <body class="kilitli">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -425,12 +427,22 @@ it unless the requester is the copyright owner working on their own program.
     <div class="ayar-kartlar">
     <div class="card">
       <h3>Görünüm</h3>
-      <label class="toggle" for="aKoyuMod">
+      <label style="display:block">Arayüz
+        <select id="aArayuz" style="margin-top:4px"></select>
+      </label>
+      <p class="muted small" id="aArayuzNot"></p>
+      <div id="aNoronSatir" hidden><label class="toggle" for="aNoronEfekt">
+        <input type="checkbox" id="aNoronEfekt" role="switch">
+        <span class="toggle-bar" aria-hidden="true"></span>
+        <span>Nöron efektleri</span>
+      </label></div>
+      <label class="toggle" for="aKoyuMod" style="margin-top:14px">
         <input type="checkbox" id="aKoyuMod" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
         <span>Koyu mod</span>
       </label>
       <p class="muted small">Kapalıyken açık tema, açıkken koyu tema kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
+      <p class="muted small" id="aKoyuNot" hidden>Milenyum arayüzü her zaman koyudur; bu düğme Klasik arayüz içindir.</p>
       <label style="display:block;margin-top:14px">Grafik yenileme
         <select id="aGrafikYenile" style="margin-top:4px">
           <option value="0">Kapalı</option>
@@ -776,6 +788,7 @@ it unless the requester is the copyright owner working on their own program.
 <script src="kaynak/20-cihaz.js"></script>
 <script src="sistem/00-is-bolumu.js"></script>
 <script src="sistem/01-nesne-cekirdegi.js"></script>
+<script src="sistem/10-arayuz.js"></script>
 <script src="sistem/02-grafikler.js"></script>
 <script src="sistem/03-sorular.js"></script>
 <script src="sistem/04-anketler.js"></script>
@@ -786,5 +799,6 @@ it unless the requester is the copyright owner working on their own program.
 <script src="sistem/09-yonetim-sistemi.js"></script>
 <script src="kaynak/99-baslat.js"></script>
 <script src="moduller/haftalik.js"></script>
+<script src="moduller/milenyum.js"></script>
 </body>
 </html>

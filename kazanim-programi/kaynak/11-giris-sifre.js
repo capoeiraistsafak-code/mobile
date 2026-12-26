@@ -115,7 +115,7 @@ async function cikisYap() {
 /** Doğru şifreden hemen sonra: sayaç başlar, hoş geldin animasyonu oynar. */
 /** Renk modu: Ayarlar'daki "Koyu mod" düğmesine göre (bilgisayarın ayarına bakılmaz). */
 function temaUygula() {
-  document.documentElement.setAttribute('data-tema', S.ayarlar.koyuMod ? 'koyu' : 'acik');
+  Arayuzler.uygula();   // Klasik ya da Milenyum; rengi (açık / koyu) arayüz belirler
   const t = $('#aKoyuMod'); if (t) t.checked = !!S.ayarlar.koyuMod;
   const sb = $('#aSiyahBeyaz'); if (sb) sb.checked = raporSb();
 }
@@ -128,6 +128,7 @@ function gorevKutusuOlaylari() {
   });
 }
 function temaOlaylari() {
+  Arayuzler.olaylar();
   $('#aSiyahBeyaz')?.addEventListener('change', e => {
     S.ayarlar.raporSb = e.target.checked;
     kaydetHemen();

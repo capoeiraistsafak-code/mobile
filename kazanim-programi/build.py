@@ -20,7 +20,13 @@
 """
 import sys, re, subprocess, tempfile, os
 h = open('index.html', encoding='utf-8').read()
+# Stiller: style.css + modüllerin stilleri (index.html'deki sırayla; dosyası silinmiş modül atlanır)
 css = open('style.css', encoding='utf-8').read()
+STIL_SATIRI = re.compile(r'<link rel="stylesheet" href="(moduller/[^"]+)">\n?')
+for _yol in STIL_SATIRI.findall(h):
+    if os.path.exists(_yol):
+        css += '\n' + open(_yol, encoding='utf-8').read()
+h = STIL_SATIRI.sub('', h)
 # Kod dosyalarının listesi ve sırası TEK yerde durur: index.html'deki <script src> satırları.
 #   kaynak/  programın kendisi (konularına göre)   ·   sistem/  nesne çekirdeği ve analiz sistemleri
 #   moduller/ çıkarılabilir modüller: dosyası silinmişse sessizce atlanır.
