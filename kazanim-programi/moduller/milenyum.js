@@ -241,6 +241,8 @@ class GrafikEfekti {
     if (kutu.bottom < 0 || kutu.top > innerHeight) return;
     this.#dogus(el, this.#tuval(el, kap, kutu, k0), this.#hedefler(el, kutu), kutu.width, kutu.height);
   }
+  /** Efekt galerisi: aynı efekti örnek grafikte oynatır. tur: 'ag' ya da 'dogus' */
+  static onizle(svg, tur) { const k = svg.getBoundingClientRect(); if (!k.width) return; const t = this.ortu(svg); if (tur === 'ag') this.#ag(svg, [...svg.querySelectorAll('circle')], t, k); else this.#dogus(svg, t, this.#hedefler(svg, k), k.width, k.height); }
   /** Grafiğin üstüne tam oturan boş tuval. */
   static ortu(el) { const kap = el.parentElement; return this.#tuval(el, kap, el.getBoundingClientRect(), kap.getBoundingClientRect()); }
   /** Dağılan noktalar → grafik */
@@ -420,7 +422,6 @@ class MilenyumArayuzu extends ProgramArayuzu {
   /** Küre hareketi düğmeleri: ana sayfadaki ve grafikteki küre aynı seçimi kullanır. */
   static hareketHtml() { return !this.efekt || ML_AZ_HAREKET.matches ? '' : `<div class="ml-tur ml-hareket" role="group" aria-label="Küre hareketi">${this.HAREKETLER.map(([k, ad]) => `<button type="button" data-ml-hareket="${k}" class="${k === this.hareket ? 'active' : ''}" aria-pressed="${k === this.hareket}">${ad}</button>`).join('')}</div>`; }
   hareketSec(k) { EkranDurumu.yaz('ml-hareket', k); $$('[data-ml-hareket]').forEach(b => { b.classList.toggle('active', b.dataset.mlHareket === k); b.setAttribute('aria-pressed', b.dataset.mlHareket === k); }); this.#cekirdek?.durum({ hareket: k }); if (this.#tutar) this.#tutar.cizim.hareket = k; }
-  static TURLER = [['noktasal', 'Noktasal'], ['hucresel', 'Hücresel'], ['yapay', 'Yapay zekâ']];
   static get efekt() { return S.ayarlar.noronEfekt !== false; }
   #gozcu = null; #saat = 0; #ana = null; #cekirdek = null; #kilit = null; #bekleme = null; #kuyruk = new Set(); #raf = 0;
   constructor() { super('milenyum', 'Milenyum arayüzü', 'Koyu, ışıklı görünüm. Bölümler geniş ekranda solda durur; nöronlar beklemelerde ve grafiklerde görsel efekttir. Raporlar ve yazıcı çıktısı her zaman açık renklidir.'); }
@@ -468,7 +469,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
   tutarYenile() { if (this.#tutar?.tuval.isConnected) NoronDongu.ekle(this.#tutar); }
   /** Sayfaya yeni eklenen parçalarda efekt yeri var mı? */
   #yeni(n) {
-    if (n.tagName === 'CANVAS' || n.closest('.ml-ana, .ml-tutar, .ml-yildiz, .rapor, #printArea')) return;
+    if (n.tagName === 'CANVAS' || n.closest('.ml-ana, .ml-tutar, .ml-yildiz, .ml-galeri, .rapor, #printArea')) return;
     if (n.id === 'panelStats' || n.parentElement?.id === 'panelStats') this.#anaYenile();
     if (!MilenyumArayuzu.efekt) return;
     const y = n.matches('.yukle-panel') ? n : n.querySelector('.yukle-panel'); if (y && !y.querySelector('.ml-bekle')) this.#beklemeKur(y);
@@ -495,14 +496,13 @@ class MilenyumArayuzu extends ProgramArayuzu {
   }
   // --- Ana sayfa: çekirdek ve göstergeler (bütün sayılar programın gerçek sayılarıdır) ---
   #anaKur() {
-    this.#efektSon = MilenyumArayuzu.efekt; const tur = EkranDurumu.al('ml-cekirdek', 'noktasal'), d = this.#ana = document.createElement('section'); d.className = 'ml-ana'; d.setAttribute('aria-label', 'Genel durum');
+    this.#efektSon = MilenyumArayuzu.efekt; const d = this.#ana = document.createElement('section'); d.className = 'ml-ana'; d.setAttribute('aria-label', 'Genel durum');
     d.innerHTML = `<div class="ml-yan"><h2>Kayıtlar</h2><div data-ml="sol"></div></div>
-      <div class="ml-orta"><canvas></canvas><p data-ml="yazi"></p><div class="ml-tur" role="group" aria-label="Nöron görünümü">${MilenyumArayuzu.TURLER.map(([k, ad]) => `<button type="button" data-ml-tur="${k}" class="${k === tur ? 'active' : ''}" aria-pressed="${k === tur}">${ad}</button>`).join('')}</div>${MilenyumArayuzu.hareketHtml()}</div>
+      <div class="ml-orta"><canvas></canvas><p data-ml="yazi"></p>${MilenyumArayuzu.hareketHtml()}</div>
       <div class="ml-yan"><h2>Sonuçlar</h2><div data-ml="sag"></div></div>
       <div class="ml-konus"><h1></h1><button type="button" class="ml-komut"><span aria-hidden="true">›</span> Öğrenci, sınıf, sınav ya da sayfa arayın</button></div>`;
-    $('#tab-panel').prepend(d); const hk = d.querySelector('.ml-hareket'); if (hk) hk.hidden = tur !== 'noktasal'; d.querySelector('.ml-komut').onclick = () => $('#btnAra').click();
-    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), NoronKitap[tur](), { hareket: MilenyumArayuzu.hareket });
-    d.querySelector('.ml-tur').onclick = e => { const k = e.target.closest('[data-ml-tur]')?.dataset.mlTur; if (!k) return; EkranDurumu.yaz('ml-cekirdek', k); if (hk) hk.hidden = k !== 'noktasal'; d.querySelectorAll('[data-ml-tur]').forEach(b => { b.classList.toggle('active', b.dataset.mlTur === k); b.setAttribute('aria-pressed', b.dataset.mlTur === k); }); this.#cekirdek.cizim = NoronKitap[k](); NoronDongu.ekle(this.#cekirdek); };
+    $('#tab-panel').prepend(d); d.querySelector('.ml-komut').onclick = () => $('#btnAra').click();
+    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), NoronKitap.noktasal(), { hareket: MilenyumArayuzu.hareket });
     if (veriHazir) this.#anaYenile();
   }
   #anaYenile() {
