@@ -17655,21 +17655,21 @@ function noronCizimleri() {
   /** Noktalı kürelerin hareketi: dalga, kalp atışı, dünya gibi dönme. "karisik": hangisinin ne zaman ve ne kadar süreceği rastgeledir.
    *  Hareketler geçişlidir (biri sönerken öbürü başlar) ve bütün noktalara birlikte uygulanır. */
   class KureHareketi {
-    constructor() { this.don = 0; this.olcek = 1; this.yatik = 0; this.g = { dalga: 0, kalp: 0, dunya: 0 }; this.acik = []; this.kalan = 0; this.faz = 0; this.d = [0, 1].map(i => ({ yas: i * 2, omur: 0 })); }
+    constructor() { this.don = 0; this.olcek = 1; this.yatik = 0; this.g = { dalga: 0, kalp: 0, dunya: 0 }; this.acik = []; this.kalan = 0; this.faz = 0; this.d = [0, 1, 2].map(i => ({ yas: i * 2, omur: 0 })); }
     ilerle(dt, mod = 'yok') {
       if (mod === 'karisik') { this.kalan -= dt; if (this.kalan <= 0) { const l = ['dalga', 'kalp', 'dunya'], yeni = l.filter(x => x !== this.acik[0]), a = yeni[Math.floor(Math.random() * yeni.length)]; this.acik = Math.random() < .35 ? [a, l[Math.floor(Math.random() * 3)]] : [a]; this.kalan = 4 + Math.random() * 5; } } else { this.acik = [mod]; this.kalan = 0; }
       const g = this.g, yak = Math.min(1, dt * 1.6); for (const k in g) g[k] += ((this.acik.includes(k) ? 1 : 0) - g[k]) * yak;
       this.don += dt * (.3 + .95 * g.dunya); this.yatik = .41 * g.dunya;   // dünyanın 23,4° eğik ekseni
       const once = this.faz; this.faz += dt * 1.05; if (Math.floor(once) !== Math.floor(this.faz)) this.guc = .8 + Math.random() * .2;
       const p = this.faz % 1, vur = Math.exp(-(((p - .16) / .075) ** 2)) + .55 * Math.exp(-(((p - .42) / .085) ** 2)); this.vurus = vur * (this.guc || 1) * g.kalp; this.olcek = 1 - .46 * this.vurus;   // çift vuruş: noktalar ortada bütünleşir, sonra ayrılır
-      for (const d of this.d) { d.yas += dt; if (d.yas >= d.omur) { const f = Math.random() * TAM, z = Math.random() * 2 - 1, q = Math.sqrt(1 - z * z); Object.assign(d, { yas: 0, omur: 2.5 + Math.random() * 3.5, x: Math.cos(f) * q, y: z, z: Math.sin(f) * q, sik: 3 + Math.random() * 4, hiz: 2.5 + Math.random() * 3.5, faz: 0 }); } d.faz += dt * d.hiz; d.boy = g.dalga * Math.sin(Math.PI * d.yas / d.omur) ** 2; }
+      for (const d of this.d) { d.yas += dt; if (d.yas >= d.omur) { const f = Math.random() * TAM, z = Math.random() * 2 - 1, q = Math.sqrt(1 - z * z); Object.assign(d, { yas: 0, omur: 4 + Math.random() * 4, x: Math.cos(f) * q, y: z, z: Math.sin(f) * q, sik: 3.6 + Math.random() * 1.8, hiz: 1.2 + Math.random() * 1.6, faz: 0 }); } d.faz += dt * d.hiz; d.boy = g.dalga * Math.sin(Math.PI * d.yas / d.omur) ** 2; }
     }
-    /** Küre üzerindeki noktanın dalga yüksekliği (−1 … 1 arası) */
-    dalga(x, y, z) { let s = 0; for (const d of this.d) if (d.boy > .004) s += d.boy * Math.sin((x * d.x + y * d.y + z * d.z) * d.sik - d.faz); return s * .7; }
+    /** Küre üzerindeki noktanın dalga yüksekliği: üç rastgele yönden gelen dalga birleşip yumuşak girinti ve çıkıntılar yapar */
+    dalga(x, y, z) { let s = 0; for (const d of this.d) if (d.boy > .004) s += d.boy * Math.sin((x * d.x + y * d.y + z * d.z) * d.sik - d.faz); return s * .62; }
   }
 
   class Noktasal extends Cizim {
-    constructor(adet = 2200) { super(); this.n = adet; this.seyrek = 1; this.b = 0; this.h = new KureHareketi(); const N = this.nk = new Float32Array(adet * 4); for (let i = 0; i < adet; i++) { const y = 1 - 2 * (i + .5) / adet, q = Math.sqrt(1 - y * y), f = i * 2.39996323; N[i * 4] = Math.cos(f) * q; N[i * 4 + 1] = y; N[i * 4 + 2] = Math.sin(f) * q; N[i * 4 + 3] = Math.random(); } }
+    constructor(adet = 3800) { super(); this.n = adet; this.seyrek = 1; this.b = 0; this.h = new KureHareketi(); const N = this.nk = new Float32Array(adet * 4); for (let i = 0; i < adet; i++) { const y = 1 - 2 * (i + .5) / adet, q = Math.sqrt(1 - y * y), f = i * 2.39996323; N[i * 4] = Math.cos(f) * q; N[i * 4 + 1] = y; N[i * 4 + 2] = Math.sin(f) * q; N[i * 4 + 3] = Math.random(); } }
     _kur() {}
     /** oran: 0 dağınık … 1 tek ve düzgün küre; null: arayüzün mavisinde nefes alan küre */
     _kare(c, W, H, dt, { oran, renkli = true, hareket }) {
@@ -17679,7 +17679,7 @@ function noronCizimleri() {
       for (let i = 0; i < this.n; i += this.seyrek) {
         const x0 = N[i * 4], y0 = N[i * 4 + 1], z0 = N[i * 4 + 2], q = N[i * 4 + 3];
         const dal = Math.sin(x0 * 2.6 + t * .9) * Math.cos(y0 * 2.9 - t * .7) + .6 * Math.sin(z0 * 4.1 + y0 * 2 + t * 1.3);
-        let s = R * h.olcek * (1 + (.03 + .16 * dag) * dal + .24 * h.dalga(x0, y0, z0)), kop = 0;
+        let s = R * h.olcek * (1 + (.03 + .16 * dag) * dal + .2 * h.dalga(x0, y0, z0)), kop = 0;
         if (q < dag * .75) { kop = (dag * .75 - q) * 1.9 * (1 + .25 * Math.sin(t * .8 + i)); s = Math.min(sinir * 1.05, s * (1 + kop)); }   // küreye henüz katılmamış, dağılan nokta
         const u = t * .15 * kop, X = (x0 * ca + z0 * sa) * s, Z = z0 * ca - x0 * sa, Y = (y0 * .95 - Z * .31) * s, p = 3.6 / (3.6 - Z), x1 = X * p, y1 = Y * p, x = x1 * cy - y1 * sy, y = x1 * sy + y1 * cy, cu = Math.cos(u), su = Math.sin(u);
         (kop > .25 ? uz : kova[kisit(Math.floor((Z + 1) * 2), 0, 3)]).push(W / 2 + x * cu - y * su, H / 2 + x * su + y * cu);
