@@ -11188,7 +11188,7 @@ function anDagilimCiz(kap) {
   if (kap.id === 'anAnaGrafik') document.dispatchEvent(new CustomEvent('kt-dagilim', { detail: () => {
     const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, anPuan(sinavPuan(k.s, k.o, AN.islenme))?.n || 1)));
     const ort = new Map(sinavOrt.map(o => [o.s.id, o.v]));
-    return { noktalar: noktalar.map(n => ({ sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
+    return { noktalar: noktalar.map(n => ({ dg: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
   } }));
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];
@@ -17711,7 +17711,8 @@ class NoronSahne {
     if (t.width !== Math.round(W * d) || t.height !== Math.round(H * d)) { t.width = Math.round(W * d); t.height = Math.round(H * d); }
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
     const az = ML_AZ_HAREKET.matches || !MilenyumArayuzu.efekt;
-    if (az) for (let i = 0; i < 40; i++) { c.clearRect(0, 0, W, H); this.#cizim.ciz(c, W, H, .05, this.#durum); }
+    if (az && this.#cizim.tekKare) this.#cizim.ciz(c, W, H, 0, this.#durum);
+    else if (az) for (let i = 0; i < 40; i++) { c.clearRect(0, 0, W, H); this.#cizim.ciz(c, W, H, .05, this.#durum); }
     else this.#cizim.ciz(c, W, H, dt, this.#durum);
     // Yavaş cihaz: saniyede 18 karenin altına düşerse nokta sayısı azaltılır
     this.#ort += (dt - this.#ort) * .08; if (++this.#kare > 40 && this.#ort > 1 / 18 && this.#cizim.seyrek < 4) { this.#cizim.seyrek++; this.#kare = 0; this.#ort = .033; }
@@ -17797,7 +17798,8 @@ class GrafikEfekti {
  *  Tutarlılık %100: bütün noktalar ortalamada · %0: noktalar ölçeğin iki ucunda (ortalamadan uzaklık tam puanın yarısı). */
 class TutarlilikKuresi {
   static CEKIRDEK = .4;   // ortalamadaki noktaların durduğu kürenin yarıçapı
-  #n; #uzak; #renk; #yon; #kova = []; #t = 0; #acilis; #resim = null;
+  #n; #uzak; #renk; #yon; #kova = []; #t = 0; #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
+  tekKare = true; ustunde = false;
   constructor({ noktalar }, canli) {
     const l = noktalar, n = this.#n = l.length, genel = ortalama(l.map(p => p.v / p.tam)), hamGenel = ortalama(l.map(p => p.v)), tek = new Set(l.map(p => p.sid)).size === n;   // her sınavda tek nokta varsa kendi ortalaması kendisidir: genel ortalamaya bakılır
     this.#uzak = Float32Array.from(l, p => Math.min(1, Math.abs(p.v / p.tam - (tek ? genel : p.ort / p.tam)) * 2));
@@ -17806,10 +17808,14 @@ class TutarlilikKuresi {
     const oku = r => { if (!rgb.has(r)) { k.fillStyle = kok.getPropertyValue(r.slice(4, -1)).trim() || '#888'; k.fillRect(0, 0, 1, 1); rgb.set(r, [...k.getImageData(0, 0, 1, 1).data].slice(0, 3)); } return rgb.get(r); };
     this.#renk = l.map(p => ({ c: oku(p.renk), a: p.soluk ? .4 : 1 }));
     this.#yon = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = i * 7919 % n, y = 1 - 2 * (j + .5) / n, q = Math.sqrt(1 - y * y), f = j * 2.39996323; this.#yon.set([Math.cos(f) * q, y, Math.sin(f) * q], i * 3); }   // aynı sınıfın noktaları küreye karışık dağılır
-    this.#acilis = canli ? 0 : 1;
+    this.#acilis = canli ? 0 : 1; this.dg = l.map(p => p.dg); this.#yer = new Float32Array(n * 3);
   }
+  /** Tıklanan yere en yakın nokta (öndekiler önceliklidir); yakında nokta yoksa -1. */
+  bul(x, y, sinir = 24) { let en = sinir * sinir, b = -1; const Y = this.#yer; for (let i = 0; i < this.#n; i++) { const u = (Y[i * 3] - x) ** 2 + (Y[i * 3 + 1] - y) ** 2 + (1 - Y[i * 3 + 2]) * 60; if (u < en) { en = u; b = i; } } return b; }
   ciz(c, W, H, dt) {
-    this.#t += dt; this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .49, C = TutarlilikKuresi.CEKIRDEK, a = this.#t * .3, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
+    this.#dur += ((this.ustunde ? 0 : 1) - this.#dur) * Math.min(1, dt * 8);   // imleç küredeyken dönme durur, nokta kaçmaz
+    const sec = dgSec ? `${dgSec.s}|${dgSec.o}|${dgSec.c}` : ''; if (sec !== this.#seciliDg) { this.#seciliDg = sec; this.#secili = this.dg.indexOf(sec); }
+    this.#t += dt * this.#dur; this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .49, C = TutarlilikKuresi.CEKIRDEK, a = this.#t * .3, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
     c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, NoronKitap.oranTon(null), .16); c.globalCompositeOperation = 'source-over';
     c.beginPath(); c.arc(W / 2, H / 2, R * C, 0, 7); c.strokeStyle = 'rgba(134,173,190,.35)'; c.setLineDash([3, 5]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);   // kesikli halka: ortalama
     const w = Math.round(W * d), h = Math.round(H * d), boy = Math.max(1, Math.round(1.3 * d)); let v;
@@ -17817,10 +17823,12 @@ class TutarlilikKuresi {
     const r0 = Math.max(1.5, Math.min(4.2, R * .5 / Math.sqrt(n) + .9));
     for (let i = 0; i < n; i++) {
       const u = 1 - (1 - this.#uzak[i]) * e, r = R * (C + (1 - C) * u), x0 = this.#yon[i * 3], y0 = this.#yon[i * 3 + 1], z0 = this.#yon[i * 3 + 2], Z = z0 * ca - x0 * sa, x = W / 2 + (x0 * ca + z0 * sa) * r, y = H / 2 + (y0 * .95 - Z * .31) * r, on = (Z + 1) / 2, k = this.#renk[i], al = (.35 + .65 * on) * k.a;
+      this.#yer[i * 3] = x; this.#yer[i * 3 + 1] = y; this.#yer[i * 3 + 2] = on;
       if (cok) { const px = Math.round(x * d), py = Math.round(y * d); for (let yy = py; yy < py + boy; yy++) for (let xx = px; xx < px + boy; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) { const q = (yy * w + xx) * 4; if (v[q + 3] < al * 255) { v[q] = k.c[0]; v[q + 1] = k.c[1]; v[q + 2] = k.c[2]; v[q + 3] = al * 255; } } }
       else { c.globalAlpha = al; c.fillStyle = `rgb(${k.c})`; c.beginPath(); c.arc(x, y, r0 * (.7 + .45 * on), 0, 7); c.fill(); }
     }
     c.globalAlpha = 1; if (cok) { this.#resim.getContext('2d').putImageData(this.v, 0, 0); c.drawImage(this.#resim, 0, 0, W, H); }
+    if (this.#secili >= 0) { const i = this.#secili, x = this.#yer[i * 3], y = this.#yer[i * 3 + 1]; c.fillStyle = `rgb(${this.#renk[i].c})`; c.beginPath(); c.arc(x, y, r0 + 2, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }   // ayrıntısı açık olan nokta
   }
 }
 
@@ -17849,9 +17857,20 @@ class MilenyumArayuzu extends ProgramArayuzu {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
     const k = new TutarlilikKuresi(veri(), anAnimasyon && MilenyumArayuzu.efekt); yan.querySelector('.ml-tutar')?.remove();
     const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
-    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas><p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. %100: bütün noktalar ortalamada.</p>`;
-    yan.prepend(d); new NoronSahne(d.querySelector('canvas'), k);
+    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas><p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
+    yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
+    const yer = e => { const r = t.getBoundingClientRect(); return k.bul(e.clientX - r.left, e.clientY - r.top); };
+    t.onpointermove = e => { if (e.pointerType !== 'mouse') return; k.ustunde = true; t.style.cursor = yer(e) >= 0 ? 'pointer' : ''; }; t.onpointerleave = () => { k.ustunde = false; };
+    t.onclick = e => {
+      const i = yer(e); if (i < 0) return; e.stopPropagation();
+      // Grafikteki eşi tıklanmış sayılır: grafikte adı yazar, ayrıntı kutusu açılır
+      [...$$('#anAnaGrafik .dg-nokta')].find(n => n.dataset.dg === k.dg[i])?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const kutu = $('#anNoktaDetay'), alt = kutu?.getBoundingClientRect().top - (innerHeight - 260); if (alt > 0) scrollBy({ top: alt, behavior: ML_AZ_HAREKET.matches ? 'auto' : 'smooth' });
+    };
   }
+  #tutar = null;
+  /** Hareketsiz görünümde seçilen nokta değişince küre bir kez daha çizilir. */
+  tutarYenile() { if (this.#tutar?.tuval.isConnected) NoronDongu.ekle(this.#tutar); }
   /** Sayfaya yeni eklenen parçalarda efekt yeri var mı? */
   #yeni(n) {
     if (n.tagName === 'CANVAS' || n.closest('.ml-ana, .ml-tutar, .rapor, #printArea')) return;
@@ -17903,7 +17922,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
   }
 }
 { let z = 0; addEventListener('resize', () => { clearTimeout(z); z = setTimeout(() => GrafikEfekti.yenidenYerlestir(), 250); }); }
-{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); Arayuzler.kaydol(m); }
+{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); document.addEventListener('click', () => m.tutarYenile()); Arayuzler.kaydol(m); }
 
 </script>
 </body>
