@@ -279,10 +279,12 @@ class TutarlilikKuresi {
   get nabiz() { return Math.round(NoronKitap.nabiz(this.can)); }
   /** Ortadaki ışığın rengi: cansız kırmızı (0) → sarı → canlı yeşil (135) */
   get isikTon() { return 135 * this.can; }
+  /** Işık: dışta yumuşak ışıma, ortada neon renk, tam merkezde beyaz parlama ve ince ışınlar. Boyutu sabittir, atışta yalnız parlar. */
   #isik(c, x, y, r, vurus) {
-    const t = this.isikTon, g = c.createRadialGradient(x, y, 0, x, y, r), p = Math.min(1, .75 + .25 * vurus);
-    g.addColorStop(0, `hsla(${t},100%,${72 + 14 * vurus}%,${p})`); g.addColorStop(.3, `hsla(${t},95%,54%,${p * .8})`); g.addColorStop(1, `hsla(${t},95%,45%,0)`);
-    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    const t = this.isikTon, p = .8 + .2 * vurus, renk = (l, a) => `hsla(${t},100%,${l}%,${a})`, daire = (b, ...d) => { const g = c.createRadialGradient(x, y, 0, x, y, b); d.forEach(([k, q]) => g.addColorStop(k, q)); c.fillStyle = g; c.beginPath(); c.arc(x, y, b, 0, 7); c.fill(); };
+    daire(r * 2.6, [0, renk(55, .55 * p)], [.35, renk(50, .2 * p)], [1, renk(50, 0)]);
+    daire(r, [0, renk(100, 1)], [.22, renk(88, 1)], [.45, renk(60, .95 * p)], [.7, renk(52, .5 * p)], [1, renk(50, 0)]);
+    for (const [u, v] of [[1, 0], [0, 1]]) { const b = r * (1.7 + .5 * vurus), g = c.createLinearGradient(x - u * b, y - v * b, x + u * b, y + v * b); g.addColorStop(0, renk(60, 0)); g.addColorStop(.5, renk(90, .85 * p)); g.addColorStop(1, renk(60, 0)); c.strokeStyle = g; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - u * b, y - v * b); c.lineTo(x + u * b, y + v * b); c.stroke(); }
   }
   static CEKIRDEK = .4;   // ortalamadaki noktaların durduğu kürenin yarıçapı
   #n; #uzak; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
