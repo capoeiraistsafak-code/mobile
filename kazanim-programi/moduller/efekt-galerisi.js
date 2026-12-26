@@ -7,7 +7,7 @@
 class EfektGalerisi {
   /** ad · nerede kullanıldığı · ne yaptığı · çizim (tuval) ya da grafik (örnek grafiğin üstünde) */
   static LISTE = [
-    { ad: 'Giriş Efekti', yer: 'Şifreden sonra', ne: 'Renkli ışıklar sayfayı parça parça kurar: çerçeveyi dolaşarak çizer, kutu ortaya çıkar, yazıları kalem gibi yazar.', alt: () => EfektGalerisi.#miniSayfa(), cizim: (W, H, d) => EfektGalerisi.#giris(W, H, d), tam: true },
+    { ad: 'Giriş Efekti', yer: 'Şifreden sonra ve bölüm geçişlerinde', ne: 'Küredeki noktalar beyaz ışığa girer, renkli ışıklar olarak dağılır. Işıklar kutuların çerçevesini çizer, yazıları yazar ve söner.', alt: () => EfektGalerisi.#miniSayfa(), cizim: (W, H, d) => EfektGalerisi.#giris(W, H, d), tam: true },
     { ad: 'Hücresel Nöron', yer: 'Bekleme ekranı', ne: 'Hücre yavaşça dolar, eşiğe gelince ateşler; sinyal kolundan komşusuna gider.', cizim: () => NoronKitap.hucresel() },
     { ad: 'Yapay Zekâ Ağı', yer: 'Şifre ekranı', ne: 'Sinyaller katman katman soldan sağa akar, bağlar güçlendikçe parlar.', cizim: () => NoronKitap.yapay() },
     { ad: 'Canlı Kalp', yer: 'Dağılım grafiğinin sağı', ne: 'Sonuçlar bir aradaysa canlı ve yeşil, dağınıksa yavaş ve kırmızı atar.', cizim: () => EfektGalerisi.#kalp() },
@@ -44,7 +44,10 @@ class EfektGalerisi {
   #zaman = 0;
   constructor() {
     const satir = $('#aNoronSatir'); if (!satir) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'aEfektler'; b.textContent = 'Efektlere bak'; b.style.marginTop = '10px'; b.onclick = () => this.ac(); satir.append(b);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'aEfektler'; b.textContent = 'Efektlere bak'; b.style.marginTop = '10px'; b.onclick = () => this.ac();
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'btn'; g.id = 'aGirisOynat'; g.textContent = 'Giriş Efektini oynat'; g.style.margin = '10px 0 0 8px';
+    g.onclick = () => { if (!Arayuzler.secili.giris()) toast(MilenyumArayuzu.efekt ? 'Cihazınızda hareketler azaltıldığı için efekt oynatılamıyor.' : 'Önce "Nöron efektleri" seçeneğini açın.'); };
+    satir.append(b, g);
   }
   ac() {
     const L = EfektGalerisi.LISTE, dlg = $('#dlg'), duran = !MilenyumArayuzu.efekt || ML_AZ_HAREKET.matches;

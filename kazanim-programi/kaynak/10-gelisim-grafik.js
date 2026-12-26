@@ -1202,7 +1202,7 @@ function sayacOynat(kok) {
   });
 }
 function analizOlaylari() {
-  $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) modulAc(b.dataset.modul); });
+  $('#moduller').addEventListener('click', e => { const b = e.target.closest('[data-modul]'); if (b && b.dataset.modul !== aktifModul) { modulAc(b.dataset.modul); Arayuzler.secili.gecis(); } });
   anAyarOlaylari();
   personelOlaylari(); crmOlaylari(); mssOlaylari(); yeniModulAyarOlaylari();
   const degis = (alan, deger) => { AN[alan] = deger; if (alan === 'kapsam') AN.ogr = ''; anKaydet(); cizAnalizModul(true); };

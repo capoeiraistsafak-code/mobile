@@ -17,6 +17,8 @@ class ProgramArayuzu extends Soyut {
   ayarDegisti() {}
   /** Doğru şifreden sonra arayüzün kendi giriş efektini oynatır; yoksa false döner, ortak hoş geldin animasyonu oynar. */
   giris() { return false; }
+  /** Kullanıcı bölüm düğmesine basıp başka bölüme geçince çağrılır. */
+  gecis() {}
 }
 class KlasikArayuz extends ProgramArayuzu { constructor() { super('klasik', 'Klasik arayüz', 'Programın bilinen, sade görünümü.'); } }
 
