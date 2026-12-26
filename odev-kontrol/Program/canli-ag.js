@@ -18,7 +18,7 @@
    Parmakla ya da fareyle sürüklenince döner. */
 "use strict";
 const CANLIAG = (() => {
-  const S = { k: "", dugum: [], kenar: [], tane: [], b: 0, bv: 0, hedef: 0, d: 0, dHedef: 0, destek: 0.5, iz: [], izT: 0, don: 0, toz: null };
+  const S = { k: "", dugum: [], kenar: [], tane: [], b: 0, bv: 0, hedef: 0, d: 0, dHedef: 0, destek: 0.5, iz: [], izT: 0, don: 0, seyrek: 1, ort: 1 / 60, say: 0, toz: null };
   const YAZI = '"Nunito", "Segoe UI", system-ui, sans-serif';
   const kisit = (v, a, b) => Math.max(a, Math.min(b, v));
   const ton = (b) => 350 + 165 * kisit(b, 0, 1); // 350 kırmızı → turuncu → sarı → 155 yeşil (515 − 360)
@@ -76,7 +76,7 @@ const CANLIAG = (() => {
   const N = 6500, NK = new Float32Array(N * 3), kova = [...Array(18)].map(() => []);
   for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, q = Math.sqrt(1 - y * y), f = i * 2.39996323; NK[i * 3] = Math.cos(f) * q; NK[i * 3 + 1] = y; NK[i * 3 + 2] = Math.sin(f) * q; }
   function kure(c, cx, cy, r, a, yat, b, dag, t, o) {
-    const ca = Math.cos(a), sa = Math.sin(a), cy1 = Math.cos(yat), sy1 = Math.sin(yat), sinir = -S.d * 0.75, ayrik = 0.05 + 0.4 * dag, g = 0.035 + 0.24 * dag, seyrek = matchMedia("(prefers-reduced-motion: reduce)").matches ? 2 : 1;
+    const ca = Math.cos(a), sa = Math.sin(a), cy1 = Math.cos(yat), sy1 = Math.sin(yat), sinir = -S.d * 0.75, ayrik = 0.05 + 0.4 * dag, g = 0.035 + 0.24 * dag, seyrek = matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.max(2, S.seyrek) : S.seyrek;
     for (const k of kova) k.length = 0;
     for (let i = 0; i < N; i += seyrek) {
       const x0 = NK[i * 3], y0 = NK[i * 3 + 1], z0 = NK[i * 3 + 2];
@@ -109,10 +109,13 @@ const CANLIAG = (() => {
     if (var_ && simdi - S.izT > 0.25) { S.izT = simdi; S.iz.push(kisit(S.b, 0, 1)); if (S.iz.length > 240) S.iz.shift(); }
     for (const t of S.tane) t.t += dt * 1.1;
     S.tane = S.tane.filter((t) => t.t < 1);
-    const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 25 : 150;
+    const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 25 : 150 / S.seyrek;
     for (let i = 0; i < 5 && S.tane.length < n && S.kenar.length; i++) S.tane.push({ t: 0, e: S.kenar[Math.floor(Math.random() ** 1.6 * S.kenar.length)] });
   }
   function ciz(c, W, H, dt, simdi, D) {
+    // Yavaş cihaz: görüntü saniyede 26 karenin altında kalırsa nokta ve tanecik sayısı azaltılır (en çok dörtte bire)
+    S.ort += (dt - S.ort) * 0.1;
+    if (++S.say > 24 && S.ort > 1 / 26 && S.seyrek < 4) { S.seyrek++; S.say = 0; S.ort = 1 / 60; }
     dt = Math.min(dt, 0.05);
     adim(dt, simdi, !!D.o);
     const b = kisit(S.b, 0, 1), dag = 1 - b, o = Math.min(1.15, Math.max(0.5, Math.min(W / 900, H / 640))), dar = W < 700;

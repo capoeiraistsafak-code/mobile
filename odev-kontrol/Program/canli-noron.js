@@ -26,7 +26,8 @@ const NORON = (() => {
   const sayi = (v, b = 2) => (Number.isFinite(v) ? yzeSayi(v, b) : "–");
   const isr = (v, b = 2) => (Number.isFinite(v) ? yzeIsaretli(v, b) : "–");
   const tam = (n) => n.toLocaleString("tr-TR");
-  const renkler = () => (document.documentElement.dataset.tema === "koyu"
+  const renkler = () => ({ ...temelRenk(), ...(document.documentElement.dataset.gorunum === "jarvis" ? { zemin: "#040b14", kart: "#081624", yazi: "#d9f3fb", soluk: "#7fa6b8", cizgi: "#17455c", hucre: "#0d2a3b", eksi: "#35d3f5", arti: "#ffa23d" } : {}) });
+  const temelRenk = () => (document.documentElement.dataset.tema === "koyu"
     ? { zemin: "#17141f", kart: "#201c2c", yazi: "#f1ecfa", soluk: "#a59dbd", cizgi: "#443c5e", murekkep: "#0c0a12", arti: "#ff9447", eksi: "#5fb0ff", govde: "#e8772a", kilif: "#d9d5e4", hucre: "#2b2640", siyah: "#08070c", iyi: "#5fd3ad", kotu: "#ff7d90" }
     : { zemin: "#faf8f5", kart: "#ffffff", yazi: "#231d1a", soluk: "#7d716b", cizgi: "#d9d2cc", murekkep: "#2a1a10", arti: "#e8691b", eksi: "#2f7fd0", govde: "#ee7b26", kilif: "#efeeec", hucre: "#f4f1ee", siyah: "#1b1a1c", iyi: "#1c8a63", kotu: "#c5304a" });
   let R = renkler();

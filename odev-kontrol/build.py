@@ -28,6 +28,8 @@ def sikistir(yol):
 
 
 h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
+for ad in ('jarvis-yazi.css', 'jarvis.css'):  # Jarvis görünümü
+    h = h.replace('<link rel="stylesheet" href="' + ad + '">', '<style>\n' + open(ad, encoding='utf-8').read() + '\n</style>')
 # Her <script src="..."> etiketinin yerine dosyanın içeriği konur.
 h = re.sub(r'<script src="([^"]+)"[^>]*></script>',
            lambda m: '<script>\n' + gom(m.group(1)) + '\n</script>', h)

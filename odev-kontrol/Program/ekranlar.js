@@ -73,6 +73,7 @@ document.addEventListener("focusout", () => {
 
 let acildi = false; // veri deposu ve yapay zekâ hazır (büyük kütüphaneler gerektiğinde ayrıca yüklenir)
 function motorDurumu() {
+  if (typeof JARVIS !== "undefined") JARVIS.durum();
   if (typeof NORON !== "undefined") NORON.cip(); // eğitim sürerken "canlı izle" düğmesi
   const el = document.getElementById("motor");
   if (!el) return;
@@ -104,7 +105,8 @@ EKRAN.panel = (el) => {
   const kontrol = list("gonderimler", (g) => g.durum === "bitti").length;
   const tamam = (b) => (b ? `<span class="tamam">✓ Tamam</span>` : "");
   el.innerHTML = `
-    <div class="hero"><div class="logo-buyuk" aria-hidden="true">✔</div><div>
+    ${JARVIS.html()}
+    <div class="hero jv-gizle"><div class="logo-buyuk" aria-hidden="true">✔</div><div>
       <h1>Ödev Kontrol</h1>
       <p>Öğrencilerin gönderdiği ödev fotoğraflarını yükle; program her sayfada işaretlenen şıkkı bulur, anahtarla karşılaştırır, ödevi yapan ve yapmayanları, eksik kazanımları gösterir. Her şey bu bilgisayarda, internetsiz çalışır.</p>
     </div></div>
@@ -124,7 +126,7 @@ EKRAN.panel = (el) => {
       <div class="adim"><div class="adim-no">4</div><h2>Fotoğrafları kontrol et</h2><p>Öğrencilerden gelen fotoğrafları yükle, sonuçları gör.</p>${tamam(kontrol)}
         <div class="adim-btn"><button class="btn primary" data-git="kontrol">📷 Ödev kontrole git</button></div></div>
     </div>
-    <div class="stats">
+    <div class="stats jv-gizle">
       <div class="stat"><b>${D.siniflar.size}</b>Sınıf</div><div class="stat"><b>${nOgr}</b>Öğrenci</div>
       <div class="stat"><b>${nKz}</b>Kazanım</div><div class="stat"><b>${odevler.length}</b>Ödev</div><div class="stat"><b>${kontrol}</b>Kontrol edilen sayfa</div>
     </div>
@@ -135,6 +137,7 @@ EKRAN.panel = (el) => {
         return `<div class="list-item" data-kontrol="${o.id}"><span><b>${esc(o.baslik)}</b> <span class="muted small">${esc(sinifAdi(D.siniflar.get(o.sinifId)))}${o.sonTarih ? " · son gün " + tarihYaz(o.sonTarih) : ""}</span></span><span class="chip ${yapan === ogr.length && ogr.length ? "green" : "orange"}">${yapan}/${ogr.length} yaptı</span></div>`;
       }).join("") || `<p class="muted">Henüz ödev yok.</p>`}
     </div>`;
+  JARVIS.bagla(el);
   excelBagla(el, "pOgr", "ogrenci");
   excelBagla(el, "pKz", "kazanim");
   el.querySelector("#ornekYukle")?.addEventListener("click", ornekVeriYukle);
@@ -166,7 +169,7 @@ EKRAN.ogrenci = (el) => {
       </div>
       <div class="card">
         ${s ? `<div class="kaynak-baslik row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(sinifAdi(s))} <span class="muted small">${ogr.length} öğrenci</span></h2>
-          <span><button class="btn small" id="sinifAd">✎ Adını değiştir</button> <button class="btn small danger" id="sinifSil">🗑️ Sınıfı sil</button></span></div>
+          <span><button class="btn small" id="sinifAd">✎ Adını değiştir</button> <button class="btn small danger" id="sinifSil">🗑 Sınıfı sil</button></span></div>
           <div class="filters" style="margin-top:10px"><input id="oAra" placeholder="🔎 Öğrenci ara (ad, numara)" value="${esc(G.ogrenci.ara)}"></div>
           <div class="tablewrap"><table><tr><th>No</th><th>Adı Soyadı</th><th class="sag">Kontrol edilen sayfa</th><th></th></tr>
           ${ogr.map((o) => `<tr><td>${esc(o.no)}</td><td><a href="#" data-analiz="${o.id}">${esc(ogrAd(o))}</a></td><td class="sag">${list("gonderimler", (g) => g.ogrenciId === o.id && g.durum === "bitti").length}</td><td class="sag"><button class="link danger" data-ogrsil="${o.id}">Sil</button></td></tr>`).join("")}</table></div>`
@@ -246,7 +249,7 @@ EKRAN.kazanim = (el) => {
   el.innerHTML = `
     <h1>📚 Kazanımlar</h1>
     <div class="toolbar">${excelDugmesi("kExcel", "📥 Excel'den kazanım yükle")}<button class="btn" data-ornek="kazanim">📄 Örnek Excel</button>
-      ${D.kazanimlar.size ? `<button class="btn danger" id="kzSil">🗑️ Tümünü sil</button>` : ""}</div>
+      ${D.kazanimlar.size ? `<button class="btn danger" id="kzSil">🗑 Tümünü sil</button>` : ""}</div>
     <p class="muted small">K12'den aldığın kazanım listesini yükle. Ödevdeki her soruya buradaki bir kazanımı bağlayınca eksik kazanımlar kodlarıyla görünür. İpucu: Excel dosyasını bu sayfanın üzerine sürükleyip bırakabilirsin.</p>
     <div class="filters"><select id="kDers"><option value="">Bütün dersler</option>${dersler.map((d) => `<option ${d === G.kazanim.ders ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>
       <input id="kAra" placeholder="🔎 Kazanım ara (kod, konu, metin)" value="${esc(G.kazanim.ara)}"></div>
@@ -318,7 +321,7 @@ function odevEkrani(el, o) {
     <div class="yolu"><a href="#" id="geri">← Ödevler</a></div>
     <h1>📝 ${esc(o.baslik)}</h1>
     <div class="toolbar"><span class="chip">${esc(sinifAdi(D.siniflar.get(o.sinifId)))}</span>${o.ders ? `<span class="chip">${esc(o.ders)}</span>` : ""}<span class="chip">${o.sonTarih ? "Son gün " + tarihYaz(o.sonTarih) : "Süresiz"}</span>
-      <button class="btn small" id="duzenle">✎ Düzenle</button><button class="btn small danger" id="sil">🗑️ Ödevi sil</button>
+      <button class="btn small" id="duzenle">✎ Düzenle</button><button class="btn small danger" id="sil">🗑 Ödevi sil</button>
       <button class="btn mint" id="kontrolGit">📷 Fotoğrafları kontrol et →</button></div>
     <h2>Boş sayfalar ve cevap anahtarı</h2>
     ${sayfalar.map((p) => {
@@ -411,8 +414,8 @@ function sayfaEkrani(el, p) {
     <div class="yanyana">
       <div>${sekil(p.sablon, p.genislik, p.yukseklik, icerik)}
         <p class="muted small">Turuncu: soru alanı · gri: şık kutusu · yeşil: doğru şık · mor: yazılı cevap alanı. Program ${p.sorular.filter((q) => q.tip !== "yazili").length} şıklı soru buldu.</p>
-        <div class="card"><h2 style="margin:0 0 6px">✍️ Yazılı cevap sorusu</h2><p class="muted small" style="margin:0 0 8px">Öğrencinin cevabı elle yazdığı sorular için: düğmeye basın, sonra resimde cevabın yazılacağı yeri fareyle çerçeve içine alın. Doğru cevap sayıysa yapay zekâ rakamları okur; kelimeyse Türkçe harfleri okuyup doğru cevaba benzerliğine bakar (%80 ve üstü doğru, %50–80 öğretmen baksın).</p>
-          <button class="btn" id="yaziliCiz">${YAZILI_CIZIM ? "✖ Çizmekten vazgeç" : "✍️ Yazılı cevap alanı çiz"}</button></div></div>
+        <div class="card"><h2 style="margin:0 0 6px">✍ Yazılı cevap sorusu</h2><p class="muted small" style="margin:0 0 8px">Öğrencinin cevabı elle yazdığı sorular için: düğmeye basın, sonra resimde cevabın yazılacağı yeri fareyle çerçeve içine alın. Doğru cevap sayıysa yapay zekâ rakamları okur; kelimeyse Türkçe harfleri okuyup doğru cevaba benzerliğine bakar (%80 ve üstü doğru, %50–80 öğretmen baksın).</p>
+          <button class="btn" id="yaziliCiz">${YAZILI_CIZIM ? "✖ Çizmekten vazgeç" : "✍ Yazılı cevap alanı çiz"}</button></div></div>
       <div>
         <div class="card"><div class="form-grid">
           <label style="grid-column:1/-1">Sayfanın adı (yayın, kitap, sayfa)<input id="sB" value="${esc(p.baslik)}"></label>
@@ -423,7 +426,7 @@ function sayfaEkrani(el, p) {
         ${p.sorular.map((q, i) => {
           if (q.tip === "yazili")
             return `<div class="soru-kart" data-q="${i}">
-              <div class="ust"><b>Soru ${q.no} <span class="chip" style="background:var(--pink-soft)">✍️ Yazılı cevap</span></b><button class="link danger" data-sil="${i}">Sil</button></div>
+              <div class="ust"><b>Soru ${q.no} <span class="chip" style="background:var(--pink-soft)">✍ Yazılı cevap</span></b><button class="link danger" data-sil="${i}">Sil</button></div>
               <div class="form-grid"><label>Doğru cevap (sayı ya da kelime)<input name="dogruCevap" value="${esc(q.dogruCevap || "")}" placeholder="ör. 96 ya da patent"></label><label>Kazanım kodu<input name="kazanimKod" list="kzListe" value="${esc(q.kazanimKod)}"></label><label>Konu<input name="konu" value="${esc(q.konu || "")}"></label></div></div>`;
           const v = oylar(p.id, q.no);
           const k = anahtar(p, q);
@@ -586,7 +589,7 @@ EKRAN.kontrol = (el) => {
     <div class="card">
       <h2>Öğrencilerden gelen fotoğrafları yükle</h2>
       <div class="birak" id="foto">📥 Fotoğrafları buraya sürükleyin<br>
-        <span class="toolbar" style="justify-content:center;margin:10px 0 0"><button class="btn primary sadece-dokunmatik" id="fotoCek">📷 Fotoğraf çek</button><button class="btn primary" id="fotoSec">🖼️ Fotoğrafları seç</button><button class="btn" id="klasorSec">📁 Klasörden yükle</button></span></div>
+        <span class="toolbar" style="justify-content:center;margin:10px 0 0"><button class="btn primary sadece-dokunmatik" id="fotoCek">📷 Fotoğraf çek</button><button class="btn primary" id="fotoSec">🖼 Fotoğrafları seç</button><button class="btn" id="klasorSec">📁 Klasörden yükle</button></span></div>
       <p class="muted small" style="margin:10px 0 0">Her fotoğraf için öğrenciyi seçip <b>Kontrol et</b>'e bas. Dosya ya da klasör adında öğrencinin numarası veya adı geçiyorsa (ör. <i>101.jpg</i>, <i>ali-kaya.jpg</i>, <i>Odev/Ali Kaya/1.jpg</i>) öğrenci kendiliğinden seçilir. Tablodaki <b>📎 Yükle</b> ile bir öğrencinin fotoğraflarını doğrudan ekleyebilirsin.</p>
       ${bekleyen.length ? `<div class="kuyruk">${bekleyen.map((k) => {
         const i = kuyruk.indexOf(k);
@@ -662,7 +665,7 @@ function sonucEkrani(el, g) {
     ${g.kopyaId ? `<div class="card uyari">⚠ Bu fotoğrafın aynısı başka bir öğrenci için de yüklenmiş.</div>` : ""}
     ${g.durum === "bitti" && !g.yazili ? `<div class="card uyari">⚠ Sayfada öğrenci yazısı bulunamadı; ödev yapılmamış görünüyor.</div>` : ""}`;
   const alt = `<details class="card"><summary>Gönderilen fotoğraf</summary><img src="${adresi(g.foto)}" alt="" style="max-width:100%;margin-top:8px;border-radius:12px"></details>
-    <button class="btn danger" id="gSil">🗑️ Bu fotoğrafı sil (yanlış öğrenciye yüklendiyse)</button>`;
+    <button class="btn danger" id="gSil">🗑 Bu fotoğrafı sil (yanlış öğrenciye yüklendiyse)</button>`;
   if (g.durum !== "bitti") {
     el.innerHTML = ust + (g.durum === "hata" ? `<div class="card uyari">⚠ ${esc(g.hata)}</div>` : `<div class="card"><span class="spinner"></span> Okunuyor…</div>`) + alt;
   } else {
@@ -689,7 +692,7 @@ function sonucEkrani(el, g) {
             const kz = kazanimBul(r.q.kazanimKod, p.ornek);
             return `<tr><td><b>${r.no}</b>${r.q.kazanimKod || r.q.konu ? `<br><span class="muted small">${esc(r.q.kazanimKod || "")} ${esc(r.q.konu || kz?.konu || "")}</span>` : ""}</td>
               <td>${r.tip === "yazili"
-                ? `${r.okunan ? `<b>${esc(r.okunan)}</b>${r.okuyan === "paddle" ? ` <span class="small" title="PaddleOCR okudu${r.kendiOkumasi?.okunan ? `; kendi ağımız: ${esc(r.kendiOkumasi.okunan)}` : ""}">🅿️</span>` : ""} ${r.tur === "kelime" && r.duzeltmeYazi == null ? `<span class="muted small" title="Doğru cevaba benzerlik">≈%${Math.round((r.benzerlik ?? 0) * 100)}</span>` : `<span class="muted small" title="Yapay zekânın okuma güveni">%${Math.round(r.guven * 100)}</span>`}` : "–"}<br><span class="small"><input data-yazi="${i}" value="${esc(g.cevaplar[i].duzeltmeYazi ?? "")}" placeholder="Düzelt" style="width:80px;padding:3px 6px"></span>`
+                ? `${r.okunan ? `<b>${esc(r.okunan)}</b>${r.okuyan === "paddle" ? ` <span class="small" title="PaddleOCR okudu${r.kendiOkumasi?.okunan ? `; kendi ağımız: ${esc(r.kendiOkumasi.okunan)}` : ""}">🅿</span>` : ""} ${r.tur === "kelime" && r.duzeltmeYazi == null ? `<span class="muted small" title="Doğru cevaba benzerlik">≈%${Math.round((r.benzerlik ?? 0) * 100)}</span>` : `<span class="muted small" title="Yapay zekânın okuma güveni">%${Math.round(r.guven * 100)}</span>`}` : "–"}<br><span class="small"><input data-yazi="${i}" value="${esc(g.cevaplar[i].duzeltmeYazi ?? "")}" placeholder="Düzelt" style="width:80px;padding:3px 6px"></span>`
                 : `${r.isaret ? `<b>${r.isaret}</b> <span class="muted small" title="${r.okuyan === "yz" ? "Yapay zekânın güveni" : "İşaretin bu şıkta yoğunlaşma oranı"}">%${Math.round(r.pay * 100)}</span>` : r.durum === "multi" ? "Birden fazla" : r.durum === "farkli" ? `<span class="small" title="${esc(r.neden)}">🧠 ${r.yzOkuma.isaret || (r.yzOkuma.durum === "none" ? "–" : "çok")} / 📏 ${r.kural.isaret || (r.kural.durum === "none" ? "–" : "çok")}</span>` : "–"}${r.okuyan === "yz" && r.durum !== "farkli" ? ` <span title="Yapay zekâ ve kural aynı okudu">🧠</span>` : ""}
                   <br><select data-duzelt="${i}" class="small" style="padding:3px 6px;margin-top:4px" title="Öğrenci aslında hangi şıkkı işaretledi? (Yapay zekâ bundan öğrenir)"><option value="">Doğru okundu</option>${r.q.siklar.map((o) => `<option value="${o.letter}" ${g.cevaplar[i].duzeltme === o.letter ? "selected" : ""}>Aslında ${o.letter}</option>`).join("")}<option value="yok" ${g.cevaplar[i].duzeltme === "yok" ? "selected" : ""}>Aslında işaretsiz</option></select>`}</td>
               <td>${r.anahtarHarf ? `<b>${r.anahtarHarf}</b>${r.anahtarKaynak === "cogunluk" ? ` <span class="muted small" title="Öğrenci çoğunluğundan">(ç)</span>` : ""}` : "?"}</td>
@@ -762,7 +765,7 @@ EKRAN.analiz = (el) => {
     <h1>🔍 Öğrenci Analizi</h1>
     <div class="filters no-print"><select id="aSinif">${sinifSecenekleri(G.analiz.sinifId)}</select>
       <select id="aOgr">${ogrler.map((o) => `<option value="${o.id}" ${o.id === ogr?.id ? "selected" : ""}>${esc(o.no ? o.no + " · " : "")}${esc(ogrAd(o))}</option>`).join("")}</select>
-      ${ogr ? `<button class="btn" id="yazdir">🖨️ Yazdır</button>` : ""}</div>
+      ${ogr ? `<button class="btn" id="yazdir">🖨 Yazdır</button>` : ""}</div>
     ${govde}`;
   el.querySelector("#aSinif").onchange = (e) => ((G.analiz.sinifId = +e.target.value || null), (G.analiz.ogrenciId = null), ciz());
   el.querySelector("#aOgr").onchange = (e) => ((G.analiz.ogrenciId = +e.target.value), ciz());
@@ -794,7 +797,7 @@ EKRAN.sinifanaliz = (el) => {
   }
   el.innerHTML = `
     <h1>📊 Sınıf Analizi</h1>
-    <div class="filters no-print"><select id="sSinif">${sinifSecenekleri(G.sinifanaliz.sinifId)}</select>${s ? `<button class="btn" id="excel">📤 Excel'e aktar</button><button class="btn" id="yazdir">🖨️ Yazdır</button>` : ""}</div>
+    <div class="filters no-print"><select id="sSinif">${sinifSecenekleri(G.sinifanaliz.sinifId)}</select>${s ? `<button class="btn" id="excel">📤 Excel'e aktar</button><button class="btn" id="yazdir">🖨 Yazdır</button>` : ""}</div>
     ${govde}`;
   el.querySelector("#sSinif").onchange = (e) => ((G.sinifanaliz.sinifId = +e.target.value || null), ciz());
   el.querySelector("#yazdir")?.addEventListener("click", () => window.print());

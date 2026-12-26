@@ -51,7 +51,7 @@ EKRAN.yz = (el) => {
       <div>
         <div class="card"><h2>Eğitim</h2>
           ${YZ.egitimde ? `<p data-canli="yz-ilerleme"><span class="spinner"></span> ${esc(YZ.ilerleme)}</p>` : `<p class="muted small" style="margin-top:0">${ogretmen || dosyaOrnek ? `${ogretmen} öğretmen düzeltmesi, ${dosyaOrnek} dosya örneği var.` : "Henüz örnek yok. Ödev Kontrol'de bir sayfanın sonucunu açıp yanlış okunanları düzeltin ya da yukarıdan dosya ekleyin."}</p>`}
-          <div class="toolbar"><button class="btn primary" id="yzEgit" ${YZ.egitimde || !YZ.hazir ? "disabled" : ""}>🧠 Şimdi eğit</button><button class="btn" data-noron>👁️ Canlı izle</button></div>
+          <div class="toolbar"><button class="btn primary" id="yzEgit" ${YZ.egitimde || !YZ.hazir ? "disabled" : ""}>🧠 Şimdi eğit</button><button class="btn" data-noron>👁 Canlı izle</button></div>
           <div class="form-grid">
             <label>Şıkları yapay zekâ okusun<select id="yzKullan"><option value="1" ${A.yzKullan ? "selected" : ""}>Evet</option><option value="0" ${!A.yzKullan ? "selected" : ""}>Hayır (eşik kuralı)</option></select></label>
             <label>Öğrenci ödevlerinden boşta kendi kendine öğrensin<select id="yzKendi"><option value="1" ${A.yzKendiOgren ? "selected" : ""}>Evet (çok emin olduğu okumalardan)</option><option value="0" ${!A.yzKendiOgren ? "selected" : ""}>Hayır (sadece düzeltmelerden)</option></select></label>
@@ -69,13 +69,13 @@ EKRAN.yz = (el) => {
             <tr><td>Ağı güncelleyen / kabul edilmeyen</td><td class="sag"><b>${YZ.bosta?.kabul || 0} / ${YZ.bosta?.red || 0}</b></td></tr>
           </table>
           <p class="small muted">Kabul edilmeyen: eğitimden sonra ağ eskisinden kötü sonuç verdi, eski hâli korundu (yedek yine silinir).</p>
-          ${D.egitimKuyrugu.size ? `<button class="btn small danger" id="yzKuyrukSil">🗑️ Geçici yedekleri sil</button>` : ""}</div>
-        <div class="card"><h2>🗜️ Verileri derle</h2>${yzDerleHtml()}</div>
+          ${D.egitimKuyrugu.size ? `<button class="btn small danger" id="yzKuyrukSil">🗑 Geçici yedekleri sil</button>` : ""}</div>
+        <div class="card"><h2>🗜 Verileri derle</h2>${yzDerleHtml()}</div>
         <div class="card"><h2>Yedek</h2>
           <p class="muted small" style="margin-top:0">Yapay zekânın öğrendikleri (ağlar ve bütün eğitim örnekleri: el yazısı sayfası, dosyalar, düzeltmeler) sıkıştırılmış tek bir dosyaya (.okyz) kaydedilir. Bu yedek programın <b>bütün sonraki sürümlerinde</b> açılır: ağın yapısı değişse bile örneklerden yeniden eğitilir. İçe aktarma eski eğitimi silmez, birleştirir; aynı örnek iki kez eklenmez.</p>
           <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle (birleştir)<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div>
           <p class="muted small">Toplam ${D.yzOrnekler.size} örnek. Örnekler ${YZ_DERLE_ESIGI} sayısını geçince eğitimden önce kendiliğinden <b>derlenir</b>: aynı olanlar teke iner, bir harf için ${YZ_SINIF_SINIRI} örneği geçince en farklı yazılar tutulur.</p>
-          <div class="toolbar"><button class="btn small danger" id="yzSifirla">↩️ Başlangıç modeline dön</button><button class="btn small danger" id="yzOrnekSil">🗑️ Eğitim örneklerini sil</button></div></div>
+          <div class="toolbar"><button class="btn small danger" id="yzSifirla">↩ Başlangıç modeline dön</button><button class="btn small danger" id="yzOrnekSil">🗑 Eğitim örneklerini sil</button></div></div>
       </div>
       <div>
         <div class="card"><h2>Eğitim geçmişi</h2>
@@ -543,7 +543,7 @@ EKRAN.yzegitim = (el) => {
     <div class="hero" style="margin-bottom:16px"><div class="logo-buyuk" aria-hidden="true">🧠</div><div><h2 style="margin:0 0 4px">Canlı nöron</h2>
       <p>Eğitimi canlı izleyin: üstte biyolojik sinir ağı, yanında yapay ağın bütün hücreleri ve ağırlıkları. Sayılar eğitilen ağın gerçek sayılarıdır.</p><button class="btn primary" data-noron>🧠 Canlı nöronu aç</button></div></div>
     <div class="card"><div class="toolbar" style="align-items:center">
-      <b>Ağ:</b> ${dugme("harf", "🔤 Harf ağı")} ${dugme("rakam", "🔢 Rakam ağı")} ${dugme("isaret", "✔️ İşaret ağı")}
+      <b>Ağ:</b> ${dugme("harf", "🔤 Harf ağı")} ${dugme("rakam", "🔢 Rakam ağı")} ${dugme("isaret", "✔ İşaret ağı")}
       <button class="btn small" id="yzeYeni">🎲 Başka örnek</button>
       <span class="small muted" id="yzeOrnekBilgi"></span></div>
       <div id="yzeAg" class="yze-alan"><p class="muted"><span class="spinner"></span> Ağ hazırlanıyor…</p></div>
@@ -555,7 +555,7 @@ EKRAN.yzegitim = (el) => {
         <button class="btn primary" id="yzeBasla" ${d.calisiyor ? "disabled" : ""}>▶ Eğitimi izle</button>
         <button class="btn" id="yzeAdim" ${d.calisiyor ? "disabled" : ""}>⏭ Bir adım</button>
         <button class="btn" id="yzeDur" ${d.calisiyor ? "" : "disabled"}>⏸ Durdur</button>
-        <button class="btn small danger" id="yzeSifir" ${d.acik ? "" : "disabled"}>↩️ Asıl ağa dön</button>
+        <button class="btn small danger" id="yzeSifir" ${d.acik ? "" : "disabled"}>↩ Asıl ağa dön</button>
       </div>
       <div class="yze-faz" id="yzeFaz"><span data-faz="1">1 → İleri yayılım</span><span data-faz="2">2 Hata (kayıp) hesaplanır</span><span data-faz="3">3 ← Geri yayılım: ağırlıklar düzeltilir (ΔW)</span></div>
       <div id="yzeDemoBilgi" class="small"></div>

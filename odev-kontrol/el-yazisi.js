@@ -358,7 +358,7 @@ function eyTuvalBagla(cv, sayfa) {
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
-// ---------- Kalem modu köprüsü: üstteki ✏️ Kalem modu yalnız bu iki kâğıda yazar ----------
+// ---------- Kalem modu köprüsü: üstteki ✏ Kalem modu yalnız bu iki kâğıda yazar ----------
 const eyKM = () => (typeof KalemModul !== "undefined" ? KalemModul : null); // kalem.js'te tanımlı (const olduğu için window'da değil)
 const eyKalemModu = () => (eyKM()?.acik ? eyKM() : null);
 const eySayfa = () => (EY.sekme === "dene" ? EY_DENE : EY_A4);
@@ -537,7 +537,7 @@ function eyKelimeleriBul(cizgiler = EY.cizgiler) {
   }
   return kelimeler.map((k) => ({ satir: k.satir, cizgiler: k.ogeler.map((o) => o.c), kutu: eyBirlesik(k.ogeler.map((o) => o.b)) }));
 }
-/** 🔗 İki kelimeyi tek kelime yapar (ör. ü'nün noktaları ayrı kelime sanıldıysa). ✂️ ile geri ayrılır. */
+/** 🔗 İki kelimeyi tek kelime yapar (ör. ü'nün noktaları ayrı kelime sanıldıysa). ✂ ile geri ayrılır. */
 function eyKelimeBirlestir(i, j) {
   const a = EY.kelimeler[i];
   const b = EY.kelimeler[j];
@@ -608,7 +608,7 @@ async function eyKendiOku(blob) {
 /** Okuyan seçimi: öğretmen (PaddleOCR) ya da öğrenci (kendi ağımız; en az bir kez eğitildiyse). */
 function eyOkuyucuDugmeleri() {
   const ogr = ogrEgitildi();
-  return [["ogretmen", "👩‍🏫 Öğretmen (PaddleOCR)"], ["ogrenci", "🎓 Öğrenci (kendi ağımız)"]]
+  return [["ogretmen", "🏫 Öğretmen (PaddleOCR)"], ["ogrenci", "🎓 Öğrenci (kendi ağımız)"]]
     .map(([k, a]) => `<button type="button" class="btn small ${EY.okuyucu === k ? "primary" : ""}" data-okuyucu="${k}" ${k === "ogrenci" && !ogr ? `disabled title="Öğrenci henüz hiç eğitilmedi"` : ""}>${a}</button>`)
     .join("");
 }
@@ -618,22 +618,22 @@ function eyOgrKartHtml() {
   const n = D.kelimeOrnekleri.size, sinav = list("kelimeOrnekleri", (o) => o.sinav).length;
   const yuz = (v) => `%${Math.round((v || 0) * 100)}`;
   const seviye = d?.sinav && ogrEgitildi() ? Math.min(1, d.seviye) : 0;
-  return `<p class="small" style="margin-top:0"><b>👩‍🏫 Öğretmen:</b> PaddleOCR okur ve her kelimede ders verir. <b>🎓 Öğrenci:</b> kendi kelime ağımız (TensorFlow) bu derslerden öğrenir. Öğretmenin seviyesine gelince program tamamen kendi ağına geçebilir.</p>
+  return `<p class="small" style="margin-top:0"><b>🏫 Öğretmen:</b> PaddleOCR okur ve her kelimede ders verir. <b>🎓 Öğrenci:</b> kendi kelime ağımız (TensorFlow) bu derslerden öğrenir. Öğretmenin seviyesine gelince program tamamen kendi ağına geçebilir.</p>
     <table><tr><td>Kelime dersi</td><td class="sag"><b>${n}</b> <span class="small muted">(${sinav} tanesi sınav için ayrıldı, öğrenci onlarla eğitilmez)</span></td></tr>
-    <tr><td>Okuyan</td><td class="sag"><b>${EY.okuyucu === "ogrenci" ? "🎓 Öğrenci (kendi ağımız)" : "👩‍🏫 Öğretmen (PaddleOCR)"}</b></td></tr></table>
+    <tr><td>Okuyan</td><td class="sag"><b>${EY.okuyucu === "ogrenci" ? "🎓 Öğrenci (kendi ağımız)" : "🏫 Öğretmen (PaddleOCR)"}</b></td></tr></table>
     ${d?.sinav && ogrEgitildi() ? `<div class="ogr-seviye"><div class="ogr-cubuk"><span style="width:${Math.round(seviye * 100)}%"></span></div>
       <p class="small">Öğrenci, sınav kelimelerinde öğretmenin <b>${yuz(d.seviye)}</b> seviyesinde <span class="muted">(öğrenci ${yuz(d.ogrenci)} · öğretmen ${yuz(d.ogretmen)} doğru · ${d.sinav} sınav kelimesi)</span></p></div>
       ${d.kisiler?.length > 1 ? `<table class="small">${d.kisiler.slice(0, 8).map((k) => `<tr><td>${esc(k.yazar)}</td><td class="sag">${k.n} kelime</td><td class="sag"><b>${yuz(k.seviye)}</b></td></tr>`).join("")}</table>` : ""}`
       : `<p class="small muted">${n ? `Seviye, öğrenci eğitilince sınav kelimeleriyle ölçülür${sinav ? "" : " (henüz sınav kelimesi yok: her 5 kelimeden biri sınava ayrılır)"}.` : "A4 sayfasına yazıp 🤖 Algıla · Sına · Eğit'e bastıkça öğrenci ders alır."}</p>`}
     ${d?.hazir && EY.okuyucu !== "ogrenci" ? `<div class="card uyari small" style="margin:8px 0">🎉 Öğrenci öğretmenin seviyesine geldi (${d.sinav} sınav kelimesinde ${yuz(d.seviye)}). Artık kendi ağımızla okuyabilirsiniz.</div>` : ""}
     <div class="toolbar"><button class="btn small" id="ogrEgit" ${!n || YZ.egitimde ? "disabled" : ""}>🎓 Öğrenciyi şimdi eğit</button>
-      ${EY.okuyucu === "ogrenci" ? `<button class="btn small" data-okuyucu="ogretmen">👩‍🏫 Öğretmene dön</button>` : `<button class="btn small ${d?.hazir ? "primary" : ""}" data-okuyucu="ogrenci" ${ogrEgitildi() ? "" : "disabled"} title="${d?.hazir ? "Öğrenci hazır" : "Öğrenci henüz öğretmenin seviyesinde değil; yine de deneyebilirsiniz"}">🎓 Kendi ağımıza geç</button>`}</div>
+      ${EY.okuyucu === "ogrenci" ? `<button class="btn small" data-okuyucu="ogretmen">🏫 Öğretmene dön</button>` : `<button class="btn small ${d?.hazir ? "primary" : ""}" data-okuyucu="ogrenci" ${ogrEgitildi() ? "" : "disabled"} title="${d?.hazir ? "Öğrenci hazır" : "Öğrenci henüz öğretmenin seviyesinde değil; yine de deneyebilirsiniz"}">🎓 Kendi ağımıza geç</button>`}</div>
     <p class="small muted">Geçiş için öğrenci en az ${OGR_HAZIR.sinav} sınav kelimesinde öğretmenin %${Math.round(OGR_HAZIR.seviye * 100)}'ine gelmeli. Kişi kişi seviye, hangi yazanda hazır olduğunu gösterir.</p>`;
 }
-const eyOkuyanAd = (o) => ({ ogretmen: "👩‍🏫 Öğretmen (PaddleOCR)", ogrenci: "🎓 Öğrenci (kendi ağımız)", kendi: "🧠 Harf ağımız" })[o.okuyan] || "YZ";
+const eyOkuyanAd = (o) => ({ ogretmen: "🏫 Öğretmen (PaddleOCR)", ogrenci: "🎓 Öğrenci (kendi ağımız)", kendi: "🧠 Harf ağımız" })[o.okuyan] || "YZ";
 /** Gösterilmeyen okuyucunun ne okuduğu (öğretmen gösteriliyorsa öğrencininki ve tersi). */
 const eyDigerOkuma = (o) =>
-  o.okuyan === "ogretmen" && o.ogrenci ? ` · 🎓 öğrenci: ${o.ogrenci.okunan || "–"}` : o.okuyan === "ogrenci" && o.ogretmen ? ` · 👩‍🏫 öğretmen: ${o.ogretmen.okunan || "–"}` : "";
+  o.okuyan === "ogretmen" && o.ogrenci ? ` · 🎓 öğrenci: ${o.ogrenci.okunan || "–"}` : o.okuyan === "ogrenci" && o.ogretmen ? ` · 🏫 öğretmen: ${o.ogretmen.okunan || "–"}` : "";
 // ---------- Eğitimi sına: yazdıkça anında dijitale dönüştürür ----------
 // Aynı kelime yeniden okunmaz (kalem darbeleri değişmediyse); böylece yazdıkça hızlı güncellenir.
 const eyOkunmus = new Map();
@@ -991,7 +991,7 @@ function eyTaramaHtml() {
         (k, i) => `<div class="ey-kelime ${k.sonuc?.hata ? "hata" : ""}">
           <span class="ey-kno">${i + 1}</span><img src="${k.resim}" alt="${i + 1}. kelime">
           <label><small>${eyOkuyanAd(k)} okudu: <b>${esc(k.okunan || "–")}</b> ${eyRozet(k)}<span class="muted">${esc(eyDigerOkuma(k))}</span></small><input type="text" data-ek="${i}" value="${esc(k.metin)}" placeholder="Ne yazıyor?" autocomplete="off" spellcheck="false"></label>
-          <span class="ey-kbirlestir">${i > 0 ? `<button type="button" class="btn small" data-eybirlestir="${i}" title="Bu parçayı bir önceki kelimeyle birleştir (ör. ü'nün noktaları ayrı görünüyorsa)">🔗 Öncekiyle birleştir</button>` : ""}${k.cizgiler.some((c) => c.g) ? `<button type="button" class="btn small" data-eyayir="${i}" title="Elle birleştirmeyi geri al">✂️ Ayır</button>` : ""}</span>
+          <span class="ey-kbirlestir">${i > 0 ? `<button type="button" class="btn small" data-eybirlestir="${i}" title="Bu parçayı bir önceki kelimeyle birleştir (ör. ü'nün noktaları ayrı görünüyorsa)">🔗 Öncekiyle birleştir</button>` : ""}${k.cizgiler.some((c) => c.g) ? `<button type="button" class="btn small" data-eyayir="${i}" title="Elle birleştirmeyi geri al">✂ Ayır</button>` : ""}</span>
           ${k.sonuc?.hata ? `<div class="ey-khata">⚠ ${esc(k.sonuc.hata)}</div>` : ""}</div>`
       )
       .join("")}</div>
@@ -1001,7 +1001,7 @@ function eyTaramaHtml() {
 EKRAN.elyazi = (el) => {
   if (window.PaddleOkuyucu?.var && !Kutuphane.yuklendi("paddle")) Kutuphane.isit("paddle", 300); // öğretmen yazı başlamadan hazır olsun
   if (!yzVar()) {
-    el.innerHTML = `<h1>✍️ El Yazısı Atölyesi</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı.</div>`;
+    el.innerHTML = `<h1>✍ El Yazısı Atölyesi</h1><div class="card uyari">Yapay zekâ dosyaları bulunamadı.</div>`;
     return;
   }
   const kalem = list("yzOrnekler", (o) => o.kaynak === "kalem");
@@ -1017,9 +1017,9 @@ EKRAN.elyazi = (el) => {
   const so = EY.sonOgretim;
   const dene = EY.sekme === "dene";
   el.innerHTML = `
-    <h1>✍️ El Yazısı Atölyesi</h1>
+    <h1>✍ El Yazısı Atölyesi</h1>
     <div class="ey-ust-sekmeler" role="tablist">
-      <button type="button" role="tab" class="${dene ? "" : "on"}" data-eysekme="egitim" aria-selected="${!dene}">✍️ Eğitim</button>
+      <button type="button" role="tab" class="${dene ? "" : "on"}" data-eysekme="egitim" aria-selected="${!dene}">✍ Eğitim</button>
       <button type="button" role="tab" class="${dene ? "on" : ""}" data-eysekme="dene" aria-selected="${dene}">🧪 Eğitimi sına</button></div>
     ${dene
       ? `<p class="muted" style="margin-top:0">Yukarıdaki sayfaya yazın; yapay zekâ yazdıklarınızı <b>anında</b> dijital yazıya çevirir. Böylece el yazısını tanıyıp tanımadığını görürsünüz. Bu ekran hiçbir şey öğretmez.</p>`
@@ -1046,7 +1046,7 @@ EKRAN.elyazi = (el) => {
           <button type="button" class="btn small ${EY.silgi ? "primary" : ""}" id="eySilgi" title="Açıkken dokunduğunuz kalem darbesi silinir">🧽 Silgi: ${EY.silgi ? "açık" : "kapalı"}</button>
           <button type="button" class="btn small" id="eyGeri">↶ Geri al</button>
           <button type="button" class="btn small ${EY.yalnizKalem ? "primary" : ""}" id="eyYalniz" title="Açıkken parmak ve avuç yazmaz; yalnız kalem ve fare yazar. Kâğıt kaymaz: sayfayı kâğıdın dışından ya da sağdaki kaydırma çubuğuyla kaydırınar">✋ Yalnız kalem: ${EY.yalnizKalem ? "açık" : "kapalı"}</button>
-          <button type="button" class="btn small danger" id="eyYeni">🗒️ Sayfayı temizle</button></div></div>
+          <button type="button" class="btn small danger" id="eyYeni">🗒 Sayfayı temizle</button></div></div>
       </div>
       <div id="eyCark" class="ey-cark" hidden><canvas id="eyCarkC" width="240" height="240"></canvas>
         <div class="ey-cark-sag"><div class="ey-cark-onz" id="eyCarkO" style="background:${kagitRenk}"></div>
@@ -1063,7 +1063,7 @@ EKRAN.elyazi = (el) => {
           ${eyOkuyucuDugmeleri()}</div>
         <p class="small muted" style="margin:0 0 6px">Öğrencinin ne kadar öğrendiğini görmek için <b>🎓 Öğrenci</b>yi seçin: PaddleOCR'nin yardımı olmadan, yalnız kendi ağımız okur.</p>` : ""}
         <div id="eyDeneMetin" class="ey-dijital-metin" aria-live="polite">${eyDeneMetinHtml()}</div>
-        <p class="small muted" style="margin:0">Altı turuncu çizili kelimelerden yapay zekâ emin değil. Yanlış okuduğu yazıyı ✍️ Eğitim ekranında öğretin.</p></div>
+        <p class="small muted" style="margin:0">Altı turuncu çizili kelimelerden yapay zekâ emin değil. Yanlış okuduğu yazıyı ✍ Eğitim ekranında öğretin.</p></div>
     </div>` : `    <div class="ey-calisma">
       <div class="ey-a4-kap">
         <p class="small muted ey-oneri">Ne yazacağınızı bilmiyorsanız: <b>${esc(EY.oneri)}</b> <button type="button" class="btn small" id="eyOneri" title="Başka öneri">↻</button></p>
@@ -1071,10 +1071,10 @@ EKRAN.elyazi = (el) => {
         <div class="toolbar ey-alt"><span class="small muted" id="eyDurum"></span></div>
       </div>
       <div>
-        <div class="card" id="eyOgrKart"><h2>👩‍🏫 Öğretmen → 🎓 Öğrenci</h2>${eyOgrKartHtml()}</div>
+        <div class="card" id="eyOgrKart"><h2>🏫 Öğretmen → 🎓 Öğrenci</h2>${eyOgrKartHtml()}</div>
         <div class="card"><h2>🔁 Kendi kendine eğitim</h2>${keKartHtml()}</div>
-        <div class="card"><h2>✏️ Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
-        <div class="card"><h2>👁️ Yapay zekânın algıladığı</h2><div id="eyTarama">${eyTaramaHtml()}</div>
+        <div class="card"><h2>✏ Tekrar yazma</h2><div id="eyTekrar">${eyTekrarHtml()}</div></div>
+        <div class="card"><h2>👁 Yapay zekânın algıladığı</h2><div id="eyTarama">${eyTaramaHtml()}</div>
           ${so ? `<div class="ey-sonuc ok"><b>🤖 Son otomatik öğrenme (${esc(so.yazar)})</b>
             <ol class="ey-adim-sonuc"><li><b>Algıladı:</b> ${so.algilanan} kelime</li>
               <li><b>Sınadı:</b> ${so.emin} kelimeden emindi${so.duzeltilen ? `, ${so.duzeltilen} kelimeyi siz düzelttiniz` : ""}${so.atlanan ? `, ${so.atlanan} kelime emin olmadığı için atlandı` : ""}${so.hatali ? `, ${so.hatali} kelimede sorun var` : ""}</li>
@@ -1090,21 +1090,21 @@ EKRAN.elyazi = (el) => {
         <div class="card"><h2>💾 Eğitim yedeği</h2>
           <p class="small muted" style="margin-top:0">Yapay zekânın bütün eğitimi tek dosyaya (.okyz) kaydedilir ve programın <b>her yeni sürümünde</b> yüklenebilir. Yükleme eski eğitimi silmez, birleştirir. Yeni sürümü açtığınızda ilk iş bu yedeği yükleyin.</p>
           <div class="toolbar"><button class="btn primary" id="yzDisa">📤 Eğitimi yedekle</button><label class="btn">📥 Yedeği yükle<input type="file" id="yzIce" accept=".okyz,.json,.gz,application/json,application/gzip" class="dosya-input"></label></div></div>
-        <div class="card"><h2>🗜️ Verileri derle</h2>${yzDerleHtml()}</div>
+        <div class="card"><h2>🗜 Verileri derle</h2>${yzDerleHtml()}</div>
       </div>
     </div>`}
     ${dene ? `        <div class="card"><h2>📷 Fotoğrafla dene</h2>
           <p class="small muted" style="margin-top:0">Başka bir kâğıda yazılmış bir kelimenin ya da sayının fotoğrafını çekin. Yapay zekâ harflere ayırıp okur.</p>
           <div class="form-grid"><label>Fotoğraftaki<select id="eyFotoTur"><option value="kelime">Kelime</option><option value="sayi">Sayı</option></select></label>
             <label>Doğrusu (isteğe bağlı)<input type="text" id="eyFotoDogru" placeholder="ör. kalem"></label></div>
-          <div class="toolbar"><button class="btn primary sadece-dokunmatik" id="eyFotoCek">📷 Fotoğraf çek</button><button class="btn" id="eyFotoSec">🖼️ Fotoğraf seç</button></div>
+          <div class="toolbar"><button class="btn primary sadece-dokunmatik" id="eyFotoCek">📷 Fotoğraf çek</button><button class="btn" id="eyFotoSec">🖼 Fotoğraf seç</button></div>
           ${eyDenemeHtml(kucukResim)}</div>` : `        <div class="card"><h2>👥 Kişiler ve okuma başarısı</h2>
           ${kisiler.length ? `<div class="tablewrap"><table><tr><th>Kişi</th><th class="sag">Harf</th><th class="sag">Rakam</th><th class="sag">Okuma başarısı</th><th></th></tr>
             ${kisiler.map((k) => {
               const o = kalem.filter((x) => x.yazar === k);
               const b = EY.basari[k];
               return `<tr><td>${esc(k)}</td><td class="sag">${o.filter((x) => x.tur === "harf").length}</td><td class="sag">${o.filter((x) => x.tur === "rakam").length}</td><td class="sag"><b>${b ? yuzde(b.oran) : "–"}</b></td>
-                <td class="sag"><button class="btn small" data-eybak="${esc(k)}">👁️</button> <button class="btn small danger" data-eysil="${esc(k)}" title="Bu kişinin bütün örneklerini sil">🗑️</button></td></tr>`;
+                <td class="sag"><button class="btn small" data-eybak="${esc(k)}">👁</button> <button class="btn small danger" data-eysil="${esc(k)}" title="Bu kişinin bütün örneklerini sil">🗑</button></td></tr>`;
             }).join("")}</table></div>
             <div class="toolbar"><button class="btn small" id="eyOlc">📏 Okuma başarısını ölç</button></div>
             <p class="small muted">Okuma başarısı: yapay zekânın, o kişinin yazdığı harflerden kaçını doğru okuduğu. Eğitimden sonra yeniden ölçün; yükselmesi, yazıyı tanımayı öğrendiğini gösterir.</p>`
@@ -1234,7 +1234,7 @@ function eyDenemeHtml(kucukResim) {
   const dogruMu = d.hedef ? okunan === d.hedef : null;
   return `<div class="ey-deneme"><img src="${d.resim}" alt="Denenen fotoğraf" class="ey-deneme-resim">
     <p>🧠 Kendi ağımız okudu: <b class="ey-okunan ${dogruMu == null ? "" : dogruMu ? "yze-dogru" : "yze-yanlis"}">${esc(okunan || "(yazı bulunamadı)")}</b>${d.hedef ? ` · ${d.hedefPaddle ? "PaddleOCR'ye göre doğrusu" : "doğrusu"}: <b>${esc(d.hedef)}</b> ${dogruMu ? "✓" : "✗"}` : ""}</p>
-    ${d.paddle ? `<p>🅿️ PaddleOCR okudu: <b>${esc(d.paddle.okunan || "–")}</b> <span class="small muted">eminlik %${Math.round(d.paddle.guven * 100)}</span></p>` : ""}
+    ${d.paddle ? `<p>🅿 PaddleOCR okudu: <b>${esc(d.paddle.okunan || "–")}</b> <span class="small muted">eminlik %${Math.round(d.paddle.guven * 100)}</span></p>` : ""}
     <div class="ey-parcalar">${d.parcalar.map((p) => `<span class="ey-parca">${kucukResim(p.x)}<b>${esc(p.ch)}</b><small>%${Math.round(p.p * 100)}</small></span>`).join("")}</div>
     ${d.hedef && d.hedef.length === d.parcalar.length ? `<button class="btn small" id="eyDenemeOgret">➕ Bu yazıyı kendi ağımıza da öğret (${d.hedefPaddle ? "PaddleOCR'nin okumasıyla" : "doğrusuyla"})</button>` : d.hedef ? `<p class="small muted">${d.parcalar.length} parça bulundu, doğrusu ${d.hedef.length} karakter; öğretmek için sayılar eşit olmalı.</p>` : ""}</div>`;
 }

@@ -386,7 +386,7 @@ function keKartHtml() {
   return `<div class="ke">
     <p class="small" style="margin-top:0"><b>📴 Offline eğit:</b> program rastgele el yazısı üretir, sizin yazınızdan da yeni hâller türetir; kendini sınar, yanlışlarını saklar ve onlarla çalışır. İnternet gerekmez.<br>
       <b>🌐 Online eğit:</b> internetteki gerçek Türkçe el yazılarını indirip aynısını onlarla yapar. Yalnız indirir; sizin yazılarınız ve öğrenci bilgileri dışarı gönderilmez.</p>
-    ${KE.calisan ? `<p data-canli="ke-ilerleme"><span class="spinner"></span> ${esc(KE.ilerleme)}</p><div class="toolbar"><button class="btn small primary" data-noron>🧠 Canlı izle</button><button class="btn small danger" id="keDur">⏹️ Durdur</button></div>` : `
+    ${KE.calisan ? `<p data-canli="ke-ilerleme"><span class="spinner"></span> ${esc(KE.ilerleme)}</p><div class="toolbar"><button class="btn small primary" data-noron>🧠 Canlı izle</button><button class="btn small danger" id="keDur">⏹ Durdur</button></div>` : `
     <div class="form-grid"><label>Ne kadar çalışsın<select id="keBoy">${Object.entries(KE_BOY).map(([k, [a]]) => `<option value="${k}" ${k === (A.yzKendiBoy || "orta") ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
     <div class="toolbar"><button class="btn primary" id="keOffline" ${kapali}>📴 Offline eğit</button><button class="btn primary" id="keOnline" ${kapali}>🌐 Online eğit</button><button class="btn" data-noron>🧠 Canlı izle</button></div>`}
     ${KE.sonuc ? `<div class="ey-sonuc ok"><b>Son eğitim (${KE.sonuc.mod === "online" ? "online" : "offline"} · ${tarihYaz(KE.sonuc.tarih)})</b><ul class="small">${keOzet(KE.sonuc).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
@@ -397,7 +397,7 @@ function keKartHtml() {
     <p class="small muted">Yeni hâl, eğitimde kullanılmayan yazılarda daha iyi okumazsa kabul edilmez. En çok işe yarayan veri sizin yazınızdır: A4 sayfasına yazılan 30-80 kelime okuyucuyu size alıştırır.</p>
     <details class="small"><summary>Online kaynak</summary><p class="muted">${KE_KAYNAKLAR.map((k) => esc(k.ad)).join(" · ")}. Başka bir kaynağınız varsa <b>image_path</b> ve <b>text</b> sütunları olan CSV dosyasının adresini yazın (resimler CSV'nin yanında olmalı).</p>
       <input type="url" id="keKaynak" placeholder="https://…/dosya.csv" value="${esc(A.yzOnlineKaynak || "")}" style="width:100%">
-      <div class="toolbar"><button class="btn small" id="keKaynakKaydet">💾 Kaynağı kaydet</button>${u ? `<button class="btn small danger" id="keUyumSil">↩️ Kişisel uyarlamayı kaldır</button>` : ""}</div></details></div>`;
+      <div class="toolbar"><button class="btn small" id="keKaynakKaydet">💾 Kaynağı kaydet</button>${u ? `<button class="btn small danger" id="keUyumSil">↩ Kişisel uyarlamayı kaldır</button>` : ""}</div></details></div>`;
 }
 function keBagla(el) {
   const b = (id, f) => { const d = el.querySelector(id); if (d) d.onclick = f; };

@@ -296,7 +296,7 @@ Hesap motorunun adı **YZ Eğitimi** sekmesinin altında yazar. Orada "taklit ed
 
 **Program/ (sırayla yüklenir, her biri öncekileri kullanır)**
 
-`temel.js` (ayarlar, kayıt, yardımcılar) → `foto-isci.js` (fotoğraf hesabı, arka planda) → `okuma.js` (Excel, sayfa düzeni, fotoğraf okuma) → `ogrenme.js` (yapay zekâ, öğretmen → öğrenci, boşta eğitim, derleme) → `kendi-egitim.js` (offline/online kendi kendine eğitim) → `isler.js` (iş sırası, puanlama, örnek veriler) → `ekranlar.js` → `yz-ekranlari.js` → `canli-ag.js`, `canli-noron.js` (eğitimi canlı izleme) → `ayarlar.js` (yedek, Ayarlar) → `app.js` (açılış). El Yazısı (`el-yazisi.js`) ve Kalem modu (`kalem.js`) en son yüklenir.
+`temel.js` (ayarlar, kayıt, yardımcılar) → `foto-isci.js` (fotoğraf hesabı, arka planda) → `okuma.js` (Excel, sayfa düzeni, fotoğraf okuma) → `ogrenme.js` (yapay zekâ, öğretmen → öğrenci, boşta eğitim, derleme) → `kendi-egitim.js` (offline/online kendi kendine eğitim) → `isler.js` (iş sırası, puanlama, örnek veriler) → `ekranlar.js` → `yz-ekranlari.js` → `canli-ag.js`, `canli-noron.js` (eğitimi canlı izleme) → `jarvis.js` (Jarvis görünümü) → `ayarlar.js` (yedek, Ayarlar) → `app.js` (açılış). El Yazısı (`el-yazisi.js`) ve Kalem modu (`kalem.js`) en son yüklenir.
 
 Ölçüm (tek dosya, aynı bilgisayar): ilk ekran 1,6 sn → 0,7 sn; açılıştaki bellek 123 MB → 16 MB. Tablette fark daha da belirgindir.
 
@@ -328,6 +328,17 @@ Hesap motorunun adı **YZ Eğitimi** sekmesinin altında yazar. Orada "taklit ed
 
 Kod: `Program/kendi-egitim.js`, `YapayZeka/yazi-uret.js`.
 
+## 🤖 Jarvis görünümü
+
+Program **Jarvis** görünümüyle açılır. **Ayarlar → Görünüm** bölümünden Jarvis, Açık ya da Koyu seçilir; seçim hatırlanır.
+
+- **Yapay zekâ çekirdeği:** ana sayfanın ortasındaki küre. Program boştayken mavi ve sakin, çalışırken hızlı, eğitim sürerken turuncu, hata olursa kırmızıdır.
+- **Göstergeler:** iki yandaki sayılar programın gerçek sayılarıdır. Sağdakilere dokununca ilgili sayfa açılır.
+- **Komut satırı:** "Fotoğraf kontrol et", "Eğitimi canlı izle", "Yedek al" gibi bir komut ya da öğrenci adı yazılır. İnternet kullanmaz; bir sohbet programı değildir, kelimelere bakıp ilgili sayfayı açar.
+- Geniş ekranda sekmeler solda, telefonda ve dik tablette üsttedir. Yazdırırken renkler kendiliğinden açık olur.
+
+Kod: `Program/jarvis.js`, `jarvis.css`, `jarvis-yazi.css` (Chakra Petch ve Noto Emoji yazı tipleri, SIL Open Font License 1.1).
+
 ## 🧠 Canlı nöron: eğitimi canlı izleme
 
 **YZ Eğitimi**, **Yapay Zekâ** ve **El Yazısı** sayfalarındaki **Canlı izle** düğmesiyle açılır. Eğitim sürerken her sayfada sol altta **🧠 Eğitimi canlı izle** düğmesi de çıkar.
@@ -335,7 +346,7 @@ Kod: `Program/kendi-egitim.js`, `YapayZeka/yazi-uret.js`.
 - **Biyolojik sinir ağı:** ağın en etkin 19 hücresi gerçek nöron gibi çizilir. Hücre ne kadar etkinse nöron o kadar sık ateşler; sinyal aksonda ve bağlantılarda akar. Bu bölüm bir **benzetimdir** ("sızıntılı topla-ve-ateşle" modeli); akımı ağın gerçek değerlerinden gelir.
 - **Yapay sinir ağı:** eğitilen ağın gizli ve çıkış katmanındaki bütün hücreler, evrişim haritaları ve en güçlü ağırlıklar. Turuncu bağlantı destekler, mavi bağlantı bastırır; akan tanecikler gerçek katkılardır (ağırlık × giriş).
 - **Bir hücrenin içi:** girişler, ağırlıklar, toplam (z), eşik (b), çıkış. **Ağ nasıl öğreniyor:** gösterilen yazı, ağın kararı, hata eğrisi, en çok değişen ağırlık.
-- **🧬 Nöronlar / 🌐 Canlı ağ:** üstteki düğmelerle iki görünüm arasında istediğiniz an geçilir; seçim hatırlanır. **Canlı ağ**, binlerce noktadan oluşan canlı bir küredir; içinde ağın hücreleri ve akan sinyaller görünür. **Bütünlük** ağın doğru cevaba verdiği olasılıktır: düşükken küre yamuk, iki parçalı ve kırmızıdır; ağ tanıdıkça tek ve düzgün bir küre olur, rengi turuncu, sarı ve yeşile döner. **Denge** izlenen hücreyi destekleyen (renkli) ve bastıran (mavi) sinyallerin oranıdır; ağır basan taraf büyür. Küre sürüklenerek döndürülür.
+- **🧬 Nöronlar / 🌐 Canlı ağ:** üstteki düğmelerle iki görünüm arasında istediğiniz an geçilir; seçim hatırlanır. **Canlı ağ**, binlerce noktadan oluşan canlı bir küredir; içinde ağın hücreleri ve akan sinyaller görünür. **Bütünlük** ağın doğru cevaba verdiği olasılıktır: düşükken küre yamuk, iki parçalı ve kırmızıdır; ağ tanıdıkça tek ve düzgün bir küre olur, rengi turuncu, sarı ve yeşile döner. **Denge** izlenen hücreyi destekleyen (renkli) ve bastıran (mavi) sinyallerin oranıdır; ağır basan taraf büyür. Küre sürüklenerek döndürülür. Cihaz yavaş kalırsa nokta sayısı kendiliğinden azalır.
 - **▶ Sıfırdan öğrenmeyi izle:** boş bir kopya ağ gözünüzün önünde öğrenir; asıl ağınız değişmez.
 - Ekran kapalıyken hiçbir ek hesap yapılmaz, eğitim yavaşlamaz.
 

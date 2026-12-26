@@ -74,10 +74,19 @@ async function yedektenYukle(dosya) {
   await yzYukle();
 }
 function temaUygula() {
-  document.documentElement.dataset.tema = A.tema === "koyu" ? "koyu" : "acik";
+  const g = ["jarvis", "acik", "koyu"].includes(A.gorunum) ? A.gorunum : "jarvis";
+  document.documentElement.dataset.gorunum = g;
+  document.documentElement.dataset.tema = g === "acik" ? "acik" : "koyu"; // Jarvis de koyu renk düzenini kullanır
 }
 
-const VT_AD = { siniflar: "Sınıflar", ogrenciler: "Öğrenciler", kazanimlar: "Kazanımlar", kaynaklar: "Eğitim dosyaları", odevler: "Ödevler", sayfalar: "Ödev sayfaları", gonderimler: "Öğrenci gönderimleri", yzOrnekler: "Yapay zekâ eğitim örnekleri", egitimKuyrugu: "Geçici yedekler (boşta eğitim)" };
+async function gorunumDegistir(g) {
+  A.gorunum = g;
+  temaUygula();
+  await DB.saveAyarlar();
+  ciz();
+}
+
+const VT_AD = { siniflar: "Sınıflar", ogrenciler: "Öğrenciler", kazanimlar: "Kazanımlar", kaynaklar: "Eğitim dosyaları", odevler: "Ödevler", sayfalar: "Ödev sayfaları", gonderimler: "Öğrenci gönderimleri", yzOrnekler: "Yapay zekâ eğitim örnekleri", egitimKuyrugu: "Geçici yedekler (boşta eğitim)", kelimeOrnekleri: "Kelime örnekleri"};
 // Ayarlar'daki alfabe listesi. Şimdilik yalnız Latin açık; diğerleri görünür ama seçilemez (alfabe modülü sonra eklenecek).
 const ALFABE_LISTESI = [
   { ad: "Latin (Türkçe dahil)", ornek: "a b c ç ğ ı ö ş ü · 0–9 · + − × ÷ =", acik: true },
@@ -92,10 +101,10 @@ const ALFABE_LISTESI = [
 ];
 EKRAN.ayar = (el) => {
   el.innerHTML = `
-    <h1>⚙️ Ayarlar</h1>
+    <h1>⚙ Ayarlar</h1>
     <div class="yanyana">
       <div>
-        <div class="card"><h2>Görünüm</h2><button class="btn" id="tema">${A.tema === "koyu" ? "☀️ Açık mod" : "🌙 Koyu mod"}</button></div>
+        <div class="card"><h2>Görünüm</h2><div class="toolbar" id="gorunumSec">${[["jarvis", "🤖 Jarvis"], ["acik", "☀ Açık"], ["koyu", "🌙 Koyu"]].map(([g, ad]) => `<button class="btn ${document.documentElement.dataset.gorunum === g ? "secili" : ""}" data-gorunum-sec="${g}" aria-pressed="${document.documentElement.dataset.gorunum === g}">${ad}</button>`).join("")}</div></div>
         <div class="card" id="alfabeKart"><h2>🔤 Tanınacak alfabeler</h2>
           <p class="small muted" style="margin-top:0">Yapay zekâ şimdilik yalnız <b>Latin alfabesini</b> okur (Türkçe harfler, rakamlar, noktalama ve matematik işaretleri dahil). Diğer alfabeler sonraki sürümlerde eklenecek; şimdilik seçilemez.</p>
           <div class="alfabe-liste">${ALFABE_LISTESI.map((a) => `<label class="alfabe-sec ${a.acik ? "" : "pasif"}" title="${a.acik ? "Şu an kullanılan alfabe" : "Henüz eklenmedi"}"><input type="checkbox" ${a.acik ? "checked" : ""} disabled>
@@ -111,15 +120,15 @@ EKRAN.ayar = (el) => {
       <div>
         <div class="card"><h2>Yedek</h2><p class="muted small">Veriler bu bilgisayardaki tarayıcının içinde saklanır. Tarayıcının "tüm site verilerini temizle" seçeneği verileri siler. Düzenli yedek alın.</p>
           <div class="toolbar"><button class="btn primary" id="yedek">💾 Yedek al</button><label class="btn">📂 Yedekten yükle<input type="file" id="geriYukle" accept=".json" class="dosya-input"></label></div></div>
-        <div class="card"><h2>🗄️ Veritabanı</h2>
+        <div class="card"><h2>🗄 Veritabanı</h2>
           <p class="small" style="margin-top:0"><b>IndexedDB + bellek önbelleği.</b> Veriler tarayıcının kendi veritabanında (IndexedDB) durur; program açılınca hepsi belleğe alınır, okumalar bellekten anında yapılır. Çok kayıt tek seferde (tek işlemde) yazılır. Ek kütüphane, sunucu ve internet gerekmez.</p>
           <table>${STORES.map((s) => `<tr><td>${VT_AD[s] || s}</td><td class="sag"><b>${D[s].size}</b> kayıt</td></tr>`).join("")}
           <tr><td>Kullanılan alan</td><td class="sag"><b id="vtAlan">…</b></td></tr></table></div>
-        <div class="card telif-kart"><h2>©️ Fikrî mülkiyet</h2><p><b>Ödev Kontrol</b><br>© 2026 Şafak Ulusoy. Tüm hakları saklıdır.</p>
+        <div class="card telif-kart"><h2>© Fikrî mülkiyet</h2><p><b>Ödev Kontrol</b><br>© 2026 Şafak Ulusoy. Tüm hakları saklıdır.</p>
           <p class="small">Bu yazılım, kodu, tasarımı ve içeriği Şafak Ulusoy'un fikrî mülkiyetidir (5846 sayılı Fikir ve Sanat Eserleri Kanunu). Sahibinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, dağıtılması, satılması ya da başka bir programa örnek alınarak benzerinin yapılması <b>yasaktır</b>.</p>
           <p class="small muted">Kullanılan açık kaynak kütüphaneler (OpenCV, Tesseract, TensorFlow.js, pdf.js, SheetJS) kendi lisanslarıyla vendor klasöründedir.</p></div>
         <div class="card"><h2>Fabrika ayarları</h2><p class="muted small">Bütün sınıflar, öğrenciler, kazanımlar, ödevler, fotoğraflar ve ayarlar silinir; program ilk hâline döner.</p>
-          <button class="btn danger" id="fabrika">♻️ Fabrika ayarlarına dön</button></div>
+          <button class="btn danger" id="fabrika">♻ Fabrika ayarlarına dön</button></div>
         <div class="card"><h2>Hakkında</h2><p class="small muted">Ödev Kontrol bütün işlemleri bu bilgisayarda yapar; fotoğraflar hiçbir yere gönderilmez ve internet gerekmez. Yalnız siz "🌐 Online eğit"e basarsanız internetten el yazısı örnekleri indirilir; o zaman da dışarı bir şey gönderilmez. Fotoğraf okuma: OpenCV (sayfa eşleştirme, el yazısı ayırma) ve Tesseract (basılı yazı okuma). Excel: SheetJS.</p></div>
       </div>
     </div>`;
@@ -127,12 +136,7 @@ EKRAN.ayar = (el) => {
     const e = document.getElementById("vtAlan");
     if (e) e.textContent = `${(t.usage / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB`;
   }).catch(() => {});
-  el.querySelector("#tema").onclick = async () => {
-    A.tema = A.tema === "koyu" ? "acik" : "koyu";
-    temaUygula();
-    await DB.saveAyarlar();
-    ciz();
-  };
+  el.querySelectorAll("[data-gorunum-sec]").forEach((b) => (b.onclick = () => gorunumDegistir(b.dataset.gorunumSec)));
   el.querySelector("#kaydet").onclick = async () => {
     const sayi = (id, min, max) => Math.min(max, Math.max(min, +document.getElementById(id).value || min));
     Object.assign(A, { eksikSiniri: sayi("eS", 1, 100), eksikEnAzSoru: sayi("eN", 1, 50), cogunlukOgrenci: sayi("cN", 1, 100), cogunlukOran: sayi("cO", 50, 100) });
