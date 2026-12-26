@@ -18133,8 +18133,9 @@ class GirisEfekti {
     this.#W = W; this.#H = H; this.#al = parcalar; const G = GirisEfekti, n = this.adet = Math.max(10, Math.min(19, Math.round(W / 72))), r = Math.random, m = Math.min(1, Math.min(W, H) / 420);
     this.#im = Array.from({ length: n }, (_, i) => ({ renk: G.RENK[i % G.RENK.length], a: i / n * 6.283 + (r() - .5) * .3, R: (100 + r() * 90) * m, bos: 0, is: [], f: r() * 6.3 }));
     // Küre: gelişim grafiğinin yanındaki küre gibi eşit dağılmış, renkli noktalar; g: noktanın ışığa girmeye başladığı an
-    const k = W < 700 ? 300 : 460; this.#nk = Array.from({ length: k }, (_, i) => { const y = 1 - 2 * (i + .5) / k, q = Math.sqrt(1 - y * y), f = i * 2.39996323; return { x: Math.cos(f) * q, y, z: Math.sin(f) * q, u: .72 + .28 * r(), g: .9 + r() * .75, renk: G.RENK[i * 5 % G.RENK.length] }; });
+    const k = Math.round(this.#yaricap * 13); this.#nk = Array.from({ length: k }, (_, i) => { const y = 1 - 2 * (i + .5) / k, q = Math.sqrt(1 - y * y), f = i * 2.39996323; return { x: Math.cos(f) * q, y, z: Math.sin(f) * q, u: .72 + .28 * r(), g: .9 + r() * .75, renk: G.RENK[i * 5 % G.RENK.length] }; }).sort((a, b) => a.renk < b.renk ? -1 : a.renk > b.renk ? 1 : 0);
   }
+  get #yaricap() { return Math.min(190, Math.min(this.#W, this.#H) * .27); }
   /** Uzay boşluğu: soluk yıldızlar ve hafif bulutsu bir kez çizilir; parlak yıldızlar ayrıca titreşir. */
   #uzayKur() {
     const W = this.#W, H = this.#H, r = Math.random, k = Math.min(1.5, devicePixelRatio || 1), t = this.#uzay = document.createElement('canvas'); t.width = Math.round(W * k); t.height = Math.round(H * k); const c = t.getContext('2d'); c.scale(k, k); c.fillStyle = GirisEfekti.ZEMIN; c.fillRect(0, 0, W, H);
@@ -18183,12 +18184,12 @@ class GirisEfekti {
   }
   /** Noktalı küre ve ortasındaki beyaz ışık. Işık, içine giren noktalarla büyür; sonunda parlayıp dağılır. */
   #kure(c, t) {
-    const G = GirisEfekti, x = this.#W / 2, y = this.#H / 2, en = Math.min(this.#W, this.#H), R = Math.min(190, en * .27), gel = .7 + .3 * this.#yumusak(t / .5), a = t * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); let giren = 0;
+    const G = GirisEfekti, x = this.#W / 2, y = this.#H / 2, R = this.#yaricap, r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), a = t * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); let giren = 0, son1 = '';
     for (const n of this.#nk) {
       const v = Math.max(0, (t - n.g) / .45); if (v >= 1) { giren++; continue; } const w = v * v * v, s = R * n.u * (1.25 - .25 * gel) * (1 - w) * (1 + .06 * (Math.sin(n.x * 2.6 + t * 1.8) * Math.cos(n.y * 2.9 - t * 1.4) + .6 * Math.sin(n.z * 4.1 + n.y * 2 + t * 2.6)));
       const Z = n.z * ca - n.x * sa, p = 3.6 / (3.6 - Z), X = (n.x * ca + n.z * sa) * s * p, Y = (n.y * .95 - Z * .31) * s * p, b = 1.6 * w, cb = Math.cos(b), sb = Math.sin(b), px = X * cb - Y * sb, py = X * sb + Y * cb, on = (Z + 1) / 2;
-      c.globalAlpha = gel * (.45 + .55 * on); c.fillStyle = c.strokeStyle = n.renk; const r = (1.1 + .9 * on) * Math.min(1.25, .75 + en / 1800);
-      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r * 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + px, y + py); c.lineTo(x + px * z, y + py * z); c.stroke(); } else { c.beginPath(); c.arc(x + px, y + py, r, 0, 7); c.fill(); }
+      c.globalAlpha = gel * (.4 + .6 * on); if (n.renk !== son1) c.fillStyle = c.strokeStyle = son1 = n.renk;   // nokta boyu ana sayfadaki küreyle aynı
+      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(x + px, y + py); c.lineTo(x + px * z, y + py * z); c.stroke(); } else c.fillRect(x + px, y + py, r, r);
     }
     const dol = giren / this.#nk.length, pat = Math.max(0, 1 - Math.abs(t - G.TOPLAN) / .28), sol = 1 - Math.max(0, Math.min(1, (t - this.#son) / G.CIKIS)); if (sol <= 0) return;   // ışık sayfa kurulurken yanar, iş bitince söner
     const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat) * gel * (1 + .05 * Math.sin(t * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
