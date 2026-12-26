@@ -277,6 +277,13 @@ class TutarlilikKuresi {
   static DURUM = [[.8, 'Çok sağlıklı'], [.6, 'Sağlıklı'], [.4, 'Yorgun'], [.2, 'Zayıf'], [0, 'Durmak üzere']];
   get durum() { return TutarlilikKuresi.DURUM.find(([a]) => this.can >= a)[1]; }
   get nabiz() { return Math.round(NoronKitap.nabiz(this.can)); }
+  /** Ortadaki ışığın rengi: cansız kırmızı (0) → sarı → canlı yeşil (135) */
+  get isikTon() { return 135 * this.can; }
+  #isik(c, x, y, r, vurus) {
+    const t = this.isikTon, g = c.createRadialGradient(x, y, 0, x, y, r), p = Math.min(1, .75 + .25 * vurus);
+    g.addColorStop(0, `hsla(${t},100%,${72 + 14 * vurus}%,${p})`); g.addColorStop(.3, `hsla(${t},95%,54%,${p * .8})`); g.addColorStop(1, `hsla(${t},95%,45%,0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
   static CEKIRDEK = .4;   // ortalamadaki noktaların durduğu kürenin yarıçapı
   #n; #uzak; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
   tekKare = true; ustunde = false; hareket = 'karisik';
@@ -298,7 +305,9 @@ class TutarlilikKuresi {
     // Hareket bütün noktalara ve ortalama halkasına aynı oranda uygulanır: noktaların birbirine göre uzaklığı bozulmaz
     const hr = this.#h; hr.ilerle(dt * this.#dur, this.hareket, this.can); const isik = Math.min(1.15, .42 + .58 * this.can + .3 * hr.vurus);   // sönük kalp, sönük nokta (renk aynı kalır)
     const cy = Math.cos(hr.yatik), sy = Math.sin(hr.yatik); this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .47 * hr.olcek, C = TutarlilikKuresi.CEKIRDEK, a = hr.don, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
-    c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, NoronKitap.oranTon(this.can), .05 + .17 * this.can + (.12 + .4 * this.can) * hr.vurus); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, this.isikTon, .08 + .12 * hr.vurus);
+    this.#isik(c, W / 2, H / 2, Math.min(W, H) * .47 * C * .5, hr.vurus);   // boyut hep aynı, yalnız renk değişir
+    c.globalCompositeOperation = 'source-over';
     c.beginPath(); c.arc(W / 2, H / 2, R * C, 0, 7); c.strokeStyle = 'rgba(134,173,190,.35)'; c.setLineDash([3, 5]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);   // kesikli halka: ortalama
     const w = Math.round(W * d), h = Math.round(H * d), boy = Math.max(1, Math.round(1.3 * d)); let v;
     if (cok) { if (this.#resim?.width !== w || this.#resim.height !== h) { this.#resim = document.createElement('canvas'); this.#resim.width = w; this.#resim.height = h; this.v = this.#resim.getContext('2d').createImageData(w, h); } v = this.v.data; v.fill(0); }
@@ -414,7 +423,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
     const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; this.#yildizKur(v); yan.querySelector('.ml-tutar')?.remove();
     const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
-    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. Noktalar ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
+    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. Noktalar ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. Ortadaki ışık canlı kalpte yeşil, cansız kalpte kırmızıdır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
     yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
     const yer = e => { const r = t.getBoundingClientRect(); return k.bul(e.clientX - r.left, e.clientY - r.top); };
     t.onpointermove = e => { if (e.pointerType !== 'mouse') return; k.ustunde = true; t.style.cursor = yer(e) >= 0 ? 'pointer' : ''; }; t.onpointerleave = () => { k.ustunde = false; };
