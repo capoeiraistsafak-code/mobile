@@ -6,7 +6,7 @@
 // Giriş animasyonu: perde açılır, kartlar sırayla yukarı kayarak gelir
 // ---------------------------------------------------------------------------
 function hosgeldinOynat() {
-  if (azHareket()) return;
+  if (azHareket() || Arayuzler.secili.giris()) return;   // seçili arayüzün kendi giriş efekti varsa o oynar
   const p = document.createElement('div');
   p.className = 'giris-perde';
   document.body.appendChild(p);

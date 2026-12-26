@@ -7,6 +7,7 @@
 class EfektGalerisi {
   /** ad · nerede kullanıldığı · ne yaptığı · çizim (tuval) ya da grafik (örnek grafiğin üstünde) */
   static LISTE = [
+    { ad: 'Giriş Efekti', yer: 'Şifreden sonra', ne: 'Renkli imleçler sayfayı parça parça kurar: çerçeve çizer, yazıları harf harf yazar, sonra ekrandan çıkar.', alt: () => EfektGalerisi.#miniSayfa(), cizim: (W, H, d) => EfektGalerisi.#giris(W, H, d), tam: true },
     { ad: 'Hücresel Nöron', yer: 'Bekleme ekranı', ne: 'Hücre yavaşça dolar, eşiğe gelince ateşler; sinyal kolundan komşusuna gider.', cizim: () => NoronKitap.hucresel() },
     { ad: 'Yapay Zekâ Ağı', yer: 'Şifre ekranı', ne: 'Sinyaller katman katman soldan sağa akar, bağlar güçlendikçe parlar.', cizim: () => NoronKitap.yapay() },
     { ad: 'Canlı Kalp', yer: 'Dağılım grafiğinin sağı', ne: 'Sonuçlar bir aradaysa canlı ve yeşil, dağınıksa yavaş ve kırmızı atar.', cizim: () => EfektGalerisi.#kalp() },
@@ -16,6 +17,16 @@ class EfektGalerisi {
     { ad: 'Toplanan Noktalar', yer: 'Bütün grafikler', ne: 'Dağınık noktalar bir araya gelir ve grafiği oluşturur.', grafik: 'dogus' },
   ];
   static #rast(t) { return () => (t = (t * 16807) % 2147483647) / 2147483647; }
+  /** Giriş Efekti'nin kurduğu küçük örnek sayfa */
+  static #miniSayfa() {
+    const kart = (a, b, c) => `<div class="ml-kart"><h4>${a}</h4><p>${b}</p><button type="button" tabindex="-1">${c}</button></div>`;
+    return `<div class="ml-mini" aria-hidden="true"><h3>Günaydın</h3><p>Öğrencilerin eksik kazanımlarını sınav sonuçlarından belirleyin.</p><div>${kart('Öğrenciler', 'Sınıf listesini yükleyin.', 'Aç')}${kart('Kazanımlar', 'Konu listesini seçin.', 'Aç')}${kart('Sınavlar', 'Cevap anahtarını ekleyin.', 'Aç')}${kart('Sonuçlar', 'Sonuçları girin.', 'Aç')}</div></div>`;
+  }
+  static #giris(W, H, d) {
+    if (typeof GirisEfekti === 'undefined') return { tekKare: true, ciz() {} };
+    const yeni = () => new GirisEfekti({ W, H, parcalar: GirisEfekti.topla(d.querySelector('.ml-mini'), d.getBoundingClientRect(), 40) }); let e = yeni(), z = 0;
+    return { tekKare: true, ciz(c, w, h, dt) { if (e.bitti) { z += dt; if (z < 1.4) return; z = 0; e = yeni(); } c.scale(w / W, h / H); e.ciz(c, W, H, dt); } };   // bitince kısa bir ara verip yeniden oynar
+  }
   static #kalp() {
     const r = this.#rast(29), k = new TutarlilikKuresi({ noktalar: Array.from({ length: 240 }, (_, i) => ({ sid: 's' + i % 8, v: 50 + (r() - .5) * 42, tam: 100, ort: 50, dg: null, renk: `var(--g-${i % 4 + 1})` })) }, true); k.hareket = 'karisik'; return k;
   }
@@ -37,11 +48,11 @@ class EfektGalerisi {
   }
   ac() {
     const L = EfektGalerisi.LISTE, dlg = $('#dlg'), duran = !MilenyumArayuzu.efekt || ML_AZ_HAREKET.matches;
-    dialogAc('Efektler', `${duran ? `<p class="muted">${MilenyumArayuzu.efekt ? 'Cihazınızda hareketler azaltıldığı' : '"Nöron efektleri" kapalı olduğu'} için görüntüler hareketsizdir.</p>` : ''}<div class="ml-galeri">${L.map((e, i) => `<figure class="${e.genis ? 'genis' : ''}"><div class="ml-sahne" data-i="${i}">${e.grafik ? EfektGalerisi.#ornekGrafik(e.grafik) : '<canvas></canvas>'}</div><figcaption><b>${e.ad}</b><span>${e.yer}</span><p>${e.ne}</p></figcaption></figure>`).join('')}</div>`, [{ ad: 'Kapat', primary: true }]);
+    dialogAc('Efektler', `${duran ? `<p class="muted">${MilenyumArayuzu.efekt ? 'Cihazınızda hareketler azaltıldığı' : '"Nöron efektleri" kapalı olduğu'} için görüntüler hareketsizdir.</p>` : ''}<div class="ml-galeri">${L.map((e, i) => `<figure class="${e.tam ? 'tam' : e.genis ? 'genis' : ''}"><div class="ml-sahne" data-i="${i}">${e.grafik ? EfektGalerisi.#ornekGrafik(e.grafik) : (e.alt ? e.alt() : '') + '<canvas></canvas>'}</div><figcaption><b>${e.ad}</b><span>${e.yer}</span><p>${e.ne}</p></figcaption></figure>`).join('')}</div>`, [{ ad: 'Kapat', primary: true }]);
     dlg.classList.add('ml-galeri-pencere'); $('#dlgIcerik').scrollTop = 0;
     dlg.addEventListener('close', () => { clearInterval(this.#zaman); dlg.classList.remove('ml-galeri-pencere'); $('#dlgIcerik').innerHTML = ''; }, { once: true });
     const grafik = [];
-    dlg.querySelectorAll('.ml-sahne').forEach(d => { const e = L[d.dataset.i]; if (e.grafik) { grafik.push([d.querySelector('svg'), e.grafik]); return; } new NoronSahne(d.querySelector('canvas'), e.cizim(d.clientWidth, d.clientHeight), { ...e.durum }); });
+    dlg.querySelectorAll('.ml-sahne').forEach(d => { const e = L[d.dataset.i]; if (e.grafik) { grafik.push([d.querySelector('svg'), e.grafik]); return; } new NoronSahne(d.querySelector('canvas'), e.cizim(d.clientWidth, d.clientHeight, d), { ...e.durum }); });
     if (duran) return;
     const oyna = ilk => grafik.forEach(([s, t]) => { if (ilk || t === 'dogus') GrafikEfekti.onizle(s, t); });
     oyna(true); clearInterval(this.#zaman); this.#zaman = setInterval(() => oyna(false), 3200);   // "Toplanan Noktalar" bir kez oynayan efekttir: yinelenir

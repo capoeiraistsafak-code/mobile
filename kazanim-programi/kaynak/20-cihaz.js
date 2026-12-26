@@ -127,6 +127,7 @@ async function cihazEngeli(sifre) {
 /** İlk açılışta (ya da kayıt sıfırlandıktan sonra) sorulur. "Hayır" denirse bir daha sorulmaz; Ayarlar'dan kaydedilebilir. */
 function cihazSor() {
   if (ARTIFACT || S.cihaz) return;
+  if (document.querySelector('.giris-efekti')) { setTimeout(cihazSor, 500); return; }   // giriş efekti bitince sorulur
   dialogAc('Bu cihaz kaydedilsin mi?', `<p>Evet derseniz program <b>yalnız bu cihazda</b> çalışır. Başka bir cihazda (örneğin yedeğiniz başka bir tablete yüklenirse) doğru şifre girilse bile “Şifre yanlış” der; <b>3. denemede o cihazdaki program kendini siler</b>: veriler silinir ve program kapanır; orada yalnız “CROW” karga ekranı görünür ve program bir daha açılmaz.</p>
     <p class="muted small">Başka bir cihaza geçmek için: Ayarlar → Genel → Cihaz kaydı → “Cihaz kaydını sıfırla”, sonra yedek alın. Yeni cihazda program bu soruyu yeniden sorar.</p>`, [
     { ad: 'Hayır', tikla: () => { S.cihaz = { kayitsiz: true }; kaydetHemen(); cihazAyarCiz(); } },
