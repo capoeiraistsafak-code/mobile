@@ -25,7 +25,7 @@ Milenyum stilleri `@media screen` içindedir; raporlar ve yazdırma iki arayüzd
 Efektler tek döngüde (`NoronDongu`, en çok 30 kare/sn) çizilir; görünmeyen sahne çizilmez, "az hareket" isteyen cihazda duran resim olur.
 Dağılım tutarlılığı küresi göstergedir: grafik `kt-dagilim` olayıyla noktalarını verir, `TutarlilikKuresi` aynı sayı ve renkte çizer.
 Dağılım grafiğindeki yıldızlar (`DegisimYildizlari`): yeşil en çok yükselen, sarı en az değişen, kırmızı en çok düşen; hesap öğrenci tablosundaki Değişim ile aynıdır.
-Küre hareketleri (`KureHareketi`): karışık (rastgele), dalga, kalp atışı, dünya. Grafikteki küre ayrıca kalp gibi atar: canlılığı dağılım tutarlılığından gelir (%50 ve altı durmak üzere, %95 ve üstü çok sağlıklı); hareket bütün noktalara birlikte uygulanır.
+Küre hareketleri (`KureHareketi`): karışık (rastgele), dalga, kalp atışı, dünya. Grafikteki küre ayrıca kalp gibi atar: canlılığı dağılım tutarlılığının yüzdesidir, ortadaki ışık %100'de yeşil, %50'de sarı, %0'da kırmızıdır; hareket bütün noktalara birlikte uygulanır.
 Milenyum yazı tipi: Chakra Petch (SIL Open Font License 1.1).
 
 ## Yeni iş eklerken

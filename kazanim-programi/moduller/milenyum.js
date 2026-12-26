@@ -271,14 +271,14 @@ class GrafikEfekti {
 /** Dağılım grafiğinin tutarlılık küresi. Efekt değil göstergedir: küredeki her nokta grafikteki bir noktadır, rengi aynıdır.
  *  Bir noktanın merkeze uzaklığı = kendi sınavının ortalamasına uzaklığı (her sınavda tek nokta varsa bütün sınavların ortalamasına).
  *  Küre bir kalp gibi atar: noktalar bir aradaysa güçlü, hızlı ve düzenli; dağınıksa yavaş, zayıf, düzensiz ve sönük.
- *  Canlılık: tutarlılık %50 ve altı 0 (rastgele saçılmış noktaların değeri %50'dir), %95 ve üstü 1.
+ *  Canlılık, tutarlılık yüzdesinin kendisidir: %0 cansız, %100 tam canlı.
  *  Tutarlılık %100: bütün noktalar ortalamada · %0: noktalar ölçeğin iki ucunda (ortalamadan uzaklık tam puanın yarısı). */
 class TutarlilikKuresi {
   static DURUM = [[.8, 'Çok sağlıklı'], [.6, 'Sağlıklı'], [.4, 'Yorgun'], [.2, 'Zayıf'], [0, 'Durmak üzere']];
   get durum() { return TutarlilikKuresi.DURUM.find(([a]) => this.can >= a)[1]; }
   get nabiz() { return Math.round(NoronKitap.nabiz(this.can)); }
-  /** Ortadaki ışığın rengi: cansız kırmızı (0) → sarı → canlı yeşil (135) */
-  get isikTon() { return 135 * this.can; }
+  /** Ortadaki ışığın rengi: %0 tam kırmızı (0) → turuncu → %50 sarı (60) → açık yeşil → %100 tam yeşil (120) */
+  get isikTon() { return 120 * this.can; }
   /** Işık: dışta yumuşak ışıma, ortada neon renk, tam merkezde beyaz parlama ve ince ışınlar. Boyutu sabittir, atışta yalnız parlar. */
   #isik(c, x, y, r, vurus) {
     const t = this.isikTon, p = .8 + .2 * vurus, renk = (l, a) => `hsla(${t},100%,${l}%,${a})`, daire = (b, ...d) => { const g = c.createRadialGradient(x, y, 0, x, y, b); d.forEach(([k, q]) => g.addColorStop(k, q)); c.fillStyle = g; c.beginPath(); c.arc(x, y, b, 0, 7); c.fill(); };
@@ -292,7 +292,7 @@ class TutarlilikKuresi {
   constructor({ noktalar }, canli) {
     const l = noktalar, n = this.#n = l.length, genel = ortalama(l.map(p => p.v / p.tam)), hamGenel = ortalama(l.map(p => p.v)), tek = new Set(l.map(p => p.sid)).size === n;   // her sınavda tek nokta varsa kendi ortalaması kendisidir: genel ortalamaya bakılır
     this.#uzak = Float32Array.from(l, p => Math.min(1, Math.abs(p.v / p.tam - (tek ? genel : p.ort / p.tam)) * 2));
-    this.oran = n ? 100 * (1 - this.#uzak.reduce((t, x) => t + x, 0) / n) : 0; this.sapma = n ? l.reduce((t, p) => t + Math.abs(p.v - (tek ? hamGenel : p.ort)), 0) / n : 0; this.adet = n; this.tek = tek; this.can = Math.max(0, Math.min(1, (this.oran - 50) / 45));
+    this.oran = n ? 100 * (1 - this.#uzak.reduce((t, x) => t + x, 0) / n) : 0; this.sapma = n ? l.reduce((t, p) => t + Math.abs(p.v - (tek ? hamGenel : p.ort)), 0) / n : 0; this.adet = n; this.tek = tek; this.can = Math.max(0, Math.min(1, this.oran / 100));
     const kok = getComputedStyle(document.documentElement), k = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = new Map();
     const oku = r => { if (!rgb.has(r)) { k.fillStyle = kok.getPropertyValue(r.slice(4, -1)).trim() || '#888'; k.fillRect(0, 0, 1, 1); rgb.set(r, [...k.getImageData(0, 0, 1, 1).data].slice(0, 3)); } return rgb.get(r); };
     this.#renk = l.map(p => ({ c: oku(p.renk), a: p.soluk ? .4 : 1 }));
@@ -361,10 +361,16 @@ class DegisimYildizlari {
     NoronKitap.parla(c, x, y, r * 2.6, T.ton, .85 * a); c.globalAlpha = a; c.fillStyle = T.renk; c.beginPath(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, m = i % 2 ? r * .3 : r; c.lineTo(x + Math.cos(q) * m, y + Math.sin(q) * m); } c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * .28, 0, 7); c.fill(); c.globalAlpha = 1;
   }
   /** Ad, yıldızın bittiği yerde aynı renkte parlar; başka adın üstüne binmez, grafikten taşmaz. */
+  /** Hareketsiz görünümde bütün adlar birlikte durur: yukarıdan aşağıya, en az 20 piksel arayla dizilir. */
+  #diz() {
+    const ust = 16, alt = this.#H - 64, l = [...this.#tur].sort((a, b) => a.x.p[a.x.p.length - 1][1] - b.x.p[b.x.p.length - 1][1]), ara = Math.min(20, (alt - ust) / Math.max(1, l.length - 1));
+    l.forEach((q, i) => { q.y = Math.max(i ? l[i - 1].y + ara : ust, q.x.p[q.x.p.length - 1][1]); }); for (let i = l.length - 1, s = alt; i >= 0; i--, s -= ara) { if (l[i].y > s) l[i].y = s; else s = l[i].y; }
+  }
   #isim(c, q, a, parlak, dolu) {
     const [x, y] = q.x.p[q.x.p.length - 1]; c.font = '700 14px Milenyum, Nunito, sans-serif'; const w = c.measureText(q.x.yazi).width;
-    if (q.y == null) { q.y = Math.max(16, Math.min(this.#H - 70, y)); q.x0 = Math.max(w + 6, Math.min(this.#W - 6, x + 8)); const y0 = q.y, bos = v => v >= 12 && v <= this.#H - 62 && !dolu.some(o => Math.abs(o.y - v) < 20 && Math.abs(o.x0 - q.x0) < Math.max(o.w, w) + 8);
-      for (let i = 0; i < 30; i++) { const v = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 10; if (bos(v)) { q.y = v; break; } } q.w = w; }
+    q.x0 ??= Math.max(w + 6, Math.min(this.#W - 6, x + 8)); q.w = w;
+    if (q.y == null) { q.y = Math.max(16, Math.min(this.#H - 70, y)); const y0 = q.y, bos = v => v >= 12 && v <= this.#H - 62 && !dolu.some(o => Math.abs(o.y - v) < 20 && Math.abs(o.x0 - q.x0) < Math.max(o.w, w) + 8);
+      for (let i = 0; i < 30; i++) { const v = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 10; if (bos(v)) { q.y = v; break; } } }
     dolu.push(q); c.globalAlpha = a; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,11,20,.92)'; c.lineWidth = 5; c.strokeText(q.x.yazi, q.x0, q.y); c.shadowColor = q.x.T.renk; c.shadowBlur = 5 + 22 * parlak; c.fillStyle = q.x.T.renk; c.fillText(q.x.yazi, q.x0, q.y); if (parlak > .3) { c.fillStyle = `rgba(255,255,255,${.75 * parlak})`; c.fillText(q.x.yazi, q.x0, q.y); } c.shadowBlur = 0; c.globalAlpha = 1;
   }
   /** Tıklanan yerdeki yıldız (tuval pikseli); yoksa boş. */
@@ -372,7 +378,7 @@ class DegisimYildizlari {
   ciz(c, W, H, dt) {
     const duran = !dt; this.#t += dt; if (this.#t > this.#son) this.#kur(.4); c.save(); c.scale(W / this.#W, H / this.#H); c.lineJoin = c.lineCap = 'round';
     for (const x of this.liste) { const sec = x.kim === this.#odak; c.globalAlpha = this.#odak ? sec ? .95 : .07 : .34; c.strokeStyle = x.T.renk; c.lineWidth = sec ? 2.4 : 1.3; c.stroke(x.yol); } c.globalAlpha = 1;
-    const dolu = [];   // ekranda duran adlar
+    const dolu = []; if (duran) this.#diz();   // dolu: ekranda duran adlar
     this.#tur.forEach(q => {
       if (duran) { const s = q.x.p[q.x.p.length - 1]; this.#yildiz(c, s[0], s[1], 8, q.x.T); this.#isim(c, q, 1, 0, dolu); return; }
       const z = this.#t - q.bas; if (z < 0) return;
@@ -425,7 +431,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
     const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; this.#yildizKur(v); yan.querySelector('.ml-tutar')?.remove();
     const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
-    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. Noktalar ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. Ortadaki ışık canlı kalpte yeşil, cansız kalpte kırmızıdır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
+    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. Noktalar ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. Ortadaki ışık %100'de yeşil, %50'de sarı, %0'da kırmızıdır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
     yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
     const yer = e => { const r = t.getBoundingClientRect(); return k.bul(e.clientX - r.left, e.clientY - r.top); };
     t.onpointermove = e => { if (e.pointerType !== 'mouse') return; k.ustunde = true; t.style.cursor = yer(e) >= 0 ? 'pointer' : ''; }; t.onpointerleave = () => { k.ustunde = false; };
