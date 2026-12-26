@@ -175,13 +175,13 @@ const NORON = (() => {
     const enler = (aday, n) => { aday.sort((a, b) => Math.abs(b.g) - Math.abs(a.g)); const s = aday.slice(0, n), en = Math.max(1e-9, Math.abs(s[0]?.g || 0)); s.forEach((e) => (e.g /= en)); return s; };
     const a2 = [], a1 = [];
     for (let i = 0; i < o.nF; i++) for (let c = 0; c < o.nC; c++) { const g = o.f[i] * o.W[i * o.nC + c] * (c === o.j ? 1.6 : 1); if (g) a2.push({ i, c, g }); }
-    AG.e2 = enler(a2, 260).map((q) => ({ g: q.g, izlenen: q.c === o.j, e: yatay(AG.giz[q.i].x + AG.giz[q.i].r, AG.giz[q.i].y, AG.cik[q.c].x - AG.cik[q.c].r, AG.cik[q.c].y) }));
+    AG.e2 = enler(a2, 260).map((q) => ({ g: q.g, i: q.i, c: q.c, izlenen: q.c === o.j, e: yatay(AG.giz[q.i].x + AG.giz[q.i].r, AG.giz[q.i].y, AG.cik[q.c].x - AG.cik[q.c].r, AG.cik[q.c].y) }));
     const e = o.onceki;
     if (e) for (let i = 0; i < e.ids.length; i++) {
       if (e.W) for (let c = 0; c < o.nF; c++) { const g = e.x[i] * e.W[i * o.nF + c]; if (g) a1.push({ i, c, g }); }
       else for (let c = i % 3; c < o.nF; c += 9) if (e.x[i] * o.f[c]) a1.push({ i, c, g: e.x[i] * Math.abs(o.f[c]) }); // evrişim: tek tek ağırlık değil, akış yönü
     }
-    AG.e1 = enler(a1, 200).map((q) => ({ g: q.g, e: yatay(AG.onc[q.i].x + 9, AG.onc[q.i].y, AG.giz[q.c].x - AG.giz[q.c].r, AG.giz[q.c].y) }));
+    AG.e1 = enler(a1, 200).map((q) => ({ g: q.g, i: q.i, c: q.c, e: yatay(AG.onc[q.i].x + 9, AG.onc[q.i].y, AG.giz[q.c].x - AG.giz[q.c].r, AG.giz[q.c].y) }));
     // Görüntüden haritalara ve önceki katmana akış
     const enX = e ? Math.max(1e-6, ...e.x) : 1;
     AG.e0 = e ? AG.onc.map((n, i) => ({ g: e.x[i] / enX, e: yatay(120, 380 + (i % 7) * 12 - 36, n.x - 9, n.y) })) : AG.giz.filter((_, i) => i % 5 === 0).map((n, i) => ({ g: 0.6, e: yatay(120, 370 + (i % 7) * 10, n.x - n.r, n.y) }));
@@ -329,6 +329,12 @@ const NORON = (() => {
   function yerlestir() {
     const k = $n("noronKaydir"), tuval = $n("noronTuval");
     if (!k || !tuval) return;
+    if (gorunum() === "ag") { // ikinci görünüm: tek sahne, ekranı kaplar
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      tuval.style.width = k.clientWidth + "px"; tuval.style.height = k.clientHeight + "px"; tuval.width = Math.round(k.clientWidth * d); tuval.height = Math.round(k.clientHeight * d);
+      D.sabit = []; R = renkler();
+      return;
+    }
     const W = k.clientWidth, iki = W >= 1000 || (W > 700 && W > k.clientHeight * 1.15), bosluk = 24, sutun = iki ? 2 : 1;
     let o = W / (sutun * P + (sutun + 1) * bosluk);
     if (iki) o = Math.min(o, Math.max(0.55, k.clientHeight / (900 + 2 * bosluk))); // iki ağ birlikte ekrana sığsın
@@ -338,6 +344,16 @@ const NORON = (() => {
     tuval.style.width = W + "px"; tuval.style.height = y * o + "px"; tuval.width = Math.round(W * dpr); tuval.height = Math.round(y * o * dpr);
     D.olcek = o * dpr; D.sabit = []; D.iki = iki; R = renkler();
   }
+  const gorunum = () => (A.noronGorunum === "ag" ? "ag" : "noron");
+  /** İki benzetim arasında geçiş; seçim hatırlanır. */
+  function gorunumSec(g) {
+    A.noronGorunum = g;
+    DB.saveAyarlar();
+    gorunumDugme();
+    $n("noronKaydir").scrollTop = 0;
+    yerlestir();
+  }
+  const gorunumDugme = () => { document.querySelectorAll("[data-noron-gorunum]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.noronGorunum === gorunum())); $n("noronKaydir").classList.toggle("tek", gorunum() === "ag"); };
   const $n = (id) => document.getElementById(id);
   function kare(t) {
     if (!D.acik) return;
@@ -348,6 +364,11 @@ const NORON = (() => {
     // sayılar yumuşakça yeni değerlerine kayar
     const o = D.o, g = D.g;
     if (o && g) { const a = 1 - Math.exp(-dt * 9); for (const k of ["b", "z", "rakip", "taban", "diger", "a"]) g[k] += (o[k] - g[k]) * a; for (const k of ["x", "w", "f", "p"]) for (let i = 0; i < g[k].length; i++) g[k][i] += (o[k][i] - g[k][i]) * a; }
+    if (gorunum() === "ag") {
+      const tv = $n("noronTuval"), kp = $n("noronKaydir"), cc = tv.getContext("2d"), d = tv.width / Math.max(1, kp.clientWidth);
+      cc.setTransform(d, 0, 0, d, 0, 0);
+      return CANLIAG.ciz(cc, kp.clientWidth, kp.clientHeight, dt, simdi, D);
+    }
     bioAdim(dt, simdi);
     if (o) tanecik(dt);
     const tuval = $n("noronTuval"), kap = $n("noronKaydir"), c = tuval.getContext("2d"), s = D.olcek, dpr = tuval.width / kap.clientWidth;
@@ -389,7 +410,7 @@ const NORON = (() => {
     const eski = D.g;
     D.o = o;
     D.g = eski && eski.f.length === o.nF && eski.p.length === o.nC ? eski : { b: o.b, z: o.z, rakip: o.rakip, taban: o.taban, diger: o.diger, a: o.a, x: [...o.x], w: [...o.w], f: [...o.f], p: [...o.p] };
-    bioEsle(o); agEsle(o);
+    bioEsle(o); agEsle(o); CANLIAG.esle(o, AG);
     durumYaz();
   }
   function durumYaz() {
@@ -424,7 +445,7 @@ const NORON = (() => {
   }
   async function gosteri() {
     if (D.gosteri) return void (D.gosteri = false);
-    D.gosteri = true; D.seri = [];
+    D.gosteri = true; D.seri = []; CANLIAG.sifirla();
     durumYaz();
     try {
       await yzeDemoKapat(); // YZ Eğitimi sayfasındaki gösteri aynı kopyayı kullanır
@@ -450,22 +471,24 @@ const NORON = (() => {
       el = document.createElement("div");
       el.id = "noronEkran"; el.className = "noron-ekran no-print";
       el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Canlı nöron: eğitimi izle");
-      el.innerHTML = `<div class="noron-cubuk"><b>🧠 Canlı nöron</b><span id="noronDurum" class="noron-durum"></span>
+      el.innerHTML = `<div class="noron-cubuk"><b>🧠 Canlı nöron</b><span class="noron-gecis" role="group" aria-label="Görünüm"><button type="button" data-noron-gorunum="noron">🧬 Nöronlar</button><button type="button" data-noron-gorunum="ag">🌐 Canlı ağ</button></span><span id="noronDurum" class="noron-durum"></span>
         <select id="noronAg" aria-label="İzlenecek ağ">${["harf", "rakam", "isaret"].map((t) => `<option value="${t}">${AD[t]}</option>`).join("")}</select><select id="noronHucre" aria-label="İzlenecek çıkış hücresi"></select>
         <button class="btn small primary" id="noronGosteri"></button><button class="btn small" id="noronEgit"></button><button class="btn small" id="noronKapat">✕ Kapat</button></div>
         <div id="noronKaydir" class="noron-kaydir"><canvas id="noronTuval" role="img" aria-label="Üstte biyolojik sinir ağı, yanında yapay sinir ağı, altta bir hücrenin hesabı ve hata eğrisi"></canvas></div>`;
       document.body.appendChild(el);
       $n("noronKapat").onclick = kapat;
+      el.querySelectorAll("[data-noron-gorunum]").forEach((b) => (b.onclick = () => gorunumSec(b.dataset.noronGorunum)));
       $n("noronGosteri").onclick = gosteri;
       $n("noronEgit").onclick = () => { KE.calisan ? keDurdur() : kendiEgit("offline", A.yzKendiBoy || "orta"); durumYaz(); };
       $n("noronAg").onchange = (e) => { D.tur = e.target.value; D.gosteri = false; D.t = 0; D.seri = []; hucreListesi(); setTimeout(dene, 60); };
       $n("noronHucre").onchange = (e) => { D.hucre[D.tur] = e.target.value === "" ? null : +e.target.value; D.t = 0; yayin(); setTimeout(dene, 60); };
+      CANLIAG.surukle($n("noronTuval"), () => gorunum() === "ag");
       new ResizeObserver(() => D.acik && yerlestir()).observe($n("noronKaydir"));
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && D.acik) kapat(); });
     }
     el.hidden = false; D.acik = true; D.once = document.activeElement;
     document.body.style.overflow = "hidden";
-    cip(); hucreListesi(); yayin(); yerlestir(); durumYaz();
+    cip(); hucreListesi(); gorunumDugme(); yayin(); yerlestir(); durumYaz();
     D.zaman = setInterval(dene, 1200); dene();
     D.son = performance.now(); D.kare = requestAnimationFrame(kare);
     $n("noronKapat").focus();
