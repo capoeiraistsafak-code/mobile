@@ -23,6 +23,7 @@ Ayarlar > Görünüm > Arayüz: **Klasik** (`style.css`, varsayılan) ya da **Mi
 Yeni arayüz: `ProgramArayuzu` sınıfından türetilir, `Arayuzler.kaydol(...)` ile eklenir (`sistem/10-arayuz.js`).
 Milenyum stilleri `@media screen` içindedir; raporlar ve yazdırma iki arayüzde aynıdır.
 Efektler tek döngüde (`NoronDongu`, en çok 30 kare/sn) çizilir; görünmeyen sahne çizilmez, "az hareket" isteyen cihazda duran resim olur.
+Dağılım tutarlılığı küresi göstergedir: grafik `kt-dagilim` olayıyla noktalarını verir, `TutarlilikKuresi` aynı sayı ve renkte çizer.
 Milenyum yazı tipi: Chakra Petch (SIL Open Font License 1.1).
 
 ## Yeni iş eklerken

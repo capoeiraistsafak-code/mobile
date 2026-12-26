@@ -109,9 +109,9 @@ function anAlanTopla(p, alan) {
   t.n = t.d + t.y + t.b; t.oran = t.n ? t.d / t.n * 100 : 0;
   return t;
 }
+const anPuan = (p, ders = AN.ders) => !p ? null : ders === '@sozel' || ders === '@sayisal' ? anAlanTopla(p, ders.slice(1)) : ders ? p.dersler[ders] : p;
 function anDeger(p, ders = AN.ders) {
-  if (!p) return null;
-  const x = ders === '@sozel' || ders === '@sayisal' ? anAlanTopla(p, ders.slice(1)) : ders ? p.dersler[ders] : p;
+  const x = anPuan(p, ders);
   if (!x || !x.n) return null;
   return AN.olcu === 'oran' ? x.oran : x.net;
 }
@@ -841,6 +841,12 @@ function anDagilimCiz(kap) {
   }
   s += '</svg>';
   kap.innerHTML = s;
+  // Grafikteki noktalar isteyen modüle verilir (Milenyum: tutarlılık küresi). Hesap yalnız istenirse yapılır.
+  if (kap.id === 'anAnaGrafik') document.dispatchEvent(new CustomEvent('kt-dagilim', { detail: () => {
+    const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, anPuan(sinavPuan(k.s, k.o, AN.islenme))?.n || 1)));
+    const ort = new Map(sinavOrt.map(o => [o.s.id, o.v]));
+    return { noktalar: noktalar.map(n => ({ sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
+  } }));
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];
   $('#anLejant').innerHTML = [
