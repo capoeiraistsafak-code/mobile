@@ -2043,6 +2043,7 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .ml-gosterge { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--muted); font: 600 14px var(--font-govde); text-align: left; cursor: pointer; }
 .ml-gosterge b { font: 700 21px var(--font-baslik); color: var(--primary); font-variant-numeric: tabular-nums; } .ml-gosterge:hover { color: var(--text); border-color: var(--primary); } .ml-gosterge:focus-visible, .ml-komut:focus-visible, .ml-tur button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .ml-tur { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; } .ml-tur button { border: 0; background: var(--field); color: var(--muted); font: 500 13px var(--font-baslik); padding: 7px 12px; cursor: pointer; } .ml-tur button.active { background: var(--primary-soft); color: var(--primary); }
+.ml-hareket { margin-top: 8px; } .ml-hareket[hidden] { display: none; } .ml-hareket button { font-size: 12.5px; padding: 6px 10px; } .ml-tutar .ml-hareket { margin: 0 0 6px; }
 .ml-konus h1 { margin: 0 auto 12px; font-size: 22px; max-width: 760px; } .ml-konus h1 span { color: var(--muted); font-weight: 500; font-size: 17px; }
 .ml-komut { display: flex; align-items: center; gap: 10px; width: min(620px, 100%); margin: 0 auto; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--field); color: var(--muted); font: 600 15px var(--font-govde); text-align: left; cursor: pointer; } .ml-komut:hover { border-color: var(--primary); } .ml-komut span { color: var(--primary); font: 700 22px/1 var(--font-baslik); }
 @media (max-width: 820px) { .ml-ana { grid-template-columns: 1fr 1fr; grid-template-areas: "orta orta" "konus konus" "sol sag"; align-items: stretch; gap: 14px 10px; } .ml-orta canvas { height: 230px; } .ml-yan { padding: 12px 10px; } .ml-gosterge { font-size: 13px; gap: 6px; } .ml-gosterge b { font-size: 17px; } .ml-konus h1 { font-size: 19px; } .ml-konus h1 span { font-size: 15px; } }
@@ -2050,13 +2051,18 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 /* Dağılım tutarlılığı: grafiğin sağında, kutusuz, doğrudan arka planın üstünde */
 .ml-tutar { text-align: center; min-width: 0; } .ml-tutar h2 { margin: 0; font-size: 17px; } .ml-tutar h2 b { font-size: 26px; margin-left: 6px; color: var(--text); } .ml-tutar canvas { display: block; width: 100%; height: 320px; } .ml-tutar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; } .ml-tutar p b { color: var(--text); }
 
+/* Yıldızların açıklaması: grafiğin altındaki notlarda */
+.ml-yildiz { margin: 10px 0; font-size: 14px; color: var(--muted); } .ml-yildiz > b { color: var(--text); } .ml-yildiz p { margin: 5px 0; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; } .ml-yildiz small { font-size: 13px; }
+.ml-yesil { color: #4ade80; } .ml-sari { color: #ffd24a; } .ml-kirmizi { color: #ff7583; }
+.ml-yildiz button { border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 4px; background: var(--field); color: inherit; font: 700 13px var(--font-govde); padding: 4px 9px; cursor: pointer; } .ml-yildiz button:hover, .ml-yildiz button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 20%, transparent); border-color: currentColor; } .ml-yildiz button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
 /* Nöron efektleri. Hareketler tuvalde ve opacity ile: sayfa yeniden yerleştirilmez */
 .ml-yer { position: relative; } .ml-ortu { position: absolute; pointer-events: none; z-index: 1; } .ml-kilit { inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .75; } .ml-kilit ~ .kilit-kart { position: relative; z-index: 1; }
 .ml-hesap { display: block; width: 100%; height: 130px; } .ml-hesap + p { text-align: center; }
 .ml-bekle { margin: 0 0 14px; } .ml-bekle canvas { display: block; width: 100%; height: 170px; background: #040b14; border: 1px solid var(--line); } .ml-bekle p { display: grid; grid-template-columns: repeat(3, 1fr); margin: 5px 0 0; text-align: center; font: 500 12px var(--font-baslik); color: var(--muted); }
 @keyframes mlDogus { 0%, 45% { opacity: 0; } 100% { opacity: 1; } } .ml-dogus { animation: mlDogus 1.15s ease-out both; }
 }
-@media print { .ml-ana, .ml-tutar, .ml-saat, .ml-ortu, .ml-bekle, .ml-hesap { display: none !important; } }
+@media print { .ml-ana, .ml-tutar, .ml-yildiz, .ml-saat, .ml-ortu, .ml-bekle, .ml-hesap { display: none !important; } }
 
 </style>
 </head>
@@ -11188,7 +11194,9 @@ function anDagilimCiz(kap) {
   if (kap.id === 'anAnaGrafik') document.dispatchEvent(new CustomEvent('kt-dagilim', { detail: () => {
     const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, anPuan(sinavPuan(k.s, k.o, AN.islenme))?.n || 1)));
     const ort = new Map(sinavOrt.map(o => [o.s.id, o.v]));
-    return { noktalar: noktalar.map(n => ({ dg: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
+    const donem = new Map(sinavOrt.map(o => [o.s.id, donemAnahtar(o.s)]));
+    return { W, H, secili: secili || '', adBul: kim => mod === 'ogrenci' ? adSoyad(ogrenciBul(kim) || {}) : mod === 'sinif' ? sinifEtiket(sinifBul(kim)) : 'Sınav ortalaması',
+      noktalar: noktalar.map(n => ({ kim: n.oid || n.cid || '*', donem: donem.get(n.sid), t: n.t, px: x(n.t) + kay(n), py: y(n.v), dg: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
   } }));
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];
@@ -17644,22 +17652,39 @@ function noronCizimleri() {
     }
   }
 
+  /** Noktalı kürelerin hareketi: dalga, kalp atışı, dünya gibi dönme. "karisik": hangisinin ne zaman ve ne kadar süreceği rastgeledir.
+   *  Hareketler geçişlidir (biri sönerken öbürü başlar) ve bütün noktalara birlikte uygulanır. */
+  class KureHareketi {
+    constructor() { this.don = 0; this.olcek = 1; this.yatik = 0; this.g = { dalga: 0, kalp: 0, dunya: 0 }; this.acik = []; this.kalan = 0; this.faz = 0; this.d = [0, 1].map(i => ({ yas: i * 2, omur: 0 })); }
+    ilerle(dt, mod = 'yok') {
+      if (mod === 'karisik') { this.kalan -= dt; if (this.kalan <= 0) { const l = ['dalga', 'kalp', 'dunya'], yeni = l.filter(x => x !== this.acik[0]), a = yeni[Math.floor(Math.random() * yeni.length)]; this.acik = Math.random() < .35 ? [a, l[Math.floor(Math.random() * 3)]] : [a]; this.kalan = 4 + Math.random() * 5; } } else { this.acik = [mod]; this.kalan = 0; }
+      const g = this.g, yak = Math.min(1, dt * 1.6); for (const k in g) g[k] += ((this.acik.includes(k) ? 1 : 0) - g[k]) * yak;
+      this.don += dt * (.3 + .95 * g.dunya); this.yatik = .41 * g.dunya;   // dünyanın 23,4° eğik ekseni
+      const once = this.faz; this.faz += dt * 1.05; if (Math.floor(once) !== Math.floor(this.faz)) this.guc = .8 + Math.random() * .2;
+      const p = this.faz % 1, vur = Math.exp(-(((p - .16) / .075) ** 2)) + .55 * Math.exp(-(((p - .42) / .085) ** 2)); this.vurus = vur * (this.guc || 1) * g.kalp; this.olcek = 1 - .46 * this.vurus;   // çift vuruş: noktalar ortada bütünleşir, sonra ayrılır
+      for (const d of this.d) { d.yas += dt; if (d.yas >= d.omur) { const f = Math.random() * TAM, z = Math.random() * 2 - 1, q = Math.sqrt(1 - z * z); Object.assign(d, { yas: 0, omur: 2.5 + Math.random() * 3.5, x: Math.cos(f) * q, y: z, z: Math.sin(f) * q, sik: 3 + Math.random() * 4, hiz: 2.5 + Math.random() * 3.5, faz: 0 }); } d.faz += dt * d.hiz; d.boy = g.dalga * Math.sin(Math.PI * d.yas / d.omur) ** 2; }
+    }
+    /** Küre üzerindeki noktanın dalga yüksekliği (−1 … 1 arası) */
+    dalga(x, y, z) { let s = 0; for (const d of this.d) if (d.boy > .004) s += d.boy * Math.sin((x * d.x + y * d.y + z * d.z) * d.sik - d.faz); return s * .7; }
+  }
+
   class Noktasal extends Cizim {
-    constructor(adet = 2200) { super(); this.n = adet; this.seyrek = 1; this.b = 0; this.don = 0; const N = this.nk = new Float32Array(adet * 4); for (let i = 0; i < adet; i++) { const y = 1 - 2 * (i + .5) / adet, q = Math.sqrt(1 - y * y), f = i * 2.39996323; N[i * 4] = Math.cos(f) * q; N[i * 4 + 1] = y; N[i * 4 + 2] = Math.sin(f) * q; N[i * 4 + 3] = Math.random(); } }
+    constructor(adet = 2200) { super(); this.n = adet; this.seyrek = 1; this.b = 0; this.h = new KureHareketi(); const N = this.nk = new Float32Array(adet * 4); for (let i = 0; i < adet; i++) { const y = 1 - 2 * (i + .5) / adet, q = Math.sqrt(1 - y * y), f = i * 2.39996323; N[i * 4] = Math.cos(f) * q; N[i * 4 + 1] = y; N[i * 4 + 2] = Math.sin(f) * q; N[i * 4 + 3] = Math.random(); } }
     _kur() {}
     /** oran: 0 dağınık … 1 tek ve düzgün küre; null: arayüzün mavisinde nefes alan küre */
-    _kare(c, W, H, dt, { oran, renkli = true }) {
+    _kare(c, W, H, dt, { oran, renkli = true, hareket }) {
+      const h = this.h; h.ilerle(dt, hareket); const cy = Math.cos(h.yatik), sy = Math.sin(h.yatik);
       const t = this.t, hedef = oran == null ? .8 : oran; this.b += (hedef - this.b) * (1 - Math.exp(-dt * 2.2));
-      const b = kisit(this.b, 0, 1), dag = 1 - b, R = Math.min(W, H) * .34, a = t * .3 + this.don, ca = Math.cos(a), sa = Math.sin(a), ton = renkli ? oranTon(oran == null ? null : b) : MAVI, N = this.nk, kova = [[], [], [], []], uz = [], sinir = Math.hypot(W, H) / 2;
+      const b = kisit(this.b, 0, 1), dag = 1 - b, R = Math.min(W, H) * .34, a = h.don, ca = Math.cos(a), sa = Math.sin(a), ton = renkli ? oranTon(oran == null ? null : b) : MAVI, N = this.nk, kova = [[], [], [], []], uz = [], sinir = Math.hypot(W, H) / 2;
       for (let i = 0; i < this.n; i += this.seyrek) {
         const x0 = N[i * 4], y0 = N[i * 4 + 1], z0 = N[i * 4 + 2], q = N[i * 4 + 3];
         const dal = Math.sin(x0 * 2.6 + t * .9) * Math.cos(y0 * 2.9 - t * .7) + .6 * Math.sin(z0 * 4.1 + y0 * 2 + t * 1.3);
-        let s = R * (1 + (.03 + .16 * dag) * dal), kop = 0;
+        let s = R * h.olcek * (1 + (.03 + .16 * dag) * dal + .24 * h.dalga(x0, y0, z0)), kop = 0;
         if (q < dag * .75) { kop = (dag * .75 - q) * 1.9 * (1 + .25 * Math.sin(t * .8 + i)); s = Math.min(sinir * 1.05, s * (1 + kop)); }   // küreye henüz katılmamış, dağılan nokta
-        const u = t * .15 * kop, X = (x0 * ca + z0 * sa) * s, Z = z0 * ca - x0 * sa, Y = (y0 * .95 - Z * .31) * s, p = 3.6 / (3.6 - Z), x = X * p, y = Y * p, cu = Math.cos(u), su = Math.sin(u);
+        const u = t * .15 * kop, X = (x0 * ca + z0 * sa) * s, Z = z0 * ca - x0 * sa, Y = (y0 * .95 - Z * .31) * s, p = 3.6 / (3.6 - Z), x1 = X * p, y1 = Y * p, x = x1 * cy - y1 * sy, y = x1 * sy + y1 * cy, cu = Math.cos(u), su = Math.sin(u);
         (kop > .25 ? uz : kova[kisit(Math.floor((Z + 1) * 2), 0, 3)]).push(W / 2 + x * cu - y * su, H / 2 + x * su + y * cu);
       }
-      c.globalCompositeOperation = 'lighter'; parla(c, W / 2, H / 2, R * 1.9, ton, .16 + .12 * b);
+      c.globalCompositeOperation = 'lighter'; parla(c, W / 2, H / 2, R * 1.9, ton, .16 + .12 * b + .3 * h.vurus);
       const boy = kisit(R / 75, .9, 1.9);
       kova.forEach((l, i) => { c.fillStyle = `hsla(${ton},92%,${62 + i * 6}%,${.22 + i * .2})`; for (let k = 0; k < l.length; k += 2) c.fillRect(l[k], l[k + 1], boy, boy); });
       c.fillStyle = 'hsla(212,90%,72%,.6)'; for (let k = 0; k < uz.length; k += 2) c.fillRect(uz[k], uz[k + 1], boy, boy);
@@ -17676,7 +17701,7 @@ function noronCizimleri() {
       for (const k of [1, 2]) for (let i = 0; i < 5; i++) { const u = (this.t * .8 + i / 5 + k * .3) % 1; parla(c, g * k + (u - .5) * g * .5, H / 2 + Math.sin(i * 2.4) * H * .22 * (1 - u), 5, k === 1 ? KEHRIBAR : MAVI, Math.sin(Math.PI * u)); }
     }
   }
-  return { hucresel: () => new Hucresel(), yapay: () => new Yapay(), noktasal: n => new Noktasal(n), akis: () => new Akis(), parla, oranTon };
+  return { hucresel: () => new Hucresel(), yapay: () => new Yapay(), noktasal: n => new Noktasal(n), akis: () => new Akis(), hareket: () => new KureHareketi(), parla, oranTon };
 }
 const NoronKitap = noronCizimleri();
 const ML_AZ_HAREKET = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17763,11 +17788,13 @@ class GrafikEfekti {
     const kap = el.tagName.toLowerCase() === 'svg' ? el.parentElement : el, kutu = el.getBoundingClientRect(); if (!kap || kutu.width < 220 || kutu.height < 60) return;
     const k0 = kap.getBoundingClientRect(), simdi = performance.now(), nokta = [...el.querySelectorAll('circle')];
     const once = this.#son.get(kap) || 0; this.#son.set(kap, simdi);
-    if (nokta.length >= 12) this.#ag(el, nokta, this.#tuval(el, kap, kutu, k0), kutu);
+    if (nokta.length >= 12 && !(el.closest('#anAnaGrafik') && AN.grafik === 'dagilim')) this.#ag(el, nokta, this.#tuval(el, kap, kutu, k0), kutu);
     if (ML_AZ_HAREKET.matches || once && simdi - once < 1200 || !anAnimasyon && el.closest('#anAnaGrafik, #anDagilim')) return;   // kendiliğinden yenilenen grafikte tekrar oynamaz
     if (kutu.bottom < 0 || kutu.top > innerHeight) return;
     this.#dogus(el, this.#tuval(el, kap, kutu, k0), this.#hedefler(el, kutu), kutu.width, kutu.height);
   }
+  /** Grafiğin üstüne tam oturan boş tuval. */
+  static ortu(el) { const kap = el.parentElement; return this.#tuval(el, kap, el.getBoundingClientRect(), kap.getBoundingClientRect()); }
   /** Dağılan noktalar → grafik */
   static #dogus(el, tuval, h, W, H) {
     const n = h.length ? Math.min(this.ADET, Math.max(240, h.length / 2)) : 0; if (!n) return tuval.remove();
@@ -17798,8 +17825,8 @@ class GrafikEfekti {
  *  Tutarlılık %100: bütün noktalar ortalamada · %0: noktalar ölçeğin iki ucunda (ortalamadan uzaklık tam puanın yarısı). */
 class TutarlilikKuresi {
   static CEKIRDEK = .4;   // ortalamadaki noktaların durduğu kürenin yarıçapı
-  #n; #uzak; #renk; #yon; #kova = []; #t = 0; #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
-  tekKare = true; ustunde = false;
+  #n; #uzak; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1;
+  tekKare = true; ustunde = false; hareket = 'karisik';
   constructor({ noktalar }, canli) {
     const l = noktalar, n = this.#n = l.length, genel = ortalama(l.map(p => p.v / p.tam)), hamGenel = ortalama(l.map(p => p.v)), tek = new Set(l.map(p => p.sid)).size === n;   // her sınavda tek nokta varsa kendi ortalaması kendisidir: genel ortalamaya bakılır
     this.#uzak = Float32Array.from(l, p => Math.min(1, Math.abs(p.v / p.tam - (tek ? genel : p.ort / p.tam)) * 2));
@@ -17813,16 +17840,17 @@ class TutarlilikKuresi {
   /** Tıklanan yere en yakın nokta (öndekiler önceliklidir); yakında nokta yoksa -1. */
   bul(x, y, sinir = 24) { let en = sinir * sinir, b = -1; const Y = this.#yer; for (let i = 0; i < this.#n; i++) { const u = (Y[i * 3] - x) ** 2 + (Y[i * 3 + 1] - y) ** 2 + (1 - Y[i * 3 + 2]) * 60; if (u < en) { en = u; b = i; } } return b; }
   ciz(c, W, H, dt) {
-    this.#dur += ((this.ustunde ? 0 : 1) - this.#dur) * Math.min(1, dt * 8);   // imleç küredeyken dönme durur, nokta kaçmaz
+    this.#dur += ((this.ustunde ? 0 : 1) - this.#dur) * Math.min(1, dt * 8);   // imleç küredeyken hareket durur, nokta kaçmaz
     const sec = dgSec ? `${dgSec.s}|${dgSec.o}|${dgSec.c}` : ''; if (sec !== this.#seciliDg) { this.#seciliDg = sec; this.#secili = this.dg.indexOf(sec); }
-    this.#t += dt * this.#dur; this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .49, C = TutarlilikKuresi.CEKIRDEK, a = this.#t * .3, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
-    c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, NoronKitap.oranTon(null), .16); c.globalCompositeOperation = 'source-over';
+    // Hareket bütün noktalara ve ortalama halkasına aynı oranda uygulanır: noktaların birbirine göre uzaklığı bozulmaz
+    const hr = this.#h; hr.ilerle(dt * this.#dur, this.hareket); const cy = Math.cos(hr.yatik), sy = Math.sin(hr.yatik); this.#acilis = Math.min(1, this.#acilis + dt / 1.1); const e = 1 - (1 - this.#acilis) ** 3, R = Math.min(W, H) * .47 * hr.olcek, C = TutarlilikKuresi.CEKIRDEK, a = hr.don, ca = Math.cos(a), sa = Math.sin(a), n = this.#n, cok = n > 2500, d = c.getTransform().a;
+    c.globalCompositeOperation = 'lighter'; NoronKitap.parla(c, W / 2, H / 2, R * .85, NoronKitap.oranTon(null), .16 + .3 * hr.vurus); c.globalCompositeOperation = 'source-over';
     c.beginPath(); c.arc(W / 2, H / 2, R * C, 0, 7); c.strokeStyle = 'rgba(134,173,190,.35)'; c.setLineDash([3, 5]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);   // kesikli halka: ortalama
     const w = Math.round(W * d), h = Math.round(H * d), boy = Math.max(1, Math.round(1.3 * d)); let v;
     if (cok) { if (this.#resim?.width !== w || this.#resim.height !== h) { this.#resim = document.createElement('canvas'); this.#resim.width = w; this.#resim.height = h; this.v = this.#resim.getContext('2d').createImageData(w, h); } v = this.v.data; v.fill(0); }
-    const r0 = Math.max(1.5, Math.min(4.2, R * .5 / Math.sqrt(n) + .9));
+    const r0 = Math.max(1.5, Math.min(4.2, Math.min(W, H) * .24 / Math.sqrt(n) + .9));
     for (let i = 0; i < n; i++) {
-      const u = 1 - (1 - this.#uzak[i]) * e, r = R * (C + (1 - C) * u), x0 = this.#yon[i * 3], y0 = this.#yon[i * 3 + 1], z0 = this.#yon[i * 3 + 2], Z = z0 * ca - x0 * sa, x = W / 2 + (x0 * ca + z0 * sa) * r, y = H / 2 + (y0 * .95 - Z * .31) * r, on = (Z + 1) / 2, k = this.#renk[i], al = (.35 + .65 * on) * k.a;
+      const u = 1 - (1 - this.#uzak[i]) * e, x0 = this.#yon[i * 3], y0 = this.#yon[i * 3 + 1], z0 = this.#yon[i * 3 + 2], r = R * (C + (1 - C) * u) * (1 + .1 * hr.dalga(x0, y0, z0)), Z = z0 * ca - x0 * sa, x1 = (x0 * ca + z0 * sa) * r, y1 = (y0 * .95 - Z * .31) * r, x = W / 2 + x1 * cy - y1 * sy, y = H / 2 + x1 * sy + y1 * cy, on = (Z + 1) / 2, k = this.#renk[i], al = (.35 + .65 * on) * k.a;
       this.#yer[i * 3] = x; this.#yer[i * 3 + 1] = y; this.#yer[i * 3 + 2] = on;
       if (cok) { const px = Math.round(x * d), py = Math.round(y * d); for (let yy = py; yy < py + boy; yy++) for (let xx = px; xx < px + boy; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) { const q = (yy * w + xx) * 4; if (v[q + 3] < al * 255) { v[q] = k.c[0]; v[q + 1] = k.c[1]; v[q + 2] = k.c[2]; v[q + 3] = al * 255; } } }
       else { c.globalAlpha = al; c.fillStyle = `rgb(${k.c})`; c.beginPath(); c.arc(x, y, r0 * (.7 + .45 * on), 0, 7); c.fill(); }
@@ -17832,7 +17860,82 @@ class TutarlilikKuresi {
   }
 }
 
+/** Dağılım grafiğinin yıldızları. Her yıldız bir öğrencinin (ya da sınıfın) sınavdan sınava yolunu soldan sağa izler, sonda adına dönüşür.
+ *  Yeşil: en çok yükselen · sarı: en az değişen · kırmızı: en çok düşen. Değişim, öğrenci tablosundaki "Değişim" ile aynıdır: son dönem − ilk dönem.
+ *  Her turda hepsi birer kez, rastgele sırada ve rastgele aralıklarla çıkar. */
+class DegisimYildizlari {
+  static TUR = { yesil: { ton: 140, renk: '#4ade80', im: '▲', ad: 'En çok yükselen' }, sari: { ton: 45, renk: '#ffd24a', im: '●', ad: 'Neti en az değişen' }, kirmizi: { ton: 355, renk: '#ff7583', im: '▼', ad: 'En çok düşen' } };
+  static ISIM = 2.6;   // adın parlayıp sönme süresi (sn)
+  tekKare = true; #W; #H; #t = 0; #tur = []; #son = 0; #odak = ''; #yer = new Map();
+  /** Kimlere yıldız verilir? 9 ve üstü: her renkten 3 · 3–8: her renkten 1 · 1–2: herkes kendi durumunun renginde. */
+  static sec(l, esik) {
+    const kendi = x => x.deg > esik ? 'yesil' : x.deg < -esik ? 'kirmizi' : 'sari'; l = l.filter(x => Number.isFinite(x.deg));
+    if (l.length < 3) return l.map(x => ({ ...x, tur: kendi(x) }));
+    const k = l.length >= 9 ? 3 : 1, y = l.filter(x => x.deg > esik).sort((a, b) => b.deg - a.deg).slice(0, k), d = l.filter(x => x.deg < -esik).sort((a, b) => a.deg - b.deg).slice(0, k), al = new Set([...y, ...d]);
+    const s = l.filter(x => !al.has(x)).sort((a, b) => Math.abs(a.deg) - Math.abs(b.deg)).slice(0, k);
+    return [...y.map(x => ({ ...x, tur: 'yesil' })), ...s.map(x => ({ ...x, tur: 'sari' })), ...d.map(x => ({ ...x, tur: 'kirmizi' }))];
+  }
+  constructor({ W, H, noktalar, secili, adBul }) {
+    this.#W = W; this.#H = H; const m = new Map(); noktalar.forEach(n => { if (secili && n.kim !== secili) return; let x = m.get(n.kim); if (!x) m.set(n.kim, x = { kim: n.kim, p: [], d: new Map() }); x.p.push(n); let o = x.d.get(n.donem); if (!o) x.d.set(n.donem, o = []); o.push(n.v); });
+    const l = [...m.values()].map(x => { const d = [...x.d].sort((a, b) => cmpTr(a[0], b[0])).map(q => ortalama(q[1])); return { kim: x.kim, p: x.p, deg: d.length > 1 ? d[d.length - 1] - d[0] : NaN }; });
+    this.liste = DegisimYildizlari.sec(l, AN.olcu === 'oran' ? .5 : .05).map(x => {
+      const p = x.p.sort((a, b) => a.t - b.t).map(n => [n.px, n.py]), u = [0]; for (let i = 1; i < p.length; i++) u.push(u[i - 1] + Math.max(1, Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))); const yol = new Path2D(); p.forEach(q => yol.lineTo(q[0], q[1]));
+      const T = DegisimYildizlari.TUR[x.tur], birim = AN.olcu === 'oran' ? ' puan' : ' net', deger = `${T.im} ${x.tur === 'sari' && x.deg > 0 ? '+' : x.tur === 'sari' && x.deg < 0 ? '−' : ''}${fmt(Math.abs(x.deg), 1)}`; return { kim: x.kim, tur: x.tur, T, p, u, yol, ad: adBul(x.kim), deger, yazi: `${adBul(x.kim)}  ${deger}${birim}` };
+    });
+    this.#kur(1.3);
+  }
+  get odak() { return this.#odak; }
+  set odak(k) { this.#odak = k; this.#kur(.2); }
+  /** Yeni tur: sıra karıştırılır, her yıldıza rastgele çıkış zamanı ve hız verilir. */
+  #kur(bekle) {
+    const l = this.liste.filter(x => !this.#odak || x.kim === this.#odak); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    let z = bekle; this.#t = 0; this.#yer.clear(); this.#tur = l.map((x, i) => { if (i) z += .5 + Math.random() * 1.9; return { x, bas: z, sure: 3.4 + Math.random() * 2, y: null }; }); this.#son = Math.max(0, ...this.#tur.map(q => q.bas + q.sure)) + DegisimYildizlari.ISIM + .8;
+  }
+  #nokta(x, o) { const h = x.u[x.u.length - 1] * o; let i = 1; while (i < x.u.length - 1 && x.u[i] < h) i++; const a = x.p[i - 1], b = x.p[i], f = Math.min(1, (h - x.u[i - 1]) / (x.u[i] - x.u[i - 1])); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+  #yildiz(c, x, y, r, T, a = 1) {
+    NoronKitap.parla(c, x, y, r * 2.6, T.ton, .85 * a); c.globalAlpha = a; c.fillStyle = T.renk; c.beginPath(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, m = i % 2 ? r * .3 : r; c.lineTo(x + Math.cos(q) * m, y + Math.sin(q) * m); } c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * .28, 0, 7); c.fill(); c.globalAlpha = 1;
+  }
+  /** Ad, yıldızın bittiği yerde aynı renkte parlar; başka adın üstüne binmez, grafikten taşmaz. */
+  #isim(c, q, a, parlak, dolu) {
+    const [x, y] = q.x.p[q.x.p.length - 1]; c.font = '700 14px Milenyum, Nunito, sans-serif'; const w = c.measureText(q.x.yazi).width;
+    if (q.y == null) { q.y = Math.max(16, Math.min(this.#H - 70, y)); q.x0 = Math.max(w + 6, Math.min(this.#W - 6, x + 8)); const y0 = q.y, bos = v => v >= 12 && v <= this.#H - 62 && !dolu.some(o => Math.abs(o.y - v) < 20 && Math.abs(o.x0 - q.x0) < Math.max(o.w, w) + 8);
+      for (let i = 0; i < 30; i++) { const v = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 10; if (bos(v)) { q.y = v; break; } } q.w = w; }
+    dolu.push(q); c.globalAlpha = a; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,11,20,.92)'; c.lineWidth = 5; c.strokeText(q.x.yazi, q.x0, q.y); c.shadowColor = q.x.T.renk; c.shadowBlur = 5 + 22 * parlak; c.fillStyle = q.x.T.renk; c.fillText(q.x.yazi, q.x0, q.y); if (parlak > .3) { c.fillStyle = `rgba(255,255,255,${.75 * parlak})`; c.fillText(q.x.yazi, q.x0, q.y); } c.shadowBlur = 0; c.globalAlpha = 1;
+  }
+  /** Tıklanan yerdeki yıldız (tuval pikseli); yoksa boş. */
+  bul(px, py, W) { const o = this.#W / W; let en = 18 * 18, b = ''; this.#yer.forEach(([x, y], kim) => { const u = (x - px * o) ** 2 + (y - py * o) ** 2; if (u < en) { en = u; b = kim; } }); return b; }
+  ciz(c, W, H, dt) {
+    const duran = !dt; this.#t += dt; if (this.#t > this.#son) this.#kur(.4); c.save(); c.scale(W / this.#W, H / this.#H); c.lineJoin = c.lineCap = 'round';
+    for (const x of this.liste) { const sec = x.kim === this.#odak; c.globalAlpha = this.#odak ? sec ? .95 : .07 : .34; c.strokeStyle = x.T.renk; c.lineWidth = sec ? 2.4 : 1.3; c.stroke(x.yol); } c.globalAlpha = 1;
+    const dolu = [];   // ekranda duran adlar
+    this.#tur.forEach(q => {
+      if (duran) { const s = q.x.p[q.x.p.length - 1]; this.#yildiz(c, s[0], s[1], 8, q.x.T); this.#isim(c, q, 1, 0, dolu); return; }
+      const z = this.#t - q.bas; if (z < 0) return;
+      if (z < q.sure) {
+        const o = z / q.sure, e = o < .5 ? 2 * o * o * .3 + o * .7 : (1 - 2 * (1 - o) ** 2) * .3 + o * .7, s = this.#nokta(q.x, e); this.#yer.set(q.x.kim, s);
+        for (let i = 1; i < 9; i++) { const k = e - i * .011; if (k > 0) { const [a, b] = this.#nokta(q.x, k); NoronKitap.parla(c, a, b, 8 - i * .7, q.x.T.ton, .55 - i * .055); } } this.#yildiz(c, s[0], s[1], 8 + Math.sin(z * 9) * 1.2, q.x.T);
+      } else {
+        const u = (z - q.sure) / DegisimYildizlari.ISIM, s = q.x.p[q.x.p.length - 1]; this.#yer.delete(q.x.kim); if (u >= 1) return;
+        if (u < .16) { const k = u / .16; this.#yildiz(c, s[0], s[1], 8 + 14 * k, q.x.T, 1 - k); }   // yıldız patlar, ad doğar
+        this.#isim(c, q, Math.min(1, u / .1) * Math.min(1, (1 - u) / .35), u < .12 ? u / .12 : Math.max(0, 1 - (u - .12) / .4), dolu);
+        if (u > .6) for (let i = 0; i < 7; i++) NoronKitap.parla(c, q.x0 - q.w * (i + .5) / 7, q.y - (u - .6) * 34 * (1 + i % 3), 4, q.x.T.ton, (1 - u) * 1.6);   // sönerken kıvılcım
+      }
+    }); c.restore();
+  }
+  /** Grafiğin altındaki açıklama. */
+  html(tekil) {
+    if (!this.liste.length) return '<b>Yıldızlar:</b> Yükselme ve düşme için en az iki dönemde sonuç gerekir.';
+    const T = DegisimYildizlari.TUR, l = Object.keys(T).map(k => [T[k], k, this.liste.filter(x => x.tur === k)]).filter(q => q[2].length), birim = AN.olcu === 'oran' ? 'puan' : 'net';
+    return `<b>Yıldızlar neyi gösterir?</b>${l.map(([t, k, x]) => `<p class="ml-${k}"><span aria-hidden="true">✦</span> <b>${this.liste.length < 3 ? { yesil: 'Yükselen', sari: 'Değişmeyen', kirmizi: 'Düşen' }[k] : t.ad}:</b> ${x.map(o => `<button type="button" data-ml-kim="${esc(o.kim)}" aria-pressed="false">${esc(o.ad)} ${o.deger}</button>`).join(' ')}</p>`).join('')}<small>Sayılar ilk dönemden son döneme ${birim} değişimidir. Yıldız ${tekil} sınavlarını soldan sağa izler, son sınavında adına dönüşür. Ada ya da yıldıza tıklayınca yalnız o yol parlar.</small>`;
+  }
+}
+
 class MilenyumArayuzu extends ProgramArayuzu {
+  static HAREKETLER = [['karisik', 'Karışık'], ['dalga', 'Dalga'], ['kalp', 'Kalp atışı'], ['dunya', 'Dünya']];
+  static get hareket() { return EkranDurumu.al('ml-hareket', 'karisik'); }
+  /** Küre hareketi düğmeleri: ana sayfadaki ve grafikteki küre aynı seçimi kullanır. */
+  static hareketHtml() { return !this.efekt || ML_AZ_HAREKET.matches ? '' : `<div class="ml-tur ml-hareket" role="group" aria-label="Küre hareketi">${this.HAREKETLER.map(([k, ad]) => `<button type="button" data-ml-hareket="${k}" class="${k === this.hareket ? 'active' : ''}" aria-pressed="${k === this.hareket}">${ad}</button>`).join('')}</div>`; }
+  hareketSec(k) { EkranDurumu.yaz('ml-hareket', k); $$('[data-ml-hareket]').forEach(b => { b.classList.toggle('active', b.dataset.mlHareket === k); b.setAttribute('aria-pressed', b.dataset.mlHareket === k); }); this.#cekirdek?.durum({ hareket: k }); if (this.#tutar) this.#tutar.cizim.hareket = k; }
   static TURLER = [['noktasal', 'Noktasal'], ['hucresel', 'Hücresel'], ['yapay', 'Yapay zekâ']];
   static get efekt() { return S.ayarlar.noronEfekt !== false; }
   #gozcu = null; #saat = 0; #ana = null; #cekirdek = null; #kilit = null; #bekleme = null; #kuyruk = new Set(); #raf = 0;
@@ -17848,16 +17951,16 @@ class MilenyumArayuzu extends ProgramArayuzu {
   kapat() {
     this.#gozcu?.disconnect(); this.#gozcu = null; clearInterval(this.#saat); cancelAnimationFrame(this.#raf); this.#raf = 0; this.#kuyruk.clear();
     this.#bekleme?.kapat(); this.#bekleme = null; NoronDongu.hepsiniKapat(); this.#ana = this.#cekirdek = this.#kilit = null;
-    $$('.ml-saat, .ml-ana, .ml-tutar, .ml-bekle, .ml-ortu, .ml-hesap').forEach(x => x.remove()); $$('.ml-yer').forEach(x => x.classList.remove('ml-yer')); $$('.ml-dogus').forEach(x => x.classList.remove('ml-dogus'));
+    $$('.ml-saat, .ml-ana, .ml-tutar, .ml-yildiz, .ml-bekle, .ml-ortu, .ml-hesap').forEach(x => x.remove()); $$('.ml-yer').forEach(x => x.classList.remove('ml-yer')); $$('.ml-dogus').forEach(x => x.classList.remove('ml-dogus'));
   }
   ayarDegisti() { if (this.#efektSon !== MilenyumArayuzu.efekt) { this.kapat(); this.ac(); } }
   #efektSon = null;
   /** Dağılım grafiği her çizildiğinde sağına tutarlılık küresi konur (yalnız Milenyum seçiliyken). */
   dagilim(veri) {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
-    const k = new TutarlilikKuresi(veri(), anAnimasyon && MilenyumArayuzu.efekt); yan.querySelector('.ml-tutar')?.remove();
+    const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; this.#yildizKur(v); yan.querySelector('.ml-tutar')?.remove();
     const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
-    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas><p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
+    d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Merkeze yakın nokta ortalamaya yakındır, dışarıdaki nokta uzaktır. %100: bütün noktalar ortalamada. Hareketler yalnız görseldir, sayıları değiştirmez. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
     yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
     const yer = e => { const r = t.getBoundingClientRect(); return k.bul(e.clientX - r.left, e.clientY - r.top); };
     t.onpointermove = e => { if (e.pointerType !== 'mouse') return; k.ustunde = true; t.style.cursor = yer(e) >= 0 ? 'pointer' : ''; }; t.onpointerleave = () => { k.ustunde = false; };
@@ -17868,12 +17971,20 @@ class MilenyumArayuzu extends ProgramArayuzu {
       const kutu = $('#anNoktaDetay'), alt = kutu?.getBoundingClientRect().top - (innerHeight - 260); if (alt > 0) scrollBy({ top: alt, behavior: ML_AZ_HAREKET.matches ? 'auto' : 'smooth' });
     };
   }
-  #tutar = null;
+  #tutar = null; #yildiz = null; #yildizSahne = null;
+  #yildizKur(v) {
+    $$('.ml-yildizlar, .ml-yildiz').forEach(x => x.remove()); const svg = $('#anAnaGrafik svg'); if (!svg) return; const y = this.#yildiz = new DegisimYildizlari(v), d = document.createElement('div'); d.className = 'ml-yildiz'; d.innerHTML = y.html(AN.nokta === 'sinif' ? 'o sınıfın' : AN.nokta === 'sinav' ? 'bütün' : 'o öğrencinin'); $('#anLejant').after(d);
+    d.onclick = e => { const b = e.target.closest('[data-ml-kim]'); if (b) { e.stopPropagation(); this.#odakla(b.dataset.mlKim); } };
+    if (!y.liste.length) return; const t = GrafikEfekti.ortu(svg); t.classList.add('ml-yildizlar'); this.#yildizSahne = new NoronSahne(t, y);
+  }
+  #odakla(kim) { const y = this.#yildiz; y.odak = y.odak === kim ? '' : kim; $$('[data-ml-kim]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mlKim === y.odak)); if (this.#yildizSahne?.tuval.isConnected) NoronDongu.ekle(this.#yildizSahne); }
+  /** Grafikte hareket eden yıldıza tıklandı mı? */
+  tikla(e) { const t = this.#yildizSahne?.tuval; if (!t?.isConnected || !e.isTrusted || !e.target.closest?.('#anAnaGrafik')) return; const r = t.getBoundingClientRect(), kim = this.#yildiz.bul(e.clientX - r.left, e.clientY - r.top, r.width); if (kim) this.#odakla(kim); }
   /** Hareketsiz görünümde seçilen nokta değişince küre bir kez daha çizilir. */
   tutarYenile() { if (this.#tutar?.tuval.isConnected) NoronDongu.ekle(this.#tutar); }
   /** Sayfaya yeni eklenen parçalarda efekt yeri var mı? */
   #yeni(n) {
-    if (n.tagName === 'CANVAS' || n.closest('.ml-ana, .ml-tutar, .rapor, #printArea')) return;
+    if (n.tagName === 'CANVAS' || n.closest('.ml-ana, .ml-tutar, .ml-yildiz, .rapor, #printArea')) return;
     if (n.id === 'panelStats' || n.parentElement?.id === 'panelStats') this.#anaYenile();
     if (!MilenyumArayuzu.efekt) return;
     const y = n.matches('.yukle-panel') ? n : n.querySelector('.yukle-panel'); if (y && !y.querySelector('.ml-bekle')) this.#beklemeKur(y);
@@ -17902,12 +18013,12 @@ class MilenyumArayuzu extends ProgramArayuzu {
   #anaKur() {
     this.#efektSon = MilenyumArayuzu.efekt; const tur = EkranDurumu.al('ml-cekirdek', 'noktasal'), d = this.#ana = document.createElement('section'); d.className = 'ml-ana'; d.setAttribute('aria-label', 'Genel durum');
     d.innerHTML = `<div class="ml-yan"><h2>Kayıtlar</h2><div data-ml="sol"></div></div>
-      <div class="ml-orta"><canvas></canvas><p data-ml="yazi"></p><div class="ml-tur" role="group" aria-label="Nöron görünümü">${MilenyumArayuzu.TURLER.map(([k, ad]) => `<button type="button" data-ml-tur="${k}" class="${k === tur ? 'active' : ''}" aria-pressed="${k === tur}">${ad}</button>`).join('')}</div></div>
+      <div class="ml-orta"><canvas></canvas><p data-ml="yazi"></p><div class="ml-tur" role="group" aria-label="Nöron görünümü">${MilenyumArayuzu.TURLER.map(([k, ad]) => `<button type="button" data-ml-tur="${k}" class="${k === tur ? 'active' : ''}" aria-pressed="${k === tur}">${ad}</button>`).join('')}</div>${MilenyumArayuzu.hareketHtml()}</div>
       <div class="ml-yan"><h2>Sonuçlar</h2><div data-ml="sag"></div></div>
       <div class="ml-konus"><h1></h1><button type="button" class="ml-komut"><span aria-hidden="true">›</span> Öğrenci, sınıf, sınav ya da sayfa arayın</button></div>`;
-    $('#tab-panel').prepend(d); d.querySelector('.ml-komut').onclick = () => $('#btnAra').click();
-    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), NoronKitap[tur](), {});
-    d.querySelector('.ml-tur').onclick = e => { const k = e.target.closest('[data-ml-tur]')?.dataset.mlTur; if (!k) return; EkranDurumu.yaz('ml-cekirdek', k); d.querySelectorAll('[data-ml-tur]').forEach(b => { b.classList.toggle('active', b.dataset.mlTur === k); b.setAttribute('aria-pressed', b.dataset.mlTur === k); }); this.#cekirdek.cizim = NoronKitap[k](); NoronDongu.ekle(this.#cekirdek); };
+    $('#tab-panel').prepend(d); const hk = d.querySelector('.ml-hareket'); if (hk) hk.hidden = tur !== 'noktasal'; d.querySelector('.ml-komut').onclick = () => $('#btnAra').click();
+    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), NoronKitap[tur](), { hareket: MilenyumArayuzu.hareket });
+    d.querySelector('.ml-tur').onclick = e => { const k = e.target.closest('[data-ml-tur]')?.dataset.mlTur; if (!k) return; EkranDurumu.yaz('ml-cekirdek', k); if (hk) hk.hidden = k !== 'noktasal'; d.querySelectorAll('[data-ml-tur]').forEach(b => { b.classList.toggle('active', b.dataset.mlTur === k); b.setAttribute('aria-pressed', b.dataset.mlTur === k); }); this.#cekirdek.cizim = NoronKitap[k](); NoronDongu.ekle(this.#cekirdek); };
     if (veriHazir) this.#anaYenile();
   }
   #anaYenile() {
@@ -17922,7 +18033,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
   }
 }
 { let z = 0; addEventListener('resize', () => { clearTimeout(z); z = setTimeout(() => GrafikEfekti.yenidenYerlestir(), 250); }); }
-{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); document.addEventListener('click', () => m.tutarYenile()); Arayuzler.kaydol(m); }
+{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); document.addEventListener('click', e => { const h = e.target.closest?.('[data-ml-hareket]'); if (h) m.hareketSec(h.dataset.mlHareket); m.tikla(e); m.tutarYenile(); }); Arayuzler.kaydol(m); }
 
 </script>
 </body>

@@ -845,7 +845,9 @@ function anDagilimCiz(kap) {
   if (kap.id === 'anAnaGrafik') document.dispatchEvent(new CustomEvent('kt-dagilim', { detail: () => {
     const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, anPuan(sinavPuan(k.s, k.o, AN.islenme))?.n || 1)));
     const ort = new Map(sinavOrt.map(o => [o.s.id, o.v]));
-    return { noktalar: noktalar.map(n => ({ dg: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
+    const donem = new Map(sinavOrt.map(o => [o.s.id, donemAnahtar(o.s)]));
+    return { W, H, secili: secili || '', adBul: kim => mod === 'ogrenci' ? adSoyad(ogrenciBul(kim) || {}) : mod === 'sinif' ? sinifEtiket(sinifBul(kim)) : 'Sınav ortalaması',
+      noktalar: noktalar.map(n => ({ kim: n.oid || n.cid || '*', donem: donem.get(n.sid), t: n.t, px: x(n.t) + kay(n), py: y(n.v), dg: `${n.sid}|${n.oid || ''}|${n.cid || ''}`, sid: n.sid, v: n.v, tam: soru.get(n.sid) || 100, ort: ort.get(n.sid), renk: secili && n.oid === AN.ogr ? 'var(--g-2)' : renk.get(n.grup), soluk: !!secili && n.oid !== AN.ogr })) };
   } }));
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];

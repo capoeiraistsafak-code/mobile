@@ -24,6 +24,8 @@ Yeni arayüz: `ProgramArayuzu` sınıfından türetilir, `Arayuzler.kaydol(...)`
 Milenyum stilleri `@media screen` içindedir; raporlar ve yazdırma iki arayüzde aynıdır.
 Efektler tek döngüde (`NoronDongu`, en çok 30 kare/sn) çizilir; görünmeyen sahne çizilmez, "az hareket" isteyen cihazda duran resim olur.
 Dağılım tutarlılığı küresi göstergedir: grafik `kt-dagilim` olayıyla noktalarını verir, `TutarlilikKuresi` aynı sayı ve renkte çizer.
+Dağılım grafiğindeki yıldızlar (`DegisimYildizlari`): yeşil en çok yükselen, sarı en az değişen, kırmızı en çok düşen; hesap öğrenci tablosundaki Değişim ile aynıdır.
+Küre hareketleri (`KureHareketi`): karışık (rastgele), dalga, kalp atışı, dünya. Grafikteki kürede bütün noktalara birlikte uygulanır, sayıları değiştirmez.
 Milenyum yazı tipi: Chakra Petch (SIL Open Font License 1.1).
 
 ## Yeni iş eklerken
