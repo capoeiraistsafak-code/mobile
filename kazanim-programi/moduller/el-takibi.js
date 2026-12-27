@@ -1,6 +1,6 @@
 /* Kritik Kazanım Takip · Kamerayla el takibi (Giriş Efekti için)
  * İşaret parmağı noktalı küreyi yönlendirir. Bitişik iki parmakta (işaret ve orta) ışık yerinde kalır, yalnız noktalar parmakları izler; el yumruk yapılıp yeniden açılınca
- * ya da üçlü işaret (baş, işaret ve küçük parmak açık; orta ve yüzük kapalı) yarım saniye tutulunca sayfa kurulmaya başlar.
+ * sayfa kurulmaya başlar. Açık el, yumruk ve üçlü işaret (baş, işaret ve küçük parmak açık) noktaları halka, girdap ve yağmur yapar.
  * Kurt işaretinde küre dalgalanır, rock işaretinde ritimle zıplar. Baş ve işaret parmağı birleştirilince küre tutulur, elle çekilir, bırakılınca orada kalır.
  * Görüntü cihazdan çıkmaz, kaydedilmez; kamera yalnız bekleme sırasında açıktır. El tanıma arka çekirdekte çalışır, animasyonu yavaşlatmaz.
  * El tanıma kütüphanesi: MediaPipe Tasks Vision (Apache License 2.0), vendor/el-tanima/.
@@ -10,7 +10,7 @@
 /** Elin 21 noktasından hareketi anlar. Kamera ve ekran bilmez, yalnız hesap yapar. */
 /** El noktalarından (21 nokta) hareketi çıkarır. Uzunluklar avuç boyuna oranlanır: elin kameraya uzaklığı sonucu değiştirmez. */
 class ElHareketi {
-  #yumruk = 0; #yumrukSon = -1e9; #acik = 0; #iki = false; #uclu = 0; #ucluSon = 0; #ad = ''; #adSay = 0; #isaret = ''; #isaretSon = -1e9;
+  #yumruk = 0; #yumrukSon = -1e9; #acik = 0; #iki = false; #ad = ''; #adSay = 0; #isaret = ''; #isaretSon = -1e9;
   #tut = null; #tutSay = 0; #son = [.5, .5]; #birak = null; #nokta = null; #tek = 0;   // #tut: tutma başladığında elin ve kürenin yeri · #son: ışığın son yeri · #nokta: ışıktan ayrılan noktaların yeri (iki parmak) · #birak: bırakıldığı yer
   static #olc(n, oran) { const u = (a, b) => Math.hypot((n[a][0] - n[b][0]) * oran, n[a][1] - n[b][1]), avuc = Math.max(1e-6, u(0, 9)); return (a, b) => u(a, b) / avuc; }
   /** Uzatılmış parmak: ucu bileğe, orta ekleminden belirgin uzaktır. Sıra: işaret, orta, yüzük, küçük. Baş parmağa ayrıca bakılır. */
@@ -30,16 +30,16 @@ class ElHareketi {
   /** Baş ve işaret parmağının uçları birleşik, öbür üç parmak açık: tutma. Gerçek elde ölçülen aralık: birleşikken 0,03–0,24, ayrıkken 0,33 ve üstü */
   #tutuyor(u, p) { return p[1] > 1.08 && p[2] > 1.08 && p[3] > 1.08 && u(4, 8) < (this.#tut ? .31 : .27); }
   /** n: [[x, y] × 21] (0–1, kamera yönünde) ya da null · oran: görüntünün eni / boyu · z: ms.
-   *  yer: ekranda 0–1 (aynadaki gibi), null: ortaya döner · nokta: noktalar ışıktan ayrı buraya gider · basla: sayfa kurulsun · isaret: 'kurt' | 'rock' | '' · tut: baş ve işaret parmağı birleşik · el: ikisinin ortası (0–1, aynadaki gibi) */
+   *  yer: ekranda 0–1 (aynadaki gibi), null: ortaya döner · nokta: noktalar ışıktan ayrı buraya gider · basla: sayfa kurulsun · isaret: 'kurt' | 'rock' | 'uclu' | 'acik' | 'yumruk' | '' · tut: baş ve işaret parmağı birleşik · el: ikisinin ortası (0–1, aynadaki gibi) */
   isle(n, oran, z) {
-    if (!n) { this.#yumruk = this.#acik = this.#uclu = this.#adSay = this.#tutSay = 0; this.#iki = false; this.#nokta = null; if (this.#tut) { this.#tut = null; this.#birak = this.#son; } if (!this.#birak) this.#son = [.5, .5]; return { yer: this.#birak, nokta: null, el: null, basla: false, isaret: '', tut: false }; }
+    if (!n) { this.#yumruk = this.#acik = this.#adSay = this.#tutSay = 0; this.#iki = false; this.#nokta = null; if (this.#tut) { this.#tut = null; this.#birak = this.#son; } if (!this.#birak) this.#son = [.5, .5]; return { yer: this.#birak, nokta: null, el: null, basla: false, isaret: '', tut: false }; }
     const u = ElHareketi.#olc(n, oran), p = ElHareketi.parmaklar(n, oran), yumruk = p.every(x => x < 1.02), acik = p.every(x => x > 1.12);
     this.#yumruk = yumruk ? this.#yumruk + 1 : 0; if (this.#yumruk >= 3) this.#yumrukSon = z;   // bir iki karelik yanlış okuma yumruk sayılmaz
     this.#acik = acik ? this.#acik + 1 : 0;
     const boynuz = ElHareketi.boynuz(n, oran, p); this.#adSay = boynuz && boynuz === this.#ad ? this.#adSay + 1 : 1; this.#ad = boynuz;
-    if ((boynuz === 'kurt' || boynuz === 'rock') && this.#adSay >= 3) { this.#isaret = boynuz; this.#isaretSon = z; } else if (z - this.#isaretSon > 250) this.#isaret = '';
-    if (boynuz === 'uclu') { this.#uclu ||= z; this.#ucluSon = z; } else if (z - this.#ucluSon > 150) this.#uclu = 0;   // tek tük kaçan kare işareti bozmaz
-    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500 || !!this.#uclu && this.#ucluSon - this.#uclu >= 500;
+    const ad = this.#yumruk >= 3 ? 'yumruk' : this.#acik >= 4 && z - this.#yumrukSon > 1500 ? 'acik' : this.#adSay >= 3 ? boynuz : '';
+    if (ad) { this.#isaret = ad; this.#isaretSon = z; } else if (z - this.#isaretSon > 250) this.#isaret = '';
+    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500;
     const sinir = v => Math.max(.04, Math.min(.96, v)), yer = (...l) => [sinir(.5 - (l.reduce((t, i) => t + n[i][0], 0) / l.length - .5) * 1.5), sinir(.5 + (l.reduce((t, i) => t + n[i][1], 0) / l.length - .5) * 1.5)];   // görüntünün kenarına uzanmadan ekranın kenarına varılır
     this.#iki = this.#bitisik(u, p); let y = null;
     // Tut, çek, bırak: küre elin gittiği kadar gider, uçlar ayrılınca olduğu yerde kalır
@@ -48,9 +48,9 @@ class ElHareketi {
     else if (this.#tut) { this.#tut = null; this.#birak = this.#son; }
     if (this.#iki && !this.#tutSay) this.#nokta = yer(8, 12);
     const tekParmak = !this.#iki && !boynuz && p[0] > 1.05 && !(p[1] > 1.05 && p[2] > 1.05); this.#tek = tekParmak ? this.#tek + 1 : 0;
-    if (this.#nokta && (this.#tut || boynuz && this.#adSay >= 3 || this.#tek >= 8)) this.#nokta = null;   // el kapanırken bir an tek parmak görünür: ışık yerinden oynamasın
+    if (this.#nokta && (this.#tut || boynuz && this.#adSay >= 3 || this.#tek >= 8 || this.#acik >= 8)) this.#nokta = null;   // el kapanırken bir an tek parmak görünür: ışık yerinden oynamasın
     if (!this.#nokta && !this.#tut && !this.#tutSay && !yumruk) {
-      if (boynuz) y = yer(8, 20); else if (tekParmak) y = yer(8);   // açık el küreyi çekmez
+      if (boynuz === 'uclu') y = this.#son; else if (boynuz) y = yer(8, 20); else if (tekParmak) y = yer(8);   // açık el küreyi çekmez
       if (y) this.#birak = null;
     }
     if (y) this.#son = y; else if (yumruk || acik || this.#tutSay || this.#nokta) y = this.#son; else y = this.#birak;
