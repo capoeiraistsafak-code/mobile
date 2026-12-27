@@ -60,10 +60,10 @@ class ElHareketi {
 
 class ElTakibi {
   static #VERI = ['kutuphane', 'yukleyici', 'cekirdek', 'model'];
-  static get var() { return !!document.getElementById('elVeri-model') && typeof DecompressionStream === 'function' && typeof Worker === 'function'; }
+  static get var() { return (!!window.KT_WEB || !!document.getElementById('elVeri-model')) && typeof DecompressionStream === 'function' && typeof Worker === 'function'; }
   static get kameraVar() { return !!navigator.mediaDevices?.getUserMedia; }
   static #KOD = `let el = null;
-const ac = async (b, tur) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type: tur }); };
+const ac = async (b, tur) => { let u = b; if (typeof b === 'string') { const s = atob(b); u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); } return new Blob([await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type: tur }); };
 onmessage = async e => {
   const d = e.data;
   try {
@@ -75,11 +75,13 @@ onmessage = async e => {
     } else { const s = el.detectForVideo(d.kare, d.z); d.kare.close(); postMessage({ el: s.landmarks[0] ? s.landmarks[0].map(p => [p.x, p.y]) : null, z: d.z }); }
   } catch (h) { postMessage({ hata: String(h && h.message || h) }); }
 };`;
+  /** İnternet sürümünde el tanıma verisi yalnız kamera açılınca indirilir; tek dosyada sayfanın sonunda durur. */
+  static #veriAl() { return Promise.all(this.#VERI.map(async x => { const e = document.getElementById('elVeri-' + x); if (e) return e.textContent; const r = await fetch(`vendor/el-tanima/${x}.gz`); if (!r.ok) throw new Error('el verisi'); return r.arrayBuffer(); })); }
   /** Kamera hatasının anlaşılır karşılığı */
   static hataMetni(h) { return !this.kameraVar ? 'Program dosyadan açıldığı için bu tarayıcı kameraya izin vermiyor.' : ['NotAllowedError', 'NotSupportedError', 'SecurityError'].includes(h?.name) ? 'Kamera izni verilmedi.' : h?.name === 'NotFoundError' ? 'Bu cihazda kamera bulunamadı.' : h?.name === 'NotReadableError' ? 'Kamera başka bir programda açık.' : 'Kamera açılamadı.'; }
   static async #iste() {
     if (!this.kameraVar) throw new Error('kamera yok');
-    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }); }
+    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } }); }
     catch (h) { if (h.name === 'NotAllowedError' || h.name === 'NotFoundError') throw h; return navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }   // istenen boyutu vermeyen kamerada ne varsa o kullanılır
   }
   /** Ayarlar'da açılırken: izin sorulur, kamera hemen kapatılır. Sorun varsa açıklaması, yoksa '' döner. */
@@ -97,7 +99,7 @@ onmessage = async e => {
     k.innerHTML = l.map((y, i) => i === l.length - 1 ? `<small>${esc(y)}</small>` : i ? `<p>${esc(y)}</p>` : `<b>${esc(y)}</b>`).join(''); k.dataset.durum = h ? 'hata' : 'tamam'; k.hidden = false;
   }
 
-  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true; #gordu = 0; #sonKare = 0;
+  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true; #gordu = 0; #sonKare = 0; #dinlen = 0;
   /** bilgi: { yer([x, y] | null, noktaların ayrı yeri | null), isaret('kurt' | 'rock' | '', tutuluyor mu), el([x, y] | null, tutuluyor mu), tasarruf: el görünmezken seyrek bak, basla(), durum('hazir' | 'hata', açıklama) } */
   constructor(bilgi) { this.#bilgi = bilgi; this.#ac().catch(h => this.#hata(ElTakibi.hataMetni(h))); }
   #hata(metin) { if (this.#kapali) return; this.kapat(); this.#bilgi.durum('hata', metin); }
@@ -109,14 +111,15 @@ onmessage = async e => {
     w.onerror = () => this.#hata('El tanıma bu cihazda çalışmadı.');
     w.onmessage = e => {
       if (this.#kapali) return; const d = e.data; if (d.hata) return this.#hata('El tanıma bu cihazda çalışmadı.'); this.#mesgul = false;
-      if (d.hazir) { URL.revokeObjectURL(adres); this.#bilgi.durum('hazir'); this.#zaman = setInterval(() => this.#kare(), 33); return; }
+      if (d.hazir) { URL.revokeObjectURL(adres); this.#bilgi.durum('hazir'); this.#zaman = setInterval(() => this.#kare(), 16); return; }
+      const simdi = performance.now(), sure = simdi - d.z; this.#dinlen = Math.max(d.z + 40, simdi + (sure > 25 ? sure * .7 : 0));   // tanıma uzun sürüyorsa araya nefes payı girer: tablet ısınmaz, ekran takılmaz
       const s = this.#hareket.isle(d.el, v.videoWidth / v.videoHeight || 4 / 3, d.z); if (s.basla) return this.#bilgi.basla(); this.#bilgi.isaret?.(s.isaret, s.tut); this.#bilgi.el?.(s.el, s.tut); if (d.el) this.#gordu = d.z; if (!s.yumruk) this.#bilgi.yer(s.yer, s.nokta);   // yumrukta küre olduğu yerde bekler
     };
-    w.postMessage({ veri: ElTakibi.#VERI.map(x => document.getElementById('elVeri-' + x).textContent) });
+    const veri = await ElTakibi.#veriAl(); if (!this.#kapali) w.postMessage({ veri }, veri.filter(x => typeof x !== 'string'));
   }
   /** Bir kare bitmeden yenisi gönderilmez: yavaş cihazda kuyruk oluşmaz. */
   async #kare() {
-    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; const z = performance.now(); if (this.#bilgi.tasarruf && z - this.#gordu > 2000 && z - this.#sonKare < 200) return; this.#sonKare = z; this.#mesgul = true;
+    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; const z = performance.now(); if (z < this.#dinlen) return; if (this.#bilgi.tasarruf && z - this.#gordu > 2000 && z - this.#sonKare < 200) return; this.#sonKare = z; this.#mesgul = true;
     try { const k = await createImageBitmap(v); if (this.#kapali) return k.close(); this.#isci.postMessage({ kare: k, z }, [k]); } catch (h) { this.#mesgul = false; }
   }
   kapat() { this.#kapali = true; clearInterval(this.#zaman); this.#akis?.getTracks().forEach(t => t.stop()); if (this.#video) this.#video.srcObject = null; this.#isci?.terminate(); this.#akis = this.#isci = null; }

@@ -157,38 +157,71 @@ const ML_AZ_HAREKET = matchMedia('(prefers-reduced-motion: reduce)');
 /** Bütün canlı sahnelerin tek döngüsü: saniyede en çok 30 kare; görünmeyen, gizli ya da kaldırılmış sahne çizilmez. */
 const NoronDongu = new class {
   #sahneler = new Set(); #raf = 0; #son = 0;
+  get ortulu() { return typeof GirisSahnesi !== 'undefined' && GirisSahnesi.acik; }   // Giriş Efekti sayfayı örterken alttaki sahneler çok seyrek çizilir
   #gor = new IntersectionObserver(l => l.forEach(e => { if (e.target._sahne) e.target._sahne.gorunur = e.isIntersecting; }));
   ekle(s) { this.#sahneler.add(s); s.tuval._sahne = s; this.#gor.observe(s.tuval); this.uyan(); return s; }
-  cikar(s) { this.#sahneler.delete(s); this.#gor.unobserve(s.tuval); s.tuval._sahne = null; }
-  hepsiniKapat() { [...this.#sahneler].forEach(s => { this.cikar(s); s.tuval.remove(); }); }
+  cikar(s) { this.#sahneler.delete(s); this.#gor.unobserve(s.tuval); s.tuval._sahne = null; if (!s.tuval.isConnected) s.birak(); }
+  hepsiniKapat() { [...this.#sahneler].forEach(s => { this.cikar(s); s.tuval.remove(); s.birak(); }); }
   get sayi() { return this.#sahneler.size; }
   uyan() { if (!this.#raf && this.#sahneler.size) this.#raf = requestAnimationFrame(this.#tur); }
   #tur = t => {
     this.#raf = 0; const dt = Math.min(.08, (t - this.#son) / 1000);
-    if (t - this.#son >= 31) { this.#son = t; for (const s of [...this.#sahneler]) { if (!s.tuval.isConnected) this.cikar(s); else if (s.gorunur && s.kare(dt) === false) this.cikar(s); } }
+    if (t - this.#son >= (this.ortulu ? 500 : 31)) { this.#son = t; for (const s of [...this.#sahneler]) { if (!s.tuval.isConnected) this.cikar(s); else if (s.gorunur && s.kare(dt) === false) this.cikar(s); } }
     if (this.#sahneler.size && !document.hidden) this.#raf = requestAnimationFrame(this.#tur);
   };
 }();
 document.addEventListener('visibilitychange', () => NoronDongu.uyan());
 
-/** Bir tuval üzerinde sürekli çizilen efekt. */
+/** Sahneleri arka çekirdekte çizer. Zamanı ana sayfa verir: görünmeyen sahne çizilmez; biten kare bildirilmeden yenisi istenmez, kuyruk oluşmaz. */
+const ArkaCizer = new class {
+  #isci; #no = 0; #sahne = new Map();
+  #ac() {
+    if (this.#isci !== undefined) return this.#isci; this.#isci = null; if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || !HTMLCanvasElement.prototype.transferControlToOffscreen) return null;
+    try {
+      const kod = `const K = (${noronCizimleri.toString()})(), L = new Map(); onmessage = e => { const m = e.data; if (m.sil) return void L.delete(m.no); if (m.tuval) return void L.set(m.no, { t: m.tuval, z: K[m.tur](...m.arg) }); const s = L.get(m.no); if (!s) return;
+        const { t, z } = s, c = t.getContext('2d'), a = Math.round(m.W * m.d), b = Math.round(m.H * m.d); if (t.width !== a || t.height !== b) { t.width = a; t.height = b; } c.setTransform(m.d, 0, 0, m.d, 0, 0); if (m.seyrek) z.seyrek = m.seyrek;
+        for (let i = m.az ? 40 : 1; i > 0; i--) { c.clearRect(0, 0, m.W, m.H); z.ciz(c, m.W, m.H, m.az ? .05 : m.dt, m.durum); } postMessage(m.no); };`;
+      const adres = URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })); this.#isci = new Worker(adres);
+      this.#isci.onmessage = e => { URL.revokeObjectURL(adres); const f = this.#sahne.get(e.data); if (f) f.bitti(); };
+      this.#isci.onerror = () => { this.#isci?.terminate(); this.#isci = null; const l = [...this.#sahne.values()]; this.#sahne.clear(); l.forEach(f => f.dustu()); };
+    } catch (h) { this.#isci = null; }
+    return this.#isci;
+  }
+  /** Sahneyi arkaya verir; olmazsa 0 döner. */
+  ekle(tuval, tur, arg, bilgi) { const w = this.#ac(); if (!w) return 0; try { const t = tuval.transferControlToOffscreen(), no = ++this.#no; this.#sahne.set(no, bilgi); w.postMessage({ no, tuval: t, tur, arg }, [t]); return no; } catch (h) { return 0; } }
+  ciz(m) { this.#isci?.postMessage(m); }
+  sil(no) { if (this.#sahne.delete(no)) this.#isci?.postMessage({ no, sil: 1 }); }
+}();
+
+/** Bir tuval üzerinde sürekli çizilen efekt. arka: { tur, arg } verilirse NoronKitap'taki o çizim arka çekirdekte yapılır, olmazsa burada. */
 class NoronSahne {
-  gorunur = true; #cizim; #durum; #ort = .033; #kare = 0;
-  constructor(tuval, cizim, durum = {}) { this.tuval = tuval; this.#cizim = cizim; this.#durum = durum; tuval.setAttribute('aria-hidden', 'true'); NoronDongu.ekle(this); }
+  gorunur = true; #cizim; #durum; #ort = .033; #kare = 0; #net = 1.5; #no = 0; #mesgul = false; #birik = 0; #seyrek = 1;
+  constructor(tuval, cizim, durum = {}, arka = null) {
+    this.tuval = tuval; this.#durum = durum; tuval.setAttribute('aria-hidden', 'true');
+    if (arka) { this.#no = ArkaCizer.ekle(tuval, arka.tur, arka.arg || [], { bitti: () => { this.#mesgul = false; }, dustu: () => { this.#no = 0; const y = tuval.cloneNode(); NoronDongu.cikar(this); if (!tuval.isConnected) return; tuval.replaceWith(y); this.tuval = y; this.#cizim = NoronKitap[arka.tur](...(arka.arg || [])); NoronDongu.ekle(this); } }); if (this.#no) tuval.dataset.arka = '1'; else cizim = NoronKitap[arka.tur](...(arka.arg || [])); }
+    this.#cizim = cizim; NoronDongu.ekle(this);
+  }
+  birak() { if (this.#no) ArkaCizer.sil(this.#no); }
+  #arkadaCiz(W, H, dt) {
+    const az = ML_AZ_HAREKET.matches || !MilenyumArayuzu.efekt; this.#birik += dt; if (this.#mesgul) return true; const g = Math.min(.12, this.#birik); this.#birik = 0; this.#mesgul = true;
+    if (!NoronDongu.ortulu) { this.#ort += (g - this.#ort) * .08; if (++this.#kare > 40 && this.#ort > .05 && (this.#net > 1 || this.#seyrek < 4)) { if (this.#net > 1) this.#net = 1; else this.#seyrek++; this.#kare = 0; this.#ort = .033; } }
+    ArkaCizer.ciz({ no: this.#no, W, H, d: Math.min(this.#net, devicePixelRatio || 1), dt: g, az, seyrek: this.#seyrek, durum: this.#durum }); return !az;
+  }
   set cizim(c) { this.#cizim = c; }
   get cizim() { return this.#cizim; }
   durum(d) { Object.assign(this.#durum, d); NoronDongu.uyan(); }
   kare(dt) {
-    const t = this.tuval, W = t.clientWidth, H = t.clientHeight; if (!W || !H) return true;
-    const d = Math.min(2, devicePixelRatio || 1), c = t.getContext('2d');
+    const t = this.tuval, W = t.clientWidth, H = t.clientHeight; if (!W || !H) return true; if (this.#no) return this.#arkadaCiz(W, H, dt);
+    const d = Math.min(this.#net, devicePixelRatio || 1), c = t.getContext('2d');
     if (t.width !== Math.round(W * d) || t.height !== Math.round(H * d)) { t.width = Math.round(W * d); t.height = Math.round(H * d); }
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
     const az = ML_AZ_HAREKET.matches || !MilenyumArayuzu.efekt;
     if (az && this.#cizim.tekKare) this.#cizim.ciz(c, W, H, 0, this.#durum);
     else if (az) for (let i = 0; i < 40; i++) { c.clearRect(0, 0, W, H); this.#cizim.ciz(c, W, H, .05, this.#durum); }
     else this.#cizim.ciz(c, W, H, dt, this.#durum);
-    // Yavaş cihaz: saniyede 18 karenin altına düşerse nokta sayısı azaltılır
-    this.#ort += (dt - this.#ort) * .08; if (++this.#kare > 40 && this.#ort > 1 / 18 && this.#cizim.seyrek < 4) { this.#cizim.seyrek++; this.#kare = 0; this.#ort = .033; }
+    // Yavaş cihaz: saniyede 20 karenin altına düşerse önce çözünürlük, sonra nokta sayısı azaltılır
+    if (NoronDongu.ortulu) return !az;
+    this.#ort += (dt - this.#ort) * .08; if (++this.#kare > 40 && this.#ort > 1 / 20 && (this.#net > 1 || this.#cizim.seyrek < 4)) { if (this.#net > 1) this.#net = 1; else this.#cizim.seyrek++; this.#kare = 0; this.#ort = .033; }
     return !az;   // hareket istemeyene tek, duran görüntü
   }
 }
@@ -477,7 +510,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
     if (!MilenyumArayuzu.efekt) return;
     const y = n.matches('.yukle-panel') ? n : n.querySelector('.yukle-panel'); if (y && !y.querySelector('.ml-bekle')) this.#beklemeKur(y);
     if (!n.closest('main') && n !== document.body) return;
-    n.querySelectorAll('[data-cevap] > p.muted').forEach(p => { if (!p.previousElementSibling) { const c = document.createElement('canvas'); c.className = 'ml-hesap'; p.before(c); new NoronSahne(c, NoronKitap.noktasal(500), {}); } });
+    n.querySelectorAll('[data-cevap] > p.muted').forEach(p => { if (!p.previousElementSibling) { const c = document.createElement('canvas'); c.className = 'ml-hesap'; p.before(c); new NoronSahne(c, null, {}, { tur: 'noktasal', arg: [500] }); } });
     const g = [...(n.matches('svg, .sis-grafik') ? [n] : []), ...n.querySelectorAll('main svg[viewBox], svg[viewBox], .sis-grafik')];
     g.forEach(x => { const s = x.matches('.sis-grafik') ? x.querySelector('svg') || x : x; if (s.closest('main') && !s.closest('button, summary, nav, .rapor')) this.#kuyruk.add(s); });
     if (this.#kuyruk.size && !this.#raf) this.#raf = requestAnimationFrame(() => { this.#raf = 0; const l = [...this.#kuyruk].filter(s => s.isConnected).slice(0, 14); this.#kuyruk.clear(); l.forEach(s => GrafikEfekti.isle(s)); });
@@ -488,7 +521,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
     yaz(); this.#saat = setInterval(yaz, 5000);
   }
   #kilitKur() {
-    if (!MilenyumArayuzu.efekt) return; const k = $('#kilit'), c = document.createElement('canvas'); c.className = 'ml-ortu ml-kilit'; k.prepend(c); this.#kilit = new NoronSahne(c, NoronKitap.yapay(), {});
+    if (!MilenyumArayuzu.efekt) return; const k = $('#kilit'), c = document.createElement('canvas'); c.className = 'ml-ortu ml-kilit'; k.prepend(c); this.#kilit = new NoronSahne(c, null, {}, { tur: 'yapay' });
   }
   #beklemeKur(y) {
     this.#bekleme?.kapat(); const d = document.createElement('div'); d.className = 'ml-bekle'; d.innerHTML = '<canvas></canvas><p aria-hidden="true"><span>Hücresel nöron</span><span>Yapay zekâ nöronu</span><span>Noktasal nöron</span></p>';
@@ -505,7 +538,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
       <div class="ml-yan"><h2>Sonuçlar</h2><div data-ml="sag"></div></div>
       <div class="ml-konus"><h1></h1><button type="button" class="ml-komut"><span aria-hidden="true">›</span> Öğrenci, sınıf, sınav ya da sayfa arayın</button></div>`;
     $('#tab-panel').prepend(d); d.querySelector('.ml-komut').onclick = () => $('#btnAra').click();
-    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), NoronKitap.noktasal(), { hareket: MilenyumArayuzu.hareket });
+    this.#cekirdek = new NoronSahne(d.querySelector('canvas'), null, { hareket: MilenyumArayuzu.hareket }, { tur: 'noktasal' });
     if (veriHazir) this.#anaYenile();
   }
   #anaYenile() {

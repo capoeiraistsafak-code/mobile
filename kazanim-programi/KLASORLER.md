@@ -31,3 +31,13 @@ Milenyum yazı tipi: Chakra Petch (SIL Open Font License 1.1).
 ## Yeni iş eklerken
 
 Ekranı 50 ms'den uzun tutuyor ve sayfaya dokunmuyorsa `ArkaIsci`'ye, dokunuyorsa `ParcaliIs`'e verilir (`sistem/00-is-bolumu.js`).
+
+Sürekli çizilen efektler arka çekirdektedir: `ArkaCizer` (küreler, `moduller/milenyum.js`) ve `GirisCizici` (Giriş Efekti). Cihaz yetişemezse çözünürlük ve nokta sayısı kendiliğinden azalır.
+
+## Çıktılar
+
+| Dosya | Nerede kullanılır |
+|---|---|
+| `KritikKazanımTakip.html` | Tek dosya; bilgisayarda çift tıklayıp açılır, internetsiz çalışır. |
+| `tablet.html` | İnternet adresinden açılan hafif sürüm (`python3 build.py --gizli` üretir; `vendor/` klasörüyle birlikte durur). |
+| APK | Android tablet uygulaması: `android/apk.sh`. İmza anahtarı depoya konmaz. |

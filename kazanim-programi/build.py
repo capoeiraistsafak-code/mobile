@@ -16,6 +16,7 @@
 """index.html + style.css + kaynak/ + sistem/ + moduller/ -> tek dosya.
   python3 build.py              -> KritikKazanımTakip.html (çevrimdışı, kütüphane içinde)
   python3 build.py --gizli      -> KritikKazanımTakip.html, kod okunamaz (terser ile gizlenir)
+                                   + tablet.html: internet adresinden açılan hafif sürüm (kütüphane ve el tanıma verisi vendor/ klasöründen, gerekince iner)
   python3 build.py --artifact X -> Claude'da yayın için sayfa (kütüphane cdnjs'den)
 """
 import sys, re, subprocess, tempfile, os
@@ -73,6 +74,9 @@ if '--artifact' in sys.argv:
             + '\n'.join(fontlar) + '\n<style>\n' + css + '\n</style>\n' + body)
     open(out, 'w', encoding='utf-8').write(page)
 else:
+    if '--gizli' in sys.argv:
+        w = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>').replace('<script src="vendor/xlsx.full.min.js"></script>', '<script async src="vendor/xlsx.full.min.js"></script>')
+        open('tablet.html', 'w', encoding='utf-8').write(w.replace(KOD_YERI, '<script>window.KT_WEB = true;\n' + js + '\n</script>'))
     x = open('vendor/xlsx.full.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
     h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script id="xlsxGom">' + x + '</script>')
