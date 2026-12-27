@@ -2860,7 +2860,9 @@ function startMission(M) {
   $('ovGo').onclick = () => { SFX.start(); closeOverlay(); next(); };
 }
 /** Görev adı üst bantta tam görünsün: gerekirse iki satıra iner, yazı küçülür */
-function baslikSigdir() { const e = $('tTitle'); for (let f = 40; f >= (EKRAN.duzen === 'genis' ? 24 : 18); f -= 2) { e.style.fontSize = f + 'px'; if (e.scrollHeight <= (EKRAN.duzen === 'genis' ? 88 : 80) && e.scrollHeight <= e.clientHeight + 2 && e.scrollWidth <= e.clientWidth + 1) break; } }
+function baslikSigdir() { const e = $('tTitle'); for (let f = 40; f >= (EKRAN.duzen === 'genis' ? 24 : 18); f -= 2) { e.style.fontSize = f + 'px'; if (e.scrollHeight <= (EKRAN.duzen === 'genis' ? 88 : 80) && e.scrollHeight <= e.clientHeight + 3 && e.scrollWidth <= e.clientWidth + 1) break; } }
+/* üst bandın düğmeleri görünüp gizlenince başlığa kalan yer değişir: yazı yeniden sığdırılır */
+{ let en = 0; new ResizeObserver(() => { const w = $('tTitle').parentNode.clientWidth - [...$('tTitle').parentNode.children].reduce((t, c) => t + (c.id === 'tTitle' || c.id === 'tTask' ? 0 : c.offsetWidth), 0); if (w !== en) { en = w; baslikSigdir(); } }).observe($('tTitle')); }
 function overlay(html) { $('ov').innerHTML = `<div class="ov-k">${html}</div>`; $('ov').classList.remove('hide'); }
 function closeOverlay() { $('ov').classList.add('hide'); }
 
