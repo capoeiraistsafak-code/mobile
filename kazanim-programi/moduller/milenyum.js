@@ -176,34 +176,36 @@ document.addEventListener('visibilitychange', () => NoronDongu.uyan());
 const ArkaCizer = new class {
   #isci; #no = 0; #sahne = new Map();
   #ac() {
-    if (this.#isci !== undefined) return this.#isci; this.#isci = null; if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || !HTMLCanvasElement.prototype.transferControlToOffscreen) return null;
+    if (this.#isci !== undefined) return this.#isci; this.#isci = null; if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || typeof ImageBitmapRenderingContext !== 'function') return null;
     try {
-      const kod = `const K = (${noronCizimleri.toString()})(), L = new Map(); onmessage = e => { const m = e.data; if (m.sil) return void L.delete(m.no); if (m.tuval) return void L.set(m.no, { t: m.tuval, z: K[m.tur](...m.arg) }); const s = L.get(m.no); if (!s) return;
+      const kod = `const K = (${noronCizimleri.toString()})(), L = new Map(); onmessage = e => { const m = e.data; if (m.sil) return void L.delete(m.no); if (m.tur) return void L.set(m.no, { t: new OffscreenCanvas(1, 1), z: K[m.tur](...m.arg) }); const s = L.get(m.no); if (!s) return;
         const { t, z } = s, c = t.getContext('2d'), a = Math.round(m.W * m.d), b = Math.round(m.H * m.d); if (t.width !== a || t.height !== b) { t.width = a; t.height = b; } c.setTransform(m.d, 0, 0, m.d, 0, 0); if (m.seyrek) z.seyrek = m.seyrek;
-        for (let i = m.az ? 40 : 1; i > 0; i--) { c.clearRect(0, 0, m.W, m.H); z.ciz(c, m.W, m.H, m.az ? .05 : m.dt, m.durum); } postMessage(m.no); };`;
+        for (let i = m.az ? 40 : 1; i > 0; i--) { c.clearRect(0, 0, m.W, m.H); z.ciz(c, m.W, m.H, m.az ? .05 : m.dt, m.durum); } const r = t.transferToImageBitmap(); postMessage([m.no, r], [r]); };`;
       const adres = URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })); this.#isci = new Worker(adres);
-      this.#isci.onmessage = e => { URL.revokeObjectURL(adres); const f = this.#sahne.get(e.data); if (f) f.bitti(); };
-      this.#isci.onerror = () => { this.#isci?.terminate(); this.#isci = null; const l = [...this.#sahne.values()]; this.#sahne.clear(); l.forEach(f => f.dustu()); };
+      this.#isci.onmessage = e => { URL.revokeObjectURL(adres); const [no, r] = e.data, f = this.#sahne.get(no); if (f) f.bitti(r); else r.close(); };
+      this.#isci.onerror = () => this.dustu();
     } catch (h) { this.#isci = null; }
     return this.#isci;
   }
+  /** Arka çekirdek çalışmıyor: sahneler ana çekirdekte sürer. */
+  dustu() { this.#isci?.terminate(); this.#isci = null; const l = [...this.#sahne.values()]; this.#sahne.clear(); l.forEach(f => f.dustu()); }
   /** Sahneyi arkaya verir; olmazsa 0 döner. */
-  ekle(tuval, tur, arg, bilgi) { const w = this.#ac(); if (!w) return 0; try { const t = tuval.transferControlToOffscreen(), no = ++this.#no; this.#sahne.set(no, bilgi); w.postMessage({ no, tuval: t, tur, arg }, [t]); return no; } catch (h) { return 0; } }
+  ekle(tur, arg, bilgi) { const w = this.#ac(); if (!w) return 0; const no = ++this.#no; this.#sahne.set(no, bilgi); w.postMessage({ no, tur, arg }); return no; }
   ciz(m) { this.#isci?.postMessage(m); }
   sil(no) { if (this.#sahne.delete(no)) this.#isci?.postMessage({ no, sil: 1 }); }
 }();
 
 /** Bir tuval üzerinde sürekli çizilen efekt. arka: { tur, arg } verilirse NoronKitap'taki o çizim arka çekirdekte yapılır, olmazsa burada. */
 class NoronSahne {
-  gorunur = true; #cizim; #durum; #ort = .033; #kare = 0; #net = 1.5; #no = 0; #mesgul = false; #birik = 0; #seyrek = 1;
+  gorunur = true; #cizim; #durum; #ort = .033; #kare = 0; #net = matchMedia('(pointer: coarse)').matches ? 1 : 1.5; #no = 0; #mesgul = 0; #birik = 0; #seyrek = 1;
   constructor(tuval, cizim, durum = {}, arka = null) {
     this.tuval = tuval; this.#durum = durum; tuval.setAttribute('aria-hidden', 'true');
-    if (arka) { this.#no = ArkaCizer.ekle(tuval, arka.tur, arka.arg || [], { bitti: () => { this.#mesgul = false; }, dustu: () => { this.#no = 0; const y = tuval.cloneNode(); NoronDongu.cikar(this); if (!tuval.isConnected) return; tuval.replaceWith(y); this.tuval = y; this.#cizim = NoronKitap[arka.tur](...(arka.arg || [])); NoronDongu.ekle(this); } }); if (this.#no) tuval.dataset.arka = '1'; else cizim = NoronKitap[arka.tur](...(arka.arg || [])); }
+    if (arka) { this.#no = ArkaCizer.ekle(arka.tur, arka.arg || [], { bitti: r => { this.#mesgul = 0; this.tuval.getContext('bitmaprenderer').transferFromImageBitmap(r); }, dustu: () => { this.#no = 0; const y = tuval.cloneNode(); delete y.dataset.arka; NoronDongu.cikar(this); if (!tuval.isConnected) return; tuval.replaceWith(y); this.tuval = y; this.#cizim = NoronKitap[arka.tur](...(arka.arg || [])); NoronDongu.ekle(this); } }); if (this.#no) tuval.dataset.arka = '1'; else cizim = NoronKitap[arka.tur](...(arka.arg || [])); }
     this.#cizim = cizim; NoronDongu.ekle(this);
   }
   birak() { if (this.#no) ArkaCizer.sil(this.#no); }
   #arkadaCiz(W, H, dt) {
-    const az = ML_AZ_HAREKET.matches || !MilenyumArayuzu.efekt; this.#birik += dt; if (this.#mesgul) return true; const g = Math.min(.12, this.#birik); this.#birik = 0; this.#mesgul = true;
+    const az = ML_AZ_HAREKET.matches || !MilenyumArayuzu.efekt; this.#birik += dt; const simdi = performance.now(); if (this.#mesgul) { if (simdi - this.#mesgul > 4000 && !document.hidden) ArkaCizer.dustu(); return true; } const g = Math.min(.12, this.#birik); this.#birik = 0; this.#mesgul = simdi;
     if (!NoronDongu.ortulu) { this.#ort += (g - this.#ort) * .08; if (++this.#kare > 40 && this.#ort > .05 && (this.#net > 1 || this.#seyrek < 4)) { if (this.#net > 1) this.#net = 1; else this.#seyrek++; this.#kare = 0; this.#ort = .033; } }
     ArkaCizer.ciz({ no: this.#no, W, H, d: Math.min(this.#net, devicePixelRatio || 1), dt: g, az, seyrek: this.#seyrek, durum: this.#durum }); return !az;
   }

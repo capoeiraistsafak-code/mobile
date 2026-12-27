@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Kritik Kazanım Takip · Android uygulaması · © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.kritik.kazanimtakip">
-  <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.INTERNET" />
-  <uses-feature android:name="android.hardware.camera" android:required="false" />
-  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
   <!-- allowBackup kapalı: öğrenci bilgileri buluta kopyalanmaz, yalnız tablette durur -->
   <application android:label="@string/ad" android:icon="@mipmap/simge" android:theme="@style/Tema" android:allowBackup="false" android:fullBackupContent="false" android:hardwareAccelerated="true" android:largeHeap="true" android:usesCleartextTraffic="false">
     <activity android:name=".AnaEkran" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"

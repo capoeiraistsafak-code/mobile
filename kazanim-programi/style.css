@@ -1926,10 +1926,3 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 @media print { .sis-cubuk i, .sis-cubuk b, .sis-dagilim b, .sis-lejant i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* Ekranda görünmeyen kartlar yerleştirilmez ve boyanmaz (yazdırmada hepsi çizilir) */
 @media screen { .sis-panel .problem-kart { content-visibility: auto; contain-intrinsic-size: auto 700px; } }
-
-/* Elle kaydırma: kameranın açık olduğunu gösteren düğme ve el imleci */
-.ek-dugme { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 440; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
-.ek-dugme i { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; } .ek-dugme b { font-weight: 600; text-decoration: underline; }
-.ek-imlec { position: fixed; inset: 0 auto auto 0; margin: -17px 0 0 -17px; width: 34px; height: 34px; padding: 0; border: 3px solid #2f9bff; border-radius: 50%; background: rgba(47, 155, 255, .16); box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); pointer-events: none; overflow: visible; }
-.ek-imlec.tut { background: #2f9bff; box-shadow: 0 0 0 2px #fff, 0 0 18px #2f9bff; }
-.kamera-durum { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid #e5484d; border-radius: 10px; font-size: 14px; line-height: 1.5; } .kamera-durum[data-durum="tamam"] { border-left-color: #30a46c; } .kamera-durum p { margin: 6px 0 0; } .kamera-durum small { display: block; margin-top: 8px; color: var(--muted); }

@@ -16,7 +16,7 @@
 """index.html + style.css + kaynak/ + sistem/ + moduller/ -> tek dosya.
   python3 build.py              -> KritikKazanımTakip.html (çevrimdışı, kütüphane içinde)
   python3 build.py --gizli      -> KritikKazanımTakip.html, kod okunamaz (terser ile gizlenir)
-                                   + tablet.html: internet adresinden açılan hafif sürüm (kütüphane ve el tanıma verisi vendor/ klasöründen, gerekince iner)
+                                   + tablet.html: internet adresinden açılan hafif sürüm (kütüphaneler vendor/ klasöründen, gerekince iner)
   python3 build.py --artifact X -> Claude'da yayın için sayfa (kütüphane cdnjs'den)
 """
 import sys, re, subprocess, tempfile, os
@@ -76,7 +76,9 @@ if '--artifact' in sys.argv:
 else:
     if '--gizli' in sys.argv:
         w = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>').replace('<script src="vendor/xlsx.full.min.js"></script>', '<script async src="vendor/xlsx.full.min.js"></script>')
-        open('tablet.html', 'w', encoding='utf-8').write(w.replace(KOD_YERI, '<script>window.KT_WEB = true;\n' + js + '\n</script>'))
+        # Yazı tipi beklenmez: internet yavaşsa program yedek yazı tipiyle hemen açılır
+        w = re.sub(r'<link rel="stylesheet" (href="https://fonts[^"]*")>', r"""<link rel="stylesheet" \1 media="print" onload="this.media='all'">""", w)
+        open('tablet.html', 'w', encoding='utf-8').write(w.replace(KOD_YERI, '<script>\n' + js + '\n</script>'))
     x = open('vendor/xlsx.full.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
     h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script id="xlsxGom">' + x + '</script>')
@@ -85,11 +87,5 @@ else:
     pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
            + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
-    # El tanıma (yalnız "Kamerayla el takibi" açıksa çalışır): gzip + base64 metin olarak durur, sayfayı yavaşlatmasın diye en sondadır
-    import base64
-    if os.path.exists('moduller/el-takibi.js') and os.path.exists('vendor/el-tanima/model.gz'):
-        el = ''.join(f'<script type="text/plain" id="elVeri-{ad}">' + base64.b64encode(open(f'vendor/el-tanima/{ad}.gz', 'rb').read()).decode() + '</script>\n' for ad in ('kutuphane', 'yukleyici', 'cekirdek', 'model'))
-        el = '<!-- El tanıma: MediaPipe Tasks Vision, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) -->\n' + el
-        i = h.rindex('</body>'); h = h[:i] + el + h[i:]   # programın kodundan sonra: şifre ekranı bu veriyi beklemez
     h = h.replace(KOD_YERI, gom + '<script>\n' + js + '\n</script>')
     open('KritikKazanımTakip.html', 'w', encoding='utf-8').write(h)

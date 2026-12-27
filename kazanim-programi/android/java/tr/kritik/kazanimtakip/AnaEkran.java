@@ -1,23 +1,22 @@
 /* Kritik Kazanım Takip · Android uygulaması
- * Program uygulamanın içinde durur ve internetsiz açılır. Sayfa güvenli bir adresten (https) geliyormuş gibi sunulur;
- * bu yüzden kamera izni normal şekilde sorulur. Bilgiler yalnız bu cihazda durur.
+ * Program uygulamanın içinde durur ve internetsiz açılır. Bilgiler yalnız bu cihazda durur.
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
 package tr.kritik.kazanimtakip;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
@@ -28,7 +27,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -48,15 +46,15 @@ public class AnaEkran extends Activity {
   /** Uygulama içi dosyalar için ayrılmış adres; internete çıkmaz. */
   private static final String KONAK = "appassets.androidplatform.net";
   private static final String GIRIS = "https://" + KONAK + "/index.html";
-  private static final int DOSYA_SEC = 1, DOSYA_KAYDET = 2, KAMERA_IZNI = 3;
+  private static final int DOSYA_SEC = 1, DOSYA_KAYDET = 2;
 
   private FrameLayout kok;
   private WebView sayfa;
-  private View tamEkran;
-  private WebChromeClient.CustomViewCallback tamEkranBitti;
+  private boolean tamEkran;
   private ValueCallback<Uri[]> secilen;
-  private PermissionRequest kameraIstegi;
   private byte[] kaydedilecek;
+  private int kapanma;
+  private long sonKapanma;
 
   @Override protected void onCreate(Bundle durum) {
     super.onCreate(durum);
@@ -101,7 +99,10 @@ public class AnaEkran extends Activity {
       return true;
     }
     @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {   // bellek yetmeyip sayfa kapanırsa yeniden açılır
-      kok.removeView(v); v.destroy(); sayfaKur(); return true;
+      long z = SystemClock.elapsedRealtime(); kapanma = z - sonKapanma < 120000 ? kapanma + 1 : 1; sonKapanma = z;
+      kok.removeView(v); v.destroy();
+      if (kapanma > 3) { sayfa = null; finishAndRemoveTask(); Toast.makeText(AnaEkran.this, "Program açılamadı. Play Store'dan Android System WebView'ü güncelleyip yeniden deneyin.", Toast.LENGTH_LONG).show(); return true; }
+      sayfaKur(); return true;
     }
   }
   private static String tur(String yol) {
@@ -112,17 +113,6 @@ public class AnaEkran extends Activity {
   }
 
   private final class Pencere extends WebChromeClient {
-    /** Kamera yalnız programın kendi sayfasına verilir; mikrofon hiç verilmez. */
-    @Override public void onPermissionRequest(PermissionRequest istek) {
-      boolean kamera = false;
-      for (String k : istek.getResources()) kamera |= PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(k);
-      if (!kamera || !KONAK.equals(istek.getOrigin().getHost())) { istek.deny(); return; }
-      if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { ver(istek); return; }
-      if (kameraIstegi != null) kameraIstegi.deny();
-      kameraIstegi = istek;
-      requestPermissions(new String[] { Manifest.permission.CAMERA }, KAMERA_IZNI);
-    }
-    @Override public void onPermissionRequestCanceled(PermissionRequest istek) { if (istek == kameraIstegi) kameraIstegi = null; }
     @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> geri, FileChooserParams p) {
       if (secilen != null) secilen.onReceiveValue(null);
       secilen = geri;
@@ -131,31 +121,12 @@ public class AnaEkran extends Activity {
       try { startActivityForResult(i, DOSYA_SEC); } catch (ActivityNotFoundException e) { secilen = null; return false; }
       return true;
     }
-    @Override public void onShowCustomView(View v, CustomViewCallback geri) {
-      if (tamEkran != null) { geri.onCustomViewHidden(); return; }
-      tamEkran = v; tamEkranBitti = geri;
-      kok.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-      cubuklar(false);
-    }
-    @Override public void onHideCustomView() {
-      if (tamEkran == null) return;
-      kok.removeView(tamEkran); tamEkran = null; cubuklar(true); tamEkranBitti.onCustomViewHidden();
-    }
   }
-  private static void ver(PermissionRequest istek) { istek.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); }
 
   @SuppressWarnings("deprecation")
   private void cubuklar(boolean goster) {
     getWindow().getDecorView().setSystemUiVisibility(goster ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     if (goster) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-  }
-
-  @Override public void onRequestPermissionsResult(int kod, String[] izin, int[] sonuc) {
-    if (kod != KAMERA_IZNI || kameraIstegi == null) return;
-    PermissionRequest i = kameraIstegi; kameraIstegi = null;
-    if (sonuc.length > 0 && sonuc[0] == PackageManager.PERMISSION_GRANTED) { ver(i); return; }
-    i.deny();
-    if (!shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) bildir("Kamera izni kapalı. Tablet Ayarları > Uygulamalar > Kritik Kazanım Takip > İzinler bölümünden açabilirsiniz.");
   }
 
   @Override protected void onActivityResult(int kod, int sonuc, Intent veri) {
@@ -200,6 +171,10 @@ public class AnaEkran extends Activity {
         catch (ActivityNotFoundException e) { kaydedilecek = null; bildir("Dosya kaydedilemedi."); }
       });
     }
+    /** Tam ekran: Android'in çubukları gizlenir, sayfa olduğu yerde kalır. */
+    @JavascriptInterface public void tamEkran(boolean ac) { runOnUiThread(() -> { tamEkran = ac; cubuklar(!ac); }); }
+    /** Döndürme kilidi: true ise ekran olduğu yönde kalır */
+    @JavascriptInterface public void yonKilidi(boolean kilitle) { runOnUiThread(() -> setRequestedOrientation(kilitle ? ActivityInfo.SCREEN_ORIENTATION_LOCKED : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)); }
     @JavascriptInterface public void yazdir(String ad) {
       runOnUiThread(() -> {
         try {
@@ -224,10 +199,11 @@ public class AnaEkran extends Activity {
   /** Geri tuşu: önce açık pencereyi kapatır, yoksa programı arkaya alır (kapatmaz). */
   @SuppressWarnings("deprecation")
   @Override public void onBackPressed() {
-    if (tamEkran != null) { sayfa.evaluateJavascript("document.exitFullscreen && document.exitFullscreen()", null); return; }
+    if (sayfa == null) return;
+    if (tamEkran) { sayfa.evaluateJavascript("document.exitFullscreen()", null); return; }
     sayfa.evaluateJavascript("(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d) return false; if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; })()", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
   }
-  @Override protected void onPause() { sayfa.onPause(); super.onPause(); }
-  @Override protected void onResume() { super.onResume(); sayfa.onResume(); }
-  @Override protected void onDestroy() { if (kameraIstegi != null) kameraIstegi = null; kok.removeAllViews(); sayfa.destroy(); sayfa = null; super.onDestroy(); }
+  @Override protected void onPause() { if (sayfa != null) sayfa.onPause(); super.onPause(); }
+  @Override protected void onResume() { super.onResume(); if (sayfa != null) sayfa.onResume(); }
+  @Override protected void onDestroy() { kok.removeAllViews(); if (sayfa != null) sayfa.destroy(); sayfa = null; super.onDestroy(); }
 }
