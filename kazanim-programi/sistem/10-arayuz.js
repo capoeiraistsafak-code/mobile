@@ -39,7 +39,7 @@ const Arayuzler = new class {
     const s = $('#aArayuz'); if (!s) return;
     s.innerHTML = [...this.#liste.values()].map(x => `<option value="${x.kod}">${esc(x.ad)}</option>`).join(''); s.value = a.kod;
     $('#aArayuzNot').textContent = a.aciklama;
-    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false;
+    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false; $('#aElTakibi').checked = !!S.ayarlar.elTakibi;
     $('#aKoyuMod').disabled = a.koyu != null; $('#aKoyuNot').hidden = a.koyu == null;
   }
   olaylar() {

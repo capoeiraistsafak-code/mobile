@@ -74,6 +74,7 @@ function sifreOzet(t) {
 let kilitCoz = null;
 function kilitHazirla() {
   const k = $('#kilit'), f = $('#kilitForm'), g = $('#kilitSifre'), h = $('#kilitHata');
+  f.onsubmit = null;   // buraya kadar basılan Enter "erken" diye işaretlenir, program hazır olunca işlenir
   f.addEventListener('submit', async e => {
     e.preventDefault();
     if (f.dataset.bekle) return;
@@ -100,6 +101,7 @@ function kilitAc(acilinca) {
     kilitCoz = async () => { if (acilinca) await acilinca(); coz(); };
     k.hidden = false; document.body.classList.add('kilitli');
     $('#kilitSifre').focus();
+    const f = $('#kilitForm'); if (f.dataset.erken) { delete f.dataset.erken; if ($('#kilitSifre').value) f.requestSubmit(); }
   });
 }
 /** Programdan çıkış: şifre ekranına dönülür. Bilgiler kayıtlı kalır. */

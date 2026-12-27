@@ -1,5 +1,6 @@
 /* Kritik Kazanım Takip · Giriş Efekti (Milenyum)
- * Şifre girilince ve bölümler arasında geçilince oynar. Uzay boşluğunda noktalı bir küre ve ortasında beyaz bir ışık durur; noktalar ışığın içine girer,
+ * Şifre girilince ve bölümler arasında geçilince oynar. Uzay boşluğunda noktalı bir küre ve ortasında beyaz bir ışık durur.
+ * Program ilk açıldığında ekrana dokunulana kadar (ya da el yumruk yapılıp açılana kadar) böyle bekler. Sonra noktalar ışığın içine girer,
  * oradan renkli ışıklar olarak dağılır ve sayfayı parça parça kurar: kutunun çerçevesini dolaşarak çizer, çerçeve kapanınca kutu
  * ortaya çıkar; yazıları kalem gibi yazar. İşi biten ışık söner; ortadaki beyaz ışık sayfa bitene kadar yanar, sonra o da söner.
  * Sayfanın kendisine dokunulmaz: üstünde koyu bir tuval durur, kurulan parçanın yeri tuvalde açılır.
@@ -30,11 +31,12 @@ class GirisEfekti {
   }
 
   tekKare = true; t = 0; #W; #H; #p = []; #im; #son = Infinity; #al; #nk; #uzay; #yildiz; sure = Infinity;
+  bekle = false; hedef = null; #m = 0; #x; #y; #iz = []; #gec = [];   // bekle: küre döner, noktalar ışığa girmez · hedef: kürenin gideceği yer [x, y] · #m: dönüşün kendi saati · #iz: ışığın son yarım saniyesi
   constructor({ W, H, parcalar }) {
-    this.#W = W; this.#H = H; this.#al = parcalar; const G = GirisEfekti, n = this.adet = Math.max(10, Math.min(19, Math.round(W / 72))), r = Math.random, m = Math.min(1, Math.min(W, H) / 420);
+    this.#W = W; this.#H = H; this.#x = W / 2; this.#y = H / 2; this.#al = parcalar; const G = GirisEfekti, n = this.adet = Math.max(10, Math.min(19, Math.round(W / 72))), r = Math.random, m = Math.min(1, Math.min(W, H) / 420);
     this.#im = Array.from({ length: n }, (_, i) => ({ renk: G.RENK[i % G.RENK.length], a: i / n * 6.283 + (r() - .5) * .3, R: (100 + r() * 90) * m, bos: 0, is: [], f: r() * 6.3 }));
     // Küre: gelişim grafiğinin yanındaki küre gibi eşit dağılmış, renkli noktalar; g: noktanın ışığa girmeye başladığı an
-    const k = Math.round(this.#yaricap * 13); this.#nk = Array.from({ length: k }, (_, i) => { const y = 1 - 2 * (i + .5) / k, q = Math.sqrt(1 - y * y), f = i * 2.39996323; return { x: Math.cos(f) * q, y, z: Math.sin(f) * q, u: .72 + .28 * r(), g: .9 + r() * .75, renk: G.RENK[i * 5 % G.RENK.length] }; }).sort((a, b) => a.renk < b.renk ? -1 : a.renk > b.renk ? 1 : 0);
+    const k = Math.round(this.#yaricap * 13); this.#nk = Array.from({ length: k }, (_, i) => { const y = 1 - 2 * (i + .5) / k, q = Math.sqrt(1 - y * y), f = i * 2.39996323; return { x: Math.cos(f) * q, y, z: Math.sin(f) * q, u: .72 + .28 * r(), gec: Math.floor(8 * r() ** 1.5), g: .9 + r() * .75, renk: G.RENK[i * 5 % G.RENK.length] }; }).sort((a, b) => a.renk < b.renk ? -1 : a.renk > b.renk ? 1 : 0);
   }
   get #yaricap() { return Math.min(190, Math.min(this.#W, this.#H) * .27); }
   /** Uzay boşluğu: soluk yıldızlar ve hafif bulutsu bir kez çizilir; parlak yıldızlar ayrıca titreşir. */
@@ -44,6 +46,14 @@ class GirisEfekti {
     const TON = ['255,255,255', '190,215,255', '255,232,205'], yer = () => [r() * W, r() * H, `rgb(${TON[Math.floor(r() * 3)]})`]; for (let i = Math.min(520, Math.max(60, Math.round(W * H / 2400))); i > 0; i--) { const [x, y, z] = yer(); c.globalAlpha = .2 + .6 * r() ** 2; c.fillStyle = z; c.beginPath(); c.arc(x, y, .4 + .7 * r() ** 3, 0, 7); c.fill(); }
     this.#yildiz = Array.from({ length: Math.min(46, Math.max(8, Math.round(W * H / 24000))) }, () => { const [x, y, z] = yer(); return { x, y, renk: z, b: .9 + r() * .8, f: r() * 6.3, h: 1 + r() * 2 }; });
   }
+  /** Bekleme biter: noktalar olduğu yerdeki ışığa girmeye başlar. */
+  basla() { if (this.bekle) { this.bekle = false; this.t = .85; } }
+  /** Işık hedefe yumuşakça gider; noktalar onu farklı gecikmelerle izler, sürü gibi arkasından gelir. */
+  #ilerle(dt) {
+    this.#m += dt; if (this.bekle) { this.t = Math.min(.5, this.t + dt); const [x, y] = this.hedef || [this.#W / 2, this.#H / 2], k = 1 - Math.exp(-dt * (this.hedef ? 11 : 2)); this.#x += (x - this.#x) * k; this.#y += (y - this.#y) * k; } else this.t += dt;
+    const l = this.#iz; l.push([this.#m, this.#x, this.#y]); while (l.length > 2 && l[1][0] < this.#m - .5) l.shift();
+    this.#gec = Array.from({ length: 8 }, (_, i) => { const z = this.#m - i * .06; let k = l.length - 1; while (k > 0 && l[k][0] > z) k--; return l[k]; });
+  }
   /** Ekrandaki parçalar ışıklar dağılmadan hemen önce ölçülür: o ana kadar sayfa yerine oturmuş olur. */
   #planla() {
     const W = this.#W, H = this.#H, G = GirisEfekti, r = Math.random, p = this.#p = typeof this.#al === 'function' ? this.#al() : this.#al;
@@ -51,7 +61,7 @@ class GirisEfekti {
     const sira = p.map((q, i) => [q.y + r() * H * .4 - (q.tur === 'kutu' && q.w > W * .2 ? H * .6 : 0), i]).sort((a, b) => a[0] - b[0]).map(q => q[1]), bek = new Set(sira);
     while (bek.size) for (const i of [...bek]) {
       const q = p[i]; if (q.ust >= 0 && bek.has(q.ust)) continue; bek.delete(i);
-      const im = this.#im.reduce((a, b) => b.bos < a.bos ? b : a), on = im.is[im.is.length - 1], b = on ? this.#uc(p[on.i]) : [W / 2, H / 2], t0 = Math.max(im.bos, q.ust >= 0 ? p[q.ust].bit - .25 : 0), t1 = t0 + .22 + Math.hypot(q.x - b[0], q.y - b[1]) / 3200, t2 = t1 + (q.tur === 'yazi' ? 0 : .3 + (q.w + q.h) / 2600), t3 = t2 + (q.tur === 'yazi' ? .3 + Math.min(.8, q.harf * .012) : .3);
+      const im = this.#im.reduce((a, b) => b.bos < a.bos ? b : a), on = im.is[im.is.length - 1], b = on ? this.#uc(p[on.i]) : [this.#x, this.#y], t0 = Math.max(im.bos, q.ust >= 0 ? p[q.ust].bit - .25 : 0), t1 = t0 + .22 + Math.hypot(q.x - b[0], q.y - b[1]) / 3200, t2 = t1 + (q.tur === 'yazi' ? 0 : .3 + (q.w + q.h) / 2600), t3 = t2 + (q.tur === 'yazi' ? .3 + Math.min(.8, q.harf * .012) : .3);
       im.is.push({ i, t0, t1, t2, t3, e: (r() - .5) * .5 }); im.bos = t3 + .05; q.bit = t3;
     }
     const top = Math.max(.01, ...p.map(q => q.bit)), k = Math.min(1, G.KUR / top); for (const im of this.#im) for (const s of im.is) { for (const z of ['t0', 't1', 't2', 't3']) s[z] = G.TOPLAN + s[z] * k; Object.assign(p[s.i], { dol: s.t2, bit: s.t3, renk: im.renk }); }
@@ -61,7 +71,7 @@ class GirisEfekti {
 
   #yumusak(u) { u = Math.max(0, Math.min(1, u)); return u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; }
   /** İşi başlamamış ışık: beyaz ışıktan çıkar, çevresinde döner */
-  #halka(im, t) { const u = Math.max(0, t - GirisEfekti.TOPLAN), a = im.a + u * 1.6, e = 1 - (1 - Math.min(1, u / .55)) ** 3; return [this.#W / 2 + Math.cos(a) * im.R * 1.25 * e, this.#H / 2 + Math.sin(a) * im.R * e]; }
+  #halka(im, t) { const u = Math.max(0, t - GirisEfekti.TOPLAN), a = im.a + u * 1.6, e = 1 - (1 - Math.min(1, u / .55)) ** 3; return [this.#x + Math.cos(a) * im.R * 1.25 * e, this.#y + Math.sin(a) * im.R * e]; }
   /** Işığın işini bitirdiği nokta: kutuda başladığı köşe, yazıda son satırın sonu */
   #uc(q) { return q.tur === 'yazi' ? [q.x + q.w, q.y + q.h * (1 - .5 / q.satir)] : [q.x, q.y]; }
   /** Kutunun çevresinde, sol üst köşeden saat yönünde o kadar (0–1) ilerleyen nokta */
@@ -85,15 +95,15 @@ class GirisEfekti {
   }
   /** Noktalı küre ve ortasındaki beyaz ışık. Işık, içine giren noktalarla büyür; sonunda parlayıp dağılır. */
   #kure(c, t) {
-    const G = GirisEfekti, x = this.#W / 2, y = this.#H / 2, R = this.#yaricap, r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), a = t * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); let giren = 0, son1 = '';
+    const G = GirisEfekti, x = this.#x, y = this.#y, m = this.#m, R = this.#yaricap, r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), a = m * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); let giren = 0, son1 = '';
     for (const n of this.#nk) {
-      const v = Math.max(0, (t - n.g) / .45); if (v >= 1) { giren++; continue; } const w = v * v * v, s = R * n.u * (1.25 - .25 * gel) * (1 - w) * (1 + .06 * (Math.sin(n.x * 2.6 + t * 1.8) * Math.cos(n.y * 2.9 - t * 1.4) + .6 * Math.sin(n.z * 4.1 + n.y * 2 + t * 2.6)));
-      const Z = n.z * ca - n.x * sa, p = 3.6 / (3.6 - Z), X = (n.x * ca + n.z * sa) * s * p, Y = (n.y * .95 - Z * .31) * s * p, b = 1.6 * w, cb = Math.cos(b), sb = Math.sin(b), px = X * cb - Y * sb, py = X * sb + Y * cb, on = (Z + 1) / 2;
+      const v = Math.max(0, (t - n.g) / .45); if (v >= 1) { giren++; continue; } const w = v * v * v, s = R * n.u * (1.25 - .25 * gel) * (1 - w) * (1 + .06 * (Math.sin(n.x * 2.6 + m * 1.8) * Math.cos(n.y * 2.9 - m * 1.4) + .6 * Math.sin(n.z * 4.1 + n.y * 2 + m * 2.6)));
+      const Z = n.z * ca - n.x * sa, p = 3.6 / (3.6 - Z), X = (n.x * ca + n.z * sa) * s * p, Y = (n.y * .95 - Z * .31) * s * p, b = 1.6 * w, cb = Math.cos(b), sb = Math.sin(b), px = X * cb - Y * sb, py = X * sb + Y * cb, on = (Z + 1) / 2, o = this.#gec[n.gec] || [0, x, y], gx = o[1], gy = o[2];
       c.globalAlpha = gel * (.4 + .6 * on); if (n.renk !== son1) c.fillStyle = c.strokeStyle = son1 = n.renk;   // nokta boyu ana sayfadaki küreyle aynı
-      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(x + px, y + py); c.lineTo(x + px * z, y + py * z); c.stroke(); } else c.fillRect(x + px, y + py, r, r);
+      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(gx + px, gy + py); c.lineTo(gx + px * z, gy + py * z); c.stroke(); } else c.fillRect(gx + px, gy + py, r, r);
     }
     const dol = giren / this.#nk.length, pat = Math.max(0, 1 - Math.abs(t - G.TOPLAN) / .28), sol = 1 - Math.max(0, Math.min(1, (t - this.#son) / G.CIKIS)); if (sol <= 0) return;   // ışık sayfa kurulurken yanar, iş bitince söner
-    const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat) * gel * (1 + .05 * Math.sin(t * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
+    const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat) * gel * (1 + .05 * Math.sin(m * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
     for (const [u, v] of [[g, 0], [0, g]]) { const q = c.createLinearGradient(x - u, y - v, x + u, y + v); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = q; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - u, y - v); c.lineTo(x + u, y + v); c.stroke(); }
     if (son > 0 && son < .6) { const u = son / .6; c.globalAlpha = .5 * (1 - u); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R * (.3 + 1.7 * u), 0, 7); c.stroke(); }
     c.globalAlpha = 1;
@@ -113,9 +123,9 @@ class GirisEfekti {
     c.globalAlpha = .25 * a; c.lineWidth = 7; c.stroke(); c.globalAlpha = a; c.lineWidth = 1.8; c.stroke(); c.globalAlpha = 1;
   }
   ciz(c, W, H, dt) {
-    const G = GirisEfekti; if (dt) this.t += dt; if (this.#son === Infinity && (!dt || this.t >= G.TOPLAN - .15)) this.#planla();
+    const G = GirisEfekti; if (dt) this.#ilerle(dt); if (this.#son === Infinity && (!dt || this.t >= G.TOPLAN - .15)) this.#planla();
     const t = this.t = this.t || G.TOPLAN + (this.#son - G.TOPLAN) * .5, kap = 1 - Math.max(0, Math.min(1, (t - this.#son) / .5)); c.save(); c.globalAlpha = kap; if (!this.#uzay) this.#uzayKur(); c.drawImage(this.#uzay, 0, 0, W, H);
-    for (const y of this.#yildiz) { c.globalAlpha = kap * (.45 + .4 * Math.sin(t * y.h + y.f)); c.fillStyle = y.renk; c.beginPath(); c.arc(y.x, y.y, y.b, 0, 7); c.fill(); }
+    for (const y of this.#yildiz) { c.globalAlpha = kap * (.45 + .4 * Math.sin(this.#m * y.h + y.f)); c.fillStyle = y.renk; c.beginPath(); c.arc(y.x, y.y, y.b, 0, 7); c.fill(); }
     // Kurulan parçanın yeri açılır; kutusu açılmış ama sırası gelmemiş parça örtülü kalır
     for (const q of this.#p) {
       const u = Math.max(0, Math.min(1, (t - q.dol) / (q.bit - q.dol)));
@@ -132,39 +142,59 @@ class GirisEfekti {
   }
 }
 
-/** Şifreden sonra bütün ekranda bir kez oynar. Tıklayınca, dokununca ya da tuşa basınca hemen biter.
+/** Şifreden sonra bütün ekranda bir kez oynar.
+ *  bekle: program ilk açıldığında küre döner ve bekler; ekrana dokununca, tuşa basınca ya da el yumruk yapılıp açılınca sayfa kurulur.
+ *  Kurulurken yeniden dokununca ya da tuşa basınca hemen biter.
  *  kisa: bölüm geçişi; aynı efekt, noktaların ışığa girdiği andan başlar ve hızlı oynar (yaklaşık 2 sn). */
 class GirisSahnesi {
-  static #acik = null;
-  static oynat(kisa = false) {
+  static #acik = null; static #ilk = true;
+  static oynat(kisa = false, bekle = !kisa && this.#ilk) {
     if (document.hidden || document.querySelector('dialog[open]')) return false;
-    this.#acik?.bitir(true); this.#acik = new GirisSahnesi(kisa); return true;
+    this.#acik?.bitir(true); this.#ilk = false; this.#acik = new GirisSahnesi(kisa, bekle); return true;
   }
-  #el; #efekt = null; #raf = 0; #once = 0; #bitti = false; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth;
-  constructor(kisa) {
-    this.#kisa = kisa;
+  #el; #efekt = null; #raf = 0; #once = 0; #bitti = false; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth; #boy = innerHeight; #bekle; #dogum = performance.now(); #el2 = null;
+  constructor(kisa, bekle) {
+    this.#kisa = kisa; this.#bekle = bekle;
     const d = this.#el = document.createElement('div'); d.className = 'giris-efekti no-print';
     d.innerHTML = '<canvas aria-hidden="true"></canvas>';
-    document.body.append(d); const b = () => this.bitir(), o = { signal: this.#kes.signal };
-    for (const e of ['keydown', 'wheel']) addEventListener(e, b, { ...o, passive: true });
-    addEventListener('resize', () => { if (innerWidth !== this.#en) b(); }, o);   // telefonda adres çubuğunun açılıp kapanması efekti bitirmez
-    d.addEventListener('click', e => { b(); if (kisa) document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('#moduller [data-modul]')).find(Boolean)?.click(); }, o);   // efekt oynarken başka bölüme basılırsa doğrudan oraya geçilir
-    d.addEventListener('touchmove', b, { ...o, passive: true });
-    this.#zaman = setTimeout(() => this.bitir(true), 12000);   // ne olursa olsun sayfa açılır
-    this.#raf = requestAnimationFrame(this.#kare);
+    if (bekle) d.insertAdjacentHTML('beforeend', '<p class="ge-ipucu" role="status"></p>');
+    document.body.append(d); const b = e => this.#bekle ? this.#basla(e) : this.bitir(), o = { signal: this.#kes.signal };
+    addEventListener('keydown', e => { if (!$('#kilit').hidden) return this.bitir(true); if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); b(e); }, o);   // odaktaki düğmeye yeniden basılmış sayılmasın
+    addEventListener('wheel', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
+    addEventListener('resize', () => { if (this.#bekle) { if (innerWidth !== this.#en || Math.abs(innerHeight - this.#boy) > 120) this.#efekt = null; this.#en = innerWidth; } else if (innerWidth !== this.#en) b(); }, o);   // telefonda adres çubuğunun açılıp kapanması efekti bitirmez
+    d.addEventListener('click', e => { b(e); if (kisa) document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('#moduller [data-modul]')).find(Boolean)?.click(); }, o);   // efekt oynarken başka bölüme basılırsa doğrudan oraya geçilir
+    d.addEventListener('touchmove', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
+    if (bekle) { this.#kamera(); document.addEventListener('visibilitychange', () => { if (!this.#bekle) return; if (document.hidden) { this.#el2?.kapat(); this.#el2 = null; } else this.#kamera(); }, o); } else this.#emniyet();    this.#raf = requestAnimationFrame(this.#kare);
+  }
+  #emniyet() { this.#zaman = setTimeout(() => this.bitir(true), 12000); }   // ne olursa olsun sayfa açılır
+  #ipucu(y) { const p = this.#el.querySelector('.ge-ipucu'); if (p) p.textContent = y; }
+  /** Beklerken, ayarı açıksa kamera el hareketini izler. Kamera açılamazsa giriş dokunarak başlar. */
+  #kamera() {
+    const DOKUN = 'Başlamak için ekrana dokunun'; if (!S.ayarlar.elTakibi || typeof ElTakibi === 'undefined' || !ElTakibi.var) return this.#ipucu(DOKUN);
+    this.#ipucu('Kamera açılıyor…'); this.#el2?.kapat();
+    this.#el2 = new ElTakibi({
+      yer: k => { if (this.#efekt) this.#efekt.hedef = k && [k[0] * innerWidth, k[1] * innerHeight]; },
+      basla: () => this.#basla(),
+      durum: (d, metin) => this.#ipucu(d === 'hazir' ? 'Noktaları işaret parmağınızla gezdirin. Başlamak için elinizi yumruk yapıp açın ya da ekrana dokunun.' : `${metin} ${DOKUN}.`),
+    });
+  }
+  #basla(e) {
+    if (!this.#bekle || !this.#efekt || e?.repeat || e?.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key) || e && performance.now() - this.#dogum < 350) return;   // şifredeki Enter tuşu girişi başlatmaz
+    this.#bekle = false; this.#el2?.kapat(); this.#el2 = null; this.#efekt.basla(); this.#el.querySelector('.ge-ipucu')?.remove(); this.#emniyet();
   }
   #kare = z => {
     if (this.#bitti) return;
+    if (this.#bekle && z - this.#once < 30) { this.#raf = requestAnimationFrame(this.#kare); return; }   // beklerken saniyede en çok 30 kare: pil harcamasın
     try {
       if (document.querySelector('dialog[open]') || !document.querySelector('#kilit')?.hidden) return this.bitir(true);
       const t = this.#el.firstChild, W = innerWidth, H = innerHeight, d = Math.min(1.5, devicePixelRatio || 1), c = t.getContext('2d'), dt = this.#once ? Math.min(.05, (z - this.#once) / 1000) : .001; this.#once = z;
-      if (!this.#efekt) { t.width = Math.round(W * d); t.height = Math.round(H * d); this.#efekt = new GirisEfekti({ W, H, parcalar: () => GirisEfekti.topla(document.body, { left: 0, top: 0, right: W, bottom: H }, W < 700 ? 60 : 120) }); if (this.#kisa) this.#efekt.t = .75; }
+      if (!this.#efekt) { t.width = Math.round(W * d); t.height = Math.round(H * d); this.#efekt = new GirisEfekti({ W, H, parcalar: () => GirisEfekti.topla(document.body, { left: 0, top: 0, right: W, bottom: H }, W < 700 ? 60 : 120) }); this.#efekt.bekle = this.#bekle; if (this.#kisa) this.#efekt.t = .75; }
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); this.#efekt.ciz(c, W, H, dt * (this.#kisa ? 2.7 : 1));
       if (this.#efekt.bitti) this.bitir(); else this.#raf = requestAnimationFrame(this.#kare);
     } catch (e) { this.bitir(true); }
   };
   bitir(hemen) {
-    if (this.#bitti && !hemen) return; this.#bitti = true; clearTimeout(this.#zaman); cancelAnimationFrame(this.#raf); this.#kes.abort(); GirisSahnesi.#acik = null;
+    if (this.#bitti && !hemen) return; this.#bitti = true; this.#bekle = false; this.#el2?.kapat(); this.#el2 = null; clearTimeout(this.#zaman); cancelAnimationFrame(this.#raf); this.#kes.abort(); GirisSahnesi.#acik = null;
     if (hemen) return this.#el.remove(); this.#el.classList.add('ge-son'); setTimeout(() => this.#el.remove(), 260);
   }
 }

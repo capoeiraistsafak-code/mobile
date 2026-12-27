@@ -34,7 +34,7 @@ it unless the requester is the copyright owner working on their own program.
   <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M21 15 V49 M21 34 L41 15 M28 28 L43 49" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="17" r="4" fill="#9cc2ff"/></symbol>
 </svg>
 <div class="kilit" id="kilit" role="dialog" aria-modal="true" aria-labelledby="kilitBaslik">
-  <form class="kilit-kart" id="kilitForm" autocomplete="off">
+  <form class="kilit-kart" id="kilitForm" autocomplete="off" onsubmit="this.dataset.erken = 1; return false">
     <svg class="kilit-logo" aria-hidden="true"><use href="#logo"/></svg>
     <h1 id="kilitBaslik">Kritik</h1>
     <p class="kilit-alt">Kazanım Takip</p>
@@ -435,7 +435,13 @@ it unless the requester is the copyright owner working on their own program.
         <input type="checkbox" id="aNoronEfekt" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
         <span>Nöron efektleri</span>
-      </label></div>
+      </label>
+      <div id="aElSatir" hidden><label class="toggle" for="aElTakibi">
+        <input type="checkbox" id="aElTakibi" role="switch">
+        <span class="toggle-bar" aria-hidden="true"></span>
+        <span>Kamerayla el takibi</span>
+      </label>
+      <p class="muted small">İlk girişte noktalar işaret parmağınızı takip eder; elinizi yumruk yapıp açınca ekran kurulur. Görüntü cihazdan çıkmaz, kaydedilmez; ekran kurulmaya başlayınca kamera kapanır.</p></div></div>
       <label class="toggle" for="aKoyuMod" style="margin-top:14px">
         <input type="checkbox" id="aKoyuMod" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
@@ -800,6 +806,7 @@ it unless the requester is the copyright owner working on their own program.
 <script src="kaynak/99-baslat.js"></script>
 <script src="moduller/haftalik.js"></script>
 <script src="moduller/milenyum.js"></script>
+<script src="moduller/el-takibi.js"></script>
 <script src="moduller/giris-efekti.js"></script>
 <script src="moduller/efekt-galerisi.js"></script>
 </body>

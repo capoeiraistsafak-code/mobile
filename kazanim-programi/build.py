@@ -81,5 +81,11 @@ else:
     pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
            + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
+    # El tanıma (yalnız "Kamerayla el takibi" açıksa çalışır): gzip + base64 metin olarak durur, sayfayı yavaşlatmasın diye en sondadır
+    import base64
+    if os.path.exists('moduller/el-takibi.js') and os.path.exists('vendor/el-tanima/model.gz'):
+        el = ''.join(f'<script type="text/plain" id="elVeri-{ad}">' + base64.b64encode(open(f'vendor/el-tanima/{ad}.gz', 'rb').read()).decode() + '</script>\n' for ad in ('kutuphane', 'yukleyici', 'cekirdek', 'model'))
+        el = '<!-- El tanıma: MediaPipe Tasks Vision, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) -->\n' + el
+        i = h.rindex('</body>'); h = h[:i] + el + h[i:]   # programın kodundan sonra: şifre ekranı bu veriyi beklemez
     h = h.replace(KOD_YERI, gom + '<script>\n' + js + '\n</script>')
     open('KritikKazanımTakip.html', 'w', encoding='utf-8').write(h)

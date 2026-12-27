@@ -428,7 +428,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
   constructor() { super('milenyum', 'Milenyum arayüzü', 'Koyu, ışıklı görünüm. Bölümler geniş ekranda solda durur; nöronlar beklemelerde ve grafiklerde görsel efekttir. Raporlar ve yazıcı çıktısı her zaman açık renklidir.'); }
   get koyu() { return true; }
   get efektli() { return true; }
-  giris(kisa = false) { return MilenyumArayuzu.efekt && !ML_AZ_HAREKET.matches && typeof GirisSahnesi !== 'undefined' && GirisSahnesi.oynat(kisa); }
+  giris(kisa = false, bekle) { return MilenyumArayuzu.efekt && !ML_AZ_HAREKET.matches && typeof GirisSahnesi !== 'undefined' && GirisSahnesi.oynat(kisa, bekle); }
   gecis() { this.giris(true); }
   ac() {
     this.#saatKur(); this.#anaKur(); this.#kilitKur();
