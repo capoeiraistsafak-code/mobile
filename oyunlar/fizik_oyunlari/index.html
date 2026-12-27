@@ -280,7 +280,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 #mMod button:disabled{opacity:.35}
 #mGeri{position:absolute;left:40px;top:40px;font:800 30px Inter;background:#3a4150;color:#fff;border:2px solid #556070;border-radius:16px;padding:14px 24px}
 #menu{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 40%,rgba(58,65,80,.78),rgba(31,35,44,.95))}
-.m-top{margin-top:34px}
+.m-top{margin-top:34px}.m-top .pill{font-size:40px;padding:10px 26px}
 .m-bas{margin-top:14px;font:900 88px/1.05 Inter;background:linear-gradient(90deg,#fde047 0%,#fb923c 45%,#ef4444 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(249,115,22,.45))}
 .m-alt{margin-top:10px;font:700 36px Inter;color:#cbd5e1}
 .m-alt b{color:#F5C400}
@@ -305,6 +305,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 #sifirSor{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(20,23,30,.7)}
 #tYil{flex:none;font:900 32px Inter;color:#F5C400;background:#1f232c;border:2px solid #F5A300;border-radius:14px;padding:8px 16px;white-space:nowrap}
 #tYil.pop{animation:pop .6s}
+.m-bas.uzun{font-size:62px}
 .m-not{margin-top:6px;width:1500px;display:flex;flex-direction:column;align-items:center;gap:7px;background:rgba(36,41,52,.85);border:2px solid #3f4858;border-radius:18px;padding:12px 24px}
 .m-not .bil{font:600 24px/1.3 Inter;color:#cbd5e1;text-align:center}
 .m-not .ks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font:600 18px/1 Inter;color:#94a3b8}
@@ -488,7 +489,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
   <div id="menu" class="hide">
     <p class="telifAlt">© 2026 Şafak Ulusoy. All rights reserved. This software, its design and its content are the intellectual property of Şafak Ulusoy. Unauthorized copying, distribution or modification is prohibited.<br>(Tüm hakları saklıdır. Bu yazılım, tasarımı ve içeriği Şafak Ulusoy’un fikrî mülkiyetidir. İzinsiz kopyalanması, dağıtılması veya değiştirilmesi yasaktır.)</p>
     <button id="mGeri">← Konular</button>
-    <div class="m-top"><span class="pill" style="font-size:40px;padding:10px 26px" id="mSinav">AYT FİZİK</span></div>
+    <div class="m-top"><span class="pill" id="mSinav">AYT FİZİK</span></div>
     <div class="m-bas" id="mKonu">ÇEMBERSEL HAREKET</div>
     <div id="mMod"><button data-m="ders">📖 Konu anlatımı</button><button data-m="hikaye">📚 Hikâye</button><button data-m="lab">🧪 Laboratuvar</button><button data-m="yorum">🔍 Sistemi yorumla</button><button data-m="soru">✏️ Soru çözümü</button></div>
     <div class="m-alt">3D Görev Oyunu · <b>Hesapla, cevapla, görevi tamamla!</b></div>
@@ -1480,7 +1481,7 @@ function anaKur() {
     b.querySelector('.sag').onclick = () => { ac(); SFX.click(); q ? konuAc(SINAV, ad, 'soru') : yakinda('Soru çözümü'); };
     k.appendChild(b); });
 }
-function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR');
+function konuAc(sinav, ad, mod = 'soru') { KONU = { sinav, ad, mod }; $('mKonu').textContent = ad.toLocaleUpperCase('tr-TR'); { const b = document.getElementById('mKonu'); b.classList.toggle('uzun', b.textContent.length > 28); }
   try { modYaz(); buildMenu(); } catch (e) { console.error(e); } finally { $('ana').classList.add('hide'); $('menu').classList.remove('hide'); } }
 // konu menüsünde Konu anlatımı ⇄ Soru çözümü geçişi
 function modYaz() { if (!KONU) return; const h = HAZIR[KONU.sinav + '|' + KONU.ad] || {}, var_ = { ders: !!(h.dersler && h.dersler.length), soru: !!(h.gorevler && h.gorevler.length), yorum: !!(h.yorum && h.yorum.length), lab: !!(h.lab && h.lab.length), hikaye: !!(h.hikaye && h.hikaye.length) };
