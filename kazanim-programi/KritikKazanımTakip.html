@@ -1955,6 +1955,12 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 /* Ekranda görünmeyen kartlar yerleştirilmez ve boyanmaz (yazdırmada hepsi çizilir) */
 @media screen { .sis-panel .problem-kart { content-visibility: auto; contain-intrinsic-size: auto 700px; } }
 
+/* Elle kaydırma: kameranın açık olduğunu gösteren düğme ve el imleci */
+.ek-dugme { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 440; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
+.ek-dugme i { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; } .ek-dugme b { font-weight: 600; text-decoration: underline; }
+.ek-imlec { position: fixed; inset: 0 auto auto 0; margin: -17px 0 0 -17px; width: 34px; height: 34px; padding: 0; border: 3px solid #2f9bff; border-radius: 50%; background: rgba(47, 155, 255, .16); box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); pointer-events: none; overflow: visible; }
+.ek-imlec.tut { background: #2f9bff; box-shadow: 0 0 0 2px #fff, 0 0 18px #2f9bff; }
+
 /* Milenyum arayüzünün başlık yazı tipi (internetsiz çalışsın diye dosyanın içinde).
    Chakra Petch: © 2018 The Chakra Petch Project Authors — SIL Open Font License 1.1 */
 @font-face{font-family:'Milenyum';font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
@@ -2047,7 +2053,7 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .ml-konus h1 { margin: 0 auto 12px; font-size: 22px; max-width: 760px; } .ml-konus h1 span { color: var(--muted); font-weight: 500; font-size: 17px; }
 .ml-komut { display: flex; align-items: center; gap: 10px; width: min(620px, 100%); margin: 0 auto; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--field); color: var(--muted); font: 600 15px var(--font-govde); text-align: left; cursor: pointer; } .ml-komut:hover { border-color: var(--primary); } .ml-komut span { color: var(--primary); font: 700 22px/1 var(--font-baslik); }
 /* Giriş Efekti */
-.ge-ipucu { position: absolute; left: 16px; right: 16px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; font-size: 15px; line-height: 1.45; color: #b9d3e2; pointer-events: none; animation: geIpucu .8s 1.2s both; } @keyframes geIpucu { from { opacity: 0; } }
+.ge-ipucu { position: absolute; left: 16px; right: 16px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; white-space: pre-line; font-size: 15px; line-height: 1.45; color: #b9d3e2; pointer-events: none; animation: geIpucu .8s 1.2s both; } @keyframes geIpucu { from { opacity: 0; } }
 .giris-efekti { position: fixed; inset: 0; z-index: 9500; cursor: pointer; transition: opacity .25s; } .giris-efekti.ge-son { opacity: 0; pointer-events: none; } .giris-efekti canvas { display: block; width: 100%; height: 100%; }
 .ml-mini { position: absolute; inset: 0; padding: 20px 24px; text-align: left; } .ml-mini h3 { margin: 0; font: 700 26px var(--font-baslik); color: var(--text); width: fit-content; } .ml-mini > p { margin: 4px 0 16px; width: fit-content; color: var(--muted); } .ml-mini > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .ml-kart { border: 1px solid var(--line-strong); border-radius: 6px; padding: 10px 12px; background: #081522; min-width: 0; } .ml-kart h4 { margin: 0; color: var(--primary); font: 700 15px var(--font-baslik); width: fit-content; } .ml-kart p { margin: 2px 0 8px; font-size: 13px; color: var(--muted); width: fit-content; } .ml-kart button { border: 0; border-radius: 4px; padding: 4px 14px; background: var(--primary); color: #04202c; font-weight: 700; pointer-events: none; }
@@ -2489,7 +2495,13 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
         <span class="toggle-bar" aria-hidden="true"></span>
         <span>Kamerayla el takibi</span>
       </label>
-      <p class="muted small">İlk girişte noktalar işaret parmağınızı takip eder; elinizi yumruk yapıp açınca ekran kurulur. Görüntü cihazdan çıkmaz, kaydedilmez; ekran kurulmaya başlayınca kamera kapanır.</p></div></div>
+      <p class="muted small">İlk girişte küre işaret parmağınızı takip eder; bitişik iki parmakta ışık yerinde kalır, yalnız noktalar parmaklarınızı izler; baş ve işaret parmağınızı birleştirince küreyi tutup çeker, ayırınca bırakırsınız; kurt işaretinde dalgalanır, rock işaretinde zıplar; elinizi yumruk yapıp açınca ya da baş, işaret ve küçük parmağınızı kaldırıp yarım saniye tutunca ekran kurulur. Görüntü cihazdan çıkmaz, kaydedilmez; ekran kurulmaya başlayınca kamera kapanır.</p></div>
+      <div id="aElKaydirmaSatir" hidden><label class="toggle" for="aElKaydirma" style="margin-top:14px">
+        <input type="checkbox" id="aElKaydirma" role="switch">
+        <span class="toggle-bar" aria-hidden="true"></span>
+        <span>Elle kaydırma (kamera)</span>
+      </label>
+      <p class="muted small">Kameranın önünde baş ve işaret parmağınızı birleştirince sayfayı tutarsınız: elinizi indirince aşağı, kaldırınca yukarı kayar; parmaklarınızı ayırınca durur. Açıkken kamera program boyunca çalışır, ekranda "El kamerası açık" düğmesi görünür. Görüntü cihazdan çıkmaz, kaydedilmez.</p></div></div>
       <label class="toggle" for="aKoyuMod" style="margin-top:14px">
         <input type="checkbox" id="aKoyuMod" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
@@ -2933,7 +2945,7 @@ derinDondur(VARSAYILAN_SEVIYELER); derinDondur(VARSAYILAN_KURUMLAR);
 let KURUMLAR = [];   // = S.kurumlar (kurumlariYukle ile)
 let KURUM = {};
 // Konu başarısına göre durum ve soru çözme önerisi (Yedek / Ayarlar sekmesinden değiştirilebilir)
-const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, arayuz: 'klasik', noronEfekt: true, elTakibi: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, grafikYenileSn: 60, ogretimYili: '2026-2027' };
+const VARSAYILAN_AYARLAR = { esikEksik: 50, esikIyi: 80, soruEksik: 40, soruOrta: 20, soruKazanim: 20, tekrarOran: 50, tekrarEnAz: 5, genelKonuBasi: 3, genelEnAz: 10, analizSinavSayisi: 1, koyuMod: false, arayuz: 'klasik', noronEfekt: true, elTakibi: false, elKaydirma: false, dinlenmeAcik: true, dinlenmeGunleri: [0], etutKisa: true, etutEnAz: 1, grafikYenileSn: 60, ogretimYili: '2026-2027' };
 const VARSAYILAN_DERSLER = [
   'Türkçe', 'Matematik', 'Fen Bilimleri', 'T.C. İnkılap Tarihi ve Atatürkçülük', 'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce', 'Sosyal Bilgiler', 'Türk Dili ve Edebiyatı', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya',
@@ -15786,7 +15798,7 @@ const Arayuzler = new class {
     const s = $('#aArayuz'); if (!s) return;
     s.innerHTML = [...this.#liste.values()].map(x => `<option value="${x.kod}">${esc(x.ad)}</option>`).join(''); s.value = a.kod;
     $('#aArayuzNot').textContent = a.aciklama;
-    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false; $('#aElTakibi').checked = !!S.ayarlar.elTakibi;
+    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false; $('#aElTakibi').checked = !!S.ayarlar.elTakibi; if (typeof ElKaydirma !== 'undefined') ElKaydirma.guncelle();
     $('#aKoyuMod').disabled = a.koyu != null; $('#aKoyuNot').hidden = a.koyu == null;
   }
   olaylar() {
@@ -18108,25 +18120,62 @@ class MilenyumArayuzu extends ProgramArayuzu {
 
 ;
 /* Kritik Kazanım Takip · Kamerayla el takibi (Giriş Efekti için)
- * İşaret parmağının ucu noktalı küreyi yönlendirir; el yumruk yapılıp yeniden açılınca sayfa kurulmaya başlar.
+ * İşaret parmağı noktalı küreyi yönlendirir. Bitişik iki parmakta (işaret ve orta) ışık yerinde kalır, yalnız noktalar parmakları izler; el yumruk yapılıp yeniden açılınca
+ * ya da üçlü işaret (baş, işaret ve küçük parmak açık; orta ve yüzük kapalı) yarım saniye tutulunca sayfa kurulmaya başlar.
+ * Kurt işaretinde küre dalgalanır, rock işaretinde ritimle zıplar. Baş ve işaret parmağı birleştirilince küre tutulur, elle çekilir, bırakılınca orada kalır.
  * Görüntü cihazdan çıkmaz, kaydedilmez; kamera yalnız bekleme sırasında açıktır. El tanıma arka çekirdekte çalışır, animasyonu yavaşlatmaz.
  * El tanıma kütüphanesi: MediaPipe Tasks Vision (Apache License 2.0), vendor/el-tanima/.
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
 'use strict';
 
 /** Elin 21 noktasından hareketi anlar. Kamera ve ekran bilmez, yalnız hesap yapar. */
+/** El noktalarından (21 nokta) hareketi çıkarır. Uzunluklar avuç boyuna oranlanır: elin kameraya uzaklığı sonucu değiştirmez. */
 class ElHareketi {
-  #yumruk = 0; #yumrukSon = -1e9; #acik = 0;
-  /** Uzatılmış parmak: ucu bileğe, orta ekleminden belirgin uzaktır. Baş parmağa bakılmaz. */
-  static parmaklar(n, oran) { const u = (a, b) => Math.hypot((n[a][0] - n[b][0]) * oran, n[a][1] - n[b][1]); return [8, 12, 16, 20].map(i => u(i, 0) / Math.max(1e-6, u(i - 2, 0))); }
-  /** n: [[x, y] × 21] (0–1, kamera yönünde) ya da null · oran: görüntünün eni / boyu · z: ms. yer: ekranda 0–1 (aynadaki gibi); basla: yumruk açıldı */
+  #yumruk = 0; #yumrukSon = -1e9; #acik = 0; #iki = false; #uclu = 0; #ucluSon = 0; #ad = ''; #adSay = 0; #isaret = ''; #isaretSon = -1e9;
+  #tut = null; #tutSay = 0; #son = [.5, .5]; #birak = null; #nokta = null; #tek = 0;   // #tut: tutma başladığında elin ve kürenin yeri · #son: ışığın son yeri · #nokta: ışıktan ayrılan noktaların yeri (iki parmak) · #birak: bırakıldığı yer
+  static #olc(n, oran) { const u = (a, b) => Math.hypot((n[a][0] - n[b][0]) * oran, n[a][1] - n[b][1]), avuc = Math.max(1e-6, u(0, 9)); return (a, b) => u(a, b) / avuc; }
+  /** Uzatılmış parmak: ucu bileğe, orta ekleminden belirgin uzaktır. Sıra: işaret, orta, yüzük, küçük. Baş parmağa ayrıca bakılır. */
+  static parmaklar(n, oran) { const u = this.#olc(n, oran); return [8, 12, 16, 20].map(i => u(i, 0) / Math.max(1e-6, u(i - 2, 0))); }
+  /** Bitişik iki parmak: işaret ve orta parmak uzatılmış, öbürleri kapalı, uçlar yan yana. Başladıktan sonra parmaklar biraz ayrılsa da sürer. */
+  #bitisik(u, p) { return p[0] > 1.05 && p[1] > 1.05 && p[2] < 1.12 && p[3] < 1.12 && (!!this.#nokta || u(8, 12) < .38); }
+  /** İşaret ve küçük parmak açıkken öbür üçüne bakılır. 'uclu': baş parmak yana açık · 'rock': orta ve yüzük avuca kapalı, baş parmak üstlerinde
+   *  'kurt': orta ve yüzük öne uzanır, uçları baş parmağın ucuyla birleşir (kurdun ağzı) · arada kalırsa '' */
+  static boynuz(n, oran, p = this.parmaklar(n, oran)) {
+    if (!(p[0] > 1.12 && p[3] > .96 && p[1] < 1.25 && p[2] < 1.25)) return '';
+    const u = this.#olc(n, oran), uc = Math.min(u(4, 12), u(4, 16)), uzanan = (u(12, 9) + u(16, 13)) / 2;
+    if (Math.max(u(4, 12), u(4, 16)) < .42 && uzanan > ElHareketi.UZANAN) return 'kurt';
+    if (p[3] < 1.12 || p[1] > 1.08 || p[2] > 1.08) return '';
+    return uc > .5 && u(4, 17) > .9 ? 'uclu' : uc < .4 || u(4, 17) < .75 ? 'rock' : '';
+  }
+  static UZANAN = .41;   // gerçek ellerde ölçüldü: rock 0,17–0,35 · kurt 0,46–0,57; yandan duran elde küçük parmak kısa görünür
+  /** Baş ve işaret parmağının uçları birleşik, öbür üç parmak açık: tutma. Gerçek elde ölçülen aralık: birleşikken 0,03–0,24, ayrıkken 0,33 ve üstü */
+  #tutuyor(u, p) { return p[1] > 1.08 && p[2] > 1.08 && p[3] > 1.08 && u(4, 8) < (this.#tut ? .31 : .27); }
+  /** n: [[x, y] × 21] (0–1, kamera yönünde) ya da null · oran: görüntünün eni / boyu · z: ms.
+   *  yer: ekranda 0–1 (aynadaki gibi), null: ortaya döner · nokta: noktalar ışıktan ayrı buraya gider · basla: sayfa kurulsun · isaret: 'kurt' | 'rock' | '' · tut: baş ve işaret parmağı birleşik · el: ikisinin ortası (0–1, aynadaki gibi) */
   isle(n, oran, z) {
-    if (!n) { this.#yumruk = this.#acik = 0; return { yer: null, basla: false }; }
-    const p = ElHareketi.parmaklar(n, oran), yumruk = p.every(x => x < 1.02), acik = p.every(x => x > 1.12);
+    if (!n) { this.#yumruk = this.#acik = this.#uclu = this.#adSay = this.#tutSay = 0; this.#iki = false; this.#nokta = null; if (this.#tut) { this.#tut = null; this.#birak = this.#son; } if (!this.#birak) this.#son = [.5, .5]; return { yer: this.#birak, nokta: null, el: null, basla: false, isaret: '', tut: false }; }
+    const u = ElHareketi.#olc(n, oran), p = ElHareketi.parmaklar(n, oran), yumruk = p.every(x => x < 1.02), acik = p.every(x => x > 1.12);
     this.#yumruk = yumruk ? this.#yumruk + 1 : 0; if (this.#yumruk >= 3) this.#yumrukSon = z;   // bir iki karelik yanlış okuma yumruk sayılmaz
     this.#acik = acik ? this.#acik + 1 : 0;
-    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500, ger = v => Math.max(.04, Math.min(.96, .5 + (v - .5) * 1.5));   // görüntünün kenarına uzanmadan ekranın kenarına varılır
-    return { yer: yumruk || !(p[0] > 1.05) ? null : [ger(1 - n[8][0]), ger(n[8][1])], yumruk, basla };
+    const boynuz = ElHareketi.boynuz(n, oran, p); this.#adSay = boynuz && boynuz === this.#ad ? this.#adSay + 1 : 1; this.#ad = boynuz;
+    if ((boynuz === 'kurt' || boynuz === 'rock') && this.#adSay >= 3) { this.#isaret = boynuz; this.#isaretSon = z; } else if (z - this.#isaretSon > 250) this.#isaret = '';
+    if (boynuz === 'uclu') { this.#uclu ||= z; this.#ucluSon = z; } else if (z - this.#ucluSon > 150) this.#uclu = 0;   // tek tük kaçan kare işareti bozmaz
+    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500 || !!this.#uclu && this.#ucluSon - this.#uclu >= 500;
+    const sinir = v => Math.max(.04, Math.min(.96, v)), yer = (...l) => [sinir(.5 - (l.reduce((t, i) => t + n[i][0], 0) / l.length - .5) * 1.5), sinir(.5 + (l.reduce((t, i) => t + n[i][1], 0) / l.length - .5) * 1.5)];   // görüntünün kenarına uzanmadan ekranın kenarına varılır
+    this.#iki = this.#bitisik(u, p); let y = null;
+    // Tut, çek, bırak: küre elin gittiği kadar gider, uçlar ayrılınca olduğu yerde kalır
+    this.#tutSay = this.#tutuyor(u, p) ? this.#tutSay + 1 : 0; const e = [1 - (n[4][0] + n[8][0]) / 2, (n[4][1] + n[8][1]) / 2];
+    if (this.#tutSay >= 2) { this.#tut ||= { e, y: this.#son }; y = [0, 1].map(i => sinir(this.#tut.y[i] + (e[i] - this.#tut.e[i]) * 1.8)); }
+    else if (this.#tut) { this.#tut = null; this.#birak = this.#son; }
+    if (this.#iki && !this.#tutSay) this.#nokta = yer(8, 12);
+    const tekParmak = !this.#iki && !boynuz && p[0] > 1.05 && !(p[1] > 1.05 && p[2] > 1.05); this.#tek = tekParmak ? this.#tek + 1 : 0;
+    if (this.#nokta && (this.#tut || boynuz && this.#adSay >= 3 || this.#tek >= 8)) this.#nokta = null;   // el kapanırken bir an tek parmak görünür: ışık yerinden oynamasın
+    if (!this.#nokta && !this.#tut && !this.#tutSay && !yumruk) {
+      if (boynuz) y = yer(8, 20); else if (tekParmak) y = yer(8);   // açık el küreyi çekmez
+      if (y) this.#birak = null;
+    }
+    if (y) this.#son = y; else if (yumruk || acik || this.#tutSay || this.#nokta) y = this.#son; else y = this.#birak;
+    return { iki: this.#iki, boynuz, isaret: this.#isaret, tut: !!this.#tut, el: e, yer: y, nokta: this.#nokta, yumruk, basla };
   }
 }
 
@@ -18153,8 +18202,8 @@ onmessage = async e => {
   /** Ayarlar'da açılırken: izin sorulur, kamera hemen kapatılır. Sorun varsa açıklaması, yoksa '' döner. */
   static async dene() { try { (await this.#iste()).getTracks().forEach(t => t.stop()); return ''; } catch (h) { return this.hataMetni(h); } }
 
-  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true;
-  /** bilgi: { yer([x, y] | null), basla(), durum('hazir' | 'hata', açıklama) } */
+  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true; #gordu = 0; #sonKare = 0;
+  /** bilgi: { yer([x, y] | null, noktaların ayrı yeri | null), isaret('kurt' | 'rock' | '', tutuluyor mu), el([x, y] | null, tutuluyor mu), tasarruf: el görünmezken seyrek bak, basla(), durum('hazir' | 'hata', açıklama) } */
   constructor(bilgi) { this.#bilgi = bilgi; this.#ac().catch(h => this.#hata(ElTakibi.hataMetni(h))); }
   #hata(metin) { if (this.#kapali) return; this.kapat(); this.#bilgi.durum('hata', metin); }
   async #ac() {
@@ -18166,14 +18215,14 @@ onmessage = async e => {
     w.onmessage = e => {
       if (this.#kapali) return; const d = e.data; if (d.hata) return this.#hata('El tanıma bu cihazda çalışmadı.'); this.#mesgul = false;
       if (d.hazir) { URL.revokeObjectURL(adres); this.#bilgi.durum('hazir'); this.#zaman = setInterval(() => this.#kare(), 33); return; }
-      const s = this.#hareket.isle(d.el, v.videoWidth / v.videoHeight || 4 / 3, d.z); if (s.basla) return this.#bilgi.basla(); if (!s.yumruk) this.#bilgi.yer(s.yer);   // yumrukta küre olduğu yerde bekler
+      const s = this.#hareket.isle(d.el, v.videoWidth / v.videoHeight || 4 / 3, d.z); if (s.basla) return this.#bilgi.basla(); this.#bilgi.isaret?.(s.isaret, s.tut); this.#bilgi.el?.(s.el, s.tut); if (d.el) this.#gordu = d.z; if (!s.yumruk) this.#bilgi.yer(s.yer, s.nokta);   // yumrukta küre olduğu yerde bekler
     };
     w.postMessage({ veri: ElTakibi.#VERI.map(x => document.getElementById('elVeri-' + x).textContent) });
   }
   /** Bir kare bitmeden yenisi gönderilmez: yavaş cihazda kuyruk oluşmaz. */
   async #kare() {
-    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; this.#mesgul = true;
-    try { const k = await createImageBitmap(v); if (this.#kapali) return k.close(); this.#isci.postMessage({ kare: k, z: performance.now() }, [k]); } catch (h) { this.#mesgul = false; }
+    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; const z = performance.now(); if (this.#bilgi.tasarruf && z - this.#gordu > 2000 && z - this.#sonKare < 200) return; this.#sonKare = z; this.#mesgul = true;
+    try { const k = await createImageBitmap(v); if (this.#kapali) return k.close(); this.#isci.postMessage({ kare: k, z }, [k]); } catch (h) { this.#mesgul = false; }
   }
   kapat() { this.#kapali = true; clearInterval(this.#zaman); this.#akis?.getTracks().forEach(t => t.stop()); if (this.#video) this.#video.srcObject = null; this.#isci?.terminate(); this.#akis = this.#isci = null; }
 }
@@ -18188,6 +18237,72 @@ document.addEventListener('DOMContentLoaded', () => {   // Ayarlar > Görünüm:
     });
   }
 });
+
+;
+/* Kritik Kazanım Takip · Elle Kaydırma
+ * Kameranın önünde baş ve işaret parmağının uçları birleştirilince sayfa kaydırma çubuğundan tutulmuş gibi olur: el inince aşağı,
+ * çıkınca yukarı kayar; uçlar ayrılınca durur. Yalnız Milenyum arayüzünde vardır ve başta kapalıdır (Ayarlar > Görünüm > "Elle kaydırma"). Açıkken ekranda kamera düğmesi durur.
+ * Kamera yalnız program açık ve görünürken çalışır; şifre ekranında, sekme arkadayken ve Giriş Efekti oynarken kapanır.
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
+class ElKaydirma {
+  static #acik = null; static #zaman = 0; static #hata = false;
+  static get #uygun() { return !!S.ayarlar.elKaydirma && S.ayarlar.arayuz === 'milenyum' && ElTakibi.var && !this.#hata && !document.hidden && $('#kilit').hidden && !document.querySelector('.giris-efekti'); }
+  /** Koşullar değişince kamerayı açar ya da kapatır. Açılış kısa bir süre bekletilir: şifreden hemen sonra Giriş Efekti başlayabilir. */
+  static guncelle() {
+    if (!S) return;   // bilgiler henüz okunmadı; şifre ekranı kalkınca yeniden çağrılır
+    const k = $('#aElKaydirma'); if (k && !k.disabled) k.checked = !!S.ayarlar.elKaydirma;
+    if (!$('#kilit').hidden) this.#hata = false;   // yeniden girişte bir daha denenir
+    clearTimeout(this.#zaman); if (!this.#uygun) { this.#acik?.kapat(); this.#acik = null; return; }
+    if (!this.#acik) this.#zaman = setTimeout(() => { if (this.#uygun && !this.#acik) this.#acik = new ElKaydirma(); }, 500);
+  }
+  static ayarla(v) { S.ayarlar.elKaydirma = v; this.#hata = false; kaydetHemen(); this.guncelle(); }
+  static kur() {
+    const k = $('#aElKaydirma'); if (!k || !ElTakibi.var) return; $('#aElKaydirmaSatir').hidden = false;
+    k.addEventListener('change', async () => {
+      if (k.checked) { k.disabled = true; const h = await ElTakibi.dene(); k.disabled = false; if (h) { k.checked = false; toast(h + ' Elle kaydırma açılamadı.', 5000); return; } }
+      this.ayarla(k.checked); toast(k.checked ? 'Elle kaydırma açıldı. Baş ve işaret parmağınızı birleştirip elinizi aşağı ya da yukarı götürün.' : 'Elle kaydırma kapatıldı, kamera kapandı.', 5000);
+    });
+    const g = () => this.guncelle(); new MutationObserver(g).observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] }); document.addEventListener('visibilitychange', g); g();
+  }
+
+  #el; #dugme; #imlec; #hedef = null; #bas = null; #istenen = 0; #yer = 0; #raf = 0; #dlg = null;
+  constructor() {
+    const d = this.#dugme = document.createElement('button'); d.type = 'button'; d.className = 'ek-dugme no-print'; d.innerHTML = '<i aria-hidden="true"></i><span role="status">Kamera açılıyor…</span><b>Kapat</b>'; d.title = 'Elle kaydırmayı ve kamerayı kapat';
+    d.addEventListener('click', () => { ElKaydirma.ayarla(false); toast('Elle kaydırma kapatıldı, kamera kapandı.'); });
+    const i = this.#imlec = document.createElement('div'); i.className = 'ek-imlec no-print'; i.setAttribute('aria-hidden', 'true'); i.popover = 'manual'; document.body.append(d, i);
+    this.#el = new ElTakibi({
+      tasarruf: true, yer() {}, basla() {}, el: (e, tut) => this.#izle(e, tut),
+      durum: (s, metin) => { if (s === 'hazir') return this.#yaz('El kamerası açık'); ElKaydirma.#hata = true; ElKaydirma.guncelle(); toast(metin + ' Elle kaydırma şimdilik çalışmıyor.', 5000); },
+    });
+  }
+  #yaz(y) { const s = this.#dugme.querySelector('span'); if (s.textContent !== y) s.textContent = y; }
+  /** El imleci açık pencerenin de üstünde görünsün */
+  #goster() { const i = this.#imlec, d = [...document.querySelectorAll('dialog[open]')].at(-1) || null; if (i.matches(':popover-open') && d === this.#dlg) return; if (i.matches(':popover-open')) i.hidePopover(); this.#dlg = d; i.showPopover(); }
+  /** İmlecin altındaki kaydırılabilir alan; yoksa açık penceredeki en büyük alan, o da yoksa sayfanın kendisi */
+  static alan(x, y) {
+    const olur = e => e.scrollHeight - e.clientHeight > 4 && /auto|scroll/.test(getComputedStyle(e).overflowY), sayfa = document.scrollingElement;
+    for (let e = document.elementFromPoint(x, y); e && e !== document.body && e !== sayfa; e = e.parentElement) if (olur(e)) return e;
+    const d = [...document.querySelectorAll('dialog[open]')].at(-1); if (d) return [d, ...d.querySelectorAll('*')].filter(olur).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0] || null;
+    return sayfa;
+  }
+  /** e: parmak uçlarının ortası (0–1, aynadaki gibi) ya da null */
+  #izle(e, tut) {
+    const i = this.#imlec; if (!e) { this.#birak(); if (i.matches(':popover-open')) i.hidePopover(); return; }
+    this.#goster(); const sinir = v => Math.max(.02, Math.min(.98, .5 + (v - .5) * 1.5)), x = sinir(e[0]) * innerWidth, y = sinir(e[1]) * innerHeight;
+    i.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; i.classList.toggle('tut', tut);
+    if (!tut) return this.#birak();
+    if (!this.#hedef) { const h = ElKaydirma.alan(x, y); if (!h) return; this.#hedef = h; this.#bas = [e[1], h.scrollTop]; this.#yer = this.#istenen = h.scrollTop; this.#yaz('Sayfa tutuldu'); this.#raf = requestAnimationFrame(this.#kay); }
+    // Uzun sayfada el aynı yolu giderken daha çok kayar, ama okunamayacak kadar hızlanmaz
+    const h = this.#hedef, son = h.scrollHeight - h.clientHeight, kat = Math.max(2.4 * h.clientHeight, Math.min(5 * h.clientHeight, son * .5)), f = e[1] - this.#bas[0], ol = Math.sign(f) * Math.max(0, Math.abs(f) - .012);   // elin titremesi kaydırmaz
+    this.#istenen = this.#bas[1] + ol * kat; const s = Math.max(0, Math.min(son, this.#istenen)); if (s !== this.#istenen) { this.#bas[1] += s - this.#istenen; this.#istenen = s; }   // sona gelince geri dönüş hemen başlar
+  }
+  #kay = () => { const h = this.#hedef; if (!h) return; this.#yer += (this.#istenen - this.#yer) * .3; if (Math.abs(h.scrollTop - this.#yer) >= .5) h.scrollTo({ top: this.#yer, behavior: 'instant' }); this.#raf = requestAnimationFrame(this.#kay); };
+  #birak() { if (!this.#hedef) return; this.#hedef = null; cancelAnimationFrame(this.#raf); this.#yaz('El kamerası açık'); }
+  kapat() { this.#birak(); this.#el.kapat(); this.#dugme.remove(); this.#imlec.remove(); }
+}
+document.addEventListener('DOMContentLoaded', () => ElKaydirma.kur());
 
 ;
 /* Kritik Kazanım Takip · Giriş Efekti (Milenyum)
@@ -18223,7 +18338,7 @@ class GirisEfekti {
   }
 
   tekKare = true; t = 0; #W; #H; #p = []; #im; #son = Infinity; #al; #nk; #uzay; #yildiz; sure = Infinity;
-  bekle = false; hedef = null; #m = 0; #x; #y; #iz = []; #gec = [];   // bekle: küre döner, noktalar ışığa girmez · hedef: kürenin gideceği yer [x, y] · #m: dönüşün kendi saati · #iz: ışığın son yarım saniyesi
+  bekle = false; hedef = null; nokta = null; #ox = 0; #oy = 0; isaret = ''; tut = false; #dal = 0; #rok = 0; #tt = 0; #m = 0; #x; #y; #iz = []; #gec = [];   // bekle: küre döner, noktalar ışığa girmez · hedef: kürenin gideceği yer [x, y] · nokta: yalnız noktaların gideceği yer, ışık yerinde kalır (#ox, #oy: ışıktan uzaklıkları) · isaret: 'kurt' küreyi bayrak gibi dalgalandırır, 'rock' ritimle zıplatır · tut: küre tutuluyor, derlenip parlar (#dal, #rok, #tt: 0–1, yumuşak açılıp kapanır) · #m: dönüşün kendi saati · #iz: ışığın son yarım saniyesi
   constructor({ W, H, parcalar }) {
     this.#W = W; this.#H = H; this.#x = W / 2; this.#y = H / 2; this.#al = parcalar; const G = GirisEfekti, n = this.adet = Math.max(10, Math.min(19, Math.round(W / 72))), r = Math.random, m = Math.min(1, Math.min(W, H) / 420);
     this.#im = Array.from({ length: n }, (_, i) => ({ renk: G.RENK[i % G.RENK.length], a: i / n * 6.283 + (r() - .5) * .3, R: (100 + r() * 90) * m, bos: 0, is: [], f: r() * 6.3 }));
@@ -18242,8 +18357,8 @@ class GirisEfekti {
   basla() { if (this.bekle) { this.bekle = false; this.t = .85; } }
   /** Işık hedefe yumuşakça gider; noktalar onu farklı gecikmelerle izler, sürü gibi arkasından gelir. */
   #ilerle(dt) {
-    this.#m += dt; if (this.bekle) { this.t = Math.min(.5, this.t + dt); const [x, y] = this.hedef || [this.#W / 2, this.#H / 2], k = 1 - Math.exp(-dt * (this.hedef ? 11 : 2)); this.#x += (x - this.#x) * k; this.#y += (y - this.#y) * k; } else this.t += dt;
-    const l = this.#iz; l.push([this.#m, this.#x, this.#y]); while (l.length > 2 && l[1][0] < this.#m - .5) l.shift();
+    this.#m += dt; const e = (v, var_, h) => v + ((this.bekle && var_ ? 1 : 0) - v) * (1 - Math.exp(-dt * h)); this.#dal = e(this.#dal, this.isaret === 'kurt', 5); this.#rok = e(this.#rok, this.isaret === 'rock', 7); this.#tt = e(this.#tt, this.tut, 12); if (this.bekle) { this.t = Math.min(.5, this.t + dt); const [x, y] = this.hedef || [this.#W / 2, this.#H / 2], k = 1 - Math.exp(-dt * (this.hedef ? 11 : 2)); this.#x += (x - this.#x) * k; this.#y += (y - this.#y) * k; const q = 1 - Math.exp(-dt * (this.nokta ? 11 : 6)), [a, b] = this.nokta || [this.#x, this.#y]; this.#ox += (a - this.#x - this.#ox) * q; this.#oy += (b - this.#y - this.#oy) * q; } else this.t += dt;
+    const l = this.#iz; l.push([this.#m, this.#x + this.#ox, this.#y + this.#oy]); while (l.length > 2 && l[1][0] < this.#m - .5) l.shift();
     this.#gec = Array.from({ length: 8 }, (_, i) => { const z = this.#m - i * .06; let k = l.length - 1; while (k > 0 && l[k][0] > z) k--; return l[k]; });
   }
   /** Ekrandaki parçalar ışıklar dağılmadan hemen önce ölçülür: o ana kadar sayfa yerine oturmuş olur. */
@@ -18287,15 +18402,15 @@ class GirisEfekti {
   }
   /** Noktalı küre ve ortasındaki beyaz ışık. Işık, içine giren noktalarla büyür; sonunda parlayıp dağılır. */
   #kure(c, t) {
-    const G = GirisEfekti, x = this.#x, y = this.#y, m = this.#m, R = this.#yaricap, r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), a = m * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); let giren = 0, son1 = '';
+    const G = GirisEfekti, x = this.#x, vur = Math.exp(-(this.#m * 2.2 % 1) * 4) * this.#rok, y = this.#y - vur * this.#yaricap * .16, m = this.#m, R = this.#yaricap * (1 - .2 * this.#tt) * (1 + .3 * vur), r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), a = m * 1.1, ca = Math.cos(a), sa = Math.sin(a), son = Math.max(0, t - G.TOPLAN); const uzun = .45 + .25 * Math.min(1, Math.hypot(this.#ox, this.#oy) / 300); let giren = 0, son1 = ''; const dal = this.#dal;
     for (const n of this.#nk) {
-      const v = Math.max(0, (t - n.g) / .45); if (v >= 1) { giren++; continue; } const w = v * v * v, s = R * n.u * (1.25 - .25 * gel) * (1 - w) * (1 + .06 * (Math.sin(n.x * 2.6 + m * 1.8) * Math.cos(n.y * 2.9 - m * 1.4) + .6 * Math.sin(n.z * 4.1 + n.y * 2 + m * 2.6)));
-      const Z = n.z * ca - n.x * sa, p = 3.6 / (3.6 - Z), X = (n.x * ca + n.z * sa) * s * p, Y = (n.y * .95 - Z * .31) * s * p, b = 1.6 * w, cb = Math.cos(b), sb = Math.sin(b), px = X * cb - Y * sb, py = X * sb + Y * cb, on = (Z + 1) / 2, o = this.#gec[n.gec] || [0, x, y], gx = o[1], gy = o[2];
+      const v = Math.max(0, (t - n.g) / uzun); if (v >= 1) { giren++; continue; } const w = v * v * v, s = R * n.u * (1.25 - .25 * gel) * (1 - w) * (1 + .06 * (Math.sin(n.x * 2.6 + m * 1.8) * Math.cos(n.y * 2.9 - m * 1.4) + .6 * Math.sin(n.z * 4.1 + n.y * 2 + m * 2.6)));
+      const Z = n.z * ca - n.x * sa, p = 3.6 / (3.6 - Z), X = (n.x * ca + n.z * sa) * s * p, Y = (n.y * .95 - Z * .31) * s * p + (dal > .004 ? dal * R * (.3 * Math.sin(X / R * 3.4 - m * 6.5) + .1 * Math.sin(X / R * 6.1 + n.y * 2 - m * 9)) * (1 - w) : 0), b = 1.6 * w, cb = Math.cos(b), sb = Math.sin(b), px = X * cb - Y * sb, py = X * sb + Y * cb, on = (Z + 1) / 2, o = this.#gec[n.gec] || [0, x, y], gx = o[1] + (x - o[1]) * w, gy = o[2] + (this.#y - o[2]) * w - (this.#y - y);   // uzaktaki nokta da olduğu yerden ışığa girer
       c.globalAlpha = gel * (.4 + .6 * on); if (n.renk !== son1) c.fillStyle = c.strokeStyle = son1 = n.renk;   // nokta boyu ana sayfadaki küreyle aynı
-      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(gx + px, gy + py); c.lineTo(gx + px * z, gy + py * z); c.stroke(); } else c.fillRect(gx + px, gy + py, r, r);
+      if (v > .25) { const ax = gx + px - x, ay = gy + py - y, z = 1 + Math.min(.5 * v, 70 / (Math.hypot(ax, ay) + 1)); c.lineWidth = r; c.beginPath(); c.moveTo(x + ax, y + ay); c.lineTo(x + ax * z, y + ay * z); c.stroke(); } else c.fillRect(gx + px, gy + py, r, r);
     }
     const dol = giren / this.#nk.length, pat = Math.max(0, 1 - Math.abs(t - G.TOPLAN) / .28), sol = 1 - Math.max(0, Math.min(1, (t - this.#son) / G.CIKIS)); if (sol <= 0) return;   // ışık sayfa kurulurken yanar, iş bitince söner
-    const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat) * gel * (1 + .05 * Math.sin(m * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
+    const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat + .25 * vur + .16 * this.#tt) * gel * (1 + .05 * Math.sin(m * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
     for (const [u, v] of [[g, 0], [0, g]]) { const q = c.createLinearGradient(x - u, y - v, x + u, y + v); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = q; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - u, y - v); c.lineTo(x + u, y + v); c.stroke(); }
     if (son > 0 && son < .6) { const u = son / .6; c.globalAlpha = .5 * (1 - u); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R * (.3 + 1.7 * u), 0, 7); c.stroke(); }
     c.globalAlpha = 1;
@@ -18365,9 +18480,10 @@ class GirisSahnesi {
     const DOKUN = 'Başlamak için ekrana dokunun'; if (!S.ayarlar.elTakibi || typeof ElTakibi === 'undefined' || !ElTakibi.var) return this.#ipucu(DOKUN);
     this.#ipucu('Kamera açılıyor…'); this.#el2?.kapat();
     this.#el2 = new ElTakibi({
-      yer: k => { if (this.#efekt) this.#efekt.hedef = k && [k[0] * innerWidth, k[1] * innerHeight]; },
+      yer: (k, n) => { const px = q => q && [q[0] * innerWidth, q[1] * innerHeight]; if (this.#efekt) { this.#efekt.hedef = px(k); this.#efekt.nokta = px(n); } },
+      isaret: (ad, tut) => { if (this.#efekt) { this.#efekt.isaret = ad; this.#efekt.tut = tut; } },
       basla: () => this.#basla(),
-      durum: (d, metin) => this.#ipucu(d === 'hazir' ? 'Noktaları işaret parmağınızla gezdirin. Başlamak için elinizi yumruk yapıp açın ya da ekrana dokunun.' : `${metin} ${DOKUN}.`),
+      durum: (d, metin) => this.#ipucu(d === 'hazir' ? 'İşaret parmağınızla küreyi, bitişik iki parmağınızla yalnız noktaları gezdirin. Baş ve işaret parmağınızı birleştirince küreyi tutar, çeker, ayırınca bırakırsınız.\nKurt işaretinde dalgalanır, rock işaretinde zıplar. Başlamak için elinizi yumruk yapıp açın, baş, işaret ve küçük parmağınızı kaldırın ya da ekrana dokunun.' : `${metin} ${DOKUN}.`),
     });
   }
   #basla(e) {

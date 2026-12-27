@@ -1,23 +1,60 @@
 /* Kritik Kazanım Takip · Kamerayla el takibi (Giriş Efekti için)
- * İşaret parmağının ucu noktalı küreyi yönlendirir; el yumruk yapılıp yeniden açılınca sayfa kurulmaya başlar.
+ * İşaret parmağı noktalı küreyi yönlendirir. Bitişik iki parmakta (işaret ve orta) ışık yerinde kalır, yalnız noktalar parmakları izler; el yumruk yapılıp yeniden açılınca
+ * ya da üçlü işaret (baş, işaret ve küçük parmak açık; orta ve yüzük kapalı) yarım saniye tutulunca sayfa kurulmaya başlar.
+ * Kurt işaretinde küre dalgalanır, rock işaretinde ritimle zıplar. Baş ve işaret parmağı birleştirilince küre tutulur, elle çekilir, bırakılınca orada kalır.
  * Görüntü cihazdan çıkmaz, kaydedilmez; kamera yalnız bekleme sırasında açıktır. El tanıma arka çekirdekte çalışır, animasyonu yavaşlatmaz.
  * El tanıma kütüphanesi: MediaPipe Tasks Vision (Apache License 2.0), vendor/el-tanima/.
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
 'use strict';
 
 /** Elin 21 noktasından hareketi anlar. Kamera ve ekran bilmez, yalnız hesap yapar. */
+/** El noktalarından (21 nokta) hareketi çıkarır. Uzunluklar avuç boyuna oranlanır: elin kameraya uzaklığı sonucu değiştirmez. */
 class ElHareketi {
-  #yumruk = 0; #yumrukSon = -1e9; #acik = 0;
-  /** Uzatılmış parmak: ucu bileğe, orta ekleminden belirgin uzaktır. Baş parmağa bakılmaz. */
-  static parmaklar(n, oran) { const u = (a, b) => Math.hypot((n[a][0] - n[b][0]) * oran, n[a][1] - n[b][1]); return [8, 12, 16, 20].map(i => u(i, 0) / Math.max(1e-6, u(i - 2, 0))); }
-  /** n: [[x, y] × 21] (0–1, kamera yönünde) ya da null · oran: görüntünün eni / boyu · z: ms. yer: ekranda 0–1 (aynadaki gibi); basla: yumruk açıldı */
+  #yumruk = 0; #yumrukSon = -1e9; #acik = 0; #iki = false; #uclu = 0; #ucluSon = 0; #ad = ''; #adSay = 0; #isaret = ''; #isaretSon = -1e9;
+  #tut = null; #tutSay = 0; #son = [.5, .5]; #birak = null; #nokta = null; #tek = 0;   // #tut: tutma başladığında elin ve kürenin yeri · #son: ışığın son yeri · #nokta: ışıktan ayrılan noktaların yeri (iki parmak) · #birak: bırakıldığı yer
+  static #olc(n, oran) { const u = (a, b) => Math.hypot((n[a][0] - n[b][0]) * oran, n[a][1] - n[b][1]), avuc = Math.max(1e-6, u(0, 9)); return (a, b) => u(a, b) / avuc; }
+  /** Uzatılmış parmak: ucu bileğe, orta ekleminden belirgin uzaktır. Sıra: işaret, orta, yüzük, küçük. Baş parmağa ayrıca bakılır. */
+  static parmaklar(n, oran) { const u = this.#olc(n, oran); return [8, 12, 16, 20].map(i => u(i, 0) / Math.max(1e-6, u(i - 2, 0))); }
+  /** Bitişik iki parmak: işaret ve orta parmak uzatılmış, öbürleri kapalı, uçlar yan yana. Başladıktan sonra parmaklar biraz ayrılsa da sürer. */
+  #bitisik(u, p) { return p[0] > 1.05 && p[1] > 1.05 && p[2] < 1.12 && p[3] < 1.12 && (!!this.#nokta || u(8, 12) < .38); }
+  /** İşaret ve küçük parmak açıkken öbür üçüne bakılır. 'uclu': baş parmak yana açık · 'rock': orta ve yüzük avuca kapalı, baş parmak üstlerinde
+   *  'kurt': orta ve yüzük öne uzanır, uçları baş parmağın ucuyla birleşir (kurdun ağzı) · arada kalırsa '' */
+  static boynuz(n, oran, p = this.parmaklar(n, oran)) {
+    if (!(p[0] > 1.12 && p[3] > .96 && p[1] < 1.25 && p[2] < 1.25)) return '';
+    const u = this.#olc(n, oran), uc = Math.min(u(4, 12), u(4, 16)), uzanan = (u(12, 9) + u(16, 13)) / 2;
+    if (Math.max(u(4, 12), u(4, 16)) < .42 && uzanan > ElHareketi.UZANAN) return 'kurt';
+    if (p[3] < 1.12 || p[1] > 1.08 || p[2] > 1.08) return '';
+    return uc > .5 && u(4, 17) > .9 ? 'uclu' : uc < .4 || u(4, 17) < .75 ? 'rock' : '';
+  }
+  static UZANAN = .41;   // gerçek ellerde ölçüldü: rock 0,17–0,35 · kurt 0,46–0,57; yandan duran elde küçük parmak kısa görünür
+  /** Baş ve işaret parmağının uçları birleşik, öbür üç parmak açık: tutma. Gerçek elde ölçülen aralık: birleşikken 0,03–0,24, ayrıkken 0,33 ve üstü */
+  #tutuyor(u, p) { return p[1] > 1.08 && p[2] > 1.08 && p[3] > 1.08 && u(4, 8) < (this.#tut ? .31 : .27); }
+  /** n: [[x, y] × 21] (0–1, kamera yönünde) ya da null · oran: görüntünün eni / boyu · z: ms.
+   *  yer: ekranda 0–1 (aynadaki gibi), null: ortaya döner · nokta: noktalar ışıktan ayrı buraya gider · basla: sayfa kurulsun · isaret: 'kurt' | 'rock' | '' · tut: baş ve işaret parmağı birleşik · el: ikisinin ortası (0–1, aynadaki gibi) */
   isle(n, oran, z) {
-    if (!n) { this.#yumruk = this.#acik = 0; return { yer: null, basla: false }; }
-    const p = ElHareketi.parmaklar(n, oran), yumruk = p.every(x => x < 1.02), acik = p.every(x => x > 1.12);
+    if (!n) { this.#yumruk = this.#acik = this.#uclu = this.#adSay = this.#tutSay = 0; this.#iki = false; this.#nokta = null; if (this.#tut) { this.#tut = null; this.#birak = this.#son; } if (!this.#birak) this.#son = [.5, .5]; return { yer: this.#birak, nokta: null, el: null, basla: false, isaret: '', tut: false }; }
+    const u = ElHareketi.#olc(n, oran), p = ElHareketi.parmaklar(n, oran), yumruk = p.every(x => x < 1.02), acik = p.every(x => x > 1.12);
     this.#yumruk = yumruk ? this.#yumruk + 1 : 0; if (this.#yumruk >= 3) this.#yumrukSon = z;   // bir iki karelik yanlış okuma yumruk sayılmaz
     this.#acik = acik ? this.#acik + 1 : 0;
-    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500, ger = v => Math.max(.04, Math.min(.96, .5 + (v - .5) * 1.5));   // görüntünün kenarına uzanmadan ekranın kenarına varılır
-    return { yer: yumruk || !(p[0] > 1.05) ? null : [ger(1 - n[8][0]), ger(n[8][1])], yumruk, basla };
+    const boynuz = ElHareketi.boynuz(n, oran, p); this.#adSay = boynuz && boynuz === this.#ad ? this.#adSay + 1 : 1; this.#ad = boynuz;
+    if ((boynuz === 'kurt' || boynuz === 'rock') && this.#adSay >= 3) { this.#isaret = boynuz; this.#isaretSon = z; } else if (z - this.#isaretSon > 250) this.#isaret = '';
+    if (boynuz === 'uclu') { this.#uclu ||= z; this.#ucluSon = z; } else if (z - this.#ucluSon > 150) this.#uclu = 0;   // tek tük kaçan kare işareti bozmaz
+    const basla = this.#acik >= 2 && z - this.#yumrukSon < 1500 || !!this.#uclu && this.#ucluSon - this.#uclu >= 500;
+    const sinir = v => Math.max(.04, Math.min(.96, v)), yer = (...l) => [sinir(.5 - (l.reduce((t, i) => t + n[i][0], 0) / l.length - .5) * 1.5), sinir(.5 + (l.reduce((t, i) => t + n[i][1], 0) / l.length - .5) * 1.5)];   // görüntünün kenarına uzanmadan ekranın kenarına varılır
+    this.#iki = this.#bitisik(u, p); let y = null;
+    // Tut, çek, bırak: küre elin gittiği kadar gider, uçlar ayrılınca olduğu yerde kalır
+    this.#tutSay = this.#tutuyor(u, p) ? this.#tutSay + 1 : 0; const e = [1 - (n[4][0] + n[8][0]) / 2, (n[4][1] + n[8][1]) / 2];
+    if (this.#tutSay >= 2) { this.#tut ||= { e, y: this.#son }; y = [0, 1].map(i => sinir(this.#tut.y[i] + (e[i] - this.#tut.e[i]) * 1.8)); }
+    else if (this.#tut) { this.#tut = null; this.#birak = this.#son; }
+    if (this.#iki && !this.#tutSay) this.#nokta = yer(8, 12);
+    const tekParmak = !this.#iki && !boynuz && p[0] > 1.05 && !(p[1] > 1.05 && p[2] > 1.05); this.#tek = tekParmak ? this.#tek + 1 : 0;
+    if (this.#nokta && (this.#tut || boynuz && this.#adSay >= 3 || this.#tek >= 8)) this.#nokta = null;   // el kapanırken bir an tek parmak görünür: ışık yerinden oynamasın
+    if (!this.#nokta && !this.#tut && !this.#tutSay && !yumruk) {
+      if (boynuz) y = yer(8, 20); else if (tekParmak) y = yer(8);   // açık el küreyi çekmez
+      if (y) this.#birak = null;
+    }
+    if (y) this.#son = y; else if (yumruk || acik || this.#tutSay || this.#nokta) y = this.#son; else y = this.#birak;
+    return { iki: this.#iki, boynuz, isaret: this.#isaret, tut: !!this.#tut, el: e, yer: y, nokta: this.#nokta, yumruk, basla };
   }
 }
 
@@ -44,8 +81,8 @@ onmessage = async e => {
   /** Ayarlar'da açılırken: izin sorulur, kamera hemen kapatılır. Sorun varsa açıklaması, yoksa '' döner. */
   static async dene() { try { (await this.#iste()).getTracks().forEach(t => t.stop()); return ''; } catch (h) { return this.hataMetni(h); } }
 
-  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true;
-  /** bilgi: { yer([x, y] | null), basla(), durum('hazir' | 'hata', açıklama) } */
+  #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true; #gordu = 0; #sonKare = 0;
+  /** bilgi: { yer([x, y] | null, noktaların ayrı yeri | null), isaret('kurt' | 'rock' | '', tutuluyor mu), el([x, y] | null, tutuluyor mu), tasarruf: el görünmezken seyrek bak, basla(), durum('hazir' | 'hata', açıklama) } */
   constructor(bilgi) { this.#bilgi = bilgi; this.#ac().catch(h => this.#hata(ElTakibi.hataMetni(h))); }
   #hata(metin) { if (this.#kapali) return; this.kapat(); this.#bilgi.durum('hata', metin); }
   async #ac() {
@@ -57,14 +94,14 @@ onmessage = async e => {
     w.onmessage = e => {
       if (this.#kapali) return; const d = e.data; if (d.hata) return this.#hata('El tanıma bu cihazda çalışmadı.'); this.#mesgul = false;
       if (d.hazir) { URL.revokeObjectURL(adres); this.#bilgi.durum('hazir'); this.#zaman = setInterval(() => this.#kare(), 33); return; }
-      const s = this.#hareket.isle(d.el, v.videoWidth / v.videoHeight || 4 / 3, d.z); if (s.basla) return this.#bilgi.basla(); if (!s.yumruk) this.#bilgi.yer(s.yer);   // yumrukta küre olduğu yerde bekler
+      const s = this.#hareket.isle(d.el, v.videoWidth / v.videoHeight || 4 / 3, d.z); if (s.basla) return this.#bilgi.basla(); this.#bilgi.isaret?.(s.isaret, s.tut); this.#bilgi.el?.(s.el, s.tut); if (d.el) this.#gordu = d.z; if (!s.yumruk) this.#bilgi.yer(s.yer, s.nokta);   // yumrukta küre olduğu yerde bekler
     };
     w.postMessage({ veri: ElTakibi.#VERI.map(x => document.getElementById('elVeri-' + x).textContent) });
   }
   /** Bir kare bitmeden yenisi gönderilmez: yavaş cihazda kuyruk oluşmaz. */
   async #kare() {
-    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; this.#mesgul = true;
-    try { const k = await createImageBitmap(v); if (this.#kapali) return k.close(); this.#isci.postMessage({ kare: k, z: performance.now() }, [k]); } catch (h) { this.#mesgul = false; }
+    const v = this.#video; if (this.#mesgul || this.#kapali || v.readyState < 2) return; const z = performance.now(); if (this.#bilgi.tasarruf && z - this.#gordu > 2000 && z - this.#sonKare < 200) return; this.#sonKare = z; this.#mesgul = true;
+    try { const k = await createImageBitmap(v); if (this.#kapali) return k.close(); this.#isci.postMessage({ kare: k, z }, [k]); } catch (h) { this.#mesgul = false; }
   }
   kapat() { this.#kapali = true; clearInterval(this.#zaman); this.#akis?.getTracks().forEach(t => t.stop()); if (this.#video) this.#video.srcObject = null; this.#isci?.terminate(); this.#akis = this.#isci = null; }
 }
