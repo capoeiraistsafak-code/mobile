@@ -207,7 +207,7 @@ class GirisCizici {
 /** Şifreden sonra bütün ekranda bir kez oynar.
  *  bekle: program ilk açıldığında küre döner ve bekler; noktalar parmakla sürüklenir. Yıldıza dokununca, noktalar yıldıza götürülünce ya da tuşa basınca sayfa kurulur.
  *  Kurulurken yeniden dokununca ya da tuşa basınca hemen biter.
- *  kisa: bölüm geçişi; noktasız ve hızlı oynar: ışıklar doğrudan ortadaki yıldızdan çıkıp sayfayı kurar (her sayfada 2 sn). */
+ *  kisa: bölüm geçişi; noktasız ve hızlı oynar: ışıklar doğrudan ortadaki yıldızdan çıkıp sayfayı kurar (2 sn). */
 class GirisSahnesi {
   static get SAYFA() { return AYAR.dugmeler; }   // sayfa açan düğmeler
   static #acik = null; static #ilk = true; static #isci; static #no = 0; static #sade = matchMedia('(pointer: coarse)').matches ? 1 : 0;   // dokunmatik cihazda bir düzey sade başlar

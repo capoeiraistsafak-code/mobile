@@ -17,7 +17,7 @@ class ProgramArayuzu extends Soyut {
   ayarDegisti() {}
   /** Doğru şifreden sonra arayüzün kendi giriş efektini oynatır; yoksa false döner, ortak hoş geldin animasyonu oynar. */
   giris() { return false; }
-  /** Kullanıcı başka bir sayfaya (bölüm, sekme, ayarlar) geçince çağrılır. */
+  /** Kullanıcı ana başlıklardan başka bir bölüme geçince çağrılır. */
   gecis() {}
 }
 class KlasikArayuz extends ProgramArayuzu { constructor() { super('klasik', 'Klasik arayüz', 'Programın bilinen, sade görünümü.'); } }
@@ -49,11 +49,12 @@ const Arayuzler = new class {
 }();
 Arayuzler.kaydol(new KlasikArayuz());
 
-/** Sayfa geçişi: kullanıcının tıklaması ya da Enter'ı açık sayfayı değiştirdiyse (düğme, kısayol, arama) seçili arayüzün geçiş efekti oynar. */
-const SayfaGecisi = new class {
-  #son = '';
-  get sayfa() { const alt = { rehberlik: () => aktifSekme, crm: () => CRM.sekme }[aktifModul]; return [aktifModul, alt?.(), $('#anSekmeler .active')?.dataset.anUst].join('|'); }
-  #bak = () => { const s = this.sayfa; if (s === this.#son) return; this.#son = s; if ($('#kilit')?.hidden) Arayuzler.secili.gecis(); };
-  kur() { for (const o of ['click', 'keydown']) { addEventListener(o, e => { if (o === 'keydown' && e.key !== 'Enter') return; this.#son = this.sayfa; setTimeout(this.#bak); }, true); addEventListener(o, e => { if (o === 'click' || e.key === 'Enter') this.#bak(); }); } }
+/** Bölüm geçişi: yalnız beş ana başlıktan biri başka bir bölümü açtıysa seçili arayüzün geçiş efekti oynar. Sekmelerde, ayarlarda ve aramada oynamaz. */
+const BolumGecisi = new class {
+  #once = '';
+  kur() {
+    addEventListener('click', () => { this.#once = aktifModul; }, true);
+    addEventListener('click', e => { if (aktifModul !== this.#once && e.target.closest?.('#moduller [data-modul]') && $('#kilit')?.hidden) Arayuzler.secili.gecis(); });
+  }
 };
-SayfaGecisi.kur();
+BolumGecisi.kur();
