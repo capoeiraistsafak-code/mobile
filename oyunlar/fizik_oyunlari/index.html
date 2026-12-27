@@ -305,11 +305,11 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 #sifirSor{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(20,23,30,.7)}
 #tYil{flex:none;font:900 32px Inter;color:#F5C400;background:#1f232c;border:2px solid #F5A300;border-radius:14px;padding:8px 16px;white-space:nowrap}
 #tYil.pop{animation:pop .6s}
-.m-not{margin-top:22px;width:1500px;display:flex;flex-direction:column;align-items:center;gap:10px;background:rgba(36,41,52,.85);border:2px solid #3f4858;border-radius:18px;padding:12px 24px}
+.m-not{margin-top:6px;width:1500px;display:flex;flex-direction:column;align-items:center;gap:7px;background:rgba(36,41,52,.85);border:2px solid #3f4858;border-radius:18px;padding:12px 24px}
 .m-not .bil{font:600 24px/1.3 Inter;color:#cbd5e1;text-align:center}
-.m-not .ks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font:600 22px/1 Inter;color:#94a3b8}
+.m-not .ks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font:600 18px/1 Inter;color:#94a3b8}
 .m-not .ks span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.m-not kbd{font:800 20px/1 Inter;background:#3a4150;border:2px solid #556070;border-radius:7px;padding:4px 8px;color:#fff}
+.m-not kbd{font:800 17px/1 Inter;background:#3a4150;border:2px solid #556070;border-radius:7px;padding:4px 8px;color:#fff}
 .m-logo{position:absolute;left:40px;bottom:26px;display:flex;align-items:center;gap:18px;font:800 32px Inter;color:#fff}
 .m-logo i{width:92px;height:92px;border-radius:50%;border:6px solid #F5A300;background:url(logo.png) center/cover}
 #kilit{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#3a4150,#14171e)}
@@ -2404,7 +2404,7 @@ SISTEM.asama('kamera', k => camStep(k.rdt));
 SISTEM.asama('etiket', () => etiketYerles());
 SISTEM.asama('cizim', k => HIZ.ciz(cam, !k.oyun));
 SISTEM.asama('kalem', () => cizCiz());
-function frame(now) { if (HIZ.mola || (window.ARAYUZ && ARAYUZ.seyrek(now - last))) { requestAnimationFrame(frame); return; }   /* PDF hazırlanırken 3D çizim bekler (kitapcik.js) */ const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+function frame(now) { if (HIZ.mola || (window.ARAYUZ && ARAYUZ.seyrek(now - last, now))) { requestAnimationFrame(frame); return; }   /* PDF hazırlanırken 3D çizim bekler (kitapcik.js) */ const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   SISTEM.kare({ rdt, dt: (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1), oyun: GAME.mode === 'game' && !!GAME.M }); requestAnimationFrame(frame); }
 // ---- Konu modülleri (konular/*.js) için API ----
 // Yazıda ₁ ² ³ gibi hazır üst/alt simge karakterleri el yazısı yazı tipinde harfin içine giriyor:
@@ -2570,5 +2570,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/sistem.js"></script>
 <script src="konular/milenyum_yazi.js"></script>
 <script src="konular/milenyum-efekt.js"></script>
+<script src="konular/nebula_veri.js"></script>
+<script src="konular/nebula.js"></script>
 <script src="konular/arayuz.js"></script>
 </body></html>
