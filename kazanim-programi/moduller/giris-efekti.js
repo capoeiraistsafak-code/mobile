@@ -45,6 +45,8 @@ class GirisEfekti {
   set sade(s) { while (this.#sade < s) { const k = 4 - this.#sade++; this.#nk = this.#nk.filter((_, i) => i % k); } }
   /** Sayfalar arası geçiş: noktalar yoktur; yıldız belirir, ışıklar doğrudan onun içinden çıkar. */
   noktasiz() { this.#nk = []; this.t = GirisEfekti.TOPLAN - .5; }
+  /** Beklerken ekran boyu değişti: küre baştan belirmez, kaldığı yerden döner. */
+  surdur(eski) { this.t = eski.t; this.#m = eski.#m; }
   get kuruldu() { return this.#son < Infinity; }
   get soluyor() { return this.t >= this.#son; }
   get #yaricap() { return Math.min(190, Math.min(this.#W, this.#H) * .27); }
@@ -162,14 +164,14 @@ class GirisCizici {
   #E; #a; #o; #yolla; #resim; #k = null; #e = null; #once = 0; #ort = .033; #say = 0; #parca = null; #soruldu = false; #soldu = false; #d = 1;
   constructor(Efekt, arka, on, yolla, resim) { this.#E = Efekt; this.#a = arka; this.#o = on; this.#yolla = yolla; this.#resim = resim; }
   al(m) {
-    if (m.kur) { const k = this.#k = m.kur; this.#a.width = k.W; this.#a.height = k.H; this.#boyut(); this.#e = new this.#E({ W: k.W, H: k.H, parcalar: () => this.#parca || [] }); this.#e.bekle = k.bekle; this.#e.sade = k.sade; if (k.kisa) this.#e.noktasiz(); }
+    if (m.kur) { const k = this.#k = m.kur, eski = this.#e; this.#a.width = k.W; this.#a.height = k.H; this.#boyut(); this.#e = new this.#E({ W: k.W, H: k.H, parcalar: () => this.#parca || [] }); this.#e.bekle = k.bekle; this.#e.sade = k.sade; if (k.kisa) this.#e.noktasiz(); else if (eski && k.bekle) this.#e.surdur(eski); }
     if (m.basla) { this.#k.bekle = false; this.#e.basla(); }
     if (m.parcalar) this.#parca = m.parcalar;
     if (m.kare) this.#ciz(m.kare);
   }
   #boyut() { const k = this.#k, d = this.#d = Math.min(GirisCizici.#DUZEY[k.sade], k.d); this.#o.width = Math.round(k.W * d); this.#o.height = Math.round(k.H * d); }
   #ciz(z) {
-    const k = this.#k, e = this.#e, d = this.#d, gec = (z - this.#once) / 1000, dt = this.#once ? Math.min(.1, gec) * (k.kisa ? 2.7 : 1) : .001, y = { kare: 1 }; this.#once = z;
+    const k = this.#k, e = this.#e, d = this.#d, gec = (z - this.#once) / 1000, dt = this.#once ? Math.min(.1, gec) * (k.kisa ? 2.7 : 1) : .001, y = { kare: 1, W: k.W, H: k.H }; this.#once = z;
     if (e.t >= this.#E.TOPLAN - .7 && !this.#soruldu) { this.#soruldu = true; y.olc = 1; }
     if (!this.#parca && !e.kuruldu && e.t + dt >= this.#E.TOPLAN - .15) return this.#yolla(y);   // parçalar ölçülene kadar bekler
     const c = this.#o.getContext('2d'), a = this.#a.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, k.W, k.H); e.ciz(c, k.W, k.H, dt, a); this.#say++;
@@ -204,7 +206,7 @@ class GirisSahnesi {
     if (document.hidden || document.querySelector('dialog[open]')) return false;
     this.#acik?.bitir(true); this.#ilk = false; this.#acik = new GirisSahnesi(kisa, bekle); return true;
   }
-  #el; #cizici = null; #mesgul = false; #raf = 0; #once = 0; #sonKare = performance.now(); #hazir = false; #bitti = false; #basladi = false; #bekci; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth; #boy = innerHeight; #bekle; #dogum = performance.now();
+  #el; #cizici = null; #boyZaman = 0; #olcu = {}; #mesgul = false; #raf = 0; #once = 0; #sonKare = performance.now(); #hazir = false; #bitti = false; #basladi = false; #bekci; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth; #bekle; #dogum = performance.now();
   constructor(kisa, bekle) {
     this.#kisa = kisa; this.#bekle = bekle;
     const d = this.#el = document.createElement('div'); d.className = 'giris-efekti ge-kapali no-print' + (kisa ? ' ge-kisa' : '');
@@ -212,7 +214,7 @@ class GirisSahnesi {
     document.body.append(d); const b = e => this.#bekle ? this.#basla(e) : this.bitir(), o = { signal: this.#kes.signal };
     addEventListener('keydown', e => { if (!$('#kilit').hidden) return this.bitir(true); if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); b(e); }, o);   // odaktaki düğmeye yeniden basılmış sayılmasın
     addEventListener('wheel', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
-    addEventListener('resize', () => { if (this.#bekle) { if (innerWidth !== this.#en || Math.abs(innerHeight - this.#boy) > 120) this.#kur(); this.#en = innerWidth; } else if (innerWidth !== this.#en) b(); }, o);   // telefonda adres çubuğunun açılıp kapanması efekti bitirmez
+    addEventListener('resize', () => { if (this.#bekle) { this.#yerlestir(); clearTimeout(this.#boyZaman); this.#boyZaman = setTimeout(() => { if (this.#bekle) { this.#en = innerWidth; this.#kur(); } }, 90); } else if (innerWidth !== this.#en) b(); }, o);   // klavye kapanınca, ekran dönünce küre yeni boya göre kurulur; kuruluş sürerken yalnız en değişirse biter
     d.addEventListener('click', e => { b(e); if (kisa) document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('#moduller [data-modul]')).find(Boolean)?.click(); }, o);   // efekt oynarken başka bölüme basılırsa doğrudan oraya geçilir
     d.addEventListener('touchmove', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
     if (!bekle) this.#emniyet();
@@ -224,6 +226,7 @@ class GirisSahnesi {
   #basla(e) {
     if (!this.#bekle || e?.repeat || e?.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key) || e && performance.now() - this.#dogum < 350) return;   // şifredeki Enter tuşu girişi başlatmaz
     if (!this.#hazir) return this.bitir(true);
+    if (innerWidth !== this.#olcu.W || innerHeight !== this.#olcu.H) { this.#en = innerWidth; this.#kur(); } clearTimeout(this.#boyZaman);   // klavye tam kapanırken dokunulduysa önce yeni boya geçilir
     this.#bekle = false; this.#basladi = true; this.#cizici({ basla: 1 }); this.#el.querySelector('.ge-ipucu')?.remove(); this.#emniyet();
   }
   /** Çizim arka çekirdekte başlar; orası çalışmazsa ana çekirdekte sürer. */
@@ -235,6 +238,11 @@ class GirisSahnesi {
     if (this.#bitti) return; GirisSahnesi.#no++; if (this.#basladi) return this.bitir(true);   // kuruluşun ortasında baştan başlanmaz
     delete this.#el.dataset.arka; const [a, o] = [...this.#el.querySelectorAll('canvas')].map(x => { const y = document.createElement('canvas'); y.setAttribute('aria-hidden', 'true'); x.replaceWith(y); return y; }), c = new GirisCizici(GirisEfekti, a, o, m => this.#gelen(m), false);
     this.#cizici = m => { try { c.al(m); } catch (h) { this.bitir(true); } }; this.#mesgul = false; this.#kur();
+  }
+  /** Tuval, çizildiği ölçüde gösterilir; ekran boyu değişse de resim esnemez (yıldız basık görünmez). Beklerken ortalanır. */
+  #yerlestir(W = this.#olcu.W, H = this.#olcu.H) {
+    if (!W) return; this.#olcu = { W, H }; const x = this.#bekle ? Math.round((innerWidth - W) / 2) : 0, y = this.#bekle ? Math.round((innerHeight - H) / 2) : 0, s = `width:${W}px;height:${H}px;left:${x}px;top:${y}px`;
+    for (const t of this.#el.querySelectorAll('canvas')) if (t._yer !== s) { t._yer = s; t.style.cssText = s; }
   }
   #kur() { this.#cizici({ kur: { W: innerWidth, H: innerHeight, d: devicePixelRatio || 1, bekle: this.#bekle, kisa: this.#kisa, sade: GirisSahnesi.#sade } }); }
   /** Bir kare bitmeden yenisi istenmez; beklerken ve yavaş cihazda saniyede en çok 30 kare. */
@@ -248,6 +256,7 @@ class GirisSahnesi {
     if (this.#bitti) { m.on?.close(); m.arka?.close(); return; }
     if (m.kare) { this.#mesgul = false; this.#sonKare = performance.now(); }
     if (m.on) { const [a, o] = this.#el.querySelectorAll('canvas'); if (m.arka) a.getContext('bitmaprenderer').transferFromImageBitmap(m.arka); o.getContext('bitmaprenderer').transferFromImageBitmap(m.on); }
+    if (m.W) this.#yerlestir(m.W, m.H);
     if (!this.#hazir) { this.#hazir = true; this.#el.classList.remove('ge-kapali'); }
     if (m.sade) GirisSahnesi.#sade = m.sade;   // bir sonraki geçiş doğrudan bu düzeyde başlar
     if (m.olc) this.#cizici({ parcalar: GirisEfekti.topla(document.body, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, innerWidth < 700 ? 60 : 120) });
@@ -255,7 +264,7 @@ class GirisSahnesi {
     if (m.bitti) this.bitir();
   }
   bitir(hemen) {
-    if (this.#bitti && !hemen) return; this.#bitti = true; this.#bekle = false; clearTimeout(this.#zaman); clearInterval(this.#bekci); cancelAnimationFrame(this.#raf); this.#kes.abort(); if (GirisSahnesi.#acik === this) GirisSahnesi.#acik = null;
+    if (this.#bitti && !hemen) return; this.#bitti = true; this.#bekle = false; clearTimeout(this.#zaman); clearTimeout(this.#boyZaman); clearInterval(this.#bekci); cancelAnimationFrame(this.#raf); this.#kes.abort(); if (GirisSahnesi.#acik === this) GirisSahnesi.#acik = null;
     if (hemen) return this.#el.remove(); this.#el.classList.add('ge-son'); setTimeout(() => this.#el.remove(), 260);
   }
 }
