@@ -87,6 +87,7 @@
 .dik #board{left:10px;right:10px;top:196px;width:auto;max-width:none;max-height:30%}.dik #board .gorev,.dik .row{max-width:none}
 .dik #notlar{left:10px;right:10px;top:196px;width:auto;max-height:62%}
 .dik #qc{left:10px;right:10px;top:auto;bottom:112px;width:auto;max-height:60%;padding:18px 22px;gap:12px}.dik #qGovde>#solWrap{max-height:none}.dik .kay{display:none}
+.kisa #sub{transition:none}#stage.kisa.akisAcik #sub:not(.q){left:auto!important;right:374px;transform:none;max-width:calc(100% - 1096px)!important}
 .dik #sub{transition:none}
 .dik #ctl{left:10px;bottom:12px}
 .dik #sub:not(.q){left:50%!important;bottom:122px;max-width:calc(100% - 28px)!important;font-size:31px;padding:10px 22px}.dik #sub.q{left:50%;bottom:auto;top:270px;transform:translateX(-50%);max-width:calc(100% - 28px);font-size:28px;padding:8px 20px}

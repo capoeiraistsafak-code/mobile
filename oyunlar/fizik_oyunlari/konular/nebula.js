@@ -260,7 +260,7 @@ const ozel=()=>{const TOZ=r=>`border-image:${TozKaplama.stil(r)}`;return `
 & .op.ok{background:#14532d;border-color:#22c55e;border-image:none;color:#fff}& .op.no{background:#7f1d1d;border-color:#ef4444;border-image:none;color:#fff}& .op.ok i{background:#22c55e;color:#062b14}& .op.no i{background:#ef4444;color:#fff}
 & #bNot{background:linear-gradient(180deg,rgba(28,84,164,.95),rgba(8,32,78,.95)) border-box!important;color:#ffe6ae}& #bNot.acik{background:${SARI}!important;color:${KOYU}!important}
 & .nt-bas{background:rgba(16,54,116,.7)}& .nt-ic,& #sol{scrollbar-color:#e0a73c #03102a}& .kcb{background:rgba(3,11,32,.85);border-color:#1f4f8a}& .kcb i{background:#e0a73c}
-& #sub{background:rgba(3,11,32,.88);border:2px solid transparent;${TOZ(16)}}
+& #sub{background:rgba(3,11,32,.88);border:0 solid transparent;${TOZ(16)}}
 & #ctl .sec{background:rgba(2,9,28,.6)}& #ctl .sec .ok{color:#ffcf5e}& #ctl .sec .ok.son{color:#3c5274}
 & .m-logo i{border-color:#e0a73c}
 & #ayar [style*="color:#fff"]{color:#ffecc0!important}`.replace(/&(?=\s)/g,N)};
