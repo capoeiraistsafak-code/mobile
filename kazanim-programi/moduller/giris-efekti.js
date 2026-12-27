@@ -1,6 +1,6 @@
 /* Kritik Kazanım Takip · Giriş Efekti (Milenyum)
  * Şifre girilince ve bölümler arasında geçilince oynar. Uzay boşluğunda noktalı bir küre ve ortasında beyaz bir ışık durur.
- * Program ilk açıldığında ekrana dokunulana kadar böyle bekler. Sonra noktalar ışığın içine girer,
+ * Program ilk açıldığında yıldıza dokunulana (ya da noktalar parmakla yıldıza götürülene) kadar böyle bekler. Sonra noktalar ışığın içine girer,
  * (bölüm geçişinde noktalar yoktur, yalnız yıldız belirir) oradan renkli ışıklar olarak dağılır ve sayfayı parça parça kurar: kutunun çerçevesini dolaşarak çizer, çerçeve kapanınca kutu
  * ortaya çıkar; yazıları kalem gibi yazar. İşi biten ışık söner; ortadaki beyaz ışık sayfa bitene kadar yanar, sonra o da söner.
  * Sayfanın kendisine dokunulmaz: üstünde koyu bir tuval durur, kurulan parçanın yeri tuvalde açılır.
@@ -38,6 +38,9 @@ class GirisEfekti {
   /** Boş tuval: arka çekirdekte sayfa (document) yoktur. */
   static #tuval(w, h) { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const t = document.createElement('canvas'); t.width = w; t.height = h; return t; }
   tekKare = true; t = 0; #sade = 0; #W; #H; #p = []; #im; #son = Infinity; #al; #nk; #uzay; #yildiz; #sabit = 0; sure = Infinity;   // #sabit: geçişte kuruluş, kutu sayısı ne olursa olsun bu kadar sürer
+  parmak = []; #dt = 0;   // parmak: ekrana değen parmaklar [no, x, y]; yakınındaki noktaları tutar
+  /** Yıldızın dokunma alanı: parmak buraya gelince program açılır. */
+  static yildizAlani(W, H) { return Math.max(48, Math.min(190, Math.min(W, H) * .27) * .4); }
   bekle = false; #m = 0; #x; #y; zemin = false;   // bekle: küre döner, noktalar ışığa girmez · #m: dönüşün kendi saati · zemin: arka tuval bu karede değişti
   constructor({ W, H, parcalar }) {
     this.#W = W; this.#H = H; this.#x = W / 2; this.#y = H / 2; this.#al = parcalar; const G = GirisEfekti, n = this.adet = Math.max(10, Math.min(19, Math.round(W / 72))), r = Math.random, m = Math.min(1, Math.min(W, H) / 420);
@@ -64,7 +67,14 @@ class GirisEfekti {
   }
   /** Bekleme biter: noktalar ışığa girmeye başlar. */
   basla() { if (this.bekle) { this.bekle = false; this.t = .85; } }
-  #ilerle(dt) { this.#m += dt; this.t = this.bekle ? Math.min(.5, this.t + dt) : this.t + dt; }
+  /** Parmağın tuttuğu nokta onunla gider; bırakılınca yaylanarak küredeki yerine döner. X, Y: noktanın küredeki yeri (merkeze göre). */
+  #surukle(n, X, Y) {
+    const dt = this.#dt; let f = n.tut && this.parmak.find(q => q[0] === n.tut); if (n.tut && !f) n.tut = 0;
+    if (!f && this.bekle) for (const q of this.parmak) { const dx = this.#x + X + (n.ox || 0) - q[1], dy = this.#y + Y + (n.oy || 0) - q[2]; if (dx * dx + dy * dy < 4900) { f = q; n.tut = q[0]; n.tx = dx * .55; n.ty = dy * .55; n.hiz = 7 + 13 * n.u * Math.random(); break; } }
+    if (f) { const k = 1 - Math.exp(-dt * n.hiz), ex = (f[1] - this.#x + n.tx - X - (n.ox || 0)) * k, ey = (f[2] - this.#y + n.ty - Y - (n.oy || 0)) * k, h = dt ? .35 / dt : 0; n.ox = (n.ox || 0) + ex; n.oy = (n.oy || 0) + ey; n.vx = Math.max(-500, Math.min(500, ex * h)); n.vy = Math.max(-500, Math.min(500, ey * h)); }
+    else if (n.ox || n.oy) { if (this.bekle) { n.vx += (-n.ox * 60 - n.vx * 8) * dt; n.vy += (-n.oy * 60 - n.vy * 8) * dt; n.ox += n.vx * dt; n.oy += n.vy * dt; if (Math.abs(n.ox) + Math.abs(n.oy) < .3 && Math.abs(n.vx) + Math.abs(n.vy) < 3) n.ox = n.oy = 0; } }
+  }
+  #ilerle(dt) { this.#m += dt; this.#dt = dt; this.t = this.bekle ? Math.min(.5, this.t + dt) : this.t + dt; }
   /** Ekrandaki parçalar ışıklar dağılmadan hemen önce ölçülür: o ana kadar sayfa yerine oturmuş olur. */
   #planla() {
     const W = this.#W, H = this.#H, G = GirisEfekti, r = Math.random, p = this.#p = typeof this.#al === 'function' ? this.#al() : this.#al;
@@ -113,9 +123,9 @@ class GirisEfekti {
   #kure(c, t) {
     const G = GirisEfekti, x = this.#x, y = this.#y, m = this.#m, R = this.#yaricap, r = this.#W < 700 ? 1.1 : 1.3, gel = .7 + .3 * this.#yumusak(t / .5), son = Math.max(0, t - G.TOPLAN), uzun = .45; let giren = 0, son1 = '';
     for (const n of this.#nk) {
-      const v = Math.max(0, (t - n.g) / uzun); if (v >= 1) { giren++; continue; } const w = v * v * v, [X, Y, on] = this.#kureYer(n, R * (1.25 - .25 * gel)), b = 1.6 * w, cb = Math.cos(b) * (1 - w), sb = Math.sin(b) * (1 - w), px = X * cb - Y * sb, py = X * sb + Y * cb;
-      c.globalAlpha = gel * (.4 + .6 * on); if (n.renk !== son1) c.fillStyle = c.strokeStyle = son1 = n.renk;   // nokta boyu ana sayfadaki küreyle aynı
-      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(x + px, y + py); c.lineTo(x + px * z, y + py * z); c.stroke(); } else c.fillRect(x + px, y + py, r, r);
+      const v = Math.max(0, (t - n.g) / uzun); if (v >= 1) { giren++; continue; } const w = v * v * v, yer = this.#kureYer(n, R * (1.25 - .25 * gel)), on = yer[2]; if (this.parmak.length || n.ox || n.oy) this.#surukle(n, yer[0], yer[1]); const X = yer[0] + (n.ox || 0), Y = yer[1] + (n.oy || 0), b = 1.6 * w, cb = Math.cos(b) * (1 - w), sb = Math.sin(b) * (1 - w), px = X * cb - Y * sb, py = X * sb + Y * cb;
+      c.globalAlpha = n.tut ? 1 : gel * (.4 + .6 * on); if (n.renk !== son1) c.fillStyle = c.strokeStyle = son1 = n.renk;   // nokta boyu ana sayfadaki küreyle aynı
+      if (v > .25) { const z = 1 + .5 * v; c.lineWidth = r; c.beginPath(); c.moveTo(x + px, y + py); c.lineTo(x + px * z, y + py * z); c.stroke(); } else { const b1 = n.tut ? r * 1.7 : r; c.fillRect(x + px, y + py, b1, b1); }   // tutulan nokta parlar
     }
     const dol = this.#nk.length ? giren / this.#nk.length : Math.max(0, Math.min(1, (t - G.TOPLAN + .5) / .4)), pat = Math.max(0, 1 - Math.abs(t - G.TOPLAN) / .28), sol = 1 - Math.max(0, Math.min(1, (t - this.#son) / G.CIKIS)); if (sol <= 0) return;   // ışık sayfa kurulurken yanar, iş bitince söner
     const b = R * (.42 + .5 * dol * Math.max(0, 1 - son / .7) + .55 * pat) * gel * (1 + .05 * Math.sin(m * 9)) * (.4 + .6 * sol), g = b * 1.25; c.globalAlpha = gel * sol; c.drawImage(G.#parla('#ffffff'), x - b, y - b, b * 2, b * 2);
@@ -171,7 +181,7 @@ class GirisCizici {
     if (m.kur) { const k = this.#k = m.kur, eski = this.#e; this.#a.width = k.W; this.#a.height = k.H; this.#boyut(); this.#e = new this.#E({ W: k.W, H: k.H, parcalar: () => this.#parca || [] }); this.#e.bekle = k.bekle; this.#e.sade = k.sade; if (k.kisa) this.#e.noktasiz(); else if (eski && k.bekle) this.#e.surdur(eski); }
     if (m.basla) { this.#k.bekle = false; this.#e.basla(); }
     if (m.parcalar) this.#parca = m.parcalar;
-    if (m.kare) this.#ciz(m.kare);
+    if (m.kare) { this.#e.parmak = m.dokun || []; this.#ciz(m.kare); }
   }
   #boyut() { const k = this.#k, d = this.#d = Math.min(GirisCizici.#DUZEY[k.sade], k.d); this.#o.width = Math.round(k.W * d); this.#o.height = Math.round(k.H * d); }
   #ciz(z) {
@@ -190,7 +200,7 @@ class GirisCizici {
 }
 
 /** Şifreden sonra bütün ekranda bir kez oynar.
- *  bekle: program ilk açıldığında küre döner ve bekler; ekrana dokununca ya da tuşa basınca sayfa kurulur.
+ *  bekle: program ilk açıldığında küre döner ve bekler; noktalar parmakla sürüklenir. Yıldıza dokununca, noktalar yıldıza götürülünce ya da tuşa basınca sayfa kurulur.
  *  Kurulurken yeniden dokununca ya da tuşa basınca hemen biter.
  *  kisa: bölüm geçişi; noktasız ve hızlı oynar: ışıklar doğrudan ortadaki yıldızdan çıkıp sayfayı kurar (her sayfada 2 sn). */
 class GirisSahnesi {
@@ -211,17 +221,22 @@ class GirisSahnesi {
     if (document.hidden || document.querySelector('dialog[open]')) return false;
     this.#acik?.bitir(true); this.#ilk = false; this.#acik = new GirisSahnesi(kisa, bekle); return true;
   }
-  #el; #cizici = null; #boyZaman = 0; #olcu = {}; #mesgul = false; #raf = 0; #once = 0; #sonKare = performance.now(); #hazir = false; #bitti = false; #basladi = false; #bekci; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth; #bekle; #dogum = performance.now();
+  #el; #cizici = null; #boyZaman = 0; #olcu = {}; #mesgul = false; #raf = 0; #once = 0; #sonKare = performance.now(); #hazir = false; #bitti = false; #basladi = false; #bekci; #zaman; #kes = new AbortController(); #kisa; #en = innerWidth; #bekle; #parmak = new Map(); #beklerken = false; #dogum = performance.now();
   constructor(kisa, bekle) {
     this.#kisa = kisa; this.#bekle = bekle;
-    const d = this.#el = document.createElement('div'); d.className = 'giris-efekti no-print ' + (kisa ? 'ge-kisa ge-karanlik' : 'ge-kapali');   // geçişte ekran ilk andan karanlıktır: yeni sayfa ışıklardan önce görünmez
-    d.innerHTML = '<canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>' + (bekle ? '<p class="ge-ipucu" role="status">Başlamak için ekrana dokunun</p>' : '');
+    const d = this.#el = document.createElement('div'); d.className = 'giris-efekti no-print ' + (kisa ? 'ge-kisa ge-karanlik' : 'ge-kapali') + (bekle ? ' ge-bekle' : '');   // geçişte ekran ilk andan karanlıktır: yeni sayfa ışıklardan önce görünmez
+    d.innerHTML = '<canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>' + (bekle ? '<p class="ge-ipucu" role="status">Yıldıza dokunun ya da noktaları yıldıza götürün</p>' : '');
     document.body.append(d); const b = e => this.#bekle ? this.#basla(e) : this.bitir(), o = { signal: this.#kes.signal };
     addEventListener('keydown', e => { if (!$('#kilit').hidden) return this.bitir(true); if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); b(e); }, o);   // odaktaki düğmeye yeniden basılmış sayılmasın
     addEventListener('wheel', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
     addEventListener('resize', () => { if (this.#bekle) { this.#yerlestir(); clearTimeout(this.#boyZaman); this.#boyZaman = setTimeout(() => { if (this.#bekle) { this.#en = innerWidth; this.#kur(); } }, 90); } else if (innerWidth !== this.#en) b(); }, o);   // klavye kapanınca, ekran dönünce küre yeni boya göre kurulur; kuruluş sürerken yalnız en değişirse biter
-    d.addEventListener('click', e => { b(e); if (kisa) document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest(GirisSahnesi.SAYFA)).find(Boolean)?.click(); }, o);   // efekt oynarken başka bölüme basılırsa doğrudan oraya geçilir
-    d.addEventListener('touchmove', () => { if (!this.#bekle) b(); }, { ...o, passive: true });
+    // Beklerken: parmak yakınındaki noktaları tutar; yıldıza gelince (ya da doğrudan yıldıza dokununca) sayfa kurulur
+    const bas = e => { if (!this.#bekle) return; this.#parmak.set(e.pointerId, [e.pointerId + 1, e.clientX, e.clientY]); if (Math.hypot(e.clientX - innerWidth / 2, e.clientY - innerHeight / 2) < GirisEfekti.yildizAlani(innerWidth, innerHeight)) this.#basla(e); };
+    d.addEventListener('pointerdown', e => { this.#beklerken = this.#bekle; if (this.#bekle) { try { d.setPointerCapture(e.pointerId); } catch (_) { /* yakalanamazsa da çalışır */ } bas(e); } }, o);
+    d.addEventListener('pointermove', e => { if (this.#parmak.has(e.pointerId)) bas(e); }, o);
+    for (const x of ['pointerup', 'pointercancel']) d.addEventListener(x, e => this.#parmak.delete(e.pointerId), o);
+    d.addEventListener('click', e => { if (this.#beklerken && e.detail) return; b(e); if (kisa) document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest(GirisSahnesi.SAYFA)).find(Boolean)?.click(); }, o);   // efekt oynarken başka bölüme basılırsa doğrudan oraya geçilir
+    d.addEventListener('touchmove', () => { if (!this.#bekle && !this.#beklerken) b(); }, { ...o, passive: true });
     if (!bekle) this.#emniyet();
     // Bekçi: kare gelmiyorsa önce ana çekirdeğe geçilir, o da olmazsa efekt atlanır ve program açılır. Ekran hiçbir durumda kilitli kalmaz.
     this.#bekci = setInterval(() => { if (document.hidden) { this.#sonKare = performance.now(); return; } const g = performance.now() - this.#sonKare; if (g > 3000) this.bitir(true); else if (g > 1200 && this.#el.dataset.arka) { GirisSahnesi.#birak(); this.#oneAl(); } }, 300);
@@ -232,7 +247,7 @@ class GirisSahnesi {
     if (!this.#bekle || e?.repeat || e?.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key) || e && performance.now() - this.#dogum < 350) return;   // şifredeki Enter tuşu girişi başlatmaz
     if (!this.#hazir) return this.bitir(true);
     if (innerWidth !== this.#olcu.W || innerHeight !== this.#olcu.H) { this.#en = innerWidth; this.#kur(); } clearTimeout(this.#boyZaman);   // klavye tam kapanırken dokunulduysa önce yeni boya geçilir
-    this.#bekle = false; this.#basladi = true; this.#cizici({ basla: 1 }); this.#el.querySelector('.ge-ipucu')?.remove(); this.#emniyet();
+    this.#bekle = false; this.#basladi = true; this.#parmak.clear(); this.#el.classList.remove('ge-bekle'); this.#cizici({ basla: 1 }); this.#el.querySelector('.ge-ipucu')?.remove(); this.#emniyet();
   }
   /** Çizim arka çekirdekte başlar; orası çalışmazsa ana çekirdekte sürer. */
   #baslat() {
@@ -253,9 +268,9 @@ class GirisSahnesi {
   /** Bir kare bitmeden yenisi istenmez; beklerken ve yavaş cihazda saniyede en çok 30 kare. */
   #dongu = z => {
     if (this.#bitti) return; this.#raf = requestAnimationFrame(this.#dongu);
-    if (this.#mesgul || (this.#bekle || GirisSahnesi.#sade) && z - this.#once < 30) return;
+    if (this.#mesgul || (this.#bekle && !this.#parmak.size || GirisSahnesi.#sade) && z - this.#once < 30) return;
     if (document.querySelector('dialog[open]') || !document.querySelector('#kilit')?.hidden) return this.bitir(true);
-    this.#once = z; this.#mesgul = true; this.#cizici({ kare: z });
+    this.#once = z; this.#mesgul = true; this.#cizici({ kare: z, dokun: this.#parmak.size ? [...this.#parmak.values()] : null });
   };
   #gelen(m) {
     if (this.#bitti) { m.on?.close(); m.arka?.close(); return; }
