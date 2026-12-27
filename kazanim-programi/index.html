@@ -672,10 +672,12 @@ it unless the requester is the copyright owner working on their own program.
 <div id="modul-crm" class="modul">
   <div class="modul-bas">
     <div><h1>Müşteri Destek (CRM)</h1>
-      <p>Veli ve öğrenci taleplerini, aday öğrencilerin kayıt sürecini ve aranması gereken velileri tek yerden takip edin.</p></div>
+      <p>Talepleri, kayıt yenilemelerini, dışarıdan gelecek öğrencileri ve aranacak velileri tek yerden takip edin.</p></div>
     <div class="toolbar"><button type="button" class="btn primary" id="btnCrmYeni">+ Yeni kayıt</button><button type="button" class="btn" id="btnCrmDk" hidden>Deneme Kulübü’nden aday ekle</button><button type="button" class="btn" id="btnCrmExcel">Excel’e aktar</button></div>
   </div>
-  <div class="seg crm-sekmeler" id="crmSekme" role="tablist" aria-label="Müşteri Destek bölümleri"><button type="button" data-crm-sekme="destek">Destek kayıtları</button><button type="button" data-crm-sekme="aday">Aday kayıt hunisi</button><button type="button" data-crm-sekme="oneri">Önerilen aramalar</button></div>
+  <div class="seg crm-sekmeler" id="crmSekme" role="tablist" aria-label="Müşteri Destek bölümleri"><button type="button" data-crm-sekme="destek">Destek kayıtları</button><button type="button" data-crm-sekme="ic">İç kayıtlar</button><button type="button" data-crm-sekme="dis">Dış kayıtlar</button><button type="button" data-crm-sekme="aday">Aday kayıt hunisi</button><button type="button" data-crm-sekme="oneri">Önerilen aramalar</button></div>
+  <div id="crmIcAlan" hidden></div>
+  <div id="crmDisAlan" hidden></div>
   <div id="crmAdayAlan" hidden></div>
   <div id="crmOneriAlan" hidden></div>
   <div id="crmDestekAlan">
@@ -797,6 +799,7 @@ it unless the requester is the copyright owner working on their own program.
 <script src="sistem/07-personel-sistemi.js"></script>
 <script src="sistem/08-musteri-sistemi.js"></script>
 <script src="sistem/09-yonetim-sistemi.js"></script>
+<script src="kaynak/21-kayitlar.js"></script>
 <script src="kaynak/99-baslat.js"></script>
 <script src="moduller/haftalik.js"></script>
 <script src="moduller/milenyum.js"></script>

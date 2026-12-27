@@ -200,6 +200,9 @@ function ornekYeniModuller(og) {
     if (kayipNeden) a.kayipNeden = kayipNeden;
     S.adaylar.push(a);
   });
+  // Müşteri Destek: iç kayıtlar (öğrencilerin bir sonraki sınıfa kayıt yenilemesi)
+  const icDurum = ['Yeniledi', 'Görüşüldü', 'Yeniledi', 'Kararsız', 'Yenilemeyecek'];
+  S.ogrenciler.filter(o => o.ornek && kurumTipi(sinifBul(o.sinifId)?.kurum) !== 'dk').slice(0, 60).forEach((o, i) => { const durum = icDurum[i % 7]; if (durum) S.icKayitlar.push({ ogrId: o.id, donem: IcKayitlar.constructor.siradaki(), durum, takip: durum === 'Kararsız' ? gun(i % 2 ? -1 : 4) : '', not: { 'Kararsız': 'Veli ücret bilgisi istedi.', 'Yenilemeyecek': 'Başka şehre taşınıyorlar.' }[durum] || '', tarih: gun(-i % 9), ornek: true }); });
   // Yönetim Destek: eylem planı
   [
     { baslik: '11. sınıflara matematik telafi etüdü', kategori: 'Akademik', sorumlu: P('Ahmet Yılmaz'), termin: gun(10), oncelik: 'Yüksek', durum: 'Devam ediyor', not: 'Son denemede matematik başarısı kurum ortalamasının altında.' },
@@ -232,7 +235,7 @@ function ornekVeriSil(sessiz = false) {
   S.sinavlar = S.sinavlar.filter(x => !x.ornek);
   S.konular = (S.konular || []).filter(t => !t.ornek);
   if (Array.isArray(S.personel)) S.personel = S.personel.filter(p => !p.ornek);
-  ['crm', 'adaylar', 'mssEylem', 'anketler'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.ornek); });
+  ['crm', 'adaylar', 'icKayitlar', 'mssEylem', 'anketler'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.ornek); });
   S.ornek = false;
   if (sessiz) return;
   kaydet(); ciz(); toast('Örnek veriler silindi. Senin verilerin yerinde duruyor.');
@@ -386,6 +389,16 @@ const SIRALA = {
       seviye: { ad: 'Sınıfa göre', tip: 'sinif', al: a => String(a.seviye || '') },
       kaynak: { ad: 'Kaynağa göre', tip: 'metin', al: a => a.kaynak },
       takip: { ad: 'Takip tarihine göre', tip: 'tarih', al: a => a.takip },
+    },
+  },
+  ickayit: {
+    ad: 'İç kayıtlar', ciz: () => cizCrm(), varsayilan: [{ k: 'gecikme', y: 1 }, { k: 'sinif', y: 1 }, { k: 'ad', y: 1 }],
+    olcut: {
+      gecikme: { ad: 'Takip günü gelenler', tip: 'sayi', yonAd: ['Önce takip günü gelenler', 'Sonra takip günü gelenler'], al: x => (IcKayitlar.constructor.gecikti(x.k) ? 0 : 1) },
+      sinif: { ad: 'Sınıfa göre', tip: 'sinif', al: x => x.c },
+      ad: { ad: 'Öğrenci adına göre', tip: 'metin', al: x => adSoyad(x.o) },
+      durum: { ad: 'Kayıt durumuna göre', tip: 'sayi', yonAd: ['Önce görüşülmeyenler', 'Önce sonuçlananlar'], al: x => IcKayitlar.constructor.DURUM.indexOf(x.durum) },
+      takip: { ad: 'Takip tarihine göre', tip: 'tarih', al: x => x.k?.takip },
     },
   },
   mssSinif: {
@@ -658,6 +671,7 @@ function ogrenciDialog(ogr) {
         S.ogrenciler = S.ogrenciler.filter(x => x.id !== ogr.id);
         Object.values(S.sonuclar).forEach(x => delete x[ogr.id]);
         S.planlar = S.planlar.filter(p => p.ogrenciId !== ogr.id);
+        S.icKayitlar = (S.icKayitlar || []).filter(k => k.ogrId !== ogr.id);
         kaydet(); ciz();
       },
     }] : []),

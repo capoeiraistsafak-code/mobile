@@ -15,7 +15,7 @@ function yerGeriYukle() {
   if (!y || !y.m) return;
   if (y.m === 'rehberlik') { if (y.t && y.t !== 'panel' && $('#tab-' + y.t)) sekmeAc(y.t); return; }
   if (!['analiz', 'personel', 'crm', 'yonetim'].includes(y.m)) return;
-  if (y.m === 'crm' && ['destek', 'aday', 'oneri'].includes(y.c)) CRM.sekme = y.c;
+  if (y.m === 'crm' && CRM_SEKMELER.includes(y.c)) CRM.sekme = y.c;
   modulAc(y.m);
 }
 
@@ -30,6 +30,8 @@ function bugunIsleri() {
   ekle('red', talep.length, 'Takip günü gelen veli / öğrenci talebi', adlar(talep, c => c.ad || 'Adsız'), 'crm:destek');
   const aday = (S.adaylar || []).filter(adayGecikti);
   ekle('red', aday.length, 'Aranması gereken aday öğrenci', adlar(aday, a => a.ad || 'Adsız'), 'crm:oneri');
+  const ic = IcKayitlar.geciken();
+  ekle('red', ic.length, 'Kayıt yenilemesi için aranacak öğrenci', adlar(ic, adSoyad), 'crm:ic');
   let risk = []; try { risk = mssHesap('', '').riskler; } catch (e) { /* veri yoksa geç */ }
   const acikVeli = new Set((S.crm || []).filter(c => c.durum !== 'Çözüldü' && c.ogrId).map(c => c.ogrId));
   risk = risk.filter(x => !acikVeli.has(x.o.id));
@@ -64,6 +66,7 @@ function hizliKomutlar() {
     tab('Öğrenci Analizi', 'analiz'), tab('Sınıf Analizi', 'sinifanaliz'), tab('Eşleştirme', 'eslestirme'), tab('Etüt', 'etut'),
     mod('Öğrenci Gelişim Analizi', 'analiz', 'Deneme grafikleri'), mod('Personel Performans Analizi', 'personel', 'PMS'),
     mod('Destek kayıtları', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'destek'; }), mod('Aday kayıt hunisi', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'aday'; }),
+    mod('İç kayıtlar', 'crm', 'Müşteri Destek · öğrencilerin kayıt yenilemesi', () => { CRM.sekme = 'ic'; }), mod('Dış kayıtlar', 'crm', 'Müşteri Destek · dışarıdan gelecek öğrenciler', () => { CRM.sekme = 'dis'; }),
     mod('Önerilen aramalar', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'oneri'; }), mod('Yönetim Destek', 'yonetim', 'MSS panosu'), mod('Ayarlar', 'ayar', 'Genel'),
     { tur: 'Yeni', ad: 'Yeni destek kaydı', alt: 'Müşteri Destek', git: () => { CRM.sekme = 'destek'; modulAc('crm'); crmDialog(null); } },
     { tur: 'Yeni', ad: 'Yeni aday öğrenci', alt: 'Aday kayıt hunisi', git: () => { CRM.sekme = 'aday'; modulAc('crm'); crmAdayDialog(null); } },

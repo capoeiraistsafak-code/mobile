@@ -2,7 +2,7 @@
 
 | Klasör | İçinde ne var |
 |---|---|
-| `kaynak/` | Programın kendisi, konularına göre (01 çekirdek … 20 cihaz, 99 başlat) |
+| `kaynak/` | Programın kendisi, konularına göre (01 çekirdek … 20 cihaz, 21 iç ve dış kayıtlar, 99 başlat) |
 | `sistem/` | Nesne çekirdeği ve analiz sistemleri (soyut sınıflar, grafikler, sorular, anketler) |
 | `moduller/` | Çıkarılabilir modüller. Dosyayı silmek yeterlidir (`haftalik.js`; `milenyum.js` + `milenyum.css` + `milenyum-yazi.css`; `giris-efekti.js` = şifreden sonra oynayan Giriş Efekti; `efekt-galerisi.js` = Ayarlar'daki "Efektlere bak" penceresi, `milenyum.js` ile birlikte silinir) |
 

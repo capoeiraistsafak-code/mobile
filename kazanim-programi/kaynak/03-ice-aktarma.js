@@ -706,6 +706,7 @@ function ogrencileriSil(ids) {
   S.ogrenciler = S.ogrenciler.filter(o => !set.has(o.id));
   Object.values(S.sonuclar).forEach(x => ids.forEach(id => delete x[id]));
   S.planlar = S.planlar.filter(p => !set.has(p.ogrenciId));
+  S.icKayitlar = (S.icKayitlar || []).filter(k => !set.has(k.ogrId));
   if (S.haftalik) ids.forEach(id => delete S.haftalik[id]);
   (S.anketler || []).forEach(a => { a.cevaplar = a.cevaplar.filter(c => !set.has(c.kisi)); });   // silinen öğrencinin adıyla eşleşen anket cevabı kalmaz
   // Boş kalan sınıfları kaldır

@@ -88,6 +88,7 @@ function ogrenciBirlestir(kal, git) {
     delete r[git.id];
   }
   S.planlar.forEach(p => { if (p.ogrenciId === git.id) p.ogrenciId = kal.id; });
+  if (S.icKayitlar) { const var_ = new Set(S.icKayitlar.filter(k => k.ogrId === kal.id).map(k => k.donem)); S.icKayitlar = S.icKayitlar.filter(k => k.ogrId !== git.id || !var_.has(k.donem)); S.icKayitlar.forEach(k => { if (k.ogrId === git.id) k.ogrId = kal.id; }); }
   if (S.haftalik?.[git.id]) { if (!S.haftalik[kal.id]) S.haftalik[kal.id] = S.haftalik[git.id]; delete S.haftalik[git.id]; }
   const degis = l => [...new Set((l || []).map(id => id === git.id ? kal.id : id))];
   Object.values(S.etutDuzen || {}).forEach(dz => { dz.ekle = degis(dz.ekle); dz.cikar = degis(dz.cikar); });

@@ -26,6 +26,7 @@ function personelYukle() {
   if (!Array.isArray(S.personel)) S.personel = [];
   if (!Array.isArray(S.crm)) S.crm = [];
   if (!Array.isArray(S.adaylar)) S.adaylar = [];   // CRM aday kayıt hunisi
+  if (!Array.isArray(S.icKayitlar)) S.icKayitlar = [];   // öğrencilerin kayıt yenilemesi
   if (!Array.isArray(S.anketler)) S.anketler = [];  // anketler ve cevapları
   if (!Array.isArray(S.mssEylem)) S.mssEylem = [];  // MSS eylem planı / yönetim kararları
   // Eski kayıtlara nitelik ekle (görevden/branştan türet)

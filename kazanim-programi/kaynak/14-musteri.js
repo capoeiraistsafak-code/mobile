@@ -26,17 +26,23 @@ function crmFiltreli() {
 function cizCrm() {
   personelYukle();
   if (Sistemler.ciz('crm')) return;
-  if (!['destek', 'aday', 'oneri'].includes(CRM.sekme)) CRM.sekme = 'destek';
+  if (!CRM_SEKMELER.includes(CRM.sekme)) CRM.sekme = 'destek';
   $$('#crmSekme [data-crm-sekme]').forEach(b => { const a = b.dataset.crmSekme === CRM.sekme; b.classList.toggle('active', a); b.setAttribute('aria-selected', a); });
   const oneriSay = crmOneriler().ogr.filter(x => !x.acik).length + crmOneriler().aday.length;
   const ob = $('#crmSekme [data-crm-sekme="oneri"]'); if (ob) ob.textContent = 'Önerilen aramalar' + (oneriSay ? ` (${oneriSay})` : '');
   $('#crmDestekAlan').hidden = CRM.sekme !== 'destek';
+  $('#crmIcAlan').hidden = CRM.sekme !== 'ic';
+  $('#crmDisAlan').hidden = CRM.sekme !== 'dis';
   $('#crmAdayAlan').hidden = CRM.sekme !== 'aday';
   $('#crmOneriAlan').hidden = CRM.sekme !== 'oneri';
-  $('#btnCrmYeni').textContent = CRM.sekme === 'aday' ? '+ Yeni aday' : '+ Yeni kayıt';
-  $('#btnCrmDk').hidden = CRM.sekme !== 'aday' || !crmDkOgrenciler().length;
+  const adayli = ['aday', 'dis'].includes(CRM.sekme);
+  $('#btnCrmYeni').textContent = adayli ? '+ Yeni aday' : '+ Yeni kayıt';
+  $('#btnCrmYeni').hidden = CRM.sekme === 'ic';   // iç kayıtlar öğrenci listesinden kendiliğinden gelir
+  $('#btnCrmDk').hidden = !adayli || !crmDkOgrenciler().length;
   $('#btnCrmExcel').hidden = CRM.sekme === 'oneri';
-  if (CRM.sekme === 'aday') crmAdayCiz();
+  if (CRM.sekme === 'ic') IcKayitlar.ciz();
+  else if (CRM.sekme === 'dis') DisKayitlar.ciz();
+  else if (CRM.sekme === 'aday') crmAdayCiz();
   else if (CRM.sekme === 'oneri') crmOneriCiz();
   else crmDestekCiz();
 }
@@ -114,6 +120,8 @@ function crmDialog(c, on = null) {
   ]);
 }
 function crmExcel() {
+  if (CRM.sekme === 'ic') { IcKayitlar.excel(); return; }
+  if (CRM.sekme === 'dis') { DisKayitlar.excel(); return; }
   if (CRM.sekme === 'aday') { crmAdayExcel(); return; }
   const wb = XLSX.utils.book_new();
   const satir = crmFiltreli().map(c => ({ 'Tarih': c.tarih, 'Kişi': c.kisiTur, 'Ad Soyad': c.ad, 'Telefon': c.tel, 'İlgili öğrenci': ogrenciBul(c.ogrId) ? adSoyad(ogrenciBul(c.ogrId)) : '', 'Konu': c.konu, 'Kanal': c.kanal,
@@ -122,10 +130,10 @@ function crmExcel() {
   excelIndir(wb, `Musteri_Destek_${bugun()}.xlsx`);
 }
 function crmOlaylari() {
-  $('#btnCrmYeni').onclick = () => (CRM.sekme === 'aday' ? crmAdayDialog(null) : crmDialog(null));
+  $('#btnCrmYeni').onclick = () => (['aday', 'dis'].includes(CRM.sekme) ? crmAdayDialog(null) : crmDialog(null));
   $('#btnCrmDk').onclick = crmDkAdayEkle;
   $('#crmSekme').addEventListener('click', e => { const b = e.target.closest('[data-crm-sekme]'); if (b) { CRM.sekme = b.dataset.crmSekme; cizCrm(); yerKaydet(); } });
-  crmAdayOlaylari();
+  crmAdayOlaylari(); IcKayitlar.olaylar(); DisKayitlar.olaylar();
   $('#btnCrmExcel').onclick = crmExcel;
   $('#crmDurum').addEventListener('click', e => { const b = e.target.closest('[data-crm-durum]'); if (b) { CRM.durum = b.dataset.crmDurum; cizCrm(); } });
   $('#crmKonu').onchange = e => { CRM.konu = e.target.value; cizCrm(); };
@@ -330,13 +338,13 @@ function crmAdayDialog(a, on = null) {
   const kg = () => { $('#adKayipSatir').style.display = $('#adAsama').value === 'Kaybedildi' ? '' : 'none'; };
   $('#adAsama').addEventListener('change', kg); kg();
 }
-function crmAdayExcel() {
+function crmAdayExcel(liste = crmAdayFiltreli(), sayfa = 'Adaylar', dosya = `Aday_Kayit_Hunisi_${bugun()}.xlsx`) {
   const wb = XLSX.utils.book_new();
-  const satir = crmAdayFiltreli().map(a => ({ 'Öğrenci': a.ad, 'Veli': a.veli || '', 'Telefon': a.tel || '', 'Sınıf': a.seviye ? seviyeAdi(a.seviye) : '', 'Kaynak': a.kaynak || '', 'Aşama': a.asama,
+  const satir = liste.map(a => ({ 'Öğrenci': a.ad, 'Veli': a.veli || '', 'Telefon': a.tel || '', 'Sınıf': a.seviye ? seviyeAdi(a.seviye) : '', 'Kaynak': a.kaynak || '', 'Aşama': a.asama,
     'Kayıp nedeni': a.kayipNeden || '', 'Sorumlu': personelBul(a.sorumlu)?.ad || '', 'İlk temas': a.tarih || '', 'Takip tarihi': a.takip || '', 'Kayıt tarihi': a.kayitTarih || '',
     'Not': a.not || '', 'Görüşmeler': (a.gecmis || []).map(g => `${g.tarih}: ${g.metin}`).join(' | ') }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), 'Adaylar');
-  excelIndir(wb, `Aday_Kayit_Hunisi_${bugun()}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(satir.length ? satir : [{}]), sayfa);
+  excelIndir(wb, dosya);
 }
 function crmAdayOlaylari() {
   const alan = $('#crmAdayAlan');
