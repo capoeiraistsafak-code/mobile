@@ -76,10 +76,26 @@ onmessage = async e => {
   } catch (h) { postMessage({ hata: String(h && h.message || h) }); }
 };`;
   /** Kamera hatasının anlaşılır karşılığı */
-  static hataMetni(h) { return !this.kameraVar ? 'Program dosyadan açıldığı için bu tarayıcı kameraya izin vermiyor.' : h?.name === 'NotAllowedError' ? 'Kamera izni verilmedi.' : h?.name === 'NotFoundError' ? 'Bu cihazda kamera bulunamadı.' : h?.name === 'NotReadableError' ? 'Kamera başka bir programda açık.' : 'Kamera açılamadı.'; }
-  static #iste() { return this.kameraVar ? navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }) : Promise.reject(new Error('kamera yok')); }
+  static hataMetni(h) { return !this.kameraVar ? 'Program dosyadan açıldığı için bu tarayıcı kameraya izin vermiyor.' : ['NotAllowedError', 'NotSupportedError', 'SecurityError'].includes(h?.name) ? 'Kamera izni verilmedi.' : h?.name === 'NotFoundError' ? 'Bu cihazda kamera bulunamadı.' : h?.name === 'NotReadableError' ? 'Kamera başka bir programda açık.' : 'Kamera açılamadı.'; }
+  static async #iste() {
+    if (!this.kameraVar) throw new Error('kamera yok');
+    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }); }
+    catch (h) { if (h.name === 'NotAllowedError' || h.name === 'NotFoundError') throw h; return navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }   // istenen boyutu vermeyen kamerada ne varsa o kullanılır
+  }
   /** Ayarlar'da açılırken: izin sorulur, kamera hemen kapatılır. Sorun varsa açıklaması, yoksa '' döner. */
-  static async dene() { try { (await this.#iste()).getTracks().forEach(t => t.stop()); return ''; } catch (h) { return this.hataMetni(h); } }
+  static async dene() { let h = null; try { (await this.#iste()).getTracks().forEach(t => t.stop()); } catch (x) { h = x; } await this.#durumYaz(h); return h ? this.hataMetni(h) : ''; }
+  /** Kameranın neden açılmadığını ve ne yapılacağını Ayarlar'da kalıcı olarak yazar. */
+  static async #durumYaz(h) {
+    const k = $('#aKameraDurum'); if (!k) return; let izin = 'bilinmiyor'; try { izin = { granted: 'verilmiş', denied: 'engelli', prompt: 'sorulmamış' }[(await navigator.permissions.query({ name: 'camera' })).state] || izin; } catch (e) { /* bu tarayıcı izin durumunu söylemiyor */ }
+    const adres = location.protocol.replace(':', ''), l = [];
+    if (!h) l.push('Kamera çalışıyor, izin tamam. Şimdi "Kamerayla el takibi"ni ya da "Elle kaydırma"yı açabilirsiniz.');
+    else if (!this.kameraVar && adres === 'https') l.push('Bu tarayıcı kamerayı desteklemiyor.', 'Programı Chrome, Safari ya da Firefox ile açın; başka bir uygulamanın içinden açmayın.');
+    else if (!this.kameraVar) l.push('Tarayıcı, izin sorusunu bu sayfada hiç göstermiyor.', `Program internet adresinden değil, dosyadan açılmış (adres türü: ${adres}). Tablet ayarlarında kamera izni açık olsa da bu değişmez.`, 'Çözüm: Programı "https" ile başlayan bir adresten açın ya da kameralı bir bilgisayarda Chrome ile açın.');
+    else if (['NotAllowedError', 'NotSupportedError', 'SecurityError'].includes(h.name)) l.push(izin === 'engelli' ? 'Tarayıcı bu sayfa için kamerayı engellemiş, bu yüzden bir daha sormuyor.' : 'Kamera izni verilmedi.', izin === 'engelli' ? 'Adres çubuğunun solundaki simgeye dokunun, "İzinler"den kamerayı açın ve sayfayı yenileyin.' : 'Düğmeye yeniden basın, çıkan soruda "İzin ver"i seçin.', ...(adres === 'https' ? [] : [`Soru hiç çıkmıyorsa program dosyadan açıldığı için engelleniyor olabilir (adres türü: ${adres}). O zaman "https" ile başlayan bir adresten açmak gerekir.`]));
+    else l.push(this.hataMetni(h), h.name === 'NotReadableError' ? 'Kamerayı kullanan öbür uygulamayı kapatıp yeniden deneyin.' : 'Cihazı yeniden başlatıp bir daha deneyin.');
+    l.push(`Ayrıntı: adres ${adres} · güvenli sayfa ${window.isSecureContext ? 'evet' : 'hayır'} · izin ${izin} · hata ${h ? h.name : 'yok'}`);
+    k.innerHTML = l.map((y, i) => i === l.length - 1 ? `<small>${esc(y)}</small>` : i ? `<p>${esc(y)}</p>` : `<b>${esc(y)}</b>`).join(''); k.dataset.durum = h ? 'hata' : 'tamam'; k.hidden = false;
+  }
 
   #bilgi; #akis = null; #video = null; #isci = null; #zaman = 0; #kapali = false; #hareket = new ElHareketi(); #mesgul = true; #gordu = 0; #sonKare = 0;
   /** bilgi: { yer([x, y] | null, noktaların ayrı yeri | null), isaret('kurt' | 'rock' | '', tutuluyor mu), el([x, y] | null, tutuluyor mu), tasarruf: el görünmezken seyrek bak, basla(), durum('hazir' | 'hata', açıklama) } */
@@ -109,7 +125,8 @@ onmessage = async e => {
 document.addEventListener('DOMContentLoaded', () => {   // Ayarlar > Görünüm: "Kamerayla el takibi" (veri sayfanın sonundadır)
   const k = $('#aElTakibi'), satir = $('#aElSatir');
   if (k && ElTakibi.var) {
-    satir.hidden = false;
+    satir.hidden = false; const iz = $('#aKameraIzni'); $('#aKameraSatir').hidden = false;
+    iz.addEventListener('click', async () => { iz.disabled = true; await ElTakibi.dene(); iz.disabled = false; });
     k.addEventListener('change', async () => {
       if (k.checked) { k.disabled = true; const h = await ElTakibi.dene(); k.disabled = false; if (h) { k.checked = false; toast(h + ' Giriş ekrana dokununca başlamaya devam eder.', 5000); return; } }
       S.ayarlar.elTakibi = k.checked; kaydetHemen(); toast(k.checked ? 'Kamerayla el takibi açıldı. "Giriş Efektini oynat" ile deneyebilirsiniz.' : 'Kamerayla el takibi kapatıldı.', 4000);
