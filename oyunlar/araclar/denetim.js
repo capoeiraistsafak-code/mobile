@@ -9,7 +9,7 @@ if (pay === 0) for (const f of ['index.html', ...fs.readdirSync(path.join(KL, 'k
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }); let ad = 'açılış', n = 0;
   p.on('pageerror', e => console.log('HATA', ad, e.message)); p.on('console', m => { if (m.type() === 'error' || /SİSTEM|ısıtma/.test(m.text())) console.log('HATA', ad, m.text().slice(0, 220)); });
-  await p.addInitScript(() => { localStorage.setItem('ch_grafik', 'yuksek'); }); await p.goto('file://' + KL + '/index.html'); await p.waitForFunction(() => window.SISTEM && SISTEM.motorlar.size && document.querySelector('#konular .konu'));
+  await p.addInitScript(() => { localStorage.setItem('ch_grafik', 'yuksek'); localStorage.setItem('ch_efekt', '0'); }); await p.goto('file://' + KL + '/index.html'); await p.waitForFunction(() => window.SISTEM && SISTEM.motorlar.size && document.querySelector('#konular .konu'));
   const L = await p.evaluate(() => { document.getElementById('kilit').classList.add('hide'); window.KART = []; for (const k in HAZIR) for (const t of ['dersler', 'hikaye', 'lab', 'yorum', 'gorevler']) (HAZIR[k][t] || []).forEach(m => KART.push([`${k} · ${t} · ${m.name}`, m])); 
     const gl = HIZ.R.getContext(), sar = (ad, f) => { const o = gl[ad]; gl[ad] = function (...a) { f(a); return o.apply(gl, a); }; }; window.DY = { v: 0, r: 0 };
     sar('bufferSubData', a => { const d = a[2]; if (d && d.byteLength) DY.v += a[4] ? a[4] * d.BYTES_PER_ELEMENT : d.byteLength; }); sar('bufferData', a => { if (a[1] && a[1].byteLength) DY.v += a[1].byteLength; });

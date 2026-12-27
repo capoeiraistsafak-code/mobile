@@ -7,7 +7,7 @@ const [, , cikti, pay = 0, top = 1, tur = 'soru'] = process.argv, ozet = s => re
 (async () => {
   fs.mkdirSync(cikti, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] }), p = await b.newPage({ viewport: { width: 1120, height: 630 } }); p.on('pageerror', e => console.log('HATA', e.message));
-  await p.goto('file://' + KL + '/index.html'); await p.waitForFunction(() => window.SISTEM && SISTEM.motorlar.size && document.querySelector('#konular .konu'));
+  await p.addInitScript(() => { try { localStorage.setItem('ch_efekt', '0'); } catch (e) { /* yok say */ } }); await p.goto('file://' + KL + '/index.html'); await p.waitForFunction(() => window.SISTEM && SISTEM.motorlar.size && document.querySelector('#konular .konu'));
   const L = await p.evaluate(() => { document.getElementById('kilit').classList.add('hide'); AKIS.ayar.hikaye = false; const L = []; window.GRV = [];
     for (const k in HAZIR) (HAZIR[k].gorevler || []).forEach(M => { const Q = M.steps.filter(s => s.q).map(s => s.q); GRV.push(M); L.push(Q.map(q => [k + M.name + q.t, !SEKIL.bul(q)])); }); return L; });
   await p.addStyleTag({ content: '#stage>*:not(#gl):not(#tags){visibility:hidden!important}#stage #tags,#stage #tags *{visibility:visible}body.sekilli #tags{display:none}' });

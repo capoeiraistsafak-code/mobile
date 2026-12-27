@@ -121,6 +121,15 @@ Fizik oyunlarında bütün **sahne akışı** `oyunlar/fizik_oyunlari/konular/ak
 - **Hız** (derleme, gölge, kademe, birleştirme) artık `konular/hiz.js` içindedir: aşağıdaki **ÇEKİRDEK ve HIZ MOTORU** bölümüne bakın.
 
 
+# 🎨 ARAYÜZ MOTORU (yalnız Fizik Oyunları programı — Milenyum varsayılan)
+
+Programın görünüşü `konular/arayuz.js` (`ARAYUZ`) içinden yönetilir. Varsayılan arayüz **Milenyum**'dur (Kritik Kazanım Takip'teki lacivert zemin, camgöbeği ışık, köşebentli kartlar, `Milenyum` başlık yazısı); **Klasik** (eski turuncu görünüş) silinmez, Ayarlar'daki **◀ Arayüz ▶** seçicisiyle seçilir (`ch_arayuz`).
+- **Yeni panel yazılırken** renkler eskisi gibi (koyu gri zemin `#1f232c`/`#2a303c`, turuncu vurgu `#F5A300`/`#F5C400`) yazılır; motor stil kurallarını Milenyum'a kendisi çevirir. Elemanın içine yazılan (`style="…"`) renkler çevrilmez: renk, stil kuralına yazılır. Milenyum'a özel biçim yalnız bu dosyadaki `OZEL` yazısına eklenir; Klasik'e dokunulmaz.
+- **Çevrilmeyenler** (`ATLA`): sarı formül çerçevesi, sahne etiketleri, Teneke'nin baloncuğu, şekil tahtası, karga ekranı. Fizik renkleri (+ kırmızı, − mavi…), yıldızın sarısı, doğru yeşili, yanlış kırmızısı iki arayüzde de aynıdır.
+- **Efektler** (`konular/milenyum-efekt.js`, Kritik'in modülü; elle değiştirilmez): şifreden sonra yıldızlı açılış, sayfalar arasında 2 saniyelik ışıklı geçiş. Sayfa değişimini motor kendisi izler. Yalnız Milenyum'da oynar, Ayarlar'dan kapatılır (`ch_efekt`). Efekt sürerken 3B sahne seyrek çizilir (`ARAYUZ.seyrek`).
+- Açılış efekti dokunma beklediği için deneme betikleri `ch_efekt = '0'` ile açılır.
+
+
 # 🧱 ÇEKİRDEK ve HIZ MOTORU (yalnız Fizik Oyunları programı — her yeni şey bu temele kurulur)
 
 Program nesneye yönelik üç sınıf üzerine kuruludur (`konular/cekirdek.js`). Yeni eklenen hiçbir şey bu temelin dışında yazılmaz:

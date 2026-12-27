@@ -66,7 +66,7 @@
 .kisa #tabQ,.kisa #tabO{top:200px}.kisa #tabN{top:430px}.kisa #durRozet,.kisa #hizRozet{top:116px}
 .kisa #ozelPanel{top:112px;bottom:12px}
 #stage.kisa #sbF,#stage.kisa #sbR{top:112px;bottom:106px}#stage.kisa .sbT{top:112px}#stage.kisa #sbM,#stage.kisa #tgS{top:116px}
-.kisa #hkUst{top:110px}.kisa #hkKonus{min-height:150px;bottom:20px;padding-top:32px}.kisa .hkO .kg{max-height:calc(100% - 30px);max-width:calc(100% - 60px);padding:18px 36px 18px}.kisa .hkO .goz{width:700px;height:700px}
+.kisa #hkUst{top:110px}.kisa #hkKonus{min-height:150px;bottom:20px;padding-top:32px}.kisa .hkO .kg{max-height:calc(100% - 30px);max-width:calc(100% - 60px);padding:18px 36px 18px}.kisa .hkO .kg.koyu{margin-top:104px;max-height:calc(100% - 122px)}.kisa .hkO .goz{width:700px;height:700px}
 .kisa .ov-k{padding:22px 48px}.kisa .ov-ic{font-size:72px}.kisa .ov-b{margin-top:8px;font-size:54px}.kisa .ov-t{margin-top:12px;font-size:32px}.kisa .ov-s{margin-top:10px;font-size:28px}.kisa .ov-y{margin-top:8px}.kisa .ov-dg{margin-top:20px}
 .kisa #kilit .ov-ic{display:none}
 #stage #ayar .ov-k{max-height:calc(100% - 24px);overflow:hidden}

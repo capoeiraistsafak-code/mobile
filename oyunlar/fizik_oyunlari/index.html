@@ -2104,7 +2104,7 @@ HIZ.seyrek(6, function altYazi() {
 const kcbUyan = HIZ.seyrek(8, function kcbDongu() {   // hızlandırma: önce bütün ölçümler (okuma), sonra bütün yazmalar — okuma/yazma iç içe geçip her kutuda sayfa yerleşimini yeniden hesaplatmasın
   for (let i = KCB.length - 1; i >= 0; i--) if (!KCB[i].isConnected) { KCB[i]._kcb.remove(); KCB.splice(i, 1); }   // silinen kutunun çubuğu da gider
   const is = [];
-  for (const el of KCB) { const t = el._kcb; if (!el.offsetParent || el.closest('#sbF') && !$('notlar').classList.contains('hide') || el.closest('#sb') && document.getElementById('sbB')) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
+  for (const el of KCB) { const t = el._kcb; if (!el.offsetParent || el.closest('#sbF') && !$('notlar').classList.contains('hide') || el.closest('#sb') && document.getElementById('sbB') || el.id === 'ayarIc' && $('pdfPanel') && !$('pdfPanel').classList.contains('hide')) { is.push([t, false]); continue; }   // görünmeyen kutu: ölçüm yok
     const r = el.getBoundingClientRect(), tas = el.scrollHeight > el.clientHeight + 4;
     let gor = tas && r.height > 60 && r.width > 60; if (!gor) { is.push([t, false]); continue; }
     const K = el._kcbKutu || el, kr = K.getBoundingClientRect(), bw = el._kcbKutu ? parseFloat(getComputedStyle(K).borderRightWidth) || 0 : 0, sx = kr.right - bw - (t.offsetWidth || 18) - 3;
@@ -2402,7 +2402,7 @@ SISTEM.asama('kamera', k => camStep(k.rdt));
 SISTEM.asama('etiket', () => etiketYerles());
 SISTEM.asama('cizim', k => HIZ.ciz(cam, !k.oyun));
 SISTEM.asama('kalem', () => cizCiz());
-function frame(now) { if (HIZ.mola) { requestAnimationFrame(frame); return; }   /* PDF hazırlanırken 3D çizim bekler (kitapcik.js) */ const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+function frame(now) { if (HIZ.mola || (window.ARAYUZ && ARAYUZ.seyrek(now - last))) { requestAnimationFrame(frame); return; }   /* PDF hazırlanırken 3D çizim bekler (kitapcik.js) */ const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   SISTEM.kare({ rdt, dt: (CTL.dur ? 0 : CTL.hiz) * rdt * (window.__hiz || 1), oyun: GAME.mode === 'game' && !!GAME.M }); requestAnimationFrame(frame); }
 // ---- Konu modülleri (konular/*.js) için API ----
 // Yazıda ₁ ² ³ gibi hazır üst/alt simge karakterleri el yazısı yazı tipinde harfin içine giriyor:
@@ -2566,4 +2566,7 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/kitapcik_kaynak.js"></script>
 <script src="konular/kitapcik.js"></script>
 <script src="konular/sistem.js"></script>
+<script src="konular/milenyum_yazi.js"></script>
+<script src="konular/milenyum-efekt.js"></script>
+<script src="konular/arayuz.js"></script>
 </body></html>
