@@ -104,7 +104,6 @@
     madde: [['Defne', 0x7c3aed, { sac: 0x5a371f, bicim: 'orgu', etek: 0x3b2a55, toka: 0xfacc15 }, '#c4b5fd'], ['Emir', 0x15803d, { ten: 1, sac: 0x2c1c14, bicim: 'kivir' }, '#86efac']],
     hareket: [['Zeynep', 0xea580c, { sac: 0x2c1c14, bicim: 'iki', etek: 0x1f4e5f, toka: 0x22d3ee }, '#fdba74'], ['Mert', 0x0e7490, { sac: 0x91592c, bicim: 'dik' }, '#67e8f9']],
     isi: [['Elif', 0xb91c1c, { ten: 1, sac: 0x3a2417, bicim: 'kut', toka: 0xfacc15 }, '#fca5a5'], ['Kaan', 0x4338ca, { ten: 1, sac: 0x3a2417, gozluk: 0x1f2937 }, '#a5b4fc']],
-    elektrostatik: [['Azra', 0x0f766e, { sac: 0x1f1512, bicim: 'at', etek: 0x3f3f46, toka: 0xef4444 }, '#5eead4'], ['Yiğit', 0xb45309, { sac: 0x7a4a26, bicim: 'kivir', gozluk: 0x1d4ed8 }, '#fcd34d']],
     elektrik: [['Nehir', 0xca8a04, { sac: 0x91592c, bicim: 'topuz', etek: 0x1e3a5f, toka: 0x1d4ed8 }, '#fde047'], ['Yusuf', 0xbe123c, { ten: 1, sac: 0x1f1512, bicim: 'dik' }, '#fda4af']],
     basinc: [['Ada', 0x0369a1, { sac: 0xa86a2c, bicim: 'iki', toka: 0xf97316 }, '#7dd3fc'], ['Poyraz', 0xc2410c, { sac: 0x5a371f, bicim: 'duz' }, '#fdba74']],
     dalgalar: [['Mira', 0xc026d3, { ten: 1, sac: 0x2c1c14, bicim: 'orgu', etek: 0x334155, toka: 0x22c55e }, '#f0abfc'], ['Barış', 0x4d7c0f, { sac: 0x3a2417, bicim: 'kivir' }, '#bef264']],
