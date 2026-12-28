@@ -1,5 +1,5 @@
 // © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz.
-// ARAYÜZ MOTORU (ARAYUZ): programın görünüşü tek yerden. Milenyum (varsayılan), Nebula ve Klasik; Ayarlar'daki ◀ ▶ seçiciyle değişir, kayıt: ch_arayuz.
+// ARAYÜZ MOTORU (ARAYUZ): programın görünüşü tek yerden. Nebula (varsayılan), Milenyum ve Klasik; Ayarlar'daki ◀ ▶ seçiciyle değişir, kayıt: ch_arayuz.
 //  1) Renk çevirici: programın bütün stil kurallarını dolaşır, koyu gri zeminleri lacivert–camgöbeğine, turuncu çerçeve ve düğmeleri camgöbeğine, iri yuvarlak köşeleri
 //     ince köşeye çevirir. Kuralın yeri ve önceliği değişmez; Klasik seçilince eski yazı olduğu gibi geri konur. Yeni panel yazılınca ayrıca bir şey yapmak gerekmez.
 //  2) Milenyum'a özel biçim: yalnız aşağıdaki OZEL yazısındadır.
@@ -10,7 +10,7 @@
   'use strict';
   if (window.FZ_YASAK) return;
   const oku = (k, v) => { try { return localStorage.getItem(k) || v; } catch (e) { return v; } }, yaz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* kayıt kapalı */ } };
-  const LISTE = [['milenyum', 'Milenyum'], ['nebula', 'Nebula'], ['klasik', 'Klasik']].filter(q => q[0] !== 'nebula' || window.NEBULA), kok = document.documentElement;
+  const LISTE = [['nebula', 'Nebula'], ['milenyum', 'Milenyum'], ['klasik', 'Klasik']].filter(q => q[0] !== 'nebula' || window.NEBULA), kok = document.documentElement;
   let secili = LISTE.some(q => q[0] === oku('ch_arayuz', '')) ? oku('ch_arayuz', '') : LISTE[0][0];
   const ATLA = /\.fm\b|#tgB|karga|giris-efekti|ge-ipucu|\.telif\b|\.lbl|\.chip|\.renk|\.hkE|#sekil|\.cark|#cark|::highlight|\.konu\b|\.kcb|nebula-/;
 
