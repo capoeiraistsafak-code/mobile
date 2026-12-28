@@ -126,7 +126,7 @@
   function kapak(tip) { const o = new Orgu(), yz = (y, z, e) => { const [, f, b, w] = ara(BAS, y), q = Math.asin(Math.max(-1, Math.min(1, z / w))), cx = f * .45 + b * .55; return [cx + Math.cos(q) * (f - cx) + e, y, z]; }; for (const s of [-1, 1]) { const x = s * .06, y = .166; o.izgara(9, 10, (i, j, jj) => { const t = 1 - i / 4, h = .031 * Math.sqrt(Math.max(.0004, 1 - t * t)); return { p: yz(y + .038 * t, x + h - 2 * h * jj / 10, .001), renk: TEN[tip], u: DUZ }; }); o.boru(Array.from({ length: 9 }, (_, i) => { const u = i / 4 - 1, w = i % 8 ? .0021 : .0006; return [...yz(y - .008 - .013 * (1 - u * u), x + u * .027, .0014), w, w]; }), 0x2c1a12, { n: 6 }); } return new Orgu().ekle(o, basM()).geo(); }
 
   // ---------- KURULUM (aynı insan bir kez hesaplanır) ----------
-  const KAYIT = new Map(), al = (k, f) => { let g = KAYIT.get(k); if (!g) KAYIT.set(k, g = f()); return g; };
+  const KAYIT = new Map(), al = (k, f) => { let g = KAYIT.get(k); if (!g) { KAYIT.set(k, g = f()); if (g && g.userData) g.userData.ortak = true; } return g; };
   /** Kişiye özel görünüş (hikâye çocukları): renk + cinsiyet anahtardır */ const TANI = new Map(); const kimlik = (renk, kiz) => { const s = say(renk), k = TANI.get(`${renk}${!!kiz}`); return k || { tip: (kiz ? 2 : 0) + s % 2, sac: SAC[(s >> 1) % SAC.length] }; }, omuzZ = kiz => kiz ? .145 : .175, OMY = 1.405 * BY;
   const GOV = () => new T.Matrix4().makeScale(1, BY, kizEn), kizEn = .93, basM = () => new T.Matrix4().makeTranslation(-.004, CENE, 0), ekleBas = (o, kiz, K) => { const b = new Orgu(); bas(b, kiz, K.tip, K.sac, K); o.ekle(b, basM()); };
   const ustKisim = (o, kiz, renk, K) => { const g = new Orgu(); govde(g, kiz, renk); boyun(g, kiz, K.tip); o.ekle(g, GOV()); };
