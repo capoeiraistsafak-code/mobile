@@ -29792,7 +29792,8 @@ window.NEBULA_VERI.kara=[[[[-59.6,-80],[-59.9,-80.5],[-60.2,-81],[-62.3,-80.9],[
 <script>// © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz.
 // NEBULA ARAYÜZÜ (NEBULA): mavi ve sarı toz. Renk çevirisi ve seçim konular/arayuz.js içindedir; Nebula'ya özel her şey bu dosyadadır.
 //  1) TozAdam   : açılış. Bağdaş kurmuş toz adam; bir elinde kitap, öbüründe saat, alnında etrafı izleyen göz, başının üstünde Dünya. Dünya'ya dokununca her şey içine çekilir.
-//  2) TozSayfa  : Dünya'dan (sayfa geçişinde ortadan) çıkan tozlar çerçevelerin köşesine uçar, saat yönünde çevresini dolanır; dolanan çerçevenin sayfadaki yeri açılır.
+//  2) TozSayfa  : açılışta Dünya'dan çıkan tozlar çerçevelerin köşesine uçar, saat yönünde çevresini dolanır; dolanan çerçevenin sayfadaki yeri açılır.
+//     TozKum    : sayfa geçişi. Eski sayfanın çerçeveleri altın kuma dönüşür, rüzgârla dağılır ve doğrudan yeni sayfayı kurar (ortadan çıkan halka yoktur).
 //  3) TozKaplama: çerçeveler sonra da toz görünür. Bunu hareketli efekt değil, bir kez boyanan küçük toz dokusu yapar (CSS border-image); işlemciye yük bindirmez.
 //  4) RENK, OZEL: Klasik'in yuvarlak biçimleri, lacivert levhalar, altın yazı ve düğmeler.
 // Ayrı döngü açılmaz: ana döngü ARAYUZ.seyrek üzerinden NEBULA.kare çağırır. Efekt bitince adamın bütün belleği bırakılır. Nokta verisi: konular/nebula_veri.js (üretilir).
@@ -29936,7 +29937,7 @@ static UC=.5;static DOL=.8;
 constructor(L,W,H,mx,my,olcek,px,N){const R=rast(11+L.length),G=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R()),UC=TozSayfa.UC,DOL=TozSayfa.DOL,yol=Math.hypot(W,H)*.52;
 const ekle={transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,side:T.DoubleSide},delik={...ekle,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor};
 for(const k of L)k.g=.05+.6*Math.min(1,Math.hypot(k[0]+k[2]/2-mx,k[1]+k[3]/2-my)/yol);
-const u=this.u={s:{value:0},m:{value:new T.Vector2(mx,my)},B:{value:new T.Vector2(W,H)},px:{value:px},ol:{value:olcek},yol:{value:yol},p:{value:0},k:{value:0}},CLIP='vec4 kl(vec2 p){return vec4(p.x/B.x*2.-1.,1.-p.y/B.y*2.,0.,1.);}';
+const u=this.u={s:{value:0},m:{value:new T.Vector2(mx,my)},B:{value:new T.Vector2(W,H)},px:{value:px},ol:{value:olcek},yol:{value:yol},p:{value:0}},CLIP='vec4 kl(vec2 p){return vec4(p.x/B.x*2.-1.,1.-p.y/B.y*2.,0.,1.);}';
 const CEV=`vec3 cvr(vec4 k,float r,float s,out vec2 n){float a=k.z-2.*r,b=k.w-2.*r,c=1.5708*r,u=s*(2.*(a+b)+4.*c);vec2 q;float f;
  if(u<a){n=vec2(0.,-1.);return vec3(k.x+r+u,k.y,0.);}u-=a;if(u<c){f=u/r;n=vec2(sin(f),-cos(f));return vec3(k.x+k.z-r+n.x*r,k.y+r+n.y*r,0.);}u-=c;
  if(u<b){n=vec2(1.,0.);return vec3(k.x+k.z,k.y+r+u,0.);}u-=b;if(u<c){f=u/r;n=vec2(cos(f),sin(f));return vec3(k.x+k.z-r+n.x*r,k.y+k.w-r+n.y*r,0.);}u-=c;
@@ -29944,8 +29945,6 @@ const CEV=`vec3 cvr(vec4 k,float r,float s,out vec2 n){float a=k.z-2.*r,b=k.w-2.
  if(u<b){n=vec2(-1.,0.);return vec3(k.x,k.y+k.w-r-u,0.);}u-=b;f=u/r;n=vec2(-cos(f),-sin(f));return vec3(k.x+r+n.x*r,k.y+r+n.y*r,0.);}`;
 
 this.sah=new T.Scene;const kat=(g,m,o)=>{const x=new g.C(g.g,m);x.frustumCulled=false;x.renderOrder=o;this.sah.add(x);return x},tamE={C:T.Mesh,g:new T.PlaneGeometry(2,2)},TV='varying vec2 v;uniform vec2 B;void main(){v=vec2(uv.x,1.-uv.y)*B;gl_Position=vec4(position.xy,0.,1.);}';
-/* sayfa geçişinde bütün ekranı kapatan gece göğü */
-this.zemin=kat(tamE,new T.ShaderMaterial({...ekle,blendDst:T.OneMinusSrcAlphaFactor,uniforms:u,vertexShader:TV,fragmentShader:'varying vec2 v;uniform vec2 B;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}void main(){vec2 q=(v/B-.5)*vec2(B.x/B.y,1.);vec3 c=vec3(.016,.030,.070)+vec3(.05,.028,.012)*exp(-dot(q,q)*3.);vec2 g=floor(v/3.);float y=step(.9985,h(g));c+=y*(.25+.6*h(g+7.))*vec3(.8,.88,1.)*smoothstep(1.6,.2,length(fract(v/3.)-.5)*3.);gl_FragColor=vec4(c,1.);}'}),0);
 /* ortadan dışa açılan sayfa (çerçevesi olmayan yazılar) ve tek tek açılan çerçeveler */
 kat(tamE,new T.ShaderMaterial({...delik,uniforms:u,vertexShader:TV,fragmentShader:'varying vec2 v;uniform float s,yol;uniform vec2 m;void main(){float r=max(0.,s-.55)*yol*1.15;gl_FragColor=vec4(0.,0.,0.,s>.55?1.-smoothstep(r-yol*.3,r,distance(v,m)):0.);}'}),1);
 if(L.length){const P=[],Q=[],I=[];for(const k of L){const n=P.length/3,o=4*olcek;for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(k[0]+k[2]/2+i*(k[2]/2+o),k[1]+k[3]/2+j*(k[3]/2+o),k.g);Q.push(i*(k[2]/2+o),j*(k[3]/2+o),k[2]/2,k[3]/2,k[4],o)}I.push(n,n+1,n+2,n,n+2,n+3)}const g=new T.BufferGeometry,b=new T.InterleavedBuffer(new Float32Array(Q),6);g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('q',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('w',new T.InterleavedBufferAttribute(b,2,4));g.setIndex(I);
@@ -29959,9 +29958,37 @@ void main(){float r=position.x,yr=position.z,x=s-position.y-dd.x*.16;vec2 n;floa
  float e=1.-pow(1.-uc,2.2);vec2 f=h.xy-m,dk=vec2(-f.y,f.x);float a=dd.y*6.2832,ya=sin(e*3.1416);vec2 p=mix(m,h.xy,e)+dk*ya*(.30+.16*(fract(position.y*17.)-.5))+vec2(cos(a),sin(a))*ya*(12.+70.*dd.x*dd.x)*ol;
  float par=step(0.,x)*mix(.46,.42,ya)*(.45+.55*dd.y)*(1.-smoothstep(position.y+1.15,position.y+1.65,s));/* yerine konan toz, altından açılan kaplamaya devreder */
  vc=fract(dd.y*37.)>.72?vec3(.3,.72,1.):mix(vec3(1.,.55,.12),vec3(1.,.74,.32),dd.y*dd.y);vb=par*(dd.z>3.?1.1:.8);gl_PointSize=max(1.2,dd.z*2.7*px);gl_Position=vb<.004?vec4(9.):kl(p);}`,fragmentShader:'varying vec3 vc;varying float vb;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*4.)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4((vc*a+vec3(1.,.85,.5)*exp(-r*r*14.)*.4)*vb,0.);}'}),3)}
-/* dağılma parıltısı ve dokunma halkası */
-this.isik=kat(tamE,new T.ShaderMaterial({...ekle,uniforms:u,vertexShader:TV,fragmentShader:'varying vec2 v;uniform vec2 m,B;uniform float p,k;void main(){float r=distance(v,m)/B.y;vec3 c=vec3(1.,.8,.4)*p*(exp(-r*r*18.)+.25*exp(-r*2.5));if(k>0.&&k<.7){float w=.03+k*.3;c+=vec3(1.,.85,.5)*exp(-pow((r-w)/.006,2.))*(1.-k/.7);}c+=step(.002,c.r)*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)/255.;/* renk basamağı görünmesin */gl_FragColor=vec4(c,0.);}'}),4);
+/* dağılma parıltısı */
+this.isik=kat(tamE,new T.ShaderMaterial({...ekle,uniforms:u,vertexShader:TV,fragmentShader:'varying vec2 v;uniform vec2 m,B;uniform float p;void main(){float r=distance(v,m)/B.y;vec3 c=vec3(1.,.8,.4)*p*(exp(-r*r*18.)+.25*exp(-r*2.5));c+=step(.002,c.r)*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)/255.;/* renk basamağı görünmesin */gl_FragColor=vec4(c,0.);}'}),4);
 this.sure=Math.max(1.7,...L.map(k=>k.g+1.65))}
+birak(){this.sah.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()})}
+}
+
+/** Sayfa geçişi: E eski sayfanın, L yeni sayfanın çerçeveleri. Kum eski çerçevelerden kalkar, soldan sağa esen rüzgârla dağılır, yeni çerçevelere konar */
+class TozKum {
+static UC=.95;static SUPUR=.28;
+constructor(E,L,W,H,olcek,px,N){const R=rast(29+L.length*7+E.length),u=this.u={s:{value:0},B:{value:new T.Vector2(W,H)},px:{value:px},ol:{value:olcek}},UC=TozKum.UC.toFixed(2),SU=TozKum.SUPUR.toFixed(2);
+/* kumun kalktığı / konduğu yerler: çerçeve çizgisi, kutunun içi, biraz da boş alan */
+const secici=(L,cizgi)=>{if(!L.length)return (o,i)=>{o[i]=R()*W;o[i+1]=R()*H};const birik=f=>{let t=0;const a=L.map(k=>t+=f(k));return ()=>{const x=R()*t;let i=0,j=a.length-1;while(i<j){const m=i+j>>1;if(a[m]<x)i=m+1;else j=m}return L[i]}},kenar=birik(k=>k[2]+k[3]),ic=birik(k=>Math.sqrt(k[2]*k[3]));
+ return (o,i)=>{const z=R();if(z<cizgi){const [x,y,w,h,r]=kenar();let v=R()*2*(w+h),a,b;if(v<w){a=v;b=0}else if((v-=w)<h){a=w;b=v}else if((v-=h)<w){a=v;b=h}else{a=0;b=v-w}
+   const cx=Math.max(r,Math.min(w-r,a)),cy=Math.max(r,Math.min(h-r,b)),q=Math.hypot(a-cx,b-cy);if(q>r&&r>0){a=cx+(a-cx)*r/q;b=cy+(b-cy)*r/q}o[i]=x+a+(R()+R()-1)*2.4*olcek;o[i+1]=y+b+(R()+R()-1)*2.4*olcek}
+  else if(z<.93){const k=ic();o[i]=k[0]+R()*k[2];o[i+1]=k[1]+R()*k[3]}else{o[i]=R()*W;o[i+1]=R()*H}}};
+const ner=secici(E,.45),var_=secici(L,.6),A=new Float32Array(N*3),C=new Float32Array(N*2),D=new Float32Array(N*3);for(let i=0;i<N;i++){ner(A,i*3);var_(C,i*2);const b=R();D[i*3]=R();D[i*3+1]=R();D[i*3+2]=b<.03?2+R()*1.2:.75+R()*.85}
+const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(A,3));g.setAttribute('va',new T.BufferAttribute(C,2));g.setAttribute('dd',new T.BufferAttribute(D,3));
+const ort={uniforms:u,transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor},TV='varying vec2 v;uniform vec2 B;void main(){v=vec2(uv.x,1.-uv.y)*B;gl_Position=vec4(position.xy,0.,1.);}';
+this.sah=new T.Scene;const kat=(c,o)=>{c.frustumCulled=false;c.renderOrder=o;this.sah.add(c)};
+/* gece göğü; kum kondukça tane tane erir, altından yeni sayfa çıkar */
+kat(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({...ort,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:TV,fragmentShader:`varying vec2 v;uniform vec2 B;uniform float s;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float g(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+void main(){float n=.55*g(v/B.y*9.)+.45*h(floor(v/1.5)),x=s-${SU}*v.x/B.x-${UC}+.16-n*.3,a=1.-smoothstep(0.,.14,x);vec3 c=mix(vec3(.012,.026,.066),vec3(.030,.030,.052),v.y/B.y);gl_FragColor=vec4(c,1.)*a;}`})),0);
+kat(new T.Points(g,new T.ShaderMaterial({...ort,blendDst:T.OneFactor,vertexShader:`attribute vec2 va;attribute vec3 dd;uniform float s,px,ol;uniform vec2 B;varying vec3 vc;varying float vb;
+/* burgaçlı rüzgâr: yakın taneler birlikte sürüklenir */
+vec2 ruz(vec2 q,float t){return vec2(sin(q.y*5.1+t*1.7)+.55*sin(q.y*11.3-q.x*4.+t*2.3),cos(q.x*4.3-t*1.4)+.55*cos(q.x*9.7+q.y*5.+t*2.));}
+void main(){float x=s-${SU}*va.x/B.x-dd.x*.10,k=clamp(x/${UC},0.,1.),e=k*k*k*(k*(k*6.-15.)+10.),y=sin(3.1416*k);y*=y;
+ vec2 p=mix(position.xy,va,e),q=p/B.y+(dd.xy-.5)*.16;p+=B.y*y*(ruz(q,s*1.6)*.075+vec2(.05,-.035)+(vec2(dd.y,fract(dd.x*91.7))-.5)*.16);
+ vb=(.42+.5*dd.y)*(1.-smoothstep(${UC},${UC}+.34,x));vc=mix(vec3(.86,.46,.10),vec3(1.,.80,.42),dd.y*dd.y);
+ gl_PointSize=max(1.3,dd.z*2.3*px);gl_Position=vb<.004?vec4(9.):vec4(p.x/B.x*2.-1.,1.-p.y/B.y*2.,0.,1.);}`,fragmentShader:'varying vec3 vc;varying float vb;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vc*vb*(1.-smoothstep(.35,1.,r)),0.);}'})),1);
+this.sure=TozKum.UC+TozKum.SUPUR+.45}
 birak(){this.sah.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()})}
 }
 
@@ -29984,7 +30011,7 @@ g.putImageData(I,0,0);const css=`url(${tv.toDataURL()}) ${c*k} / ${c}px / ${D}px
 
 /** Nebula efektlerinin yöneticisi: açılış (giris) ve sayfa geçişi (gecis) */
 class NebulaEfekt {
-#ren=null;#kap=null;#ipucu=null;#adam=null;#sayfa=null;#o={};#son=0;#t=0;#TA=1e9;#TH=1e9;#bas=0;#kalite=1;#oran=1;#taban=1;#yavas=0;#hiz=1;#bekci=0;#bozuk=false;#ex=0;#ey=0;
+#ren=null;#kap=null;#ipucu=null;#adam=null;#sayfa=null;#o={};#son=0;#t=0;#TA=1e9;#TH=1e9;#bas=0;#kalite=1;#oran=1;#taban=1;#yavas=0;#hiz=1;#bekci=0;#bozuk=false;#onceki=[];
 static GIRIS=.3;static HAZIR=11.4;static HIZ=1.5;
 get oynuyor(){return !!(this.#adam||this.#sayfa||this.#bas)}
 get acilis(){return !!(this.#bas||this.#adam)&&!this.#sayfa}
@@ -29999,17 +30026,17 @@ ayarla(o){this.#o=o}
 /** Görünen toz çerçeveleri: sayfadaki toz kaplamalı kutular */
 #cerceve(){const kok=this.#o.kok(),L=[],W=innerWidth,H=innerHeight;if(!kok)return L;const st=document.getElementById('stage'),b=st.getBoundingClientRect(),ol=Math.max(.05,Math.min(b.width/st.offsetWidth,b.height/st.offsetHeight)||1);this.olcek=ol;
  for(const e of [kok,...kok.querySelectorAll('*')]){const s=getComputedStyle(e);if(s.borderImageSource==='none'||s.visibility==='hidden'||+s.opacity<.1)continue;const r=e.getBoundingClientRect();if(r.width<14||r.height<10||r.right<0||r.bottom<0||r.left>W||r.top>H)continue;const y=s.borderTopLeftRadius,k=Math.min(parseFloat(y)*(/%/.test(y)?e.offsetWidth/100:1)*ol||0,r.width/2,r.height/2);L.push([r.x,r.y,r.width,r.height,k])}
- return L.sort((a,b)=>b[2]*b[3]-a[2]*a[3]).slice(0,110)}
+ /* bir sonraki geçişte kum bu sayfanın çerçevelerinden kalkar */return this.#onceki=L.sort((a,b)=>b[2]*b[3]-a[2]*a[3]).slice(0,110)}
 #toz(){return (this.#dokunmatik()?11000:24000)*(this.#oran<1?.6:1)}
 giris(){if(!this.#izin()||this.oynuyor)return;try{this.#kur();this.#kap.classList.add('koyu');this.#bas=2;this.#t=NebulaEfekt.GIRIS;this.#TA=1e9;this.#TH=1e9+2;this.#hiz=NebulaEfekt.HIZ;this.#son=0;this.#yavas=0;this.#oran=1}catch(e){this.#hata(e)}}
-gecis(){if(!this.#izin())return;if(this.#adam||this.#bas)return;try{const eski=this.#sayfa;if(eski)eski.birak();this.#kur();this.#sayfa=new TozSayfa(this.#cerceve(),innerWidth,innerHeight,innerWidth/2,innerHeight/2,this.olcek,this.px*Math.max(.55,innerHeight/1080),this.#toz());this.#son=0;this.#TH=0;this.#t=0;this.#ciz();this.#bekle(6000)}catch(e){this.#hata(e)}}
+gecis(){if(!this.#izin())return;if(this.#adam||this.#bas)return;try{const eski=this.#sayfa;if(eski)eski.birak();this.#kur();const E=this.#onceki,L=this.#cerceve();this.#sayfa=new TozKum(E,L,innerWidth,innerHeight,this.olcek,this.px*Math.max(.55,innerHeight/1080),this.#toz()*3);this.#son=0;this.#TH=0;this.#t=0;this.#ciz();this.#bekle(6000)}catch(e){this.#hata(e)}}
 #bekle(ms){clearTimeout(this.#bekci);this.#bekci=setTimeout(()=>this.#bitir(),ms)}
 #hata(e){console.warn('Nebula efekti kapatıldı:',e);this.#bozuk=true;this.#bitir()}
 #dokun(x,y){if(!this.#adam||this.#TA<1e8)return;if(this.#t<NebulaEfekt.HAZIR){this.#hiz=7;return}
  if(x!==undefined){const d=this.#adam.dunya(),u=Math.hypot(x-d.x*innerWidth,y-d.y*innerHeight);if(u>Math.max(56,d.r*innerHeight*1.5)){this.#ipucu.classList.remove('vur');void this.#ipucu.offsetWidth;this.#ipucu.classList.add('vur');return}}
  try{SFX.click()}catch(e){/* ses kapalı */}this.#ipucu.classList.remove('gor');this.#hiz=1;this.#TA=this.#t;this.#TH=this.#t+2;this.#bekle(12000)}
 #ciz(){const t=this.#t,r=this.#ren,s=this.#sayfa;if(this.#adam)this.#adam.ciz(t,this.#TA,this.#TH,this.#oran*this.#taban);r.setRenderTarget(null);if(!this.#adam){r.setClearColor(0,0);r.clear()}
- if(s){const x=t-this.#TH;s.zemin.visible=!this.#adam;s.u.s.value=x;s.u.p.value=this.#adam?1.1*Math.exp(-((x/.22)**2)):.5*Math.exp(-(((x-.12)/.16)**2));s.u.k.value=this.#adam?0:x;r.render(s.sah,NebulaEfekt.goz);if(x>.5)this.#kap.style.pointerEvents='none';if(x>s.sure)this.#bitir()}}
+ if(s){const x=t-this.#TH;s.u.s.value=x;if(s.u.p)s.u.p.value=1.1*Math.exp(-((x/.22)**2));r.render(s.sah,NebulaEfekt.goz);if(x>.5)this.#kap.style.pointerEvents='none';if(x>s.sure)this.#bitir()}}
 static goz=new T.Camera();
 /** Ana döngü her karede çağırır */
 kare(now){if(!this.oynuyor)return;try{
