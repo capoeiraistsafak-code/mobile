@@ -12,11 +12,15 @@ class ProgramArayuzu extends Soyut {
   /** true: hep koyu renkli · null: "Koyu mod" düğmesine uyar */
   get koyu() { return null; }
   get efektli() { return false; }
+  /** Ayarlar'daki efekt düğmesinin adı */
+  get efektAd() { return 'Nöron efektleri'; }
   ac() {}
   kapat() {}
   ayarDegisti() {}
   /** Doğru şifreden sonra arayüzün kendi giriş efektini oynatır; yoksa false döner, ortak hoş geldin animasyonu oynar. */
   giris() { return false; }
+  /** Kullanıcı ana başlığa basınca, sayfa değişmeden önce çağrılır. */
+  gecisOncesi() {}
   /** Kullanıcı ana başlıklardan başka bir bölüme geçince çağrılır. */
   gecis() {}
 }
@@ -39,12 +43,12 @@ const Arayuzler = new class {
     const s = $('#aArayuz'); if (!s) return;
     s.innerHTML = [...this.#liste.values()].map(x => `<option value="${x.kod}">${esc(x.ad)}</option>`).join(''); s.value = a.kod;
     $('#aArayuzNot').textContent = a.aciklama;
-    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false;
+    $('#aNoronSatir').hidden = !a.efektli; $('#aNoronEfekt').checked = S.ayarlar.noronEfekt !== false; $('#aNoronAd').textContent = a.efektAd;
     $('#aKoyuMod').disabled = a.koyu != null; $('#aKoyuNot').hidden = a.koyu == null;
   }
   olaylar() {
     $('#aArayuz').addEventListener('change', e => { S.ayarlar.arayuz = e.target.value; kaydetHemen(); temaUygula(); toast(`${this.secili.ad} açıldı.`); });
-    $('#aNoronEfekt').addEventListener('change', e => { S.ayarlar.noronEfekt = e.target.checked; kaydetHemen(); temaUygula(); toast(e.target.checked ? 'Nöron efektleri açıldı.' : 'Nöron efektleri kapatıldı.'); });
+    $('#aNoronEfekt').addEventListener('change', e => { S.ayarlar.noronEfekt = e.target.checked; kaydetHemen(); temaUygula(); toast(`${this.secili.efektAd} ${e.target.checked ? 'açıldı' : 'kapatıldı'}.`); });
   }
 }();
 Arayuzler.kaydol(new KlasikArayuz());
@@ -53,7 +57,7 @@ Arayuzler.kaydol(new KlasikArayuz());
 const BolumGecisi = new class {
   #once = '';
   kur() {
-    addEventListener('click', () => { this.#once = aktifModul; }, true);
+    addEventListener('click', e => { this.#once = aktifModul; const b = e.target.closest?.('#moduller [data-modul]'); if (b && b.dataset.modul !== aktifModul && $('#kilit')?.hidden) Arayuzler.secili.gecisOncesi(); }, true);
     addEventListener('click', e => { if (aktifModul !== this.#once && e.target.closest?.('#moduller [data-modul]') && $('#kilit')?.hidden) Arayuzler.secili.gecis(); });
   }
 };

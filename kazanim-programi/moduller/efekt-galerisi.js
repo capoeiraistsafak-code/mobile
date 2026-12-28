@@ -46,7 +46,7 @@ class EfektGalerisi {
     const satir = $('#aNoronSatir'); if (!satir) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'aEfektler'; b.textContent = 'Efektlere bak'; b.style.marginTop = '10px'; b.onclick = () => this.ac();
     const g = document.createElement('button'); g.type = 'button'; g.className = 'btn'; g.id = 'aGirisOynat'; g.textContent = 'Giriş Efektini oynat'; g.style.margin = '10px 0 0 8px';
-    g.onclick = () => { if (!Arayuzler.secili.giris(false, true)) toast(MilenyumArayuzu.efekt ? 'Cihazınızda hareketler azaltıldığı için efekt oynatılamıyor.' : 'Önce "Nöron efektleri" seçeneğini açın.'); };
+    g.onclick = () => { if (!Arayuzler.secili.giris(false, true)) toast(MilenyumArayuzu.efekt ? 'Cihazınızda hareketler azaltıldığı için efekt oynatılamıyor.' : `Önce "${Arayuzler.secili.efektAd}" seçeneğini açın.`); };
     satir.append(b, g);
   }
   ac() {

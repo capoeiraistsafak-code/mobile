@@ -28,6 +28,7 @@ it unless the requester is the copyright owner working on their own program.
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="moduller/milenyum-yazi.css">
 <link rel="stylesheet" href="moduller/milenyum.css">
+<link rel="stylesheet" href="moduller/nebula.css">
 </head>
 <body class="kilitli">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -434,7 +435,7 @@ it unless the requester is the copyright owner working on their own program.
       <div id="aNoronSatir" hidden><label class="toggle" for="aNoronEfekt">
         <input type="checkbox" id="aNoronEfekt" role="switch">
         <span class="toggle-bar" aria-hidden="true"></span>
-        <span>Nöron efektleri</span>
+        <span id="aNoronAd">Nöron efektleri</span>
       </label>
       <label class="toggle" for="aKoyuMod" style="margin-top:14px">
         <input type="checkbox" id="aKoyuMod" role="switch">
@@ -442,7 +443,7 @@ it unless the requester is the copyright owner working on their own program.
         <span>Koyu mod</span>
       </label>
       <p class="muted small">Kapalıyken açık tema, açıkken koyu tema kullanılır. Bilgisayarın kendi koyu modu programı etkilemez.</p>
-      <p class="muted small" id="aKoyuNot" hidden>Milenyum arayüzü her zaman koyudur; bu düğme Klasik arayüz içindir.</p>
+      <p class="muted small" id="aKoyuNot" hidden>Seçili arayüz her zaman koyudur; bu düğme Klasik arayüz içindir.</p>
       <label style="display:block;margin-top:14px">Grafik yenileme
         <select id="aGrafikYenile" style="margin-top:4px">
           <option value="0">Kapalı</option>
@@ -804,6 +805,7 @@ it unless the requester is the copyright owner working on their own program.
 <script src="moduller/haftalik.js"></script>
 <script src="moduller/milenyum.js"></script>
 <script src="moduller/giris-efekti.js"></script>
+<script src="moduller/nebula.js"></script>
 <script src="moduller/efekt-galerisi.js"></script>
 </body>
 </html>

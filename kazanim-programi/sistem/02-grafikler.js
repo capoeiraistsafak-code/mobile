@@ -88,3 +88,11 @@ class DagilimGrafik extends Grafik {
     }).join('')}</div>`;
   }
 }
+
+/** Dağılım grafiğinin tutarlılığı. oran %100: bütün noktalar ortalamada · %0: noktalar ölçeğin iki ucunda (ortalamadan uzaklık tam puanın yarısı).
+ *  Her sınavda tek nokta varsa kendi ortalaması kendisidir; o zaman genel ortalamaya bakılır (tek). */
+function dagilimTutarliligi(noktalar) {
+  const n = noktalar.length, tek = new Set(noktalar.map(p => p.sid)).size === n, genel = ortalama(noktalar.map(p => p.v / p.tam)), ham = ortalama(noktalar.map(p => p.v));
+  const uzak = noktalar.reduce((t, p) => t + Math.min(1, Math.abs(p.v / p.tam - (tek ? genel : p.ort / p.tam)) * 2), 0);
+  return { oran: n ? 100 * (1 - uzak / n) : 0, sapma: n ? noktalar.reduce((t, p) => t + Math.abs(p.v - (tek ? ham : p.ort)), 0) / n : 0, adet: n, tek };
+}

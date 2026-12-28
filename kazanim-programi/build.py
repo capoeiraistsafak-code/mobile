@@ -87,5 +87,9 @@ else:
     pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
     gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
            + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
+    # Nebula'nın çizim kitaplığı ve nokta verisi: yalnız Nebula seçiliyken çalıştırılır, metin olarak durur
+    if os.path.exists('moduller/nebula.js'):
+        for _id, _yol in (('threeGom', 'vendor/three.min.js'), ('nebulaGom', 'vendor/nebula-veri.js')):
+            gom += f'<script type="text/plain" id="{_id}">' + open(_yol, encoding='utf-8').read().replace('</script', '<\\/script') + '</script>\n'
     h = h.replace(KOD_YERI, gom + '<script>\n' + js + '\n</script>')
     open('KritikKazanımTakip.html', 'w', encoding='utf-8').write(h)

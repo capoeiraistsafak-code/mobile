@@ -5,6 +5,7 @@
 | `kaynak/` | Programın kendisi, konularına göre (01 çekirdek … 20 cihaz, 21 iç ve dış kayıtlar, 99 başlat) |
 | `sistem/` | Nesne çekirdeği ve analiz sistemleri (soyut sınıflar, grafikler, sorular, anketler) |
 | `moduller/` | Çıkarılabilir modüller. Dosyayı silmek yeterlidir (`haftalik.js`; `milenyum.js` + `milenyum.css` + `milenyum-yazi.css`; `giris-efekti.js` = şifreden sonra oynayan Giriş Efekti; `efekt-galerisi.js` = Ayarlar'daki "Efektlere bak" penceresi, `milenyum.js` ile birlikte silinir) |
+| `moduller/nebula.js`, `nebula.css` | Nebula arayüzü (çıkarılabilir). Büyük dosyaları `vendor/three.min.js` ve `vendor/nebula-veri.js` yalnız Nebula seçilince yüklenir |
 | `ortak/` | Başka programlara verilen efekt dosyası ve tarifi (`milenyum-efekt.js`, `OKU.md`); bu program kullanmaz |
 
 Dosyaların sırası **tek yerde**, `index.html`'deki `<script src>` satırlarındadır; `build.py` aynı sırayı kullanır.

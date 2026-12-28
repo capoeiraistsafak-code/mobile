@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."; T="$ANDROID_SDK/build-tools/35.0.0"; P="$ANDROID_SDK/platforms/android-35/android.jar"; G=$(mktemp -d); trap 'rm -r "$G"' EXIT
 mkdir -p "$G/assets/vendor" "$G/sinif" "$G/dex"
-cp vendor/*.js vendor/pdfjs-LICENSE.txt vendor/LICENSE "$G/assets/vendor/"
+cp vendor/*.js vendor/*LICENSE* "$G/assets/vendor/"
 python3 - "$G/assets/index.html" <<'PY'
 import sys
 h = open('tablet.html', encoding='utf-8').read(); i = h.index('<script'); k = open('android/kopru.js', encoding='utf-8').read()

@@ -1,0 +1,70 @@
+/* Kritik Kazanım Takip · Nebula arayüzü. Yalnız <html data-arayuz="nebula"> iken ve yalnız ekranda geçerlidir: raporlar ve yazdırma hep açık renklidir.
+ * Kutuların toz çerçevesi moduller/nebula.js içinde boyanır (TozKaplama). */
+@media screen {
+:root[data-arayuz="nebula"] {
+  --bg: #040917; --bg-desen: #040917; --card: #0a1d42; --field: #06142f; --text: #ffeecb; --muted: #c0b08a;
+  --line: #1c3b6b; --line-strong: #3b6097; --primary: #f2b94c; --primary-ink: #2a1700; --primary-soft: #2c2917;
+  --chip: #10274f; --chip-line: #2b4c82; --th: #0c2249; --hover: #102a58; --bar-1: #050d22; --bar-2: #050d22; --bar-ink: #f3dfae; --alt-bar: #050d22;
+  --mint: #46cf9d; --sun: #ffcf5e; --danger: #ff7d88; --danger-line: #6a2f3d;
+  --ok-bg: #0c2b2a; --ok-line: #1f6b57; --ok-ink: #7eeac2; --bad-bg: #2f1424; --bad-line: #7d3245; --bad-ink: #ffa6b1; --warn-bg: #2e2410; --warn-line: #7a5b20; --warn-ink: #ffd68a;
+  --shadow: rgba(0, 0, 0, .35); --shadow-strong: rgba(0, 4, 14, .75); --backdrop: rgba(1, 4, 13, .78);
+  --g-surface: #0a1d42; --g-grid: #1b3a6b; --g-axis: #3b6097; --g-ink: #ffeecb; --g-ink2: #c0b08a;
+  --nb-altin: linear-gradient(180deg, #ffd878, #d8982a); --nb-levha: linear-gradient(180deg, rgba(11, 34, 78, .96), rgba(4, 13, 36, .97)) border-box;
+}
+[data-arayuz="nebula"] body { background-color: var(--bg); background-image: radial-gradient(ellipse 60% 55% at 50% 0, rgba(214, 150, 52, .14), transparent 70%), radial-gradient(ellipse 70% 60% at 90% 70%, rgba(40, 110, 200, .16), transparent 70%); background-size: 100% 1100px; background-repeat: no-repeat; }
+[data-arayuz="nebula"] ::selection { background: rgba(242, 185, 76, .35); }
+[data-arayuz="nebula"] * { scrollbar-color: #a87b2c transparent; }
+:root[data-arayuz="nebula"][data-tema] .kilit { background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(200, 140, 50, .18), transparent 70%), #03081a; }
+
+/* Üst çubuk */
+[data-arayuz="nebula"] .topbar { box-shadow: 0 1px 0 rgba(242, 185, 76, .3), 0 10px 30px rgba(0, 0, 0, .4); }
+[data-arayuz="nebula"] .brand b { color: #ffd878; } [data-arayuz="nebula"] :is(.brand .logo, .kilit-logo) { color: #d8982a; }
+[data-arayuz="nebula"] :is(.ust-btn, .cikis-btn) { border: 1px solid var(--chip-line); background: linear-gradient(180deg, #12305f, #071734); color: var(--text); box-shadow: none; }
+[data-arayuz="nebula"] :is(.ust-btn, .cikis-btn):hover { border-color: var(--primary); }
+[data-arayuz="nebula"] .alt-menu button.active { background: var(--primary-soft); color: #ffd878; border-color: #8a6a2c; box-shadow: inset 0 -2px 0 var(--primary); }
+
+/* Geniş ekran: bölümler solda dikey çubuk */
+@media (min-width: 1000px) {
+  [data-arayuz="nebula"] body { padding-left: 104px; }
+  [data-arayuz="nebula"] .ust-cubuk { flex-wrap: nowrap; }
+  [data-arayuz="nebula"] .moduller { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); bottom: 0; width: 104px; z-index: 11; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 10px; padding: 10px 9px; overflow: hidden auto; background: #050d22; border-right: 1px solid var(--line); scrollbar-width: none; order: 0; }
+  [data-arayuz="nebula"] .moduller button { flex: 0 0 auto; width: 100%; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 4px; font-size: 13px; }
+  [data-arayuz="nebula"] .moduller button:hover { transform: none; }
+  [data-arayuz="nebula"] .moduller button > span { display: none; }
+  [data-arayuz="nebula"] .moduller button .kisa { display: block; font: 700 13px var(--font-govde); }
+  [data-arayuz="nebula"] .ust-sag { margin-left: auto; }
+}
+[data-arayuz="nebula"] .moduller button.active { background: linear-gradient(180deg, #17396f, #081a3b) border-box; color: #ffe2a0; box-shadow: none; }
+[data-arayuz="nebula"] .moduller button.active::after { display: none; }
+
+/* Kutular */
+[data-arayuz="nebula"] :is(main .card:not(.card .card), #tab-panel > .hero, .kilit-kart, .yukle-kart, main .adim:not(.card .adim), main .an-kpi:not(.card .an-kpi), main .stat:not(.card .stat)) { background: var(--nb-levha); box-shadow: none; }
+[data-arayuz="nebula"] dialog { background: linear-gradient(180deg, #0b224e, #050f28); border: 1px solid #a87b2c; box-shadow: 0 24px 70px var(--shadow-strong), 0 0 44px rgba(214, 150, 52, .16); }
+[data-arayuz="nebula"] main h1 { color: #ffe3a3; } [data-arayuz="nebula"] main h2 { color: #ffcf5e; }
+[data-arayuz="nebula"] main th { color: #ffcf5e; }
+[data-arayuz="nebula"] :is(.adim .adim-no.adim-no, .sis-sec.aktif, .in-satir.secili .in-tik) { color: var(--primary-ink); }
+
+/* Düğmeler ve alanlar */
+[data-arayuz="nebula"] .btn { border: 1px solid var(--line-strong); background: linear-gradient(180deg, #14366c, #081a3b); box-shadow: none; color: var(--text); }
+[data-arayuz="nebula"] .btn:hover:not(:disabled) { transform: none; border-color: var(--primary); box-shadow: 0 0 14px rgba(242, 185, 76, .22); }
+[data-arayuz="nebula"] .btn.primary { background: var(--nb-altin); border-color: #ffd878; color: var(--primary-ink); }
+[data-arayuz="nebula"] .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+[data-arayuz="nebula"] .btn.danger { color: var(--danger); border-color: var(--danger-line); background: transparent; }
+[data-arayuz="nebula"] :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), select, textarea) { border: 1px solid var(--line-strong); }
+[data-arayuz="nebula"] :is(.seg button, .sekmeler button):is(.active, [aria-pressed="true"], [aria-selected="true"]) { background: var(--nb-altin); color: var(--primary-ink); }
+[data-arayuz="nebula"] :is(.seg, .sekmeler) button:is(.active, [aria-selected="true"]) small { color: var(--primary-ink); }
+[data-arayuz="nebula"] #toast { background: #12305f; color: #ffeecb; border: 1px solid var(--primary); }
+[data-arayuz="nebula"] #aEfektler { display: none; }   /* o pencere Milenyum'un efektlerini gösterir */
+
+/* Dağılım tutarlılığı: aşağıdan yukarı şekil alan toz adam ve yanında %0–%100 ölçeği */
+.nb-tutar { text-align: center; min-width: 0; } .nb-tutar h2 { margin: 0; font-size: 17px; } .nb-tutar h2 b { font-size: 26px; margin-left: 6px; color: var(--text); } .nb-tutar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; } .nb-tutar p b { color: var(--text); }
+.nb-adam { position: relative; height: 320px; } .nb-adam canvas { position: absolute; left: 40px; top: 0; width: calc(100% - 40px); height: 100%; mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 12%, #000 92%, transparent); mask-composite: intersect; } .nb-yok .nb-adam { display: none; }
+.nb-olcek, .nb-cizgi { position: absolute; opacity: 0; transition: opacity .5s; pointer-events: none; } .hazir > :is(.nb-olcek, .nb-cizgi) { opacity: 1; }
+.nb-olcek { left: 34px; top: var(--ust); height: calc(var(--alt) - var(--ust)); border-left: 2px solid #3b6097; } .nb-olcek i { position: absolute; right: 7px; font: 700 12px var(--font-govde); color: var(--muted); transform: translateY(-50%); } .nb-olcek i:first-child { top: 0; } .nb-olcek i:last-child { top: 100%; }
+.nb-cizgi { left: 34px; right: 0; top: var(--simdi); border-top: 1px dashed rgba(255, 207, 94, .55); } .nb-cizgi::before { content: ""; position: absolute; left: -6px; top: -6px; width: 9px; height: 9px; background: #ffcf5e; transform: rotate(45deg); }
+
+/* Efekt katmanı */
+.nebula-efekti { position: fixed; inset: 0; z-index: 9500; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; } .nebula-efekti.koyu { background: #04070f; } .nebula-efekti canvas { position: absolute; inset: 0; display: block; }
+.nebula-ipucu { position: absolute; left: 0; right: 0; text-align: center; font: 800 clamp(17px, 2.4vmin, 28px) var(--font-govde); color: #ffe2a0; text-shadow: 0 0 14px rgba(255, 190, 80, .7), 0 2px 6px #000; opacity: 0; transition: opacity .6s; pointer-events: none; } .nebula-ipucu.gor { opacity: 1; } .nebula-ipucu.vur { animation: nbVur .5s; } @keyframes nbVur { 40% { transform: scale(1.18); } }
+}
+@media print { .nebula-efekti, .nb-tutar { display: none !important; } }

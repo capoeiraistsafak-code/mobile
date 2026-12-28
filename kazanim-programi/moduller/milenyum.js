@@ -327,12 +327,10 @@ class TutarlilikKuresi {
   static IC = .3; static DIS = 1;   // başarısı %100 olan noktanın ışığa uzaklığı · %0 olanın
   static uzaklik(basari) { return this.DIS - (this.DIS - this.IC) * Math.max(0, Math.min(1, basari || 0)); }
   #t = 0;
-  #n; #uzak; #cap; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1; #q = [0, 0, 0];
+  #n; #cap; #renk; #yon; #h = NoronKitap.hareket(); #acilis; #resim = null; #yer; #secili = -1; #seciliDg = ''; #dur = 1; #q = [0, 0, 0];
   tekKare = true; ustunde = false; hareket = 'karisik';
   constructor({ noktalar }, canli) {
-    const l = noktalar, n = this.#n = l.length, genel = ortalama(l.map(p => p.v / p.tam)), hamGenel = ortalama(l.map(p => p.v)), tek = new Set(l.map(p => p.sid)).size === n;   // her sınavda tek nokta varsa kendi ortalaması kendisidir: genel ortalamaya bakılır
-    this.#uzak = Float32Array.from(l, p => Math.min(1, Math.abs(p.v / p.tam - (tek ? genel : p.ort / p.tam)) * 2));
-    this.oran = n ? 100 * (1 - this.#uzak.reduce((t, x) => t + x, 0) / n) : 0; this.sapma = n ? l.reduce((t, p) => t + Math.abs(p.v - (tek ? hamGenel : p.ort)), 0) / n : 0; this.adet = n; this.tek = tek; this.can = Math.max(0, Math.min(1, this.oran / 100));
+    const l = noktalar, n = this.#n = l.length; Object.assign(this, dagilimTutarliligi(l)); this.can = Math.max(0, Math.min(1, this.oran / 100));
     const kok = getComputedStyle(document.documentElement), k = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = new Map();
     const oku = r => { if (!rgb.has(r)) { k.fillStyle = kok.getPropertyValue(r.slice(4, -1)).trim() || '#888'; k.fillRect(0, 0, 1, 1); rgb.set(r, [...k.getImageData(0, 0, 1, 1).data].slice(0, 3)); } return rgb.get(r); };
     this.#renk = l.map(p => ({ c: oku(p.renk), a: p.soluk ? .4 : 1 }));
