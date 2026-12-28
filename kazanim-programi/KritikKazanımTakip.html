@@ -19012,12 +19012,18 @@ const NebulaEfekt = new class {
   #cerceve() {
     const L = [], W = innerWidth, H = innerHeight;
     for (const a of document.getAnimations?.() || []) { const h = a.effect?.target; if (h && !h.closest('.nebula-efekti') && Number.isFinite(a.effect.getComputedTiming().endTime)) try { a.finish(); } catch (_) { /* bitirilemeyen animasyon olduğu gibi kalır */ } }   // belirme animasyonu yarımken kutu yanlış ölçülürdü
-    for (const e of document.querySelectorAll(NebulaArayuzu.TOZLU)) {
-      const r = e.getBoundingClientRect(); if (r.width < 14 || r.height < 10 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H || !e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) continue;
+    const ekle = e => {
+      const r = e.getBoundingClientRect(); if (r.width < 14 || r.height < 10 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H || !e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return;
       L.push([r.x, r.y, r.width, r.height, Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.width / 2, r.height / 2)]);
-    }
+    };
+    document.querySelectorAll(NebulaArayuzu.TOZLU).forEach(ekle);
+    // Listede olmayan bir bölüm ekranı kaplıyorsa kum yalnız sayfa tuşuna gitmesin, onu da kursun
+    const kok = [...document.querySelectorAll('main .modul.active, main .modul')].find(m => m.checkVisibility?.()), alan = l => l.reduce((t, [x, y, w, h]) => t + Math.max(0, Math.min(W, x + w) - Math.max(0, x)) * Math.max(0, Math.min(H, y + h) - Math.max(0, y)), 0);
+    if (kok && alan(L) < W * H * .2) for (const e of kok.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width > W * .3 && r.height > 44 && r.height < H * 1.5 && !e.matches(NebulaArayuzu.TOZLU) && !e.closest(NebulaArayuzu.TOZLU) && parseFloat(getComputedStyle(e).borderTopWidth) > 0) ekle(e); }
     return L.sort((a, b) => b[2] * b[3] - a[2] * a[3]).slice(0, 110);
   }
+  /** Denetim için: geçişte kumun konacağı kutular */
+  get kutular() { return this.#cerceve(); }
   get #toz() { return (this.#dokunmatik ? 11000 : 24000) * (this.#oran < 1 ? .6 : 1); }
   get #boyut() { return this.#px * Math.max(.55, innerHeight / 1080); }
 
@@ -19087,7 +19093,8 @@ const TozTutarlilik = new class {
   async kur(d, can, canli) {
     this.#can = can; if (canli || !this.#adam) this.#simdi = canli && NebulaEfekt.izin ? 0 : can;
     try {
-      await NebulaKitap.yukle(); if (!d.isConnected || this.#bozuk) { if (this.#bozuk) d.classList.add('nb-yok'); return; }
+      await NebulaKitap.yukle(); if (!this.#adam) do await new Promise(r => setTimeout(r, 80)); while (NebulaEfekt.oynuyor && d.isConnected);   // ağır kurulum sayfa geçişini takmasın
+      if (!d.isConnected || this.#bozuk) { if (this.#bozuk) d.classList.add('nb-yok'); return; }
       if (!this.#adam) {
         const { THREE: T, TozAdam } = NebulaKitap.sahne; this.tuval = document.createElement('canvas'); this.tuval.setAttribute('aria-hidden', 'true');
         this.#ren = new T.WebGLRenderer({ canvas: this.tuval, alpha: true, antialias: false, premultipliedAlpha: true }); this.#ren.autoClear = false; this.#ren.localClippingEnabled = true; this.#ren.outputColorSpace = T.LinearSRGBColorSpace;
@@ -19116,7 +19123,7 @@ const TozTutarlilik = new class {
 
 class NebulaArayuzu extends ProgramArayuzu {
   /** Toz çerçevesi taşıyan kutular: [köşe yarıçapı, seçici]. Kum da yalnız bunlardan kalkar ve bunlara konar. */
-  static #KUTU = [[20, 'main .card:not(.card .card), #tab-panel > .hero, .kilit-kart, .yukle-kart'], [12, 'main .adim:not(.card .adim), main .an-kpi:not(.card .an-kpi), main .stat:not(.card .stat), .moduller button.active']];
+  static #KUTU = [[20, 'main .card:not(.card .card), #tab-panel > .hero, .kilit-kart, .yukle-kart, main .an-filtre'], [12, 'main .sirala-cubuk:not(.card .sirala-cubuk), main .adim:not(.card .adim), main .an-kpi:not(.card .an-kpi), main .stat:not(.card .stat), .moduller button.active']];
   static get TOZLU() { return this.#KUTU.map(k => k[1]).join(', '); }
   constructor() { super('nebula', 'Nebula arayüzü', 'Gece laciverti ve altın toz. Bölümler geniş ekranda solda durur. Şifreden sonra toz adam açılır; ana başlıklar arasında sayfa altın kumla kurulur. Raporlar ve yazıcı çıktısı her zaman açık renklidir.'); }
   get koyu() { return true; }
