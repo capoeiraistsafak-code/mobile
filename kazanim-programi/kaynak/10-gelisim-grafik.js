@@ -231,8 +231,8 @@ function anVeri(ders = AN.ders) {
   for (const s of sinavlar) for (const oid of Object.keys(S.sonuclar[s.id])) {
     const o = ogrenciBul(oid);
     if (!o || !kapsamUygun(o)) continue;
-    const v = anDeger(sinavPuan(s, o, AN.islenme), ders);
-    if (v != null) kayit.push({ s, o, v });
+    const p = sinavPuan(s, o, AN.islenme), v = anDeger(p, ders);
+    if (v != null) kayit.push({ s, o, v, soru: anPuan(p, ders).n });   // soru: bu sonucun hesaplandığı soru sayısı
   }
   return kayit;
 }
@@ -249,7 +249,7 @@ function anDonemler(kayit) {
     let og = d.ogr.get(k.o.id);
     if (!og) d.ogr.set(k.o.id, og = []);
     og.push(k.v);
-    d.tum.push(k.v);
+    d.tum.push(k.v); d.soru = Math.max(d.soru || 0, k.soru);
   }
   const liste = [...map.values()].sort((a, b) => cmpTr(a.key, b.key));
   liste.forEach((d, i) => {
@@ -294,6 +294,14 @@ function olcek(min, max, n = 5, sifirdan = false) {
   const ticks = [];
   for (let v = a; v <= b + adim / 2; v += adim) ticks.push(+v.toFixed(6));
   return { a, b, ticks };
+}
+/** Başarı yüzdesi ölçeği: %0'ın altına ve %100'ün üstüne çıkmaz. */
+function yuzdeOlcegi(min, max) { const o = olcek(min, max); return { a: Math.max(0, o.a), b: Math.min(100, o.b), ticks: o.ticks.filter(t => t >= 0 && t <= 100) }; }
+/** Net ölçeği: 0'dan soru sayısına kadar (40 soruda 0–40). Eksi net varsa altı onu gösterecek kadar iner. */
+function soruOlcegi(min, soru) {
+  const adim = [1, 2, 5, 10, 20, 25, 50].find(x => soru / x <= 6) || guzelAdim(soru), a = min < 0 ? Math.floor(min / adim) * adim : 0, ticks = [];
+  for (let v = a; v <= soru - adim / 2; v += adim) ticks.push(v);
+  return { a, b: soru, ticks: [...ticks, soru] };
 }
 const yol = pts => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 function cizgiUzunluk(pts) { let t = 0; for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return Math.ceil(t) + 2; }
@@ -802,7 +810,9 @@ function anDagilimCiz(kap) {
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   let t0 = Math.min(...noktalar.map(n => n.t)), t1 = Math.max(...noktalar.map(n => n.t));
   const pay = Math.max((t1 - t0) * .04, 3 * 864e5); t0 -= pay; t1 += pay;
-  const ol = olcek(Math.min(...noktalar.map(n => n.v)), Math.max(...noktalar.map(n => n.v)));
+  const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, k.soru)));   // her sınavın soru sayısı
+  const enCokSoru = Math.max(0, ...soru.values()), enAz = Math.min(...noktalar.map(n => n.v));
+  const ol = enCokSoru ? soruOlcegi(enAz, enCokSoru) : yuzdeOlcegi(enAz, Math.max(...noktalar.map(n => n.v)));
   const x = t => m.l + (t - t0) / (t1 - t0) * pw, y = v => m.t + ph - (v - ol.a) / (ol.b - ol.a) * ph;
   const kay = n => mod === 'sinav' ? 0 : (kaydirma(n.kay) - .5) * Math.min(14, pw / Math.max(8, sinavOrt.length * 3));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kapsamAd())} ${olcuAd()} dağılım grafiği">`;
@@ -843,7 +853,6 @@ function anDagilimCiz(kap) {
   kap.innerHTML = s;
   // Grafikteki noktalar isteyen modüle verilir (Milenyum: tutarlılık küresi). Hesap yalnız istenirse yapılır.
   if (kap.id === 'anAnaGrafik') document.dispatchEvent(new CustomEvent('kt-dagilim', { detail: () => {
-    const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, anPuan(sinavPuan(k.s, k.o, AN.islenme))?.n || 1)));
     const ort = new Map(sinavOrt.map(o => [o.s.id, o.v]));
     const donem = new Map(sinavOrt.map(o => [o.s.id, donemAnahtar(o.s)]));
     return { W, H, secili: secili || '', adBul: kim => mod === 'ogrenci' ? adSoyad(ogrenciBul(kim) || {}) : mod === 'sinif' ? sinifEtiket(sinifBul(kim)) : 'Sınav ortalaması',
@@ -852,7 +861,7 @@ function anDagilimCiz(kap) {
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];
   $('#anLejant').innerHTML = [
-    `<span class="muted small">${ad} · renkler: ${mod === 'sinav' ? 'yayın' : 'sınıf'}</span>`,
+    `<span class="muted small">${ad} · renkler: ${mod === 'sinav' ? 'yayın' : 'sınıf'}${enCokSoru ? ` · dikey: net, en üst çizgi soru sayısı (${enCokSoru})` : ''}</span>`,
     ...lejant.map(([g, rk]) => `<span><i class="nokta" style="background:${rk}"></i>${esc(g)}</span>`),
     '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>',
     e ? '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>' : '',
@@ -963,7 +972,8 @@ function anaGrafikCiz(kapIc) {
   const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
   const mum = AN.grafik === 'mum', sutun = AN.grafik === 'sutun', dagilim = AN.grafik === 'dagilim';
   const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : sutun ? [0, d.ort] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
-  const ol = olcek(Math.min(...degerler), Math.max(...degerler));
+  const enCokSoru = AN.olcu === 'oran' ? 0 : Math.max(0, ...donemler.map(d => d.soru));
+  const ol = enCokSoru ? soruOlcegi(Math.min(...degerler), enCokSoru) : yuzdeOlcegi(Math.min(...degerler), Math.max(...degerler));
   const ph = 270, KH = 6.3;
   // noktanın grafiğin tepesine uzaklığı (px); ad bundan uzunsa üstte o kadar yer açılır
   const tepeUzak = i => { const d = donemler[i]; const l = mum ? [d.yuksek] : sutun ? [d.ort, 0] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q3, d.ort]; if (sec) sec.seri.forEach(([j, v]) => { if (j === i) l.push(v); }); return Math.min(...l.filter(Number.isFinite).map(v => ph - (v - ol.a) / (ol.b - ol.a) * ph)); };
@@ -1064,6 +1074,7 @@ function anaGrafikCiz(kapIc) {
   if (sec) lj.push(`<span><i ${sutun ? 'class="kutu" ' : ''}style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
   if (sec) lj.push(`<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(sec.o.ad)} · ortalama çizgisi (genel yön)</span>`);
   if (katilimVar) lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
+  if (enCokSoru) lj.push(`<span class="muted small">Dikey: net, en üst çizgi soru sayısı (${enCokSoru})</span>`);
   $('#anLejant').innerHTML = lj.join('');
 }
 // --- Pasta grafik: seçilen dönemde seviye dağılımı, gidiş ve derslere dağılım ---

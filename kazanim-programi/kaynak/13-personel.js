@@ -169,7 +169,8 @@ function ppBransHesap(brans) {
       const liste = Object.keys(S.sonuclar[s.id]).map(ogrenciBul).filter(Boolean).map(o => ({ o, v: deger(s, o) })).filter(x => x.v != null);
       if (!liste.length) return null;
       const so = ppSinifOrtalamalari(liste);
-      return { s, genel: liste.reduce((t, x) => t + x.v, 0) / liste.length, n: liste.length, liste, sinifMin: Math.min(...so), sinifMax: Math.max(...so) };
+      const soru = Math.max(...liste.map(x => sinavPuan(s, x.o).dersler[brans].n));
+      return { s, soru, genel: liste.reduce((t, x) => t + x.v, 0) / liste.length, n: liste.length, liste, sinifMin: Math.min(...so), sinifMax: Math.max(...so) };
     })
     .filter(Boolean);
 }
@@ -201,7 +202,8 @@ function ppSeriGrafik(kurum, seriler, kapGenislik) {
   if (tip === 'mum') tum = tum.concat(tek ? tek.h.sinavlar.flatMap(z => [z.sinifMin, z.sinifMax]) : kurum.flatMap(k => [k.sinifMin, k.sinifMax]));
   if (tip === 'dagilim') tum = tum.concat(tek ? tek.h.sinavlar.flatMap(z => z.liste.map(q => q.v)) : kurum.flatMap(k => k.liste.map(q => q.v)));
   if (tip === 'sutun') tum.push(0);
-  const ol = olcek(Math.min(...tum), Math.max(...tum), 5, tip === 'sutun' && Math.min(...tum) >= 0);
+  const enCokSoru = PP.olcu === 'oran' ? 0 : Math.max(0, ...kurum.map(k => k.soru));   // net: ölçek 0'dan soru sayısına kadar
+  const ol = enCokSoru ? soruOlcegi(Math.min(...tum), enCokSoru) : olcek(Math.min(...tum), Math.max(...tum), 5, tip === 'sutun' && Math.min(...tum) >= 0);
   if (PP.olcu === 'oran') { ol.a = Math.max(0, ol.a); ol.b = Math.min(100, ol.b); ol.ticks = ol.ticks.filter(t => t >= ol.a && t <= ol.b); }
   const min = ol.a, max = ol.b;
   const y = v => pt + (H - pt - pb) * (1 - (v - min) / (max - min));
@@ -269,7 +271,7 @@ Sınıflarının ortalaması: ${ppFmt(v)} · Kuruma göre: ${ppFarkFmt(z.fark)}<
     mum: tek ? 'Her mum bir sınav: öğretmenin sınıflarının ortalaması bir önceki sınava göre yükseldiyse yeşil, düştüyse kırmızı. Fitil, sınıflarından en düşük ve en yüksek ortalamayı gösterir.' : 'Her mum bir sınav: kurum ortalaması bir önceki sınava göre yükseldiyse yeşil, düştüyse kırmızı. Fitil, sınıfların en düşük ve en yüksek ortalamasını gösterir.',
     sutun: 'Gri sütun kurum ortalaması, renkli sütunlar öğretmenlerin sınıflarının ortalaması.',
     dagilim: `Her nokta ${PP.nokta === 'sinif' ? 'bir sınıfın o sınavdaki ortalamasıdır' : 'bir öğrencinin o sınavdaki sonucudur'} (${tek ? 'öğretmenin sınıfları' : 'branşın bütün sınıfları'}); renkler sınıfı gösterir. Çizgiler ortalamalardan geçer; kesikli gri çizgi bütün noktaların genel yönüdür.` }[tip];
-  return `<div class="pp-lejant">${lj.join('')}</div>${s}<p class="muted small">${aciklama} Noktaların ve sütunların üstüne gelince sınav ve değer yazar.</p>`;
+  return `<div class="pp-lejant">${lj.join('')}</div>${s}<p class="muted small">${aciklama}${enCokSoru ? ` Dikey eksende net vardır, en üst çizgi soru sayısıdır (${enCokSoru}).` : ''} Noktaların ve sütunların üstüne gelince sınav ve değer yazar.</p>`;
 }
 /** Pasta: son sınavda başarı seviyeleri ve kuruma göre durum. */
 function ppPasta(kurum, seriler) {
