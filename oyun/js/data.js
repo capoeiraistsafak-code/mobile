@@ -103,3 +103,14 @@ export const BUILD = {
   demirci:['Demirci','Daha iyi zırh ve silah satılır.',5,260],
   kovan:['Kovan','Arı kolonisi kurmanı sağlar.',5,240],
 };
+
+/* ---- Oyuncunun kurabildikleri ---- */
+// [ad, açıklama, {maliyet}, grup, yarıçap, yükseklik eki]
+export const KIT={
+  temel:['Taş temel','Evin tabanı. Önce bunu koy.',{odun:2,tas:6},'Ev',2], duvar:['Ahşap duvar','Temelin kenarına oturur.',{odun:5},'Ev',2], duvar_tas:['Taş duvar','Ahşaptan daha sağlamdır.',{tas:8},'Ev',2], pencere:['Pencereli duvar','Işık alan duvar.',{odun:6},'Ev',2], kapi:['Kapılı duvar','İçeri buradan girilir.',{odun:6,demir:1},'Ev',2], doseme:['Döşeme','Üst kat zemini ya da düz tavan.',{odun:6},'Ev',2], cati:['Kiremit çatı','Eğimli çatı parçası.',{odun:5,tas:3},'Ev',2], cati_ucu:['Çatı üçgeni','Çatının yan boşluğunu kapatır.',{odun:4},'Ev',2], merdiven:['Merdiven','Üst kata çıkarır.',{odun:6},'Ev',2], direk:['Direk','Taşıyıcı direk.',{odun:2},'Ev',.3],
+  kazik:['Kazık duvar','Ucuz ve hızlı savunma.',{odun:8},'Sur',2], sur:['Taş sur','Kalın sur duvarı.',{tas:26},'Sur',3], sur_kapi:['Sur kapısı','Surun büyük kapısı.',{tas:36,odun:12,demir:4},'Sur',3.7], kule:['Sur kulesi','Köşelere yakışır.',{tas:45,odun:8},'Sur',3], cit:['Çit','Bahçe ve tarla çevirir.',{odun:3},'Sur',2], mesale:['Meşale','Gece çevreyi aydınlatır.',{odun:1},'Sur',.2],
+  merkez:['Şehir kalesi','Boş araziye YENİ ŞEHİR kurar.',{odun:60,tas:80,demir:8,altin:500},'Şehir',8], ev:['Köy evi','Günlük geliri ve şehirde saklanan asker sınırını artırır.',{odun:30,tas:14},'Şehir',4.5], kisla:['Kışla','Her gün yeni askerler hazırlar.',{odun:45,tas:30,demir:4},'Şehir',7.5], pazar:['Pazar','Günlük altın gelirini artırır.',{odun:30,altin:80},'Şehir',5.5], demirci:['Demirci','Daha iyi zırh ve silah satılır.',{odun:25,tas:35,demir:8},'Şehir',4], kovan:['Dev kovan','Arı kolonisi kurmanı sağlar.',{odun:20,tas:10,altin:120},'Şehir',3.4],
+  oduncu:['Oduncu kulübesi','Her gün 14 odun üretir.',{odun:25,tas:6},'Üretim',5], tasocagi:['Taş ocağı','Her gün 12 taş ve 2 demir üretir.',{odun:20,tas:10},'Üretim',4], ciftlik:['Çiftlik','Her gün 6 tahıl üretir.',{odun:25},'Üretim',8], sandik:['Sandık','Yakınında çantana erişirsin.',{odun:6,demir:1},'Üretim',.6],
+};
+export const RES={ odun:'Odun', tas:'Taş', demir:'Demir', altin:'Altın' };
+export const BASE_CITIES=CITIES.length;

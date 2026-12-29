@@ -19,3 +19,25 @@ test('kayıt gidip gelir',()=>{ const S=G({name:'Ay',race:'wolf'}); assert.deepE
 test('maaş ödenmezse altın eksiye düşmez',()=>{ const S=G(); S.gold=0; S.cities={}; C.nextDay(S); assert.equal(S.gold,0); assert.equal(S.army.length,2); });
 test('her bölge geçerli grup üretir',()=>{ for(const lvl of [1,10,30]) REGIONS.forEach((_,i)=>{ const S=G(); S.lvl=lvl; for(const b of [0,1]){ const p=C.genParty(S,i,b); assert.ok(p.length>=1&&p.length<=45); assert.ok(p.every(u=>UNITS[u.u]&&u.lv>=1)); } }); });
 test('yenilgi en yakın şehre götürür',()=>{ const S=G(); S.gold=100; C.defeat(S); assert.equal(S.gold,75); assert.ok(S.hp>0); });
+
+test('kaynak yetmeyince parça kurulmaz, yetince malzeme düşer', () => {
+  const S = C.newGame({ race: 'human' });
+  S.res = { odun: 3, tas: 0, demir: 0 };
+  assert.equal(C.placeBuild(S, 'duvar', { x: 0, y: 0, z: 0, r: 0 }).ok, false);
+  S.res.odun = 9;
+  assert.equal(C.placeBuild(S, 'duvar', { x: 0, y: 0, z: 0, r: 0 }).ok, true);
+  assert.equal(S.res.odun, 4); assert.equal(S.build.length, 1);
+  assert.equal(C.removeBuild(S, S.build[0].id).ok, true); assert.equal(S.res.odun, 7);
+});
+test('boş araziye şehir kurulur, kaydedilir ve geri yüklenir', () => {
+  const S = C.newGame({ race: 'orc' }); S.gold = 9999; S.res = { odun: 999, tas: 999, demir: 99 };
+  const n = CITIES.length;
+  assert.equal(C.placeBuild(S, 'kisla', { x: 900, y: 5, z: 900, r: 0 }).ok, false);
+  const r = C.placeBuild(S, 'merkez', { x: 900, y: 5, z: 900, r: 0, reg: 1 }, 'Deneme'); assert.equal(r.ok, true); assert.equal(r.city, n);
+  assert.equal(C.placeBuild(S, 'merkez', { x: 950, y: 5, z: 900, r: 0 }).ok, false);
+  assert.equal(C.placeBuild(S, 'kisla', { x: 920, y: 5, z: 900, r: 0 }).ok, true); assert.equal(S.cities[n].b.kisla, 1);
+  C.placeBuild(S, 'ev', { x: 930, y: 5, z: 900, r: 0 }); C.placeBuild(S, 'oduncu', { x: 940, y: 5, z: 900, r: 0 });
+  const o = S.res.odun; C.nextDay(S); assert.equal(S.res.odun, o + 14);
+  const L = C.load(C.save(S)); assert.ok(L); assert.equal(CITIES.length, n + 1); assert.equal(CITIES[n].n, 'Deneme'); assert.equal(L.cities[n].ev, 1);
+  C.newGame({}); assert.equal(CITIES.length, n);
+});

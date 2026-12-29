@@ -1,6 +1,6 @@
 // Saf oyun kuralları: çizim yok, tarayıcı yok. S = kayda giren düz JSON durum.
-import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD } from './data.js';
-export const VERSION = 1;
+import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD, KIT, RES, BASE_CITIES } from './data.js';
+export const VERSION = 2;
 let rnd = Math.random;
 export const setRandom = f => { rnd = f; };
 export const R = (a=1,b) => b===undefined ? rnd()*a : a+rnd()*(b-a);
@@ -8,14 +8,15 @@ export const pick = a => a[Math.floor(rnd()*a.length)];
 export const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const ok = (msg,x) => ({ ok:true, msg, ...x }), no = msg => ({ ok:false, msg });
 
-export function newGame({ name='Kahraman', race='human', gender='m', skin=0, hair=0 }={}) {
+export function newGame({ name='Kahraman', race='human', gender='m', skin=0, hair=0, look={} }={}) {
+  CITIES.length=BASE_CITIES;
   if (!RACES[race]) race='human';
   const r=RACES[race];
   const S={ v:VERSION, name:String(name).trim().slice(0,18)||'Kahraman', race, gender, skin, hair,
     lvl:1, xp:0, pts:0, attr:{str:r.str,agi:r.agi,vit:r.vit,lead:r.lead}, hp:1,
     gold:150, jelly:1, day:1, t:0, x:CITIES[0].x, y:CITIES[0].y+.012,
     gear:{ body:{s:'body',t:0,q:0}, weapon:{s:'weapon',t:0,q:0,k:race==='orc'?'axe':'sword'}, bow:{s:'bow',t:0,q:0} },
-    bag:[], goods:{}, army:[], nid:1, cities:{}, prices:{}, stats:{kill:0,recruit:0,win:0} };
+    bag:[], goods:{}, army:[], nid:1, cities:{}, prices:{}, stats:{kill:0,recruit:0,win:0}, look, res:{odun:20,tas:10,demir:0}, build:[], bid:1, founded:[], cut:[], px:null, pz:null, tod:.36, lair:{} };
   addUnit(S,'koylu'); addUnit(S,'koylu'); addUnit(S,'okcu');
   S.cities[0]=newCity(); S.cities[0].b.kisla=1;
   for (const c of CITIES) S.prices[c.id]=rollPrices(c);
@@ -81,7 +82,7 @@ export function battleReward(S,kills,win) { let xp=0,gold=0; const items=[],good
   S.stats.kill+=kills.length; if(win) S.stats.win++; const levels=gainXp(S,xp); return {xp,gold,items,goods,jelly,levels}; }
 export function defeat(S) { const lost=Math.round(S.gold*.25); S.gold-=lost; S.hp=.35; const own=Object.keys(S.cities).map(Number);
   let b=null,bd=1e9; for(const id of (own.length?own:[0])){ const c=CITIES[id],d=(c.x-S.x)**2+(c.y-S.y)**2; if(d<bd){bd=d;b=c;} }
-  S.x=b.x; S.y=b.y+.012; return {lost,city:b.n}; }
+  S.x=b.x; S.y=b.y+.012; return {lost,city:b.n,id:b.id}; }
 /* ---- Ticaret ---- */
 export function rollPrices(c) { const o={}, g=REGIONS[c.reg].good; let h=c.id*7.13; for(const k in GOODS){ h=(h*1.7+3.1)%10; o[k]=k===g?.55:.8+h/10*.75; } return o; }
 export const price = (S,cid,g) => Math.max(1,Math.round(GOODS[g][1]*S.prices[cid][g]));
@@ -98,7 +99,7 @@ export function buyCity(S,cid) { if(S.cities[cid]) return no('Bu şehir zaten se
 export function conquer(S,cid) { if(!S.cities[cid]) S.cities[cid]=newCity(); }
 export function cityGuard(cid) { const c=CITIES[cid], f=REGIONS[c.reg].foes.filter(u=>!UNITS[u].boss), n=8+c.tier*3+(c.big?5:0);
   return Array.from({length:n},(_,i)=>({u:f[i%f.length],lv:1+Math.round(c.tier*1.3)+(i%3),hp:1})); }
-export const garCap = c => 20+c.b.sur*20;
+export const garCap = c => 20+c.b.sur*20+(c.ev||0)*5;
 export function buildCost(S,cid,b) { return Math.round(BUILD[b][3]*Math.pow(S.cities[cid].b[b]+1,1.6)); }
 export function build(S,cid,b) { const c=S.cities[cid]; if(!c) return no('Bu şehir senin değil.'); if(c.b[b]>=BUILD[b][2]) return no('Bina en üst seviyede.'); const p=buildCost(S,cid,b);
   if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; c.b[b]++; if(b==='kovan'&&!c.hive) c.hive={queen:null,drones:0,honey:0,prog:0,born:0}; return ok(`${BUILD[b][0]} ${c.b[b]}. seviyeye çıktı.`); }
@@ -121,10 +122,31 @@ export function feedQueen(S,cid) { const h=S.cities[cid]?.hive; if(!h?.queen) re
 export function addDrone(S,cid,id) { const h=S.cities[cid]?.hive; if(!h) return no('Önce şehirde Kovan kurmalısın.'); const i=S.army.findIndex(u=>u.id===id&&u.u==='ari_erkek'); if(i<0) return no('Erkek arı seç.'); if(h.drones>=5) return no('Kovan en çok 5 erkek arı alır.'); S.army.splice(i,1); h.drones++; return ok('Erkek arı kovana yerleşti.'); }
 export function collectHoney(S,cid) { const h=S.cities[cid]?.hive, room=cargoCap(S)-cargo(S); const n=Math.min(Math.floor(h?.honey||0),room); if(n<1) return no(room<1?'Yükün dolu.':'Toplanacak bal yok.'); h.honey-=n; S.goods.bal=(S.goods.bal||0)+n; return ok(`${n} bal topladın.`); }
 export const hiveRate = c => c.hive?.queen ? { honey:1+c.b.kovan+c.hive.queen.lv*.3, bee:.3+c.b.kovan*.1+c.hive.drones*.1+c.hive.queen.lv*.03 } : {honey:0,bee:0};
+/* ---- Kaynak ve inşa ---- */
+export const costText = k => Object.entries(KIT[k][2]).map(([r,n])=>`${n} ${RES[r].toLocaleLowerCase('tr')}`).join(', ');
+const has = (S,r) => r==='altin'?S.gold:S.res[r]||0;
+export const missing = (S,k) => Object.entries(KIT[k][2]).filter(([r,n])=>has(S,r)<n).map(([r,n])=>`${n-has(S,r)} ${RES[r].toLocaleLowerCase('tr')}`);
+export const nearCity = (S,x,z,max=170) => { let b=null,bd=max; for(const id in S.cities){ const c=CITIES[id]; if(!c||c.wx===undefined) continue; const d=Math.hypot(c.wx-x,c.wz-z); if(d<bd){bd=d;b=+id;} } return b; };
+const LEVELED=['kisla','pazar','demirci','kovan'], TOWN=[...LEVELED,'ev'];
+export function canPlace(S,k,x,z) { const m=missing(S,k); if(m.length) return no('Eksik: '+m.join(', '));
+  if(S.build.length>=1500) return no('En çok 1500 parça kurabilirsin.');
+  if(k==='merkez'){ const c=CITIES.find(c=>c.wx!==undefined&&Math.hypot(c.wx-x,c.wz-z)<240); return c?no(`Burası ${c.n} şehrine çok yakın.`):ok(''); }
+  if(TOWN.includes(k)){ const c=nearCity(S,x,z); if(c===null) return no('Bunu kendi şehrinin yakınına kurmalısın.'); if(LEVELED.includes(k)&&S.cities[c].b[k]>=5) return no(KIT[k][0]+' bu şehirde en üst seviyede.'); }
+  return ok(''); }
+function restoreCity(f) { const id=CITIES.length, r=REGIONS[f.reg]; CITIES.push({ id,n:f.n,reg:f.reg,x:f.x/2650,y:f.z/2650,tier:r.tier,big:false,own:true,wx:f.x,wz:f.z,wy:f.y,r:60 }); return id; }
+export function placeBuild(S,k,p,name) { const q=canPlace(S,k,p.x,p.z); if(!q.ok) return q; for(const [r,n] of Object.entries(KIT[k][2])) r==='altin'?S.gold-=n:S.res[r]-=n;
+  const b={id:S.bid++,k,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),r:+p.r.toFixed(3)}; let msg=KIT[k][0]+' kuruldu.', city;
+  if(k==='merkez'){ const f={n:String(name||'Yeni Şehir').slice(0,18),x:b.x,y:b.y,z:b.z,reg:p.reg||0}; S.founded.push(f); city=restoreCity(f); S.cities[city]=newCity(); S.prices[city]=rollPrices(CITIES[city]); b.c=city; msg=`${f.n} kuruldu! Artık yeni bir şehrin var.`; }
+  else if(TOWN.includes(k)){ const c=nearCity(S,b.x,b.z), C=S.cities[c]; b.c=c; if(k==='ev') C.ev=(C.ev||0)+1; else { C.b[k]++; if(k==='kovan'&&!C.hive) C.hive={queen:null,drones:0,honey:0,prog:0,born:0}; msg=`${KIT[k][0]} kuruldu: ${CITIES[c].n} ${C.b[k]}. seviye.`; } }
+  S.build.push(b); return ok(msg,{b,city}); }
+export function removeBuild(S,id) { const i=S.build.findIndex(b=>b.id===id), b=S.build[i]; if(!b) return no('Yapı yok.'); if(b.k==='merkez') return no('Şehir kalesi yıkılamaz.'); S.build.splice(i,1);
+  const C=S.cities[b.c]; if(C){ if(b.k==='ev') C.ev=Math.max(0,(C.ev||0)-1); else if(C.b[b.k]>0) C.b[b.k]--; }
+  for(const [r,n] of Object.entries(KIT[b.k][2])){ const g=Math.floor(n*.6); r==='altin'?S.gold+=g:S.res[r]+=g; } return ok(KIT[b.k][0]+' yıkıldı, malzemenin çoğu geri alındı.'); }
+export function production(S) { const o={odun:0,tas:0,demir:0,tahil:0}; for(const b of S.build){ if(b.k==='oduncu') o.odun+=14; else if(b.k==='tasocagi'){ o.tas+=12; o.demir+=2; } else if(b.k==='ciftlik') o.tahil+=6; } return o; }
 /* ---- Gün geçişi ---- */
 export const wages = S => Math.round(S.army.reduce((a,u)=>a+.6+UNITS[u.u].pow*.45,0)+Object.values(S.cities).reduce((a,c)=>a+c.gar.reduce((q,u)=>q+UNITS[u.u].pow*.1,0),0));
-export const income = S => Object.entries(S.cities).reduce((a,[id,c])=>a+22+CITIES[id].tier*8+c.b.pazar*26,0);
-export function nextDay(S) { S.day++; const log=[]; const i=income(S),w=wages(S); S.gold+=i-w;
+export const income = S => Object.entries(S.cities).reduce((a,[id,c])=>a+22+CITIES[id].tier*8+c.b.pazar*26+(c.ev||0)*9,0);
+export function nextDay(S) { S.day++; const log=[]; const pr=production(S); for(const k in pr){ if(k==='tahil') S.goods.tahil=(S.goods.tahil||0)+Math.min(pr[k],Math.max(0,cargoCap(S)-cargo(S))); else S.res[k]+=pr[k]; } if(S.day%6===0) S.cut=S.cut.slice(Math.floor(S.cut.length/2)); const i=income(S),w=wages(S); S.gold+=i-w;
   if(S.gold<0){ S.gold=0; const u=S.army.length?S.army.splice(S.army.reduce((m,x,k,a)=>unitPower(x)<unitPower(a[m])?k:m,0),1)[0]:null; log.push(u?`Maaş ödenemedi: ${UNITS[u.u].n} ordudan ayrıldı.`:'Altının bitti.'); }
   S.hp=Math.min(1,S.hp+.3); for(const u of S.army) u.hp=Math.min(1,u.hp+.25);
   for(const id in S.cities){ const c=S.cities[id]; for(const u of c.gar) u.hp=Math.min(1,u.hp+.5); c.pool=Math.min(3+c.b.kisla*3,c.pool+.5+c.b.kisla);
@@ -141,7 +163,7 @@ export function genParty(S,reg,boss) { const r=REGIONS[reg], bosses=r.foes.filte
 /* ---- Kayıt ---- */
 export const save = S => JSON.stringify(S);
 export function load(txt) { try{ const S=typeof txt==='string'?JSON.parse(txt):structuredClone(txt); if(!S||typeof S!=='object'||!RACES[S.race]||!(S.lvl>=1)||!Array.isArray(S.army)||!S.cities) return null;
-  const d=newGame({race:S.race}); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
+  const f=Array.isArray(S.founded)?S.founded.filter(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&REGIONS[q.reg]):[]; const d=newGame({race:S.race}); S.founded=f; f.forEach(restoreCity); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
   S.army=S.army.filter(u=>u&&UNITS[u.u]); for(const n of ['gold','x','y','hp','day','xp','jelly','pts']) if(!Number.isFinite(S[n])) S[n]=d[n];
   for(const id in S.cities){ if(!CITIES[id]){delete S.cities[id];continue;} const c=S.cities[id],e=newCity(); c.b={...e.b,...c.b}; c.gar=(c.gar||[]).filter(u=>UNITS[u.u]); c.pool??=3; }
-  for(const c of CITIES) S.prices[c.id]={...rollPrices(c),...S.prices[c.id]}; for(const g in S.goods) if(!GOODS[g]) delete S.goods[g]; S.v=VERSION; return S; }catch{ return null; } }
+  for(const c of CITIES) S.prices[c.id]={...rollPrices(c),...S.prices[c.id]}; for(const g in S.goods) if(!GOODS[g]) delete S.goods[g]; S.build=S.build.filter(b=>b&&KIT[b.k]&&Number.isFinite(b.x)&&Number.isFinite(b.z)); for(const r of ['odun','tas','demir']) if(!Number.isFinite(S.res[r])) S.res[r]=0; S.v=VERSION; return S; }catch{ return null; } }
