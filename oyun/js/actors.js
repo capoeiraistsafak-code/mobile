@@ -209,7 +209,7 @@ export class Actor{
   refresh(o){ this.kanatSil(); Object.assign(this.o,o); for(const L of this.meshes)for(const m of L)m.removeFromParent(); this.meshes=[[],[],[]]; for(const c of [...this.obj.children])if(c.isBone||c.isSkinnedMesh)this.obj.remove(c); const l=this.lodN;this.lodN=-1;this.want=l<0?0:l;this.wpn=this.wpn2=this.shd=this.bowM=this.helm=null;this.t=body(this.o.body);this.built=false; if(this.t.ready)this.build();else this.wait(); }
   face(f){ this.o.hero.face=f; for(const m of this.meshes[0])if(m.morphTargetInfluences)f.forEach((v,i)=>{m.morphTargetInfluences[i]=v}) }
   setBow(on){ if(this.bowOn===on)return; this.bowOn=on;if(this.built)this.elKur(); if(this.bowM)this.bowM.visible=on&&this.lodN<2; for(const w of [this.wpn,this.wpn2])if(w)w.visible=!on&&this.lodN<2; if(this.shd)this.shd.visible=!on&&this.lodN<2; }
-  play(clip,{speed=1,hold=false,full=false,from=0,to=0}={}){ this.act={clip,t:from,speed,hold,full,to}; if(this.t.cr){this.atkT=.0001;this.atkD=(Ev.ucluMu(this.t.name)?1:.75)/speed;this.sapN=0} if(this.rider)this.rider.play(clip,{speed}); }
+  play(clip,{speed=1,hold=false,full=false,from=0,to=0}={}){ this.act={clip,t:from,speed,hold,full,to}; if(this.t.cr){this.atkT=.0001;this.atkD=(Ev.ucluMu(this.t.name)?.8:.75)/speed;this.sapN=0} if(this.rider)this.rider.play(clip,{speed}); }
   stop(){ if(this.act)this.act.end=true }
   die(){ if(this.dead)return; this.dead=1; this.dieT=0; if(!this.t.cr&&this.built)this.setBase(Math.random()<.5?'dieB':'dieF',1); }
   revive(){ this.dead=0; this.dieT=0; if(this.built&&!this.t.cr)this.setBase('idle'); }
