@@ -41,3 +41,5 @@ test('boş araziye şehir kurulur, kaydedilir ve geri yüklenir', () => {
   const L = C.load(C.save(S)); assert.ok(L); assert.equal(CITIES.length, n + 1); assert.equal(CITIES[n].n, 'Deneme'); assert.equal(L.cities[n].ev, 1);
   C.newGame({}); assert.equal(CITIES.length, n);
 });
+
+test('yıpranmış ganimet ucuza gider, işe yarayan satılmaz',()=>{ const S=G(); const iyi={s:'body',t:4,q:0,y:1},kotu={s:'weapon',k:'sword',t:0,q:0,y:1}; S.gear.weapon={s:'weapon',k:'sword',t:3,q:0}; delete S.gear.body; S.bag=[iyi,kotu]; assert.ok(C.itemPrice(iyi)<C.itemPrice({...iyi,y:0})*.3); const g=S.gold; assert.ok(C.sellWorn(S).ok); assert.deepEqual(S.bag,[iyi]); assert.ok(S.gold>g); assert.ok(!C.sellWorn(S).ok) });

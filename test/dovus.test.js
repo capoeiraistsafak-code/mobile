@@ -1,0 +1,13 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { register } from 'node:module';
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s,c,n){return s==='three'?{url:'${new URL('../oyun/lib/three.module.min.js', import.meta.url)}',shortCircuit:true}:n(s,c)}`));
+const { Dovus, siper, yonBul, AYAR } = await import('../oyun/motor/dovus.js');
+const oynat = (D, t, her) => { const o = []; for (let i = 0; i < Math.round(t * 120); i++) { o.push(...D.adim(1 / 120)); her?.(D) } return o };
+test('kısa basış bir kez vurur ve biter', () => { const D = new Dovus(); assert.ok(D.bas('sag', .7)); D.birak(); const o = oynat(D, 1); assert.deepEqual(o, ['savur', 'vur', 'bitti']); assert.equal(D.guc, 1); assert.equal(D.kip, 'bos') });
+test('basılı tutunca güç toplar, üst sınırı aşmaz', () => { const D = new Dovus(); D.bas('ust', .7); oynat(D, 1.2); assert.equal(D.kip, 'ger'); assert.equal(D.guc, AYAR.enCok); D.birak(); assert.ok(oynat(D, .3).includes('vur')) });
+test('çok uzun tutulursa vuruş kendiliğinden çıkar', () => { const D = new Dovus(); D.bas('sag', .7); assert.ok(oynat(D, 3).includes('vur')) });
+test('erken basılan ikinci vuruş kaybolmaz', () => { const D = new Dovus(); D.bas('sag', .7); D.birak(); let n = 0; const o = oynat(D, 1.4, d => { if (d.kip === 'top' && !n) { n = 1; d.bas('sol', .7) } }); assert.equal(o.filter(x => x === 'vur').length, 2) });
+test('tam zamanında kaldırılan kalkan darbeyi karşılar', () => { const D = new Dovus(); D.siperAl(true); D.adim(.1); assert.equal(siper(D, {}).sonuc, 'karsila'); D.adim(.3); assert.equal(siper(D, {}).sonuc, 'blok'); assert.equal(siper(D, { aci: 2.4 }).sonuc, 'yok'); D.siperAl(false); assert.equal(siper(D, {}).sonuc, 'yok') });
+test('ağır vuruş yorgun siperi kırar', () => { const D = new Dovus(); D.siperAl(true); D.adim(1); assert.equal(siper(D, { guc: 1.75, kir: 1.9, dayan: .3 }).sonuc, 'kir'); assert.equal(siper(D, { guc: 1, kir: 1, dayan: .3 }).sonuc, 'blok') });
+test('denge bitince sendeler ve vuramaz, sonra toparlar', () => { const D = new Dovus({ dengeEn: 30, denge: 30 }); assert.ok(!D.sars(20)); assert.ok(D.sars(15)); assert.ok(!D.bas('sag')); assert.ok(oynat(D, 1.1).includes('toparla')); assert.ok(D.bas('sag')) });
+test('denge zamanla dolar', () => { const D = new Dovus({ dengeEn: 30, denge: 30 }); D.sars(20); oynat(D, 5); assert.equal(D.denge, 30) });
+test('fare yönü vuruş yönünü seçer', () => { assert.equal(yonBul(9, 1), 'sag'); assert.equal(yonBul(-9, 1), 'sol'); assert.equal(yonBul(1, -9), 'ust'); assert.equal(yonBul(1, 9), 'dur'); assert.equal(yonBul(.2, .1), null) });
