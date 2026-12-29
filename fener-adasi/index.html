@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Fener Adası</title>
+<meta name="claude:search" content="Fener Adası: Türkçe, 3B açık dünya yaratık toplama ve hayatta kalma oyunu. Oyuncu odun ve taş toplar, yabani yaratıkları fenerle yoldaş edinir, onlarla savaşır, onlara biner, üs kurup çalıştırır ve Sis Devi'ni yenerek Büyük Fener'i yakar. Renkli çizgi film görünümü; telefon ve bilgisayarda oynanır. Monster-taming survival crafting game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="stil.css"></head><body>
+<canvas id="tuval"></canvas>
+<main id="acilis"><h1>Fener Adası</h1><p>Büyük Fener söndü, adayı sis bastı. Yabani yaratıkları yoldaş edin, üssünü kur, ışığı geri getir.</p><div><button id="devamEt" class="ana" hidden>Devam et</button><button id="yeni" class="ana" hidden>Maceraya başla</button></div><p id="yukle">Ada hazırlanıyor…</p></main>
+<div id="hud" hidden>
+  <div id="yazilar"></div><div id="isaret" hidden></div>
+  <section id="sol"><div id="durum"><b id="sv">1</b><div><i class="cub can"><s id="can"></s><span id="canY"></span></i><i class="cub ac" title="Açlık"><s id="ac"></s></i><i class="cub xp" title="Deneyim"><s id="xp"></s></i></div></div><div id="ekip"></div></section>
+  <section id="hedef" hidden><div><b id="hAd"></b> <span id="hSv"></span> <em id="hEl"></em></div><i class="cub can"><s id="hCan"></s></i><small id="hSans"></small></section>
+  <section id="sag"><canvas id="harita" width="208" height="208"></canvas><button id="tMenu">Menü</button><small><b id="yer"></b><span id="gunY"></span></small></section>
+  <section id="gorev"><span id="gAd"></span> <b id="gSay"></b></section>
+  <div id="canta"></div><div id="bildirim" role="status"></div>
+  <div id="eylem"><button id="iptal" hidden>Vazgeç</button><button id="etki" class="ana" hidden><kbd>E</kbd><span id="etAd"></span></button></div>
+  <div id="kol"><div id="topuz"></div></div>
+  <div id="tuslar"><button id="tYe">Ye</button><button id="tYet" hidden><span id="yetAd">Yetenek</span></button><button id="tFener">Fener</button><button id="tZip">Zıpla</button><button id="tVur">Vur</button></div>
+</div>
+<div id="orta" hidden><strong></strong><span></span></div>
+<div id="menu" class="perde" role="dialog" aria-label="Menü" hidden><div class="kutu"><nav id="sekmeler"><button data-s="yoldas">Yoldaşlar</button><button data-s="uretim">Üretim</button><button data-s="insa">İnşa</button><button data-s="defter">Defter</button><button data-s="ayar">Yardım</button><button id="kapat">Kapat</button></nav><div id="icerik"></div></div></div>
+<div id="zafer" class="perde" role="dialog" aria-label="Zafer" hidden><div class="kutu son"><h2>Büyük Fener yeniden yandı</h2><p id="zOzet"></p><p>Ada artık senin. Gezmeye, üssünü büyütmeye ve defteri tamamlamaya devam edebilirsin.</p><button id="devam" class="ana">Adaya dön</button></div></div>
+<script src="three.min.js"></script><script src="veri.js"></script><script src="modeller.js"></script><script src="dunya.js"></script><script src="oyun.js"></script><script src="arayuz.js"></script>
+</body></html>
