@@ -1,8 +1,8 @@
 // Boz Motor · Görüntü büyütme: AMD FidelityFX Super Resolution'ın (FSR) WebGL 2 uyarlaması.
-// FSR 3.1: zamansal büyütme (hareket + açığa çıkma, ışık değişimi, ince ayrıntı kilidi, Lanczos birikim, RCAS). FSR 1: EASU + RCAS.
+// FSR 3.1: zamansal büyütme (hareket + açığa çıkma, ışık değişimi, ince ayrıntı kilidi, Lanczos birikim, RCAS).
 // FSR telif: (c) 2021-2023 Advanced Micro Devices, Inc., MIT. Zamansal düzen @pmndrs/upscaler'dan (c) 2026 Dennis Smolek, MIT. Bkz. lib/fsr-lisans.txt
 import * as T from 'three';
-export const YONTEM = { fsr3: 'AMD FSR 3.1', fsr1: 'AMD FSR 1', boz: 'Boz Motor' };
+export const YONTEM = { fsr3: 'AMD FSR 3.1', boz: 'Boz Motor' };
 /* AMD'nin yayımladığı büyütme oranları */
 export const ORAN = { native: 1, q: 1 / 1.5, b: 1 / 1.7, p: 1 / 2, u: 1 / 3 };
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b) } return r };
@@ -39,16 +39,6 @@ function kur() { S = {};
     float mv=length(mo.xy*lo),du=8.*(1.-smoothstep(.05,.5,mv))*clamp(h.a,0.,1.)*(1.-ac)*(1.-is)*(1.-k.g)*smoothstep(2.,9.,mo.z);
     vec3 ex=sqrt(va)*(1.+li*12.+du),hy=yc(h.rgb),dr=hy-mean,q=(ex+1e-6)/max(abs(dr),vec3(1e-6));vec3 hr=rg(mean+dr*min(1.,min(q.x,min(q.y,q.z))));
     n*=(1.-ac)*(1.-.75*is*(1.-li));n=min(n,mix(EN,2.5,k.g));float yn=min(n+gv,EN),a=clamp(gv/(n+gv)*(1.-.5*li),.004,1.);o0=vec4(clamp(mix(hr,cur,a),0.,.996),yn/EN);o1=vec4(li,kl,is,ac);}`, { tC: U(null), tM: U(null), tK: U(null), tKp: U(null), tH: U(null), tL: U(null), lo: V2(), hi: V2(), j: V2(), rst: U(1) });
-  // EASU: kenar yönüne göre uzayan 12 örnekli Lanczos
-  S.easu = M(RENK + `layout(location=0) out vec4 o0;uniform sampler2D tC;uniform vec2 lo;float lm(vec3 c){return c.b*.5+c.r*.5+c.g;}
-   void es(inout vec2 dir,inout float len,float w,float a,float b,float c,float d,float e){float x=d-b,lx=clamp(abs(x)/max(max(abs(d-c),abs(c-b)),1.5e-5),0.,1.),y=e-a,ly=clamp(abs(y)/max(max(abs(e-c),abs(c-a)),1.5e-5),0.,1.);dir+=vec2(x,y)*w;len+=(lx*lx+ly*ly)*w;}
-   void tp(inout vec3 aC,inout float aW,vec2 of,vec2 dir,vec2 l2,float lob,float clp,vec3 c){vec2 v=vec2(of.x*dir.x+of.y*dir.y,-of.x*dir.y+of.y*dir.x)*l2;float d2=min(dot(v,v),clp),wB=.4*d2-1.,wA=lob*d2-1.;float w=(1.5625*wB*wB-.5625)*wA*wA;aC+=c*w;aW+=w;}
-   vec3 t(ivec2 p){return t1(max(texelFetch(tC,clamp(p,ivec2(0),ivec2(lo)-1),0).rgb,0.));}
-   void main(){vec2 pp=u*lo-.5,fp=floor(pp),f=pp-fp;ivec2 i=ivec2(fp);vec3 B=t(i+ivec2(0,-1)),C=t(i+ivec2(1,-1)),E=t(i+ivec2(-1,0)),F=t(i),G=t(i+ivec2(1,0)),H=t(i+ivec2(2,0)),I=t(i+ivec2(-1,1)),J=t(i+ivec2(0,1)),K=t(i+ivec2(1,1)),L=t(i+ivec2(2,1)),N=t(i+ivec2(0,2)),O=t(i+ivec2(1,2));
-    float b=lm(B),c=lm(C),e=lm(E),ff=lm(F),g=lm(G),h=lm(H),ii=lm(I),j=lm(J),k=lm(K),l=lm(L),n=lm(N),o=lm(O);vec2 dir=vec2(0.);float len=0.;es(dir,len,(1.-f.x)*(1.-f.y),b,e,ff,g,j);es(dir,len,f.x*(1.-f.y),c,ff,g,h,k);es(dir,len,(1.-f.x)*f.y,ff,ii,j,k,n);es(dir,len,f.x*f.y,g,j,k,l,o);
-    float r=dot(dir,dir);dir=r<1./32768.?vec2(1.,0.):dir/sqrt(r);len*=.5;len*=len;float st=dot(dir,dir)/max(abs(dir.x),abs(dir.y));vec2 l2=vec2(1.+(st-1.)*len,1.-.5*len);float lob=.5-.29*len,clp=1./lob;vec3 aC=vec3(0.);float aW=0.;
-    tp(aC,aW,vec2(0,-1)-f,dir,l2,lob,clp,B);tp(aC,aW,vec2(1,-1)-f,dir,l2,lob,clp,C);tp(aC,aW,vec2(-1,0)-f,dir,l2,lob,clp,E);tp(aC,aW,-f,dir,l2,lob,clp,F);tp(aC,aW,vec2(1,0)-f,dir,l2,lob,clp,G);tp(aC,aW,vec2(2,0)-f,dir,l2,lob,clp,H);tp(aC,aW,vec2(-1,1)-f,dir,l2,lob,clp,I);tp(aC,aW,vec2(0,1)-f,dir,l2,lob,clp,J);tp(aC,aW,vec2(1,1)-f,dir,l2,lob,clp,K);tp(aC,aW,vec2(2,1)-f,dir,l2,lob,clp,L);tp(aC,aW,vec2(0,2)-f,dir,l2,lob,clp,N);tp(aC,aW,vec2(1,2)-f,dir,l2,lob,clp,O);
-    o0=vec4(clamp(aC/aW,min(min(F,G),min(J,K)),max(max(F,G),max(J,K))),1.);}`, { tC: U(null), lo: V2() });
   // RCAS: yerel karşıtlığın kaldıracağı kadar netleştirir; sonra HDR'ye geri açar
   S.rcas = M(RENK + `layout(location=0) out vec4 o0;uniform sampler2D tC;uniform vec2 hi;uniform float con;float lm(vec3 c){return c.b*.5+c.r*.5+c.g;}vec3 t(ivec2 p){return texelFetch(tC,clamp(p,ivec2(0),ivec2(hi)-1),0).rgb;}
    void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec3 b=t(p+ivec2(0,-1)),d=t(p+ivec2(-1,0)),e=t(p),f=t(p+ivec2(1,0)),h=t(p+ivec2(0,1));vec3 mn=min(min(b,d),min(f,h)),mx=max(max(b,d),max(f,h));vec3 a=min(mn,e)/max(4.*mx,vec3(1e-5)),c=(1.-max(mx,e))/min(4.*mn-4.,vec3(-1e-5)),lb=max(-a,c);float l=max(-.1875,min(max(lb.r,max(lb.g,lb.b)),0.))*con;
@@ -56,11 +46,9 @@ function kur() { S = {};
     o0=vec4(t2(max((l*(b+d+f+h)+e)/(4.*l+1.),0.)),1.);}`, { tC: U(null), hi: V2(), con: U(.5) }) }
 let R3 = null, w, h, W, H, no = 0; const pj = new T.Vector2(), pcp = new T.Vector3();
 export function birak() { if (R3) for (const k in R3) for (const t of [R3[k]].flat()) t.dispose(); R3 = null }
-export function boyut(yontem, w0, h0, W0, H0) { birak(); [w, h, W, H] = [w0, h0, W0, H0]; if (yontem === 'boz') return; if (!S) kur(); const rt = (a, b, o = {}) => new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o }); R3 = { son: rt(W, H) }; if (yontem === 'fsr1') { R3.ara = rt(W, H); return }
+export function boyut(yontem, w0, h0, W0, H0) { birak(); [w, h, W, H] = [w0, h0, W0, H0]; if (yontem === 'boz') return; if (!S) kur(); const rt = (a, b, o = {}) => new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o }); R3 = { son: rt(W, H) };
   R3.har = [0, 1].map(() => { const t = rt(w, h, { count: 2 }); t.textures[0].minFilter = t.textures[0].magFilter = T.NearestFilter; t.textures[0].generateMipmaps = false; t.textures[1].generateMipmaps = true; t.textures[1].minFilter = T.LinearMipmapLinearFilter; return t }); R3.gec = [0, 1].map(() => rt(W, H, { count: 2 })); no = 0 }
 const netlik = s => s > 0 ? 2 ** (-(1 - s) * 2) : 0;
-/* FSR 1: köşesi yumuşatılmış küçük kareyi tek karede büyütür */
-export function fsr1(pass, girdi, keskin) { const e = S.easu.uniforms, r = S.rcas.uniforms; e.tC.value = girdi; e.lo.value.set(w, h); pass(S.easu, R3.ara); r.tC.value = R3.ara.texture; r.hi.value.set(W, H); r.con.value = netlik(keskin); pass(S.rcas, R3.son); return R3.son }
 /* FSR 3.1: girdi seğirtilmiş HDR kare, a kanalında uzaklık */
 export function fsr3(pass, girdi, { jx, jy, cam, pPV, taze, keskin }) { const a = S.har.uniforms, b = S.bir.uniforms, r = S.rcas.uniforms, yeni = R3.har[no], eski = R3.har[no ^ 1], g = R3.gec[no], ge = R3.gec[no ^ 1]; a.tC.value = girdi; a.tP.value = eski.textures[0]; a.lo.value.set(w, h); a.j.value.set(jx, jy); a.pj.value.copy(pj); a.iP.value.copy(cam.projectionMatrixInverse); a.iV.value.copy(cam.matrixWorld); a.pPV.value.copy(pPV); a.cp.value.copy(cam.position); a.pcp.value.copy(pcp); a.rst.value = taze ? 1 : 0; pass(S.har, yeni);
   b.tC.value = girdi; b.tM.value = yeni.textures[0]; b.tK.value = yeni.textures[1]; b.tKp.value = eski.textures[1]; b.tH.value = ge.textures[0]; b.tL.value = ge.textures[1]; b.lo.value.set(w, h); b.hi.value.set(W, H); b.j.value.set(jx, jy); b.rst.value = taze ? 1 : 0; pass(S.bir, g); r.tC.value = g.textures[0]; r.hi.value.set(W, H); r.con.value = netlik(keskin); pass(S.rcas, R3.son); pj.set(jx, jy); pcp.copy(cam.position); no ^= 1; return R3.son }
