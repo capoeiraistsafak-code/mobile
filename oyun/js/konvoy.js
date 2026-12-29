@@ -1,6 +1,6 @@
 // Konvoy: atlar, arabalar, yük görünümü, yağma hasarı.
 import * as T from 'three';
-import * as C from './core.js'; import * as B from './build.js'; import * as W from './world.js'; import { Actor } from './actors.js'; import * as F from './fx.js';
+import * as C from './core.js'; import * as B from './build.js'; import * as W from './world.js'; import { Actor, unitActor } from './actors.js'; import * as F from './fx.js';
 import { Kervan, ARALIK } from '../motor/kervan.js';
 export const K=new Kervan(); export const arabalar=[]; let kok=null,geo=null; const CAN=260, hyp=Math.hypot;
 export function init(scene){ kok=new T.Group();scene.add(kok) }
@@ -18,18 +18,28 @@ const ag=(o,g)=>{ for(const k in g){const m=k.replace('+',''),x=new T.Mesh(g[k],
 function kur(a,i){ geo??={g:govde(),t1:teker(.5),t2:teker(.62),te:tente(),ko:kosum()}; const o=new T.Group();o.rotation.order='YXZ';ag(o,geo.g); const te=[]; for(const [r,z,g] of [[.53,.95,geo.t1],[.65,-.95,geo.t2]])for(const s of [1,-1]){const m=new T.Mesh(g,B.M.g);m.position.set(s*.98,r,z);m.castShadow=true;o.add(m);te.push([m,r])} const q={ref:a,o,te,yukM:new T.Group(),tente:i%3!==2?ag(new T.Group(),geo.te):null,yk:-1,x:0,y:0,z:0,r:1.25,aci:0,sal:0,k:i%3,barT:0}; o.add(q.yukM);if(q.tente)o.add(q.tente);
   q.at=new Actor({body:'horse',size:1.04+(a.id%5)*.015,tint:[0xffffff,0x8a7a70,0xd8c8b8,0x5a4c48,0xffe0c0][a.id%5]});q.kos=ag(new T.Group(),geo.ko);q.at.obj.add(q.kos);q.at.obj.rotation.order='YXZ';kok.add(o,q.at.obj); return q }
 function sil(q){ kok.remove(q.o,q.at.obj);q.at.dispose();q.yok=true }
-export function temizle(){ for(const q of arabalar)sil(q);arabalar.length=0;K.hazir=false }
+let sof=null; function sofSil(){ sof?.act.dispose();sof=null }
+export function temizle(){ sofSil();for(const q of arabalar)sil(q);arabalar.length=0;K.hazir=false }
 export function diz(h){ K.diz(h.x,h.z,h.yaw,7);for(const q of arabalar)q.yeni=1 }
 /* ---- Her kare ---- */
 const V=new T.Vector3(),yer=(o,p,on,ark,ses)=>{ const s=Math.sin(p.yaw),c=Math.cos(p.yaw),g=(x,z)=>B.ground(x,z,(o.position.y||0)+1.2),a=g(p.x+s*on,p.z+c*on),b=g(p.x-s*ark,p.z-c*ark); return{y:(a*ark+b*on)/(on+ark),rx:-Math.atan2(a-b,on+ark)} };
-export function guncelle(dt,S,h,cam,{bekle,dur}){ const L=S.konvoy.a; for(let i=arabalar.length-1;i>=0;i--)if(!L.includes(arabalar[i].ref)){sil(arabalar[i]);arabalar.splice(i,1)} L.forEach((a,i)=>{if(!arabalar.some(q=>q.ref===a)){const q=kur(a,i);q.yeni=1;arabalar.push(q)}}); if(!arabalar.length){K.hazir=false;return} arabalar.sort((a,b)=>L.indexOf(a.ref)-L.indexOf(b.ref));
-  const M=h.H,u=hyp(h.x-K.x,h.z-K.z); if(!K.hazir||(u>95&&!bekle)){diz(h)} if(!dur)K.adim(dt,h,{bekle,ayakta:M.kip==='yer'||M.kip==='kay'||M.kip==='takla',carp:p=>{const q={x:p.x,y:arabalar[0].y||h.y,z:p.z};B.collide(q,.85);p.x=q.x;p.z=q.z}});
+export function guncelle(dt,S,h,cam,{bekle,dur,g:girdi}){ const L=S.konvoy.a; for(let i=arabalar.length-1;i>=0;i--)if(!L.includes(arabalar[i].ref)){sil(arabalar[i]);arabalar.splice(i,1)} L.forEach((a,i)=>{if(!arabalar.some(q=>q.ref===a)){const q=kur(a,i);q.yeni=1;arabalar.push(q)}}); if(!arabalar.length){K.hazir=false;S.konvoy.yer=null;sofSil();if(h.sur==='araba')in_(h);return} arabalar.sort((a,b)=>L.indexOf(a.ref)-L.indexOf(b.ref));
+  const M=h.H,u=hyp(h.x-K.x,h.z-K.z); const ben=h.sur==='araba',kul=C.surucu(S),yr=S.konvoy.yer; if(!K.hazir&&yr&&!kul&&!ben){K.diz(yr[0],yr[1],yr[2],0);for(const q of arabalar)q.yeni=1}else if(!K.hazir||(kul&&!ben&&u>95&&!bekle)){diz(h)} if(K.v<.05||!yr)S.konvoy.yer=[K.x,K.z,K.yaw];
+  if(ben)K.surus(dt,girdi,{carp:p=>{const q={x:p.x,y:arabalar[0].y||h.y,z:p.z};B.collide(q,.85);const w=W.height(q.x,q.z);if(Math.max(w<0?0:-99,W.riverLevel(q.x,q.z))-w>1){p.x=K.x;p.z=K.z;K.v=0}else{p.x=q.x;p.z=q.z}}});
+  else if(!dur)K.adim(dt,h,{bekle:bekle||!kul,ayakta:M.kip==='yer'||M.kip==='kay'||M.kip==='takla',carp:p=>{const q={x:p.x,y:arabalar[0].y||h.y,z:p.z};B.collide(q,.85);p.x=q.x;p.z=q.z}});
   const dolu=Math.min(1,C.cargo(S)/Math.max(1,C.cargoCap(S)))*1.12; arabalar.forEach((q,i)=>{ const P=K.araba(i),{at,govde:g}=P,ud=hyp(g.x-cam.position.x,g.z-cam.position.z),ox=q.x,oz=q.z; q.x=g.x;q.z=g.z;q.yaw=g.yaw;q.ax=at.x;q.az=at.z; const vis=ud<420;q.o.visible=q.at.obj.visible=vis; if(q.barT>0)q.barT-=dt; if(!vis)return;
     if(q.yeni){q.o.position.y=q.at.obj.position.y=W.height(g.x,g.z)+.5;q.yeni=0} const e=yer(q.o,g,1,1),f=yer(q.at.obj,at,.45,.6),k=Math.min(1,dt*9); q.o.position.set(g.x,q.o.position.y+(e.y-q.o.position.y)*k,g.z);q.o.rotation.set(q.o.rotation.x+(e.rx-q.o.rotation.x)*k,g.yaw,Math.sin(q.aci*1.7)*.012*Math.min(1,K.v)); q.y=q.o.position.y; q.at.obj.position.set(at.x,q.at.obj.position.y+(f.y-q.at.obj.position.y)*k,at.z);q.at.obj.rotation.x+=(f.rx-q.at.obj.rotation.x)*k;q.at.obj.rotation.y=at.yaw;
     const d=Math.min(1,hyp(q.x-ox,q.z-oz));q.aci+=d;for(const [m,r] of q.te)m.rotation.x+=d/r; q.at.spd+=(K.v*.8-q.at.spd)*Math.min(1,dt*6);q.at.setLod(ud<14?0:ud<50?1:2);q.at.update(dt); if(K.v>3&&ud<30&&Math.random()<dt*4)F.dust(g.x,q.y,g.z,1);
     const yk=dolu<=0?0:Math.min(3,Math.ceil(dolu*3)); if(yk!==q.yk){q.yk=yk;q.yukM.clear();if(yk)ag(q.yukM,(geo['y'+yk+q.k]??=yuk(yk/3,q.k)))} });
-  // araba ve atların içinden geçilmez
+  const b=arabalar[0]; oturak(b); if(ben){ h.x=OT.x;h.z=OT.z;h.y=OT.y;h.yaw=b.yaw;h.v=K.v;h.vx=Math.sin(b.yaw)*K.v;h.vz=Math.cos(b.yaw)*K.v;h.kx=h.kz=0;h.air=0;h.swim=false;Object.assign(h.H,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:0,vy:0,vz:0});otur(h.act,b);S.px=h.x;S.pz=h.z }
+  if(kul&&!ben){ if(sof?.id!==kul.id){sofSil();sof={id:kul.id,act:new Actor(unitActor(kul.u,kul.id*.137%1))};kok.add(sof.act.obj)} const d=hyp(b.x-cam.position.x,b.z-cam.position.z);sof.act.obj.visible=d<240;if(d<240){otur(sof.act,b);sof.act.setLod(d<14?0:d<45?1:2);sof.act.update(dt)} }else sofSil();
   }
+const OT=new T.Vector3(),oturak=b=>OT.set(0,1.5,1.2).applyEuler(b.o.rotation).add(b.o.position);
+function otur(a,b){ a.H=null;a.over='ride';a.spd=0;a.obj.position.copy(OT);a.obj.position.y+=.1-(a.t?.hip||1)*a.size*.93;a.obj.rotation.order='YXZ';a.obj.rotation.set(b.o.rotation.x*.7,b.yaw,b.o.rotation.z) }
+export const surucuYeri=h=>{ let b=null,bd=2.9;for(const q of arabalar){const s=Math.sin(q.yaw),c=Math.cos(q.yaw),dx=h.x-q.x,dz=h.z-q.z,v=dx*s+dz*c,d=hyp(dx-s*Math.max(-1.3,Math.min(3,v)),dz-c*Math.max(-1.3,Math.min(3,v)));if(d<bd&&Math.abs(q.y-h.y)<2.5){bd=d;b=q}} return b };
+export function bin(h){ h.sur='araba';h.H.egik=false;h.H.kipe('yer');h.act.act=null;h.binY=0 }
+export function in_(h){ const b=arabalar[0],y=b?b.yaw:h.yaw;let x=h.x,z=h.z;if(b)for(const k of [1,-1]){x=b.x+Math.cos(y)*1.75*k+Math.sin(y)*1.2;z=b.z-Math.sin(y)*1.75*k+Math.cos(y)*1.2;if(!B.blockedAt(x,z,b.y+.8,.3))break} h.sur=null;h.act.over=null;h.act.obj.rotation.set(0,y,0);h.x=x;h.z=z;h.y=B.ground(x,z,h.y+.5);Object.assign(h.H,{x,y:h.y,z,yaw:y,vx:0,vy:0,vz:0});h.H.kipe('yer') }
+export const uzak=h=>K.hazir&&hyp(h.x-K.x,h.z-K.z)>170;
 export function it(e,r=.36){ for(const q of arabalar){ if(Math.abs(q.x-e.x)>5||Math.abs(q.z-e.z)>5||Math.abs(q.y-e.y)>2.2)continue; const s=Math.sin(q.yaw),c=Math.cos(q.yaw); let dx=e.x-q.x,dz=e.z-q.z,u=dx*c-dz*s,v=dx*s+dz*c; const w=1.12+r,l=1.6+r; if(Math.abs(u)<w&&Math.abs(v)<l){ if(w-Math.abs(u)<l-Math.abs(v))u=Math.sign(u||1)*w;else v=Math.sign(v||1)*l; e.x=q.x+u*c+v*s;e.z=q.z-u*s+v*c } for(const g of [.55,-.45]){const x=q.ax+Math.sin(q.at.obj.rotation.y)*g,z=q.az+Math.cos(q.at.obj.rotation.y)*g;dx=e.x-x;dz=e.z-z;const d=hyp(dx,dz)||.01,R=.42+r;if(d<R){e.x=x+dx/d*R;e.z=z+dz/d*R}} } }
 export const yakin=(x,z,r)=>{ let b=null,bd=r;for(const q of arabalar){const d=hyp(q.x-x,q.z-z);if(d<bd){bd=d;b=q}} return b };
 // gardiyanın yürüdüğü yer: arabanın yanı

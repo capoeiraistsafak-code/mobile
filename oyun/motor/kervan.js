@@ -16,6 +16,10 @@ export class Kervan{
     if(this.iz.length>6&&hyp(yer.x-this.x,yer.z-this.z)<mesafe*.8){this.iz=[{x:yer.x,z:yer.z}]}
     const h=this.iz[0],D=hyp(yer.x-this.x,yer.z-this.z),k=this.kalan; let hed=bekle||!h||D<mesafe?0:Math.min(enHizli,Math.max(0,(k-mesafe)*1.1));
     let don=0; if(h&&hed>0){ const f=ang(Math.atan2(h.x-this.x,h.z-this.z)-this.yaw);if(Math.abs(f)>.7)hed=Math.min(hed,2.6);don=Math.max(-1,Math.min(1,f*3))*Math.min(2.2,.5+this.v*.7) }
+    return this.ilerle(dt,hed,don,carp) }
+  // sürücü yerinde oturan oyuncu: istenen yöne (dünya, boyu 0..1) döner, yavaşken geniş, hızlıyken daha geniş
+  surus(dt,g,{carp}={}){ const m=Math.min(1,hyp(g.x,g.z)),f=m>.1?ang(Math.atan2(g.x,g.z)-this.yaw):0; let hed=m<.1?0:(g.kos?10:5.5)*m; if(Math.abs(f)>.7)hed=Math.min(hed,2.6); this.iz=[{x:this.x,z:this.z}]; return this.ilerle(dt,hed,m>.1?Math.max(-1,Math.min(1,f*2.5))*Math.min(1.5,.35+this.v*.45):0,carp) }
+  ilerle(dt,hed,don,carp){
     this.v+=(hed-this.v)*Math.min(1,dt*(hed>this.v?1.6:3.5)); if(this.v<.03){this.v=0;return this} this.yaw=ang(this.yaw+don*dt);
     const ox=this.x,oz=this.z; const p={x:ox+Math.sin(this.yaw)*this.v*dt,z:oz+Math.cos(this.yaw)*this.v*dt}; carp?.(p); this.x=p.x;this.z=p.z; const d=hyp(p.x-ox,p.z-oz); this.s+=d;
     const u=this.yol[this.yol.length-1]; if(!u||this.s-u.s>.5)this.yol.push({x:p.x,z:p.z,s:this.s}); while(this.yol.length>4&&this.yol[1].s<this.s-90)this.yol.shift(); return this }

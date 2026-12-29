@@ -141,7 +141,7 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 .canta .kilit img{opacity:.38;filter:grayscale(.7)}.canta .iyi:after{content:"";position:absolute;right:0;top:0;border:9px solid;border-color:#6fd08c #6fd08c transparent transparent}
 .canta .kt em{position:absolute;right:5px;bottom:2px;font:700 15px/1 "Alegreya Sans",sans-serif;color:var(--ink);text-shadow:0 1px 3px #000}
 .adam{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:10px;align-items:center}.adam>div{display:grid;gap:10px}.adam canvas{width:100%;max-height:calc(100vh - 170px);aspect-ratio:3/4;object-fit:contain;border-radius:6px;background:radial-gradient(90% 60% at 50% 38%,#5a4038 0,#2a1d20 70%)}
-.adam .kt u{text-decoration:none;font:500 14px/1.1 "Alegreya Sans",sans-serif;color:var(--dim)}.adam .uygun{border-color:var(--gold);box-shadow:0 0 0 3px #e0b45c55}.tutulan{opacity:.35}
+.adam .kt u{text-decoration:none;font:500 14px/1.1 "Alegreya Sans",sans-serif;color:var(--dim)}.adam .uygun{border-color:var(--gold);box-shadow:0 0 0 3px #e0b45c55}.tutulan{opacity:.35}.canta .kt .el{position:absolute;left:5px;top:3px;font:600 13px/1 "Alegreya Sans",sans-serif;color:var(--ink);text-shadow:0 1px 3px #000}
 #bilgi h3{margin-top:0;font-size:21px}#bilgi p{margin:6px 0 10px;color:var(--dim)}#bilgi button{width:100%}.art{color:#6fd08c}.eks{color:#ff8a78}
 .surukle{position:fixed;left:0;top:0;width:86px;height:86px;object-fit:contain;pointer-events:none;z-index:90;filter:drop-shadow(0 6px 10px #000a)}
 @media(max-width:900px){.canta{grid-template-columns:1fr}}
@@ -149,3 +149,6 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 #map .kp{min-width:0;min-height:0;width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;background:#8a2a1ee6;color:#fff;border:1px solid #1a1214}#map .kp.zor{background:#3a0f14f2;color:#ff9a88}#map .kp.kolay{background:#4d5a48e6}#map .kp.bosk{background:#2a1d2088;color:#b7a894}
 #map .bol{position:absolute;transform:translate(-50%,13px);z-index:2;background:#5a1f1ad9;border-radius:4px;padding:2px 6px;font:700 13px/1.15 "Alegreya Sans",sans-serif;color:var(--ink);text-shadow:0 0 4px #000,0 1px 3px #000;pointer-events:none;white-space:nowrap}
 .tur{margin-bottom:10px;gap:6px}.tur button{min-height:36px;padding:5px 11px;font-size:15px}.tur small{font-size:13px;opacity:.7}
+
+.yg span small{color:var(--dim)}#dlg h3{margin:14px 0 6px}
+@media(max-height:640px){#slots{gap:3px 8px;font-size:13px;bottom:10px}#slots .pw{padding:5px 10px}}

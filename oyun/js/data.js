@@ -24,6 +24,7 @@ export const POWERS = {
 // kanat iksirleri: bir kere içilince kanat kalıcıdır. Her ırk içer; yalnız karşıt ırk (yasak) içemez
 export const KANAT = { melek:{ n:'Cennet Kanadı İksiri', kisa:'Cennet kanadı', tip:'melek', yasak:'demon', p:1500 }, seytan:{ n:'Cehennem Kanadı İksiri', kisa:'Cehennem kanadı', tip:'seytan', yasak:'angel', p:1500 } };
 export const IKSIR = { angel:KANAT.melek, demon:KANAT.seytan }; // kanatlı ırkın kendi iksiri (askerler)
+export const CAN_IKSIR = { n:'Can İksiri', kisa:'Can iksiri', tip:'can', p:60 }; // canın yarısını doldurur, istediğin kadar içilir
 export const BASTA_IKSIR = 1; // şimdilik her kahramanın çantasında ikisinden de bulunur; kaldırmak için 0
 export const ATTRS = { str:['Güç','Yakın dövüş hasarı artar'], agi:['Çeviklik','Hız ve yay hasarı artar'], vit:['Dayanıklılık','Can artar'], lead:['Liderlik','Ordu sınırı ve gruba katma şansı artar'] };
 
@@ -68,6 +69,8 @@ export const UNITS = {
   ejderha: U('Kızıl ejderha','dragon',1100,75,18,5.0,6,2.0,25,{boss:1,fire:1,size:1.7}),
   ejder_buz:U('Buz ejderhası','dragon2',950,66,16,5.2,6,2.0,22,{boss:1,fire:1,size:1.55}),
 };
+// binek olabilen yaratıklar: kaçıncı levelde binilir
+export const CANAVAR_BINEK = { ari:8, ari_erkek:8, kralice:10, orumcek:8, akrep:8, mantis:8, mantis_kral:12, wyvern:15, ejderha:20, ejder_buz:20 };
 export const MATS = [
   { n:'Paslı', c:0x6b5a48, m:.35, r:.9 }, { n:'Deri', c:0x5a3a24, m:0, r:.75 }, { n:'Perçinli', c:0x4a3a30, m:.3, r:.6 },
   { n:'Zincir', c:0x7c8288, m:.85, r:.5 }, { n:'Çelik', c:0xaab0b8, m:1, r:.32 }, { n:'Elf gümüşü', c:0xc4d8d4, m:1, r:.2 },
