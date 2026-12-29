@@ -18,6 +18,7 @@
   B('rota', FZ.LEDROTA, 'led_rota.js', 'rota ve hareket izleri', ['araAyar']);
   B('yazim', window.YAZIM, 'yazim.js', 'kesir ve birim yazımı', ['duzelt']);
   B('formul', window.FORMUL, 'formuller.js', 'formül kütüphanesi', ['bilgi']);
+  B('soruSahnesi', window.SORUSAHNE, 'soru_sahnesi.js', 'sorunun kendi gerçekçi sahnesi', ['ekle', 'ac', 'kapat']);
   B('sekil', window.SEKIL, 'sekil.js', 'soru şekilleri', []);
   B('soruAyar', window.SORUAYAR, 'soru_ayar.js', 'cevap sızıntısı kuralı', ['yaz']);
   B('yorum', FZ.YORUM, 'yorum_motor.js', 'sistemi yorumla sahneleri', []);

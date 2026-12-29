@@ -364,6 +364,7 @@ sub{font-size:.6em;vertical-align:-.2em;line-height:0;margin-left:.06em;margin-r
 .btn.ana{background:#22c55e;color:#0b2b16;border-color:#22c55e}
 .btn:active{transform:scale(.96)}
 #tags .cvYok{visibility:hidden}#tags .cvSak{font-size:0!important;min-width:0!important}#tags .cvSak *{display:none!important}#tags .cvSak::after{content:attr(data-s);font:900 34px Inter}
+body.sorusahne #sub{display:none !important}   /* sorunun kendi sahnesinde görevin eski alt yazısı gösterilmez */
 </style></head><body>
 <div id="kap" style="position:fixed;inset:0;overflow:hidden"><div id="stage">
   <canvas id="gl"></canvas>
@@ -733,7 +734,7 @@ function camStep(dt) {
 // 3B'ye bağlı etiketler
 const TAG = {};
 function qlabTick() {
-  const Q = GAME.q; if (!Q || !Q.q.lab || !GAME.M.qp) return;
+  const Q = GAME.q; if (!Q || !Q.q.lab || !GAME.M.qp || window.SORUSAHNE && SORUSAHNE.acik) return;
   setTag('qlab', Q.q.lab); show('qlab', GAME.M.qp(Q.q.at), 1, 0, -40);
 }
 function dimArrows() {
@@ -746,7 +747,7 @@ function tag(id, html, bg, fg = '#fff', chip = false) {
   if (chip) d.style.borderColor = bg; else { d.style.background = bg; d.style.color = fg; }
   $('tags').appendChild(d); TAG[id] = d; return d;
 }
-const FOCUS = () => (GAME.q && GAME.q.q.f) ? GAME.q.q.f : null;
+const FOCUS = () => (GAME.q && GAME.q.q.f && !(window.SORUSAHNE && SORUSAHNE.acik)) ? GAME.q.q.f : null;   /* sorunun kendi sahnesi açıksa vurgu listesi (eski sahnenin adları) kullanılmaz */
 function show(id, p3, op = 1, dx = 0, dy = 0) {
   const d = TAG[id]; if (!d || op <= 0) return; if (ilgisiz(d, id) || SORUAYAR.gizli(id)) return; if (GAME.q && !GAME.q.answered && GAME.q.q.gizle && GAME.q.q.gizle.includes(id)) return; if (GAME.q && !GAME.q.answered && GAME.q.q.kartGizle && d.classList.contains('chip') && !(GAME.q.q.f || []).includes(id)) return;   /* kitap sorularında sahnenin hesap kartları cevaba kadar gizli */
   const f = FOCUS(); if (f) { if (f.includes(id) || id === 'qlab') { d.classList.add('odak'); } else { d.classList.remove('odak'); op *= 0.22; } } else d.classList.remove('odak');
@@ -774,7 +775,7 @@ function cevapBul() { const Q = GAME.q; if (!Q || Q.answered || Q.ders || !Q.q.o
 function cevapSakla(d, k, re) { const h = d._h != null ? d._h : d.innerHTML, Q = GAME.q && !GAME.q.answered ? GAME.q : null; if (d._skq === Q && d._skh === h) return; d._skq = Q; d._skh = h; const y = Q ? SORUAYAR.yaz(k, d, re) : null;
   if (y !== null) { d.dataset.s = y; d.classList.add('cvSak'); d.classList.toggle('cvYok', !y); } else if (d.classList.contains('cvSak')) d.classList.remove('cvSak', 'cvYok'); }
 // Soruyla ilgisiz sözlü etiket (ne soruda ne seçeneklerde geçen bir söz içerir, soru da onu göstermemiştir) soru boyunca gösterilmez
-function ilgisiz(d, id) { const Q = GAME.q; if (/^tb/.test(id || '') || !Q || Q.answered || Q.ders || !Q.q.o || Q.q.f) return false; const h = d._h != null ? d._h : d.innerHTML; if (d._ilQ === Q && d._ilH === h) return d._il; d._ilQ = Q; d._ilH = h;
+function ilgisiz(d, id) { const Q = GAME.q; if (/^(tb|gs)/.test(id || '') || !Q || Q.answered || Q.ders || !Q.q.o || Q.q.f) return false; const h = d._h != null ? d._h : d.innerHTML; if (d._ilQ === Q && d._ilH === h) return d._il; d._ilQ = Q; d._ilH = h;
   const L = Q._soz || (Q._soz = new Set(sozler(Q.q.t + ' ' + Q.q.o.join(' ')))), w = sozler(h).filter(x => /[a-zçğıöşü]{3}/.test(x)); return d._il = w.length > 0 && !w.some(x => L.has(x)); }
 // Soru ekrandayken alt yazı: önceki sorudan kalmışsa (bu soru için yeni alt yazı yazılmamışsa) ya da cevabı söylüyorsa gösterilmez
 function altYaziDenet() { const e = $('sub'), Q = GAME.q; let gizle = false;
@@ -1658,7 +1659,7 @@ function adimaGit(hedef) {
   const M = GAME.M; if (!M || GAME.mode !== 'game') return; hedef = Math.max(0, Math.min(M.steps.length, hedef));
   const first = GAME.first, sus = {}; Object.keys(SFX).forEach(k => { if (typeof SFX[k] === 'function') { sus[k] = SFX[k]; SFX[k] = () => {}; } });
   try {
-    cizTemizle(); M.reset(); $('bFound').innerHTML = ''; $('bFoundH').classList.add('hide'); GAME.wait = null; GAME.timer = 0; GAME.q = null; if (window.SEKIL) SEKIL.kapat(); GAME.qn = 0; GAME.total = 0;
+    SORUSAHNE.kapat(); cizTemizle(); M.reset(); $('bFound').innerHTML = ''; $('bFoundH').classList.add('hide'); GAME.wait = null; GAME.timer = 0; GAME.q = null; if (window.SEKIL) SEKIL.kapat(); GAME.qn = 0; GAME.total = 0;
     ['qc', 'go', 'ov'].forEach(id => $(id).classList.add('hide')); $('sub').classList.remove('q');
     const dt = 1 / 30;
     let altyazi = '';
@@ -1795,13 +1796,13 @@ function answer(k) {
   const ok = k === Q.correctPos, btns = [...$('opts').children];
   btns.forEach((b, j) => { b.disabled = true; if (j === Q.correctPos) b.classList.add('ok'); else if (j === k) b.classList.add('no'); else b.classList.add('dim'); });
   const tekrar = GAME.cev && GAME.cev.has(GAME.i); if (GAME.cev && !tekrar) GAME.cev.set(GAME.i, ok);   // geri dönülüp yeniden cevaplanan soru yıldızı değiştirmez
-  if (Q.q.goster) try { Q.q.goster(GAME.M.S, GAME.M); } catch (e) { console.error(e); }
+  if (Q.q.goster) try { Q.q.goster(SORUSAHNE.asil(GAME.M), GAME.M); } catch (e) { console.error(e); }
   if (ok) fxDogru(); else fxYanlis();
   setTimeout(() => { if (!$('notlar').classList.contains('hide')) notAc(true); }, 50);
   if (ok && !tekrar) { GAME.first++; yildizGoster(true); SFX.ok(); $('fb').className = 'ok'; $('fb').textContent = '✓ Doğru!'; }
   else if (ok) { SFX.ok(); $('fb').className = 'ok'; $('fb').textContent = '✓ Doğru! (tekrar · yıldız değişmez)'; }
   else { SFX.bad(); $('fb').className = 'no'; $('fb').textContent = '✗ Yanlış! Önce çözümü inceleyelim.'; }
-  $('qc').classList.add('cev'); if (window.SEKIL) SEKIL.cevap(); altYaziDenet();
+  $('qc').classList.add('cev'); if (window.SEKIL) SEKIL.cevap(); SORUSAHNE.cevap(); altYaziDenet();
   const lines = Q.q.s, gap = ok ? 0.45 : 1.25;
   $('sol').innerHTML = `<div class="bas">${ok ? 'ÇÖZÜM' : 'DOĞRU ÇÖZÜM'}</div>` + lines.map((l, i) => `<div class="sl${l[0] === '§' ? ' yol' : ''}" style="animation-delay:${(0.3 + i * gap).toFixed(2)}s">${YZ(l[0] === '§' ? l.slice(1) : l)}</div>`).join('');
   const sol = $('sol'); let fs = 44; sol.style.fontSize = fs + 'px'; sol.querySelectorAll('.sl').forEach(e => e.style.clipPath = 'none');
@@ -1813,7 +1814,7 @@ function answer(k) {
 function qContinue() {
   const Q = GAME.q; if (!Q || !Q.answered || $('qnext').classList.contains('hide')) return; SFX.click(); cizTemizle();
   GAME.q = null; if (window.SEKIL) SEKIL.kapat(); $('qc').classList.add('hide'); $('sub').classList.remove('q', 'altSakla'); subSigdir(); CAM.gvo = -200;
-  const devam = () => { if (Q.q.after) Q.q.after(GAME.M.S, GAME.M); next(); };
+  const devam = () => { if (Q.q.after) Q.q.after(SORUSAHNE.asil(GAME.M), GAME.M); next(); };
   if (window.AKIS) AKIS.soruSonrasi(Q.q, devam);   // AKIŞ MOTORU (bütün sorular: görev, ders, tahmin): sahne devam → 'Soruyu bitir'
   else if (Q.q.t && !Q.ders && !Q.tahmin && CANL.acik && !GAME.gez) canlandir(Q.q, devam); else devam();
 }
@@ -1861,7 +1862,7 @@ function dersBitir() {
   else $('ovS').onclick = () => { SFX.click(); if (KONU) KONU.mod = 'soru'; toMenu(); if (KONU) konuAc(KONU.sinav, KONU.ad, 'soru'); };
 }
 function toMenu() {   // her adım ayrı korunur: bir hata menünün açılmasını ASLA engellemez
-  GAME.mode = 'menu'; GAME.M = null; GAME.q = null; if (window.SEKIL) SEKIL.kapat(); GAME.wait = null;
+  SORUSAHNE.kapat(true); GAME.mode = 'menu'; GAME.M = null; GAME.q = null; if (window.SEKIL) SEKIL.kapat(); GAME.wait = null;
   const dene = f => { try { f(); } catch (e) { console.error(e); } };
   dene(() => { if (window.AKIS) { AKIS.iptal(); AKIS.snap = null; } });
   dene(() => FZ.LAB && FZ.LAB.kapat());
@@ -2424,7 +2425,7 @@ function frame(now) { if (HIZ.mola || (window.ARAYUZ && ARAYUZ.seyrek(now - last
   tara(document.body);
 })();
 GRAFIK.konular = () => HAZIR;   // çevre seçimi için konu listesi
-window.FZ = { HIZ, sabit: g => HIZ.isaretle(g), birlestir: (kap, liste) => HIZ.birlestir(kap, liste), soruAcik: () => !!(GAME.q && !GAME.q.answered && !GAME.q.ders && GAME.q.q.o), etiketSonra: f => { if (!etiketYerles.sonra.includes(f)) etiketYerles.sonra.push(f); }, VEKTOR, THREE, V3, UP, TAU, clamp, ease, mod, F, SQ, FM, YSVG, mesh, arrow, setArrow, dashLine, setLine, textSprite, tag, setTag, show, setPlate, camGoal, scene,
+window.FZ = { HIZ, sabit: g => HIZ.isaretle(g), birlestir: (kap, liste) => HIZ.birlestir(kap, liste), soruAcik: () => !!(GAME.q && !GAME.q.answered && !GAME.q.ders && GAME.q.q.o), etiketSonra: f => { if (!etiketYerles.sonra.includes(f)) etiketYerles.sonra.push(f); }, VEKTOR, THREE, V3, UP, TAU, clamp, ease, mod, F, SQ, FM, YSVG, mesh, arrow, setArrow, dashLine, setLine, textSprite, tag, setTag, show, setPlate, camGoal, scene, CAM,
   SFX, loopSnd, board, sub, HAZIR, KONULAR, GRUPLAR, anaKur, GAME,
   konuEkle(sinav, ad, kayit) { HAZIR[sinav + '|' + ad] = kayit; [...kayit.dersler || [], ...kayit.gorevler || []].forEach(m => GRUPLAR.add(m.group)); if (!$('ana').classList.contains('hide')) anaKur(); } };
 HIZ.kademeYukle(); fit(); setSes(AU.on); buildMenu(); anaKur(); menuScene(); camGoal([-3, 7, 15], [-3, 2.2, 0], true); requestAnimationFrame(frame);
@@ -2487,6 +2488,10 @@ window.__oyun = { GAME, MISSIONS, startMission, answer, qContinue, next, soruFor
 <script src="konular/soru_ayar.js"></script>
 <script src="konular/sekil.js"></script>
 <script src="konular/sekil_sorular.js"></script>
+<script src="konular/soru_sahnesi.js"></script>
+<script src="konular/ss_kit.js"></script>
+<script src="konular/ss_hareket.js"></script>
+<script src="konular/ss_kuvvet.js"></script>
 <script src="konular/akis.js"></script>
 <script src="konular/yorum_motor.js"></script>
 <script src="konular/yorum_basinc.js"></script>
