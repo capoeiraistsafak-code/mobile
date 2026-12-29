@@ -5,7 +5,8 @@ export const RACES = {
   orc:    { n:'Ork', d:'Dayanıklı ve güçlü, ama yavaştır.', hp:130, str:9, agi:3, vit:8, lead:4, pow:'ofke', skins:[0x5d7440,0x47603a,0x6e6a45,0x4a5550] },
   goblin: { n:'Goblin', d:'Küçük, çevik ve kurnaz. Daha çok altın bulur.', hp:75, str:4, agi:8, vit:4, lead:6, pow:'bomba', skins:[0x7d9a3f,0x9a8f3c,0x5f8a57,0x8a6f45] },
   hobbit: { n:'Hobbit', d:'Ufak ama şanslı. Ticarette daha çok kazanır.', hp:80, str:3, agi:7, vit:6, lead:7, pow:'gizlen', skins:[0xd9a985,0xb98560,0xecc8a8,0x7c5038] },
-  demon:  { n:'Şeytan', d:'Ateşe hükmeder. Vuruşları çok serttir.', hp:105, str:8, agi:5, vit:5, lead:4, pow:'alev', skins:[0x8e2a26,0x5a2340,0x3a3040,0xa8553a] },
+  demon:  { n:'Şeytan', d:'Ateşe hükmeder. Cehennem Kanadı İksiri içince kanatlanıp uçar.', hp:105, str:8, agi:5, vit:5, lead:4, pow:'alev', skins:[0x8e2a26,0x5a2340,0x3a3040,0xa8553a] },
+  angel:  { n:'Melek', d:'Işığın savaşçısı. Kutsanmış Kanat İksiri içince kanatlanıp uçar.', hp:95, str:6, agi:7, vit:5, lead:5, pow:'isik', skins:[0xf0d6c2,0xd9b096,0x9a6c50,0xf4e4dc] },
   wolf:   { n:'Kurt insan', d:'Sürüyle güçlenir, düşmana atılır.', hp:105, str:7, agi:7, vit:5, lead:5, pow:'atil', skins:[0x6e6a66,0x3b3836,0xb8b2a8,0x7a5a40] },
   tiger:  { n:'Kaplan insan', d:'En hızlı pençe. Kritik vuruşu yüksektir.', hp:100, str:8, agi:8, vit:4, lead:4, pow:'pence', skins:[0xc9762e,0xe2ddd2,0x9a5a2a,0x3a3634] },
 };
@@ -16,9 +17,12 @@ export const POWERS = {
   bomba: { n:'Goblin bombası', d:'Önündeki alanı patlatırsın.', cd:16 },
   gizlen:{ n:'Görünmezlik', d:'6 saniye düşmanlar seni göremez.', cd:24 },
   alev:  { n:'Alev halkası', d:'Çevrendeki düşmanları yakarsın.', cd:18 },
+  isik:  { n:'Kutsal ışık', d:'Seni ve ordunu iyileştirir, yakındaki düşmanları ışıkla sarsar.', cd:22 },
   atil:  { n:'Kurt atılışı', d:'İleri atılır, önündekileri savurursun.', cd:10 },
   pence: { n:'Pençe fırtınası', d:'Çevrene art arda pençe vurursun.', cd:14 },
 };
+// kanat iksiri: yalnız kendi ırkı kullanabilir. s: uçuş süresi (saniye)
+export const IKSIR = { angel:{ n:'Kutsanmış Kanat İksiri', tip:'melek', p:90, s:120 }, demon:{ n:'Cehennem Kanadı İksiri', tip:'seytan', p:90, s:120 } };
 export const ATTRS = { str:['Güç','Yakın dövüş hasarı artar'], agi:['Çeviklik','Hız ve yay hasarı artar'], vit:['Dayanıklılık','Can artar'], lead:['Liderlik','Ordu sınırı ve gruba katma şansı artar'] };
 
 // b: beden planı. pow: yaratık gücü (gruba katma zorluğu ve ödül)
@@ -36,8 +40,10 @@ export const UNITS = {
   goblin_okcu:U('Goblin okçu','goblin',50,11,1,4.9,28,2.0,2,{gear:1,w:'bow'}),
   hobbit:  U('Hobbit avcı','hobbit',50,10,1,4.6,28,1.8,1,{gear:1,w:'bow',up:'hobbit_muhafiz'}),
   hobbit_muhafiz:U('Hobbit muhafız','hobbit',105,16,7,4.6,1.8,1.0,3,{gear:3,w:'sword',sh:1}),
+  melek:   U('Melek savaşçı','angel',90,16,5,5.0,2.1,1.1,3,{gear:3,w:'sword',sh:1,up:'bas_melek'}),
+  bas_melek:U('Baş melek','angel',255,36,13,4.8,2.9,1.2,9,{gear:5,w:'spear',size:1.18,kanat:1}),
   iblis:   U('İblis','demon',95,17,3,4.8,2.0,1.1,3,{gear:0,w:'sword',up:'seytan_lord'}),
-  seytan_lord:U('Şeytan lordu','demon',270,38,12,4.6,2.8,1.2,9,{gear:7,w:'sword',size:1.25}),
+  seytan_lord:U('Şeytan lordu','demon',270,38,12,4.6,2.8,1.2,9,{gear:7,w:'sword',size:1.25,kanat:1}),
   kurt:    U('Kurt insan','wolf',110,19,3,5.8,1.9,1.0,3,{gear:1,w:'claw',up:'alfa_kurt'}),
   alfa_kurt:U('Alfa kurt','wolf',210,31,7,6.2,2.2,0.95,6,{gear:3,w:'claw',size:1.18}),
   kaplan:  U('Kaplan savaşçı','tiger',105,21,3,5.8,2.0,0.95,4,{gear:1,w:'sword',up:'kaplan_golge'}),
@@ -80,16 +86,17 @@ export const REGIONS = [
   { id:'ag', n:'Ağ Ormanı', x:-.78,y:-.45, g:0x38402f,g2:0x4a4838, tree:1.1, h:8, fog:0x6f7a78, race:'elf', foes:['orumcek','orumcek_kadin','iskelet'], tier:3, good:'ipek' },
   { id:'ejder', n:'Ejder Dağları', x:.72,y:-.62, g:0x6a625c,g2:0x857a70, tree:.2, h:34, fog:0xa8a4a8, race:'orc', foes:['wyvern','trol','ejderha','minotor'], tier:5, good:'mucevher' },
   { id:'col', n:'Güneş Çölü', x:.4,y:.36, g:0xc7a266,g2:0xd8b87a, tree:.04, h:7, fog:0xe0caa0, race:'human', foes:['akrep','iskelet','minotor'], tier:2, good:'tuz' },
+  { id:'gok', n:'Işık Yaylası', x:.22,y:-.82, g:0x9aa87a,g2:0xc4c09a, tree:.3, h:15, fog:0xe6e2d2, race:'angel', foes:['melek','bas_melek','iblis','wyvern'], tier:4, good:'nur' },
 ];
 export const GOODS = {
   tahil:['Tahıl',8], sarap:['Şarap',22], iksir:['İksir otu',48], demir:['Demir',30], mantar:['Mantar',12], kukurt:['Kükürt',55],
-  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16],
+  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90],
 };
 const NAMES = {
   ova:['Yurtkale','Altınbaşak','Taşköprü','Güneyhisar'], tepe:['Fındıkoyuk','Ballıtepe','Derindere'], elf:['Gümüşdal','Ayışığı','Yaprakhan'],
   bozkir:['Kızılkaya','Kemikkıran','Demirdiş'], batak:['Çamurdere','Kurbağalı','Pasçukur'], kul:['Korhisar','Lavkapı','Karaboynuz'],
   ayaz:['Uluma','Buzdişi','Akzirve'], kaplan:['Çizgilipençe','Sarmaşık','Pusudere'], kovan:['Petekhan','Çiçekova','Kanatlı'],
-  ag:['Örüntü','Gecedal','İpekpınar'], ejder:['Pulkaya','Ejdergöz','Kartalyuva'], col:['Kumsaray','Vaha','Tuzhan'],
+  ag:['Örüntü','Gecedal','İpekpınar'], ejder:['Pulkaya','Ejdergöz','Kartalyuva'], col:['Kumsaray','Vaha','Tuzhan'], gok:['Nurkale','Akkanat','Seherhan'],
 };
 export const CITIES = [];
 REGIONS.forEach((r,ri)=>NAMES[r.id].forEach((n,i)=>{

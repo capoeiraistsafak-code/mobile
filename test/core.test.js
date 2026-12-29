@@ -43,3 +43,5 @@ test('boş araziye şehir kurulur, kaydedilir ve geri yüklenir', () => {
 });
 
 test('yıpranmış ganimet ucuza gider, işe yarayan satılmaz',()=>{ const S=G(); const iyi={s:'body',t:4,q:0,y:1},kotu={s:'weapon',k:'sword',t:0,q:0,y:1}; S.gear.weapon={s:'weapon',k:'sword',t:3,q:0}; delete S.gear.body; S.bag=[iyi,kotu]; assert.ok(C.itemPrice(iyi)<C.itemPrice({...iyi,y:0})*.3); const g=S.gold; assert.ok(C.sellWorn(S).ok); assert.deepEqual(S.bag,[iyi]); assert.ok(S.gold>g); assert.ok(!C.sellWorn(S).ok) });
+test('kanat iksiri yalnız melek ve şeytanda çalışır', ()=>{ const S=G({race:'angel'}); assert.equal(S.iksir,2); assert.ok(C.drinkWing(S).ok); assert.equal(S.kanT,120); assert.ok(C.drinkWing(S).ok); assert.ok(!C.drinkWing(S).ok); S.gold=90; assert.ok(C.buyWing(S).ok); assert.equal(S.gold,0); assert.ok(!C.drinkWing(G()).ok); assert.ok(!C.buyWing(G()).ok) });
+test('eski kayıtta kurulan şehir numarası korunur', ()=>{ const S=G(); S.v=2; S.founded=[{n:'Yeni',reg:0,x:100,y:3,z:100}]; S.cities[37]={...S.cities[0],b:{...S.cities[0].b,sur:4}}; const L=C.load(JSON.stringify(S)); assert.ok(L.cities[40]); assert.equal(L.cities[40].b.sur,4); assert.ok(!L.cities[37]) });
