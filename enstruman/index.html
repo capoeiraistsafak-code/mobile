@@ -49,7 +49,7 @@ canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;di
 .read .hz{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
 .read .hz b{display:block;font-size:20px;color:var(--ink)}
 .bar{grid-column:1/-1;height:14px;border-radius:7px;position:relative;margin-top:6px;background:linear-gradient(90deg,var(--bad),var(--mid) 32%,var(--ok) 46%,var(--ok) 54%,var(--mid) 68%,var(--bad));opacity:.9}
-.bar i{position:absolute;top:-4px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--bg);left:50%;transition:left .09s linear}
+.bar i{position:absolute;top:-4px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--bg);left:50%;transition:left .18s ease-out}
 #micB{font-weight:700}
 #micB.on{background:var(--bad);border-color:var(--bad);color:#2b0503}
 .msg{background:var(--pan2);border-radius:12px;padding:10px 14px;font-size:15px}
@@ -433,14 +433,16 @@ const timOf=x=>x.tim||'piyano';
 
 /* ===== 6. PERDE BULMA (MPM) ===== */
 let hb=new Float32Array(2048);
-function pitch(x,sr,fmin,fmax){const n=x.length;let e=0;for(let i=0;i<n;i++)e+=x[i]*x[i];const rms=Math.sqrt(e/n);if(rms<.0035)return null;
+function pitch(x,sr,fmin,fmax,tm0){const n=x.length;let e=0;for(let i=0;i<n;i++)e+=x[i]*x[i];const rms=Math.sqrt(e/n);pitch.rms=rms;if(rms<.0025)return null;
  const h=n>>1;for(let i=0;i<h;i++)hb[i]=(x[2*i]+x[2*i+1])/2;
  const ns=(a,len,t,W)=>{let c=0,m=0;for(let i=0;i<W;i++){const p=a[i],q=a[i+t];c+=p*q;m+=p*p+q*q}return m?2*c/m:0};
  const tM=Math.min(sr/2/fmin|0,h*.6|0),tm=Math.max(2,sr/2/fmax|0),W=h-tM-1,v=new Float32Array(tM+2);
  for(let t=1;t<=tM;t++)v[t]=ns(hb,h,t,W);
  let t=1;while(t<=tM&&v[t]>0)t++;t=Math.max(t,tm);
  const pk=[];let mx=0;for(;t<tM;t++)if(v[t]>0&&v[t]>=v[t-1]&&v[t]>v[t+1]){pk.push(t);if(v[t]>mx)mx=v[t]}
- if(mx<.8)return null;const t0=pk.find(q=>v[q]>=.9*mx);
+ if(mx<.8)return null;
+ /* birden çok aday varsa: net olan, kısa periyotlu olan ve bir tele yakın olan kazanır (oktav hatasını önler) */
+ let t0=0,bs=-9;for(const q of pk){if(v[q]<.75)continue;const m=midi(sr/2/q);let d=9;if(tm0)for(const w of tm0)d=Math.min(d,Math.abs(w-m));const s=v[q]-.035*Math.log2(q/pk[0])-(tm0?.02*Math.min(d,4):0);if(s>bs){bs=s;t0=q}}
  const W2=n-2*tM-6;
  const fine=(c,r)=>{let bt=0,bv=-1;const a=Math.max(2,Math.round(c)-r),z=Math.min(n-W2-2,Math.round(c)+r);const g=[];for(let q=a-1;q<=z+1;q++)g.push(ns(x,n,q,W2));for(let q=a;q<=z;q++){const y=g[q-a+1];if(y>bv){bv=y;bt=q}}const l=g[bt-a],m=g[bt-a+1],R=g[bt-a+2],dn=l-2*m+R;return[bt+(dn?cl((l-R)/2/dn,-1,1):0),bv]};
  let[T,cv]=fine(2*t0,3);if(cv<.8)return null;
@@ -448,15 +450,22 @@ function pitch(x,sr,fmin,fmax){const n=x.length;let e=0;for(let i=0;i<n;i++)e+=x
  return{f:sr/T,c:cv,rms}}
 
 /* ===== 7. MİKROFON VE AKORT ===== */
-let mic=null,an,micSrc,abuf,mute=0,tg=[],lock=-1,cur=-1,hist=[],last=0,read=null,okT=0,done=new Set(),cand=-1,candN=0;
+let mic=null,an,micSrc,abuf,mute=0,tg=[],lock=-1,cur=-1,last=0,read=null,okT=0,done=new Set();
 function targets(){const x=inst(),w=wrOf(x);tg=[];
  if(strung(x)){let k=0;courses(x).forEach((c,ci)=>c.forEach((m,si)=>{tg.push({w:m,m:m+w,ci,si,k:k++})}))}
  else x.ak[tunI(x)][1].split(' ').forEach((t,k)=>tg.push({w:pn(t),m:pn(t)+w,ci:k,si:0,k}));
- lock=-1;cur=-1;read=null;hist=[];done.clear()}
+ lock=-1;cur=-1;read=null;done.clear();resetT();if(mic)route()}
+/* ibre takibi: tr izlenen ses, sm yumuşatılmış ses, alt yeni aday, env ses düzeyi */
+let tr=null,sm=null,buf=[],alt=[],env=0,atk=-1e9,fresh=true,lastT=null;
+function resetT(){tr=sm=lastT=null;buf=[];alt=[];env=0;fresh=true;okT=0;last=0}
+const medi=a=>{const b=[...a].sort((x,y)=>x-y),h=b.length>>1;return b.length%2?b[h]:(b[h-1]+b[h])/2};
+/* mikrofon süzgeci: uğultuyu ve ibreyi oynatan tiz tel cızırtısını atar */
+function micF(c,src){const st=strung(inst()),m=tg.map(t=>t.m),h=c.createBiquadFilter(),l=c.createBiquadFilter();h.type='highpass';h.frequency.value=st?Math.max(28,hz(Math.min(...m))*.6):60;h.Q.value=.6;l.type='lowpass';l.frequency.value=st?cl(hz(Math.max(...m))*2.2,700,4000):4500;l.Q.value=.6;src.connect(h);h.connect(l);return l}
+let micL;function route(){if(!micSrc)return;try{micSrc.disconnect();micL&&micL.disconnect()}catch(e){}micL=micF(ac,micSrc);micL.connect(an)}
 async function micOn(){AC();$('micM').hidden=true;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return micErr('x');
  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){mic=null;return micErr(e.name)}
- ses();micSrc=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;abuf=new Float32Array(4096);micSrc.connect(an);
+ ses();micSrc=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;abuf=new Float32Array(4096);route();
  mic.getTracks().forEach(t=>t.onended=micOff);micUI();wake();hear()}
 function micOff(){if(mic)mic.getTracks().forEach(t=>{t.onended=null;t.stop()});try{micSrc.disconnect()}catch(e){}mic=null;read=null;ses();micUI();show()}
 function micErr(n){const m=$('micM');m.hidden=false;m.textContent=n==='NotFoundError'?'Bu cihazda mikrofon bulunamadı. Tellere dokunup çıkan sesi dinleyerek akort edebilirsiniz.':(APP?'Mikrofona izin verilmedi. Telefonun Ayarlar bölümünde Uygulamalar, Enstrüman Atölyesi, İzinler yolundan mikrofonu açın.':'Mikrofon açılamadı. Tarayıcı izin sorarsa izin verin. Claude uygulamasının içinde ve bazı telefonlarda indirilen dosyada mikrofon çalışmaz; orada Android uygulamasını kullanın ya da sayfayı bağlantısından Chrome veya Safari ile açın.')+' İzin vermeden de tellere dokunup sesi dinleyerek akort edebilirsiniz.';micUI()}
@@ -467,18 +476,29 @@ function app(){if(!APP)return;try{APP.ekran(!!(mic||met.on));if(appM!==!!met.on)
 let lockW=null;async function wake(){try{if((mic||met.on)&&!lockW&&navigator.wakeLock){lockW=await navigator.wakeLock.request('screen');lockW.onrelease=()=>lockW=null}}catch(e){}}
 function hear(){if(!mic)return;const now=performance.now();
  if(!document.hidden&&S.tab==='akort'&&now>mute){an.getFloatTimeDomainData(abuf);
-  const lo=Math.min(...tg.map(t=>t.m)),hi=Math.max(...tg.map(t=>t.m)),st=strung(inst());
-  const r=pitch(abuf,ac.sampleRate,st?Math.max(24,hz(lo-7)):55,st?Math.max(400,hz(hi+9)):2300);
-  if(r)heard(r.f,now);else if(now-last>1800&&read){read=null;hist=[];okT=0;show()}}
+  frame(abuf,ac.sampleRate,now)}
  setTimeout(hear,document.hidden?500:50)}
-function heard(f,now){const m=midi(f);if(now-last>500||(hist.length&&Math.abs(hist[hist.length-1]-m)>.8)){if(hist.length&&now-last<500&&hist.odd===undefined){hist.odd=1;return}hist=[]}
- delete hist.odd;last=now;hist.push(m);if(hist.length>5)hist.shift();if(hist.length<2)return;
- const md=[...hist].sort((a,b)=>a-b)[hist.length>>1],x=inst();let T;
+/* Bir ses karesi. Kural: vuruş anında ibre bekler; çalan notadan sapan tek tük kareler atılır; başka tele geçmek için birkaç kare üst üste aynı ses gerekir. */
+function frame(x,sr,now){const lo=Math.min(...tg.map(t=>t.m)),hi=Math.max(...tg.map(t=>t.m)),st=strung(inst());
+ const r=pitch(x,sr,st?Math.max(24,hz(lo-7)):55,st?Math.max(400,hz(hi+9)):2300,st?tg.map(t=>t.m):null),lv=pitch.rms;
+ if(lv>env*1.7+.003){atk=now;fresh=true;alt=[]}
+ env=lv>env?lv:env*.85+lv*.15;
+ if(!r||now-atk<(tr===null?90:130)){if(read&&now-last>5000){read=null;resetT();show()}return}
+ let m=midi(r.f);
+ /* ses sönerken görülen oktav ve beşli yanılmaları: aynı telin üst sesi say */
+ if(tr!==null&&!fresh)for(const d of[12,19.02,24,-12])if(Math.abs(m-d-tr)<.45){m-=d;break}
+ if(r.c<(tr!==null&&Math.abs(m-tr)<.7?.8:.86))return;
+ if(tr!==null&&Math.abs(m-tr)<.7){fresh=false;alt=[];buf.push(m);if(buf.length>9)buf.shift()}
+ else{if(alt.length&&Math.abs(m-medi(alt))>.35)alt=[];alt.push(m);
+  if(alt.length<(tr===null?3:fresh?4:6))return;
+  buf=alt;alt=[];sm=null;fresh=false;if(lock<0)cur=-1}
+ last=now;tr=medi(buf);const df=sm===null?9:Math.abs(tr-sm);sm=df>.5?tr:sm+(tr-sm)*(df>.15?.5:.2);aim(now)}
+function aim(now){const x=inst();let T;
  if(lock>=0)T=tg[lock].m;
- else if(strung(x)){let b=0;tg.forEach((t,i)=>{if(Math.abs(t.m-md)<Math.abs(tg[b].m-md))b=i});
-  if(b!==cur){if(cand===b)candN++;else{cand=b;candN=1}if(cur<0||candN>=3||tg[b].m===tg[cur].m)cur=b}T=tg[cur].m}
- else T=Math.round(md);
- const c=(md-T)*100;read={f:hz(md),T,c,m:md};
+ else if(strung(x)){let b=0;tg.forEach((t,i)=>{if(Math.abs(t.m-sm)<Math.abs(tg[b].m-sm))b=i});
+  if(cur<0||Math.abs(tg[cur].m-sm)-Math.abs(tg[b].m-sm)>.6)cur=b;T=tg[cur].m}
+ else{if(lastT===null||Math.abs(sm-lastT)>.62)lastT=Math.round(sm);T=lastT}
+ const c=(sm-T)*100;read={f:hz(sm),T,c,m:sm};
  if(Math.abs(c)<=S.tol){okT=okT||now;if(now-okT>450){const n=done.size;if(lock>=0)done.add(lock);else tg.forEach((t,i)=>{if(Math.abs(t.m-T)<.01)done.add(i)});if(done.size>n&&navigator.vibrate)navigator.vibrate(30)}}else okT=0;
  show()}
 const colr=c=>{const a=Math.abs(c);if(a<=S.tol)return'#4be38a';const q=cl((a-S.tol)/40,0,1);return q<.4?`hsl(${120-q/.4*72} 90% 62%)`:`hsl(${48-(q-.4)/.6*45} 100% 65%)`};
@@ -490,7 +510,7 @@ function show(){const x=inst(),w=wrOf(x),sel=lock>=0?lock:cur;
   V.textContent=a<=S.tol?'TAMAM ✓':c<0?'ARTTIR ↑':'AZALT ↓';
   $('rA').textContent=a<=S.tol?'Akort doğru':(a>35?(c<0?'Çok pes. ':'Çok tiz. '):c<0?'Pes. ':'Tiz. ')+(c<0?A[0]:A[1]);
   $('rH').innerHTML=`<b>${c>0?'+':''}${Math.abs(c)<999?c.toFixed(0):'…'} sent</b>${read.f.toFixed(1)} Hz`;$('rI').style.left=cl(50+c,1,99)+'%'}
- else{$('rV').style.color='';$('rI').style.left='50%';$('rH').innerHTML='';
+ else{$('rV').style.color='';$('rH').innerHTML='';
   if(sel>=0){N(tg[sel].m);$('rH').innerHTML=`<b>${hz(tg[sel].m).toFixed(1)}</b>Hz`}else $('rN').textContent='–';
   const all=strung(x)&&done.size===tg.length;
   $('rV').textContent=all?'Bütün teller tamam ✓':mic?'Dinliyorum':strung(x)?'Bir tele dokunun':'Bir notaya dokunun';
@@ -498,7 +518,7 @@ function show(){const x=inst(),w=wrOf(x),sel=lock>=0?lock:cur;
  strUI();kick(T)}
 /* referans ses */
 function ring(i,keep){const x=inst(),t=tg[i];if(!t)return;AC();if(x.t==='pluck'||x.t==='zither'||x.t==='key')note(timOf(x),t.m,{dur:mic?1.3:0});else if(x.t==='perc')note('piyano',t.m,{dur:mic?1.3:0});else note(timOf(x),t.m,{dur:mic?1.2:1.8});
- if(mic){mute=performance.now()+1900;read=null;hist=[]}
+ if(mic){mute=performance.now()+1900;read=null;resetT()}
  t.hit=performance.now();if(!keep){cur=i;if(!$('autoB').ariaPressed||$('autoB').getAttribute('aria-pressed')==='false')lock=i}show()}
 const ordn=(x,ci,n)=>x.ord?(ci===n-1?'En alt':ci===0?'En üst':n===3?'Orta':(n-ci)+'. sıra'):(ci===n-1?'En ince':ci===0?'En kalın':(n-ci)+'. tel');
 function strUI(){const x=inst(),sel=lock>=0?lock:cur,b=$('strs');const isTel=S.view==='tel'&&strung(x);b.hidden=isTel;
@@ -555,7 +575,7 @@ function tuneTel(g,w,h,now){const G=tuneGeo(w,h),x=G.x,sel=lock>=0?lock:cur;
  return an}
 const on0=()=>cur>=0||lock>=0;
 let nd=0,ndT=0;
-function gauge(g,w,h,now){const tgt=read?cl(read.c,-50,50):0;nd+=(tgt-nd)*.22;const cx=w/2,R=Math.min(w*.46,h*.86,430),cy=Math.min(h*.5+R*.5,h-22),A=c=>-Math.PI/2+c/50*1.12;
+function gauge(g,w,h,now){const tgt=read?cl(read.c,-50,50):nd;nd+=(tgt-nd)*.16;const cx=w/2,R=Math.min(w*.46,h*.86,430),cy=Math.min(h*.5+R*.5,h-22),A=c=>-Math.PI/2+c/50*1.12;
  g.lineCap='butt';const lw=Math.max(12,R*.075);
  for(let c=-50;c<50;c+=2){g.strokeStyle=colr(Math.abs(c+1)<=S.tol?0:c+1);g.globalAlpha=read&&Math.abs(read.c-c)<4?1:.62;g.lineWidth=lw;g.beginPath();g.arc(cx,cy,R-lw/2,A(c)+.004,A(c+2)-.004);g.stroke()}g.globalAlpha=1;
  for(let c=-50;c<=50;c+=5){const b=c%10===0,a=A(c),r1=R-lw-5,r2=r1-(b?R*.07:R*.035);g.strokeStyle='#a5c9c8';g.lineWidth=b?2.5:1.3;g.beginPath();g.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);g.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);g.stroke();if(c%25===0||c===0){const r=r2-14;txt(g,(c>0?'+':'')+c,cx+Math.cos(a)*r,cy+Math.sin(a)*r,14,'#a5c9c8',600)}}

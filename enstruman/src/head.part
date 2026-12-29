@@ -48,7 +48,7 @@ canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;di
 .read .hz{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
 .read .hz b{display:block;font-size:20px;color:var(--ink)}
 .bar{grid-column:1/-1;height:14px;border-radius:7px;position:relative;margin-top:6px;background:linear-gradient(90deg,var(--bad),var(--mid) 32%,var(--ok) 46%,var(--ok) 54%,var(--mid) 68%,var(--bad));opacity:.9}
-.bar i{position:absolute;top:-4px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--bg);left:50%;transition:left .09s linear}
+.bar i{position:absolute;top:-4px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--bg);left:50%;transition:left .18s ease-out}
 #micB{font-weight:700}
 #micB.on{background:var(--bad);border-color:var(--bad);color:#2b0503}
 .msg{background:var(--pan2);border-radius:12px;padding:10px 14px;font-size:15px}
