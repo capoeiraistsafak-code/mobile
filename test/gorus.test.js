@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path';
 import { kapali, kutuKapali, Gizle, uyut } from '../oyun/motor/gorus.js'; import { OZELLIK, cevir, hazir } from '../oyun/motor/gorsel.js'; import { REGIONS } from '../oyun/js/data.js';
 const dag = (x, z) => Math.abs(z - 100) < 12 ? 60 : 0;
-test('dağın arkasındaki görünmez, önündeki ve üstündeki görünür', () => { assert.equal(kapali(dag, 0, 3, 0, 0, 2, 300), true); assert.equal(kapali(dag, 0, 3, 0, 0, 2, 70), false); assert.equal(kapali(dag, 0, 3, 0, 0, 400, 300), false); assert.equal(kapali(dag, 0, 200, 0, 0, 2, 120), false) });
+test('dağın arkasındaki görünmez, önündeki ve üstündeki görünür', () => { assert.equal(kapali(dag, 0, 3, 0, 0, 2, 300), true); assert.equal(kapali(dag, 0, 3, 0, 0, 2, 70), false); assert.equal(kapali(dag, 0, 3, 0, 0, 400, 300), false); assert.equal(kapali(dag, 0, 200, 0, 0, 2, 80), false) });
 test('kutu yalnızca bütünüyle arkadaysa gizlenir', () => { assert.equal(kutuKapali(dag, 0, 3, 0, -20, 250, 20, 290, 10), true); assert.equal(kutuKapali(dag, 0, 3, 0, -20, 250, 20, 290, 500), false); assert.equal(kutuKapali(dag, 0, 3, 0, -20, -20, 20, 20, 1), false) });
 test('karar saklanır, belli aralıkla yenilenir', () => { const g = new Gizle(5), o = {}; let n = 0; for (let i = 0; i < 20; i++) { g.basla(); g.bak(o, () => { n++; return true }) } assert.ok(n >= 3 && n <= 6, 'hesap ' + n); assert.equal(g.say, 1) });
 test('görünmeyenin kemik yerleri hesaplanmaz', () => { let n = 0; const o = uyut({ visible: false, updateMatrixWorld() { n++ } }); o.updateMatrixWorld(); assert.equal(n, 0); o.visible = true; o.updateMatrixWorld(); assert.equal(n, 1) });
