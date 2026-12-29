@@ -1,5 +1,5 @@
 // Saf oyun kuralları: çizim yok, tarayıcı yok. S = kayda giren düz JSON durum.
-import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD, KIT, RES, BASE_CITIES, IKSIR, YEMEK, BIRLIK, DIZILIS } from './data.js';
+import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD, KIT, RES, BASE_CITIES, IKSIR, KANAT, BASTA_IKSIR, YEMEK, BIRLIK, DIZILIS } from './data.js';
 export const VERSION = 3; const ESKI_SEHIR=37; // 2. sürümde hazır şehir sayısı
 let rnd = Math.random;
 export const setRandom = f => { rnd = f; };
@@ -20,7 +20,7 @@ export function newGame({ name='Kahraman', race='human', gender='m', skin=0, hai
   addUnit(S,'koylu'); addUnit(S,'koylu'); addUnit(S,'okcu');
   S.cities[0]=newCity(); S.cities[0].b.kisla=1;
   for (const c of CITIES) S.prices[c.id]=rollPrices(c);
-  if(IKSIR[race]) S.iksir=2; S.shops={}; return S;
+  kanatHazirla(S); S.shops={}; return S;
 }
 export const newCity = () => ({ b:{kisla:0,pazar:0,sur:0,demirci:0,kovan:0}, gar:[], pool:3, hive:null });
 
@@ -75,11 +75,11 @@ export function recruitChance(S,type,lv,frac) { if(frac>=WEAK||frac<=0) return 0
 export function tryRecruit(S,type,lv,frac,taken=0) { if(S.army.length+taken>=armyCap(S)) return {ok:false,full:true,msg:'Ordun dolu. Level atla ya da askerlerini şehre bırak.'};
   return rnd()<recruitChance(S,type,lv,frac) ? ok(UNITS[type].n+' grubuna katıldı!') : no(UNITS[type].n+' teklifini reddetti!'); }
 /* ---- Savaş sonu ---- */
-export function battleReward(S,kills,win) { let xp=0,gold=0; const items=[],goods={}; let jelly=0,iksir=0;
+export function battleReward(S,kills,win) { let xp=0,gold=0; const items=[],goods={}; let jelly=0; const iksir=[];
   for(const k of kills){ const p=UNITS[k.u].pow*(1+(k.lv-1)*.1); xp+=p*13; gold+=p*R(5,11);
     if(/^(ari|kralice)/.test(k.u)){ if(rnd()<(k.u==='kralice'?1:.16)) jelly++; if(rnd()<.4) goods.bal=(goods.bal||0)+1; }
     if(/^orumcek/.test(k.u)&&rnd()<.35) goods.ipek=(goods.ipek||0)+1;
-    if(IKSIR[UNITS[k.u].b]&&UNITS[k.u].b===S.race&&rnd()<(UNITS[k.u].kanat?1:.25)){ S.iksir=(S.iksir||0)+1; iksir++; }
+    const ki=IKSIR[UNITS[k.u].b]; if(ki&&rnd()<(UNITS[k.u].kanat?.5:.05)){ kanatHazirla(S).iksirler[ki.tip]++; iksir.push(ki.n); }
     if(win&&!RACES[UNITS[k.u].b]&&rnd()<.1+Math.min(.6,p*.03)) items.push(makeItem(clamp(Math.sqrt(p)*1.25+R(-1,.6),0,Math.min(7,S.lvl/3+1.5)))); }
   if(!win) gold=0; if(S.race==='goblin') gold*=1.3;
   gold=Math.round(gold); xp=Math.round(xp); S.gold+=gold; S.jelly+=jelly; for(const g in goods) S.goods[g]=(S.goods[g]||0)+goods[g];
@@ -164,9 +164,12 @@ export function buyJelly(S) { if(S.gold<JELLY_PRICE) return no('Altının yetmiy
 export function makeQueen(S,cid,id) { const c=S.cities[cid]; if(!c?.hive) return no('Önce şehirde Kovan kurmalısın.'); if(c.hive.queen) return no('Bu kovanın zaten bir kraliçesi var.');
   let a=S.army,i=a.findIndex(u=>u.id===id); if(i<0){a=c.gar;i=a.findIndex(u=>u.id===id);} const u=a[i]; if(!u||u.u!=='ari') return no('Yalnızca dişi arı kraliçe olabilir.'); if(S.jelly<1) return no('Arı sütün yok.');
   S.jelly--; a.splice(i,1); c.hive.queen={lv:u.lv}; return ok('Dişi arı, arı sütüyle KRALİÇE oldu!'); }
-// kanat iksiri: melek ve şeytan içince bir süre uçar
-export function buyWing(S) { const I=IKSIR[S.race]; if(!I) return no('Irkın bu iksiri kullanamaz.'); if(S.gold<I.p) return no('Altının yetmiyor.'); S.gold-=I.p; S.iksir=(S.iksir||0)+1; return ok(I.n+' aldın.'); }
-export function drinkWing(S) { const I=IKSIR[S.race]; if(!I) return no('Yalnızca melekler ve şeytanlar kanat iksiri içebilir.'); if(!(S.iksir>0)) return no(I.n+' kalmadı. Şehir pazarından alabilirsin.'); S.iksir--; S.kanT=(S.kanT>0?S.kanT:0)+I.s; return ok(I.n+' içtin.'); }
+// kanat iksiri: bir kere içilir, kanat kalıcıdır (S.kanat: 'melek' | 'seytan')
+export function kanatHazirla(S) { if(!S.iksirler) { S.iksirler={melek:BASTA_IKSIR,seytan:BASTA_IKSIR}; const I=IKSIR[S.race]; if(I){ S.iksirler[I.tip]+=S.iksir|0; if(S.kanT>0) S.kanat=I.tip; } delete S.iksir; delete S.kanT; } S.kanat??=null; return S; }
+export const kanatOlur = (S,tip) => !!KANAT[tip]&&KANAT[tip].yasak!==S.race;
+export const kanatYok = (S,tip) => (S.race==='angel'?'Melekler ':'Şeytanlar ')+KANAT[tip].n+' içemez.';
+export function buyWing(S,tip) { const I=KANAT[tip]; if(!I) return no('Böyle bir iksir yok.'); if(!kanatOlur(S,tip)) return no(kanatYok(S,tip)); if(S.gold<I.p) return no('Altının yetmiyor.'); S.gold-=I.p; kanatHazirla(S).iksirler[tip]++; return ok(I.n+' aldın.'); }
+export function drinkWing(S,tip) { const I=KANAT[tip]; if(!I) return no('Böyle bir iksir yok.'); kanatHazirla(S); if(!kanatOlur(S,tip)) return no(kanatYok(S,tip)); if(S.kanat===tip) return no(I.kisa+' zaten açık.'); if(!(S.iksirler[tip]>0)) return no(I.n+' kalmadı. Şehir pazarından alabilirsin.'); S.iksirler[tip]--; S.kanat=tip; return ok(I.n+' içtin. Kanatların artık hep açık.'); }
 export function feedQueen(S,cid) { const h=S.cities[cid]?.hive; if(!h?.queen) return no('Kovanda kraliçe yok.'); if(S.jelly<1) return no('Arı sütün yok.'); S.jelly--; h.queen.lv++; return ok(`Kraliçe ${h.queen.lv}. level oldu.`); }
 export function addDrone(S,cid,id) { const h=S.cities[cid]?.hive; if(!h) return no('Önce şehirde Kovan kurmalısın.'); const i=S.army.findIndex(u=>u.id===id&&u.u==='ari_erkek'); if(i<0) return no('Erkek arı seç.'); if(h.drones>=5) return no('Kovan en çok 5 erkek arı alır.'); S.army.splice(i,1); h.drones++; return ok('Erkek arı kovana yerleşti.'); }
 export function collectHoney(S,cid) { const h=S.cities[cid]?.hive, room=cargoCap(S)-cargo(S); const n=Math.min(Math.floor(h?.honey||0),room); if(n<1) return no(room<1?'Yükün dolu.':'Toplanacak bal yok.'); h.honey-=n; S.goods.bal=(S.goods.bal||0)+n; return ok(`${n} bal topladın.`); }
@@ -214,7 +217,7 @@ export const save = S => JSON.stringify(S);
 export function load(txt) { try{ const S=typeof txt==='string'?JSON.parse(txt):structuredClone(txt); if(!S||typeof S!=='object'||!RACES[S.race]||!(S.lvl>=1)||!Array.isArray(S.army)||!S.cities) return null;
   // eski kayıt: sonradan eklenen hazır şehirler, oyuncunun kurduğu şehirlerin numarasını kaydırır
   if(!(S.v>=3)){ const k=BASE_CITIES-ESKI_SEHIR,kay=o=>{ if(!o||typeof o!=='object')return o; const r=Array.isArray(o)?[]:{}; for(const i in o) r[+i>=ESKI_SEHIR?+i+k:i]=o[i]; return r }; S.cities=kay(S.cities); S.prices=kay(S.prices); S.shops=kay(S.shops); if(Array.isArray(S.seen)) S.seen=S.seen.map(i=>i>=ESKI_SEHIR?i+k:i); }
-  const f=Array.isArray(S.founded)?S.founded.filter(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&REGIONS[q.reg]):[]; const d=newGame({race:S.race}); S.founded=f; f.forEach(restoreCity); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
+  const f=Array.isArray(S.founded)?S.founded.filter(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&REGIONS[q.reg]):[]; kanatHazirla(S); const d=newGame({race:S.race}); S.founded=f; f.forEach(restoreCity); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
   S.army=S.army.filter(u=>u&&UNITS[u.u]); { const k=S.konvoy; S.konvoy={a:(Array.isArray(k.a)?k.a:[]).filter(a=>a&&a.can>0).slice(0,ARABA_EN),g:(Array.isArray(k.g)?k.g:[]).filter(u=>u&&UNITS[u.u])}; } for(const n of ['gold','x','y','hp','day','xp','jelly','pts']) if(!Number.isFinite(S[n])) S[n]=d[n];
   for(const id in S.cities){ if(!CITIES[id]){delete S.cities[id];continue;} const c=S.cities[id],e=newCity(); c.b={...e.b,...c.b}; c.gar=(c.gar||[]).filter(u=>UNITS[u.u]); c.pool??=3; }
   for(const c of CITIES) S.prices[c.id]={...rollPrices(c),...S.prices[c.id]}; for(const g in S.goods) if(!GOODS[g]) delete S.goods[g]; S.build=S.build.filter(b=>b&&KIT[b.k]&&Number.isFinite(b.x)&&Number.isFinite(b.z)); for(const r of ['odun','tas','demir']) if(!Number.isFinite(S.res[r])) S.res[r]=0; S.v=VERSION; return S; }catch{ return null; } }

@@ -5,8 +5,8 @@ export const RACES = {
   orc:    { n:'Ork', d:'Dayanıklı ve güçlü, ama yavaştır.', hp:130, str:9, agi:3, vit:8, lead:4, pow:'ofke', skins:[0x5d7440,0x47603a,0x6e6a45,0x4a5550] },
   goblin: { n:'Goblin', d:'Küçük, çevik ve kurnaz. Daha çok altın bulur.', hp:75, str:4, agi:8, vit:4, lead:6, pow:'bomba', skins:[0x7d9a3f,0x9a8f3c,0x5f8a57,0x8a6f45] },
   hobbit: { n:'Hobbit', d:'Ufak ama şanslı. Ticarette daha çok kazanır.', hp:80, str:3, agi:7, vit:6, lead:7, pow:'gizlen', skins:[0xd9a985,0xb98560,0xecc8a8,0x7c5038] },
-  demon:  { n:'Şeytan', d:'Ateşe hükmeder. Cehennem Kanadı İksiri içince kanatlanıp uçar.', hp:105, str:8, agi:5, vit:5, lead:4, pow:'alev', skins:[0x8e2a26,0x5a2340,0x3a3040,0xa8553a] },
-  angel:  { n:'Melek', d:'Işığın savaşçısı. Kutsanmış Kanat İksiri içince kanatlanıp uçar.', hp:95, str:6, agi:7, vit:5, lead:5, pow:'isik', skins:[0xf0d6c2,0xd9b096,0x9a6c50,0xf4e4dc] },
+  demon:  { n:'Şeytan', d:'Ateşe hükmeder. Cehennem Kanadı İksiri içince kanatları hep açık kalır.', hp:105, str:8, agi:5, vit:5, lead:4, pow:'alev', skins:[0x8e2a26,0x5a2340,0x3a3040,0xa8553a] },
+  angel:  { n:'Melek', d:'Işığın savaşçısı. Cennet Kanadı İksiri içince kanatları hep açık kalır.', hp:95, str:6, agi:7, vit:5, lead:5, pow:'isik', skins:[0xf0d6c2,0xd9b096,0x9a6c50,0xf4e4dc] },
   wolf:   { n:'Kurt insan', d:'Sürüyle güçlenir, düşmana atılır.', hp:105, str:7, agi:7, vit:5, lead:5, pow:'atil', skins:[0x6e6a66,0x3b3836,0xb8b2a8,0x7a5a40] },
   tiger:  { n:'Kaplan insan', d:'En hızlı pençe. Kritik vuruşu yüksektir.', hp:100, str:8, agi:8, vit:4, lead:4, pow:'pence', skins:[0xc9762e,0xe2ddd2,0x9a5a2a,0x3a3634] },
 };
@@ -21,8 +21,10 @@ export const POWERS = {
   atil:  { n:'Kurt atılışı', d:'İleri atılır, önündekileri savurursun.', cd:10 },
   pence: { n:'Pençe fırtınası', d:'Çevrene art arda pençe vurursun.', cd:14 },
 };
-// kanat iksiri: yalnız kendi ırkı kullanabilir. s: uçuş süresi (saniye)
-export const IKSIR = { angel:{ n:'Kutsanmış Kanat İksiri', tip:'melek', p:90, s:120 }, demon:{ n:'Cehennem Kanadı İksiri', tip:'seytan', p:90, s:120 } };
+// kanat iksirleri: bir kere içilince kanat kalıcıdır. Her ırk içer; yalnız karşıt ırk (yasak) içemez
+export const KANAT = { melek:{ n:'Cennet Kanadı İksiri', kisa:'Cennet kanadı', tip:'melek', yasak:'demon', p:1500 }, seytan:{ n:'Cehennem Kanadı İksiri', kisa:'Cehennem kanadı', tip:'seytan', yasak:'angel', p:1500 } };
+export const IKSIR = { angel:KANAT.melek, demon:KANAT.seytan }; // kanatlı ırkın kendi iksiri (askerler)
+export const BASTA_IKSIR = 1; // şimdilik her kahramanın çantasında ikisinden de bulunur; kaldırmak için 0
 export const ATTRS = { str:['Güç','Yakın dövüş hasarı artar'], agi:['Çeviklik','Hız ve yay hasarı artar'], vit:['Dayanıklılık','Can artar'], lead:['Liderlik','Ordu sınırı ve gruba katma şansı artar'] };
 
 // b: beden planı. pow: yaratık gücü (gruba katma zorluğu ve ödül)
