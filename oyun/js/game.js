@@ -220,7 +220,7 @@ function menuFrame(dt){ if(!pv)return; pv.act.setLod(0);pv.act.update(dt);place0
 /* ---- Otomatik kalite ---- */
 let bad=0,good=0; function adapt(){ if(g.mode!=='play'||document.hidden)return; if(g.fps<27){bad++;good=0}else if(g.fps>52){good++;bad=0}else bad=good=0; if(bad>=3){bad=0;if((g.scale||1)>.65){g.scale=(g.scale||1)-.12;resize()}else if(g.auto&&g.qn==='high')quality('mid');else if(g.auto&&g.qn==='mid')quality('low')} else if(good>=8&&(g.scale||1)<1){good=0;g.scale=Math.min(1,g.scale+.1);resize()} }
 export { cam, scene, R, Po, Mc, O };
-export const upscale=k=>{Po.post.up=k;g.scale=1;resize()};
+export const upscale=(k,yon=Po.post.yon)=>{Po.post.up=k;Po.post.yon=yon;g.scale=1;resize()};
 
 // İnşa çubuğu açıkken görüntüyü yukarı kaydırır ki kurulacak parça görünsün.
 export function viewShift(on){ const w=innerWidth,H=innerHeight;if(on)cam.setViewOffset(w,H,0,H*.17,w,H);else cam.clearViewOffset();cam.updateProjectionMatrix();Po.reset() }
