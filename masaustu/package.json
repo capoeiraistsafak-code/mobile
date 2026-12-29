@@ -1,10 +1,10 @@
 {
-  "name": "boz-sancak", "productName": "Boz Sancak", "version": "1.0.0", "private": true, "main": "ana.cjs", "description": "Boz Sancak", "author": "Boz Sancak",
+  "name": "boz-sancak", "productName": "Boz Sancak", "version": "1.1.0", "private": true, "main": "ana.cjs", "description": "Boz Sancak", "author": "Boz Sancak",
   "scripts": { "yap": "node yap.mjs" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0", "resedit": "3.1.1", "sharp": "^0.34.0" },
   "build": {
     "appId": "bozsancak.oyun", "asar": true, "compression": "normal", "electronLanguages": ["tr", "en-US"], "directories": { "output": "cikti" }, "npmRebuild": false, "publish": null, "afterPack": "./damga.cjs",
-    "files": ["ana.cjs", "kopru.cjs", "test.cjs", "simge.png", "oyun/**/*", "!oyun/*-test.html"],
+    "files": ["ana.cjs", "kopru.cjs", "test.cjs", "urun.json", "simge.png", "oyun/**/*", "!oyun/*-test.html"],
     "win": { "target": ["portable"], "signAndEditExecutable": false, "icon": "simge.ico" },
     "portable": { "artifactName": "BozSancak.exe", "splashImage": "simge.acilis.bmp", "unpackDirName": "BozSancak", "requestExecutionLevel": "user" },
     "linux": { "target": ["dir"] }

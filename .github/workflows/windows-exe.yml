@@ -1,4 +1,4 @@
-# Boz Sancak: Windows exe'sini paketler ve gerçek Windows'ta açıp dener.
+# Boz Sancak ve Boz Motor: Windows exe'lerini paketler ve gerçek Windows'ta açıp dener.
 name: Windows exe
 on:
   push:
@@ -11,22 +11,29 @@ jobs:
   yap:
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { urun: oyun, exe: BozSancak, ad: Boz Sancak, cikti: cikti }
+          - { urun: motor, exe: BozMotor, ad: Boz Motor, cikti: cikti-motor }
+    name: ${{ matrix.ad }}
     defaults: { run: { shell: bash, working-directory: masaustu } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
-      - run: npm run yap
-      - name: Klasör sürümünü aç ve oyna
+      - run: npm run yap ${{ matrix.urun }}
+      - name: Klasör sürümünü aç ve dene
         continue-on-error: true
         run: |
-          mkdir -p t1 && BOZSANCAK_TEST="$(cygpath -w "$PWD/t1")" timeout 180 "cikti/win-unpacked/Boz Sancak.exe"; echo "kod $?"; cat t1/sonuc.json
-      - name: Tek dosyalık exe'yi aç ve oyna
+          mkdir -p t1 && BOZSANCAK_TEST="$(cygpath -w "$PWD/t1")" timeout 180 "${{ matrix.cikti }}/win-unpacked/${{ matrix.ad }}.exe"; echo "kod $?"; cat t1/sonuc.json
+      - name: Tek dosyalık exe'yi aç ve dene
         run: |
-          mkdir -p t2; BOZSANCAK_TEST="$(cygpath -w "$PWD/t2")" timeout 240 ./cikti/BozSancak.exe --use-angle=swiftshader --enable-unsafe-swiftshader; echo "kod $?"; cat t2/sonuc.json; grep -q '"hazir": true' t2/sonuc.json && grep -q '"mod": "play"' t2/sonuc.json
+          mkdir -p t2; BOZSANCAK_TEST="$(cygpath -w "$PWD/t2")" timeout 240 ./${{ matrix.cikti }}/${{ matrix.exe }}.exe --use-angle=swiftshader --enable-unsafe-swiftshader; echo "kod $?"; cat t2/sonuc.json; grep -q '"hazir": true' t2/sonuc.json && grep -q '"hata": \[\]' t2/sonuc.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: deneme, path: 'masaustu/t*/*', if-no-files-found: ignore }
+        with: { name: 'deneme-${{ matrix.urun }}', path: 'masaustu/t*/*', if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
-        with: { name: BozSancak, path: masaustu/cikti/BozSancak.exe, compression-level: 0 }
+        with: { name: '${{ matrix.exe }}', path: 'masaustu/${{ matrix.cikti }}/${{ matrix.exe }}.exe', compression-level: 0 }

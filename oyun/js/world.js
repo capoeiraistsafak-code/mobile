@@ -57,7 +57,7 @@ const idx=(x,z)=>cl(Math.floor((z+HALF)/CELL),0,N-1)*N+cl(Math.floor((x+HALF)/CE
 const bil=(A,x,z,st,o)=>{const fx=(x+HALF)/CELL-.5,fz=(z+HALF)/CELL-.5,i=cl(Math.floor(fx),0,N-2),j=cl(Math.floor(fz),0,N-2),u=cl(fx-i),v=cl(fz-j),q=(j*N+i);return (A[q*st+o]*(1-u)+A[(q+1)*st+o]*u)*(1-v)+(A[(q+N)*st+o]*(1-u)+A[(q+N+1)*st+o]*u)*v};
 export const height=(x,z)=>{let h=hRaw(x,z);const f=1-bil(D.F,x,z,1,0)/255,m=bil(D.MT,x,z,1,0)/255*f;if(m>.02){const w=vn(x*.03+5,z*.03)*7;h+=m*((ridge((x+w)*.0105,(z+w)*.0105,4)-.33)*34+(ridge((x-w)*.045,z*.045,3)-.33)*7+(vn(x*.24,z*.24)-.5)*1.4)}return h+((vn(x*.11,z*.11)-.5)*1.1+(vn(x*.37,z*.37)-.5)*.28)*f};
 export const slope=(x,z)=>{const e=1.2;return Math.hypot(height(x+e,z)-height(x-e,z),height(x,z+e)-height(x,z-e))/(2*e)};
-export const regionAt=(x,z)=>D.RG[idx(x,z)];
+export const regionAt=(x,z)=>D?.RG?D.RG[idx(x,z)]:0;
 export function waterAt(x,z){ // su yüzeyi yüksekliği ya da -99
   let w=0; for(const r of D.rivers)for(let i=0;i<r.length;i+=2){const p=r[i],d=(p.x-x)**2+(p.z-z)**2;if(d<(p.w+3)**2)w=Math.max(w,p.y)} return w; }
 let rb=null; export function riverLevel(x,z){ // hızlı ızgara araması
@@ -223,7 +223,7 @@ function initWater(scene0){ const scene=waterRoot; scene0.add(waterRoot); const 
 /* ---------------- Gökyüzü ve ışık ---------------- */
 Object.assign(G,{sunC:{value:new T.Color(1,1,1)},skyC:{value:new T.Color(.2,.4,.8)},hzC:{value:new T.Color(.7,.8,.9)},fogD:{value:.0009},night:{value:0}});
 const sky={}; export const lights=sky;
-function initSky(scene,R){ const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{uSun:{value:G.sun},uSunC:G.sunC,uSky:G.skyC,uHz:G.hzC,uTime:G.time,uN:G.night},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`varying vec3 d;uniform vec3 uSun,uSunC,uSky,uHz;uniform float uTime,uN;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.02+13.;a*=.5;}return s;}
+export function initSky(scene,R){ const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{uSun:{value:G.sun},uSunC:G.sunC,uSky:G.skyC,uHz:G.hzC,uTime:G.time,uN:G.night},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`varying vec3 d;uniform vec3 uSun,uSunC,uSky,uHz;uniform float uTime,uN;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.02+13.;a*=.5;}return s;}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(uHz,uSky,pow(smoothstep(-.02,.75,y),.65));float s=max(dot(v,uSun),0.);c+=uSunC*(pow(s,1400.)*28.+pow(s,60.)*.28+pow(s,7.)*.13);
    if(uN>.05&&y>.02){vec2 q=v.xz/(v.y+.35)*150.;float st=h(floor(q));c+=vec3(.8,.85,1.)*step(.996,st)*smoothstep(.45,.1,length(fract(q)-.5))*uN*smoothstep(.02,.3,y);}
    if(y>.012){vec2 p=v.xz/(v.y+.13)*1.25+uTime*.0035;vec2 sd=normalize(uSun.xz+1e-4)*(.1+.16*(1.-uSun.y));float big=n(p*.55+3.);float cv=mix(.6,.4,big);float b=fb(p*1.35+4.);float f=b+(fb(p*4.7-uTime*.006)-.48)*.34;float k=smoothstep(cv,cv+.13,f);

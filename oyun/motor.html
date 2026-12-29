@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Boz Motor Atölyesi</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="stil.css"><link rel="stylesheet" href="motor/atolye.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body class="at">
+<canvas id="c" aria-label="Sahne"></canvas>
+<div id="load"><h1>Boz Motor</h1><p id="lt">Atölye açılıyor</p><div class="bar"><i id="lb"></i></div></div>
+<header id="ust" hidden><b>Boz Motor</b><button id="kip" class="pri"></button><button id="kay">Sahneyi kaydet</button><button id="dis">Dosyaya aktar</button><button id="ic">Dosyadan aç</button><input type="file" id="dos" accept=".json,application/json" hidden><span id="olc"></span><button id="cik" hidden>Kapat</button></header>
+<aside id="sol" hidden><nav id="sek"></nav><div id="ici"></div></aside>
+<aside id="sag" hidden></aside>
+<div id="bil" hidden></div><div id="toasts"></div>
+<script type="module" src="motor/atolye.js"></script></body></html>

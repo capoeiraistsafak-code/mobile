@@ -1,0 +1,24 @@
+body.at{--w:320px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ust{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgb(26 18 20/.97);z-index:5}
+body.oyna #ust{display:none}
+#ust[hidden],aside[hidden],#bil[hidden]{display:none}
+#ust b{font:500 26px/1 "Grenze Gotisch",serif;margin-right:12px;white-space:nowrap}
+#ust button{min-height:40px;padding:6px 14px;font-size:15px;white-space:nowrap}
+#olc{margin-left:auto;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at aside{position:fixed;top:56px;bottom:0;width:var(--w);background:var(--bg);z-index:4;overflow:hidden;display:flex;flex-direction:column}
+#sol{left:0}#sag{right:0;bottom:auto;max-height:calc(100% - 56px);width:280px;padding:14px;overflow:auto;gap:8px;border-radius:0 0 0 8px}
+#sek{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:0 8px 8px}
+#sek button{min-height:40px;padding:4px;font-size:14px;background:transparent;color:var(--dim);border-radius:6px}#sek .on{background:var(--ink);color:var(--bg)}
+#ici{overflow:auto;padding:0 14px 24px;flex:1;scrollbar-color:#6b5652 transparent}
+.at h3{font:700 16px/1.2 "Alegreya Sans",sans-serif;margin:16px 0 8px;color:var(--ink)}
+.at p{font-size:15px;line-height:1.4;color:var(--dim);margin:6px 0}
+.at .chips button{min-height:36px;font-size:14px;padding:5px 10px}
+.at label.ay{display:grid;grid-template-columns:1fr auto;font-size:15px;align-items:baseline;margin-top:6px}.at label.ay input{grid-column:1/3;height:26px}.at label.ay output{font-variant-numeric:tabular-nums;color:var(--gold)}
+.at select{font:500 15px "Alegreya Sans",sans-serif;background:#150e10;color:var(--ink);border:1px solid #6b5652;border-radius:6px;min-height:38px;padding:0 8px;width:100%}
+.at .cift{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:15px}
+.at .sira{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.at .sira button{flex:1;min-height:38px;font-size:14px;padding:5px 10px}
+#bil{position:fixed;left:var(--w);bottom:0;right:0;padding:8px 16px;background:rgb(26 18 20/.82);color:var(--ink);font-size:15px;pointer-events:none;display:flex;flex-wrap:wrap;gap:6px 16px;z-index:3}
+body.oyna #bil{left:0}
+#dur{position:fixed;top:16px;right:16px;font:500 30px/1 "Grenze Gotisch",serif;text-shadow:0 1px 6px #000;pointer-events:none}
+@media(max-width:1100px){body.at{--w:280px}#olc{display:none}}
