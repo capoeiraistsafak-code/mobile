@@ -3,31 +3,37 @@ PaddleOCR klasörü — Ödev Kontrol'ün ikinci okuyucusu
 
 Ne var?
 - paddle-okuyucu.js : okuyucu (ayrı iş parçacığında çalışır, ekran donmaz).
-- paddle-veri.js    : PaddleOCR'nin PP-OCRv5 mobil kelime tanıyıcısı + ONNX Runtime Web 1.22.0,
+- paddle-veri.js    : PaddleOCR'nin PP-OCRv6 küçük kelime tanıyıcısı + ONNX Runtime Web 1.22.0,
                       sıkıştırılmış olarak (internet gerekmez). hazirla.py ile üretilir.
+- sozluk.js         : Türkçe sözlük (sık kullanılan 60.211 kelime biçimi, 176 KB'lık sıkışık liste).
 - hazirla.py        : paddle-veri.js'i yeniden üretir (geliştirici içindir).
 - LICENSE-paddleocr.txt (Apache-2.0, PaddlePaddle), LICENSE-onnxruntime.txt (MIT, Microsoft).
 
 Nereden geldi?
-- Model: PaddlePaddle'ın resmi PP-OCRv5 mobil tanıyıcısı (çok dilli, Latin alfabesini ve Türkçe
-  harfleri içerir), ONNX biçiminde npm paketi "pdfmarkdown-ppocrv5-models" (Apache-2.0).
+- Model: PaddlePaddle'ın resmi PP-OCRv6 küçük tanıyıcısı (çok dilli, Latin alfabesini ve Türkçe
+  harfleri içerir), ONNX biçiminde npm paketi "@img-text-selection/model-ppocrv6-small" 1.1.0 (Apache-2.0).
+- Sözlük: kelime sıklıkları "wordfreq" 3.1.1 (Robyn Speer) verisinden alındı, CC BY-SA 4.0
+  (https://github.com/rspeer/wordfreq, https://creativecommons.org/licenses/by-sa/4.0/deed.tr).
+  Değişiklik: en sık Türkçe kelimeler seçilip geri okunamayan sıkışık bir listeye (Bloom süzgeci) çevrildi.
 - Çalıştırıcı: npm paketi "onnxruntime-web" 1.22.0 (MIT).
 
 Ne değiştirildi? (hazirla.py ve öncesindeki adım)
-- Çıkış katmanı 18.385 sınıftan (Çince, Japonca, Korece... dahil) 128 sınıfa indirildi:
+- Çıkış katmanı 18.710 sınıftan (Çince, Japonca, Korece... dahil) 128 sınıfa indirildi:
   Latin harfleri (büyük/küçük), Türkçe harfler (ç ğ ı ö ş ü Ç Ö Ş Ü), rakamlar, noktalama ve
   matematik işaretleri (+ - × ÷ = ± √ π ≤ ≥ ...). Bu "alfabe modülü"dür: başka bir alfabe için
-  yalnız bu sınıf listesi değişir. Model 16,5 MB'tan 7,7 MB'a indi, daha hızlı ve daha emin okur.
+  yalnız bu sınıf listesi değişir. Model böylece küçülür, daha emin okur.
 - Dosyadan açılan sayfada (file:// ya da tabletteki content://) çalışsın diye ONNX Runtime'ın
   modül dosyası klasik işçiye uyarlandı.
 
 Türkçe el yazısı eğitimi (Aralık 2026)
 - Hazır model basılı yazı için eğitilmişti; el yazısını zor okuyordu. Gerçek Türkçe el yazısıyla yeniden
-  eğitildi: 40 kişinin yaklaşık 12.200 kelimesi + çizilerek üretilen kelimeler. İ ve Ğ harfleri alfabeye eklendi.
+  eğitildi: 40 kişinin yaklaşık 14.700 kelimesi + çizilerek üretilen 25.400 kelime. İ ve Ğ harfleri alfabeye eklendi.
 - Kelime resminin sağına 24 piksel boş kâğıt eklenir (paddle-okuyucu.js, BOSLUK): son harfler kaçmaz.
-- Ölçüm: eğitimde HİÇ kullanılmayan 8 kişinin 1.563 kelimesi, programın kendisinde, tarayıcıda:
-    tam doğru okunan kelime   : %16 → %59   (büyük/küçük harf ve noktalama sayılmazsa %18 → %63)
-    harf doğruluğu            : %60 → %84
+- Ölçüm: eğitimde HİÇ kullanılmayan 8 kişinin 3.255 kelimesi (tam doğru okunan kelime / harf doğruluğu):
+    önceki okuyucu (PP-OCRv5, eğitilmiş) : %67,0 / %88,4
+    bu okuyucu (PP-OCRv6, eğitilmiş)     : %74,7 / %91,0
+  Aynı kişilerin rastgele 300 kelimesi, programın kendisinde, tarayıcıda:
+    önceki okuyucu : %61,7 / %87,1    bu okuyucu : %74,3 / %90,6    sözlükle birlikte : %80,0 / %91,6
   Bu sınavdaki kelimelerin bir bölümünün kayıtlı metni yanlıştır (satır bölünürken kaymış); gerçek başarı
   biraz daha yüksektir. Çok bitişik ya da çok dağınık yazıda başarı düşer.
 - Kaynak: "Turkish Handwriting Line Dataset", github.com/firatkizilirmakk/turkish-handwriting-dataset
@@ -35,9 +41,15 @@ Türkçe el yazısı eğitimi (Aralık 2026)
 - KULLANIM KOŞULU: Yazılan metinlerin bir bölümü Vikipedi'den (CC BY-SA 4.0), bir bölümü Bilkent Türkçe
   Yazılar derlemindendir (akademik kullanım). Resimler için açık bir lisans yazılmamıştır. Bu programda
   resimler YOKTUR, yalnız eğitilmiş ağırlıklar vardır. Program satılacaksa önce veri sahibinden izin isteyin.
-- Ağırlıklar yarı hassasiyetle (16 bit) saklanır, çalışırken 32 bite açılır: model 7,6 MB yerine 3,9 MB;
-  aynı 1.563 kelimelik sınavda sonuç değişmedi.
+- Ağırlıklar 8 bit saklanır, çalışırken 32 bite açılır: model 12 MB yerine 3,2 MB;
+  aynı 3.255 kelimelik sınavda %74,8 yerine %74,7.
 - Modelin ikinci çıkışı (son katmandan önceki özellikler) kişisel uyarlama içindir (Program/kendi-egitim.js).
+
+Türkçe sözlük
+- Okuyucu bir kelimede kararsızsa olası okumalar arasından sözlükte bulunanı seçer. Öğrenci adları da sözlüğe katılır.
+- El Yazısı ekranındaki "📖 Türkçe sözlük: açık/kapalı" düğmesiyle kapatılır. Düzeltilen okumada
+  harf harf okuma da gösterilir; sözlükle değişen okuma kendiliğinden eğitime alınmaz.
+- Ödev puanlamada BİLEREK kullanılmaz: öğrencinin yanlış yazdığı kelime doğruymuş gibi okunmasın.
 
 Nasıl kullanılıyor? (öğretmen → öğrenci)
 - PaddleOCR "öğretmen"dir: El Yazısı (A4 pencereleri) ve fotoğraflı ödev kontrolünde kelimeleri okur.

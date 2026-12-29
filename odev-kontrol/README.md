@@ -22,7 +22,7 @@ Veriler o bilgisayardaki tarayıcının içinde saklanır. **Ayarlar** sekmesind
 ## İndirmek
 
 - **Bilgisayar için:** Deponun ana klasöründeki `OdevKontrol.zip` dosyasını indirip açın. İçinde `Ödev Kontrol.lnk` kısayolu ve `odev-kontrol` klasörü var.
-- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 24 MB; bilgisayar ZIP'inin içinde yoktur, ayrı dosyadır); ek klasör ve internet gerekmez.
+- **Tablet için:** `odev-kontrol/OdevKontrol.html` dosyasını indirin. Programın tamamı bu tek dosyanın içindedir (yaklaşık 20 MB; bilgisayar ZIP'inin içinde yoktur, ayrı dosyadır); ek klasör ve internet gerekmez.
 
 ## Tablette kullanmak 📱
 
@@ -109,7 +109,7 @@ Ayarlar'daki genel yedek de yapay zekâyı içerir.
 
 ## 🅿️ PaddleOCR (ikinci okuyucu)
 
-Program, kendi yapay zekâsının (TensorFlow) yanında **PaddleOCR**'nin kelime tanıyıcısını da içerir (PP-OCRv5 mobil, Apache-2.0). İnternet gerekmez; ayrı bir iş parçacığında çalışır, ekran donmaz. İlk okumada bir kez kurulur (yaklaşık yarım saniye), sonra bir kelimeyi 30–60 milisaniyede okur.
+Program, kendi yapay zekâsının (TensorFlow) yanında **PaddleOCR**'nin kelime tanıyıcısını da içerir (PP-OCRv6 küçük, Apache-2.0). İnternet gerekmez; ayrı bir iş parçacığında çalışır, ekran donmaz. İlk okumada bir kez kurulur (yaklaşık yarım saniye), sonra bir kelimeyi 30–60 milisaniyede okur.
 
 - Kelimeyi **harflere ayırmadan bütün olarak** okur: bitişik el yazısını ve i/ü/ö noktalarını kendisi çözer.
 - Yalnız **Latin alfabesi** (Türkçe harfler dahil), rakamlar, noktalama ve matematik işaretleri tanınır. Bu sınıf listesi "alfabe modülü"dür; başka bir alfabe sonra eklenebilir.
@@ -117,7 +117,9 @@ Program, kendi yapay zekâsının (TensorFlow) yanında **PaddleOCR**'nin kelime
 - **El Yazısı:** her kelimeyi ikisi de okur, daha emin olanın okuması alınır. Listede "🧠 kendi ağımız: …" yazısı, kendi ağımızın ne okuduğunu gösterir.
 - **Öğretmen olarak:** PaddleOCR'nin emin okuduğu kelimeler, harf sayısına göre ayrılıp kendi ağımıza eğitim örneği olur. Böylece PaddleOCR'nin bilgisi kendi hafif ağımıza aktarılır. Kendi ağımız yeterince öğrendiğinde PaddleOCR klasörü kaldırılabilir; program kendi ağıyla çalışmaya devam eder.
 
-**Türkçe el yazısıyla eğitildi:** okuyucu, gerçek Türkçe el yazılarıyla yeniden eğitildi. Eğitimde hiç kullanılmayan 8 kişinin 1.563 kelimesinde tam doğru okunan kelime **%16'dan %59'a**, harf doğruluğu **%60'tan %84'e** çıktı. Online eğitimin hazır kaynağı da aynı veri kümesidir; bu yüzden online eğitim okuyucudan çok **öğrenciye** yarar. Veri kaynağı ve kullanım koşulu: `PaddleOCR/BENI_OKU.txt`.
+**📖 Türkçe sözlük:** okuyucu kararsız kaldığında sözlükteki kelimeyi seçer; öğrenci adları da sözlüğe katılır. El Yazısı ekranından kapatılabilir. Ödev puanlamada kullanılmaz, öğrencinin yazım hatası olduğu gibi okunur.
+
+**Türkçe el yazısıyla eğitildi:** okuyucu, gerçek Türkçe el yazılarıyla yeniden eğitildi. Eğitimde hiç kullanılmayan 8 kişinin 3.255 kelimesinde önceki okuyucu kelimelerin **%67'sini**, bu okuyucu **%75'ini** tam doğru okur (harf doğruluğu %88 → %91). Türkçe sözlükle birlikte başarı daha da artar (300 kelimelik denemede %74 → %80). Online eğitimin hazır kaynağı da aynı veri kümesidir; bu yüzden online eğitim okuyucudan çok **öğrenciye** yarar. Veri kaynağı ve kullanım koşulu: `PaddleOCR/BENI_OKU.txt`.
 
 Ayrıntılar: `PaddleOCR/BENI_OKU.txt`.
 
@@ -302,7 +304,7 @@ Hesap motorunun adı **YZ Eğitimi** sekmesinin altında yazar. Orada "taklit ed
 
 ## Tek dosyalık sürüm
 
-`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 24 MB; kütüphaneler içinde sıkıştırılmış durur, ilk gerektiğinde açılır). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
+`python3 build.py` komutu, her şeyin içinde olduğu tek bir `OdevKontrol.html` dosyası üretir (yaklaşık 20 MB; kütüphaneler içinde sıkıştırılmış durur, ilk gerektiğinde açılır). Bu dosya tek başına taşınabilir, internetsiz çalışır ve tablette de açılır.
 
 ## Bilinen sınırlar
 
