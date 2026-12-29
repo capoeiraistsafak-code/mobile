@@ -87,7 +87,7 @@
     // ---------- mekân ----------
     async oda(kur) { if (this._gl0) this.golge(); await FZ.HK.yaziTipi(); await this.soz(r => r()); const pr = this.$('#hkPerde'); if (pr.classList.contains('ac')) { pr.classList.remove('ac'); await this._gercek(this.hizli ? 60 : 720); }
       this.isler = this.isler.filter(i => !i.surekli); this.etk.splice(0).forEach(e => e.d.remove()); for (const k in this.kisi) this.kisi[k].a.removeFromParent(); this._bosalt(this.g); this.g.clear(); this.alt(''); this.gorev(''); this.mesaj('');
-      const g = this.g, dekor = new T.Group(); g.add(dekor); this.dekor = dekor; GERCEK.hava('ic'); this.o = kur(g, dekor) || {}; HIZ.duzle(dekor); GERCEK.serp(g); for (const k in this.kisi) { this.kisi[k].a.visible = false; g.add(this.kisi[k].a); }
+      const g = this.g, dekor = new T.Group(); g.add(dekor); this.dekor = dekor; GERCEK.hava('ic'); this.o = kur(g, dekor) || {}; if (FZ.HO && FZ.HO.mekanda()) FZ.YUZEY.giydir(dekor); HIZ.duzle(dekor); GERCEK.serp(g); for (const k in this.kisi) { this.kisi[k].a.visible = false; g.add(this.kisi[k].a); }
       HIZ.golgeYenile(); }
     /** Kurulan mekân derlenince perde açılır */
     async ac() { if (this.sariyor) return; const L = HIZ.derle(this.M.group, cam, HIZ.scene), t = performance.now(); while (!HIZ.hazirMi(L) && performance.now() - t < 1500) await this._gercek(30); HIZ.golgeYenile(); this.$('#hkPerde').classList.add('ac'); await this._gercek(this.hizli ? 30 : 500); }

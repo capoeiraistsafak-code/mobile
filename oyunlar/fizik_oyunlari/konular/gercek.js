@@ -38,6 +38,8 @@ float gerP = .5;
     float kuru = smoothstep( .54, .76, a * .55 + e * .2 + b * .25 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .30, .27, .12 ) * ( .7 + .6 * e ), kuru * .5 );
     #endif
   }
+  #elif defined( GER_KAR )
+  { float n = gerN( vGer * 17. ) * .6 + gerN( vGer * 46. ) * .4; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .86, .91, .97 ), smoothstep( .42, .6, n ) * .9 ); }
   #elif defined( GER_DUVAR )
   { float a = gerN( vGer * .35 ), b = gerN( vec3( vGer.xz * 1.7, vGer.y * .16 ).xzy ), e = gerN( vGer * 1.9 ), y = vGer.y; diffuseColor.rgb *= ( .74 + .42 * a ) * ( .86 + .28 * b ); float yo = smoothstep( 1.9, 0., y - 1.3 * e ) * smoothstep( .3, .7, a * .5 + e * .5 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .62, .82, .42 ), yo * .75 ); }
   #elif !defined( USE_MAP )
@@ -64,10 +66,13 @@ float gerP = .5;
 
   class Gercek extends Motor {
     constructor() { super('gercek', 'hikâye mekânlarının doğal görünüşü: pus, yüzey pürüzü, ot, çakıl, bulut'); this.#sis = new T.FogExp2(0xffffff, .005); }
-    #sis; #bulut = {}; #rt = null; #ot = null; #G = {};
+    #sis; #gok = 'ic'; #bulut = {}; #rt = null; #ot = null; #G = {};
     /** Eski sahne kapanırken pus kalkar: konu anlatımı, laboratuvar ve sorular eskisi gibi kalır */
     sahneOnce() { if (HIZ.scene) HIZ.scene.fog = null; }
-    hava(ad = 'ic') { const [r, d] = PUS[ad] || PUS.ic; this.#sis.color.set(r); this.#sis.density = d; HIZ.scene.fog = this.#sis; }
+    hava(ad = 'ic') { this.#gok = ad; const [r, d] = PUS[ad] || PUS.ic; this.#sis.color.set(r); this.#sis.density = d; HIZ.scene.fog = this.#sis; }
+    get gok() { return this.#gok; }
+    /** Dalına kar tutmuş ağaç: aynı malzemenin karlı kopyası */
+    karli(m) { const q = m.clone(); q.defines = Object.assign({ STANDARD: '' }, m.defines, { GER_KAR: 1 }); return q; }
     zemin(m, cim) { m.defines = Object.assign({ STANDARD: '' }, m.defines, { GER_ZEMIN: 1 }, cim ? { GER_CIM: 1 } : {}); return m; }
 
     /** Taş duvar: yağmur izi, leke ve dipte yosun */
@@ -90,9 +95,9 @@ float gerP = .5;
       if (!L.length) return null; const yk = (D, o) => (D[o] + D[o + 1] / 255) / 255 * 120 - 40;
       return (x, z) => { const i = Math.floor((x - cx + y) / en * n), j = Math.floor((cz + y - z) / en * n); if (i < 1 || j < 1 || i > n - 2 || j > n - 2) return null; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = ((j + b) * n + i + a) * 4; if (B[o + 3] < 9 || B[o + 2] < 128 || Math.abs(yk(A, o) - yk(B, o)) > .012) return null; } return yk(B, (j * n + i) * 4); }; }
 
-    #otGeo() { if (this.#ot) return this.#ot; const P = [], K = [], N = []; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + r(), m = r() * .09, b = .13 + r() * .17, e = .011 + r() * .008, X = Math.cos(a) * m, Z = Math.sin(a) * m, y = .05 + r() * .08, t = a + 1.57, u = .16 + r() * .2; P.push(X - Math.cos(t) * e, -.01, Z - Math.sin(t) * e, X + Math.cos(t) * e, -.01, Z + Math.sin(t) * e, X + Math.cos(a) * y, b, Z + Math.sin(a) * y); K.push(.075, .16, .03, .075, .16, .03, u, u * 1.42, u * .36); for (let j = 0; j < 3; j++) N.push(0, 1, 0); }
+    #otGeo() { if (this.#ot) return this.#ot; const P = [], K = [], N = []; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + r(), m = r() * .09, b = .13 + r() * .17, e = .011 + r() * .008, X = Math.cos(a) * m, Z = Math.sin(a) * m, y = .05 + r() * .08, t = a + 1.57, u = .16 + r() * .2; P.push(X - Math.cos(t) * e, -.01, Z - Math.sin(t) * e, X + Math.cos(t) * e, -.01, Z + Math.sin(t) * e, X + Math.cos(a) * y, b, Z + Math.sin(a) * y); K.push(.06, .13, .025, .06, .13, .025, u * .8, u * 1.2, u * .3); for (let j = 0; j < 3; j++) N.push(0, 1, 0); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); const f = new T.BufferGeometry(), p = [], k = [], n = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, b = a + .75; p.push(0, .2, 0, Math.cos(b) * .032, .205, Math.sin(b) * .032, Math.cos(a) * .032, .205, Math.sin(a) * .032); k.push(.9, .55, .04, 1, 1, .96, 1, 1, .96); n.push(0, 1, 0, 0, 1, 0, 0, 1, 0); } p.push(-.004, 0, 0, .004, 0, 0, 0, .2, 0); k.push(.06, .12, .02, .06, .12, .02, .1, .2, .04); n.push(0, 1, 0, 0, 1, 0, 0, 1, 0); f.setAttribute('position', new T.Float32BufferAttribute(p, 3)); f.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); f.setAttribute('color', new T.Float32BufferAttribute(k, 3));
-      const t = new T.IcosahedronGeometry(1, 0); t.scale(1, .55, .8); return this.#ot = { ot: [g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })], cicek: [f, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })], cakil: [t, new T.MeshStandardMaterial({ color: 0x8f877a, roughness: .95 })] }; }
+      const t = new T.IcosahedronGeometry(1, 0); t.scale(1, .55, .8); /* yaprağın arkası da önü gibi göğe bakarak aydınlanır */ const om = () => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', C.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'gercekOt'; return m; }; return this.#ot = { ot: [g, om()], cicek: [f, om()], cakil: [t, new T.MeshStandardMaterial({ color: 0x8f877a, roughness: .95 })] }; }
     /** Köşenin çevresine ot, papatya, çakıl serper (en: metre) */
     serp(kok, { en = 46, cz = -2, ot = 2000, cicek = 46, cakil = 60 } = {}) { let y; try { HIZ.scene.updateMatrixWorld(true); y = this.#olc(kok, 0, cz, en, 256); } catch (e) { console.warn('GERÇEK serpme:', e); return; } if (!y) return; const D = this.#otGeo(), M = new T.Matrix4(), q = new T.Quaternion(), U = V3(0, 1, 0), c = new T.Color(); let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
       const koy = (k, n, sik, boy) => { const L = []; for (let i = 0; i < n * 5 && L.length < n; i++) { const x = (r() - .5) * en, z = cz + (r() - .5) * en; if (r() > sik(x, z)) continue; const h = y(x, z); if (h === null) continue; L.push([x, h, z]); } if (!L.length) return; const m = new T.InstancedMesh(D[k][0], D[k][1], L.length); L.forEach(([x, h, z], i) => { const b = boy(); m.setMatrixAt(i, M.compose(V3(x, h, z), q.setFromAxisAngle(U, r() * 6.28), V3(b, b * (.7 + r() * .6), b))); const t = .75 + r() * .5; m.setColorAt(i, c.setRGB(t * (.9 + r() * .3), t, t * .9)); }); m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.oynar = m.userData.golgesiz = true; kok.add(m); };
