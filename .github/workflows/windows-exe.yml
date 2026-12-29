@@ -20,9 +20,11 @@ jobs:
       - run: npm run yap
       - name: Klasör sürümünü aç ve oyna
         continue-on-error: true
-        run: mkdir -p t1 && BOZSANCAK_TEST="$(cygpath -w "$PWD/t1")" timeout 180 "cikti/win-unpacked/Boz Sancak.exe"; echo "kod $?"; cat t1/sonuc.json
+        run: |
+          mkdir -p t1 && BOZSANCAK_TEST="$(cygpath -w "$PWD/t1")" timeout 180 "cikti/win-unpacked/Boz Sancak.exe"; echo "kod $?"; cat t1/sonuc.json
       - name: Tek dosyalık exe'yi aç ve oyna
-        run: mkdir -p t2; BOZSANCAK_TEST="$(cygpath -w "$PWD/t2")" timeout 240 ./cikti/BozSancak.exe --use-angle=swiftshader --enable-unsafe-swiftshader; echo "kod $?"; cat t2/sonuc.json; grep -q '"hazir": true' t2/sonuc.json && grep -q '"mod": "play"' t2/sonuc.json
+        run: |
+          mkdir -p t2; BOZSANCAK_TEST="$(cygpath -w "$PWD/t2")" timeout 240 ./cikti/BozSancak.exe --use-angle=swiftshader --enable-unsafe-swiftshader; echo "kod $?"; cat t2/sonuc.json; grep -q '"hazir": true' t2/sonuc.json && grep -q '"mod": "play"' t2/sonuc.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: deneme, path: 'masaustu/t*/*', if-no-files-found: ignore }
