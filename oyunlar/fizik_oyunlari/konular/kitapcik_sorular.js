@@ -392,7 +392,7 @@ S('SEC|Astrofizik ve Kozmoloji',
   ['YILDIZ TARTISI', 'Bir gezegen yıldızının çevresinde 4 AB yarıçaplı yörüngede 4 yılda dolanıyor. Yıldızın kütlesi kaç Güneş kütlesidir?', '«M = a³ / T²»', 'M = 64/16 = __4 Güneş kütlesi__'],
   ['GÖZ KIRPAN YILDIZ', 'Bir gezegen yıldızının önünden geçerken ışık %4 azalıyor. Gezegenin yarıçapı yıldızınkinin kaç katıdır?', 'Azalma, dairelerin alanları oranıdır: «r² / R² = 0,04»', 'r/R = __0,2__']);
 S('SEC|Genel Görelilik ve Kara Delikler',
-  ['YAPAY AĞIRLIK', 'Uzayda hızlanan gemide bırakılan top 1,25 m’yi 0,5 s’de alıyor. Geminin ivmesi kaç m/s²’dir?', 'Eşdeğerlik ilkesi: gemideki kişi bunu yerçekimi gibi hisseder.', '«h = 1/2 · a · t²» → 1,25 = (a · 0,25)/2 → a = __10 m/s²__'],
+  ['YAPAY AĞIRLIK', 'Uzayda hızlanan gemide bırakılan top 5 m’yi 1 s’de alıyor. Geminin ivmesi kaç m/s²’dir?', 'Eşdeğerlik ilkesi: gemideki kişi bunu yerçekimi gibi hisseder.', '«h = 1/2 · a · t²» → 5 = (a · 1²)/2 → a = __10 m/s²__'],
   ['EĞİLEN IŞIK', 'Kara deliğin yakınından geçen ışığın yolu neden bükülür? Işık kara deliğe daha yakın geçerse sapma nasıl değişir?', 'Kütle uzay-zamanı büker; ışık bu eğri uzayda __en kısa yolu__ izler.', 'Yakın geçtikçe eğrilik büyüktür → sapma __artar__; ışık halkasının içine girerse geri çıkamaz.'],
   ['UYDUNUN SAATİ', 'Konum uydusunun saati hızı yüzünden günde 7 µs geri kalıyor, zayıf çekim yüzünden 45 µs ileri gidiyor. Saat her gün kaç µs geri alınmalıdır?', 'İki etki ters yöndedir: «net = çekim etkisi − hız etkisi»', '45 − 7 = __38 µs__'],
   ['DÖNÜLMEZ SINIR', '1 Güneş kütlesinin olay ufku yarıçapı 3 km’dir. 10 Güneş kütleli kara deliğin olay ufku yarıçapı kaç km’dir?', '«R<sub>s</sub> = 2 · G · M / c²» → yarıçap kütleyle doğru orantılıdır.', 'R<sub>s</sub> = 10 · 3 = __30 km__'],
