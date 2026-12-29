@@ -1,5 +1,5 @@
 // Yapı parçaları, şehirler, oyuncunun kurduğu binalar ve çarpışma.
-import * as T from 'three';
+import { KARG, karBag } from '../motor/kar.js'; import * as T from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { REGIONS, CITIES, KIT } from './data.js';
 import { height, tex, rng, G, land, riverLevel, GRT, grtDoku } from './world.js';
@@ -8,18 +8,18 @@ const e1=new T.Euler(),m1=new T.Matrix4(),v1=new T.Vector3();
 export const M={}; export function initMats(){ const mk=(n,o={})=>{const m=new T.MeshStandardMaterial({map:tex('t/'+n+'.webp'),normalMap:tex('t/'+n+'_n.webp',true,false),roughness:.95,vertexColors:true,...o});return yuzey(m,n)}; M.tas=mk('tas',{color:new T.Color(.82,.79,.74)});M.tahta=mk('tahta',{color:new T.Color(1.15,1.05,.95)});M.siva=mk('siva',{color:0xf4ead6});M.saman=mk('saman',{color:0xe8dcc0});M.kiremit=mk('kiremit',{color:0xe8d6cc});M.g=gearMat; M.isik=cam_(); }
 /* Yüzey: Blender'da pişirilen yükseklikle derinlik, dünya konumuna göre leke, yosun, akıntı ve yer kiri */
 const YOS={tas:.8,kiremit:.55,saman:.45,tahta:.3,siva:.25}, DRN={tas:.017,kiremit:.016,saman:.012,tahta:.006,siva:.002};
-export function yuzey(m,n){ const o={value:tex('t/'+n+'_o.webp',true,false)}; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{tO:o,uGrt:{value:grtDoku()},uKab:G.kab,uDoku:G.dokuU,uPbr:G.pbrU,uDer:G.derin,uKar:G.karU,uYer:G.yerU});
+export function yuzey(m,n){ const o={value:tex('t/'+n+'_o.webp',true,false)}; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{tO:o,uGrt:{value:grtDoku()},uKab:G.kab,uDoku:G.dokuU,uPbr:G.pbrU,uDer:G.derin,uYer:G.yerU});karBag(s,G);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp,vWn;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 q=vec4(transformed,1.);vec3 k=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;k=mat3(instanceMatrix)*k;\n#endif\nvWp=(modelMatrix*q).xyz;vWn=mat3(modelMatrix)*k;}');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-   uniform sampler2D tO;uniform float uKab,uDoku,uPbr,uDer,uKar;varying vec3 vWp,vWn;float aoY=1.,puY=.8;vec2 uvY;
-   ${GRT}float nY(vec2 p){return grt(p);}`)
+   uniform sampler2D tO;uniform float uKab,uDoku,uPbr,uDer;varying vec3 vWp,vWn;float aoY=1.,puY=.8;vec2 uvY;
+   ${GRT}${KARG}float nY(vec2 p){return grt(p);}`)
   .replace('#include <map_fragment>',`uvY=vMapUv;float dY=length(vViewPosition);vec2 dxY=dFdx(vMapUv),dyY=dFdy(vMapUv);
    if(uDer>.5&&dY<24.){vec3 N0=normalize(vNormal)*(gl_FrontFacing?1.:-1.),q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),r1=cross(q1,N0),r0=cross(N0,q0);vec3 Tg=r1*dxY.x+r0*dyY.x,Bt=r1*dxY.y+r0*dyY.y;float iv=inversesqrt(max(max(dot(Tg,Tg),dot(Bt,Bt)),1e-12));vec3 V=normalize(vViewPosition);vec2 st=vec2(dot(V,Tg*iv),dot(V,Bt*iv))/(max(dot(V,N0),0.)+.28)*${(DRN[n]||.01).toFixed(4)}*smoothstep(24.,12.,dY)/uDer;float h0=1.;for(int i=0;i<16;i++){if(float(i)>=uDer)break;if(textureGrad(tO,uvY,dxY,dyY).b>=h0)break;uvY-=st;h0-=1./uDer;}}
    vec4 sY=textureGrad(map,uvY,dxY,dyY);vec3 oY=textureGrad(tO,uvY,dxY,dyY).rgb;diffuseColor*=sY;aoY=mix(1.,oY.r,.75);puY=oY.g;
    {vec3 wn=normalize(vWn);float up=wn.y;vec2 a=abs(wn.x)>abs(wn.z)?vWp.zy:vWp.xy;if(abs(up)>.7)a=vWp.xz;float b=nY(a*.31+3.)*.55+nY(a*1.13)*.3+nY(a*4.7)*.15;float ak=nY(vec2(a.x*2.3,a.y*.16))*.65+nY(vec2(a.x*7.1,a.y*.4))*.35;
     diffuseColor.rgb*=mix(1.,.66+.7*b,uDoku);if(abs(up)<.6)diffuseColor.rgb*=1.-uDoku*.42*smoothstep(.52,.85,ak);
-    float gl=dot(diffuseColor.rgb,vec3(.33));float ys=smoothstep(.62,.86,b+up*.16+(1.-oY.b)*.14)*uDoku*${(YOS[n]||.2).toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,(gl+.03)*vec3(.62,.78,.30),ys);
-    float kr=uKar*smoothstep(.35,.8,up+(b-.5)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),kr);puY=mix(puY,.7,kr);}`)
+    float gl=dot(diffuseColor.rgb,vec3(.33));float kO=karOrt(vWp.xz);float ys=(1.-kO)*smoothstep(.62,.86,b+up*.16+(1.-oY.b)*.14)*uDoku*${(YOS[n]||.2).toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,(gl+.03)*vec3(.62,.78,.30),ys);
+    float kr=kO*max(smoothstep(.35,.8,up+(b-.5)*.5),smoothstep(.50,.74,b*.75+oY.b*.25)*.55*step(-.3,up));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),kr);puY=mix(puY,.7,kr);}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,clamp(puY,.35,1.),uPbr);')
   .replace('#include <normal_fragment_maps>','{vec3 mapN=textureGrad(normalMap,uvY,dxY,dyY).xyz*2.-1.;mapN.xy*=normalScale*uKab;normal=normalize(tbn*mapN);}')
   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=aoY;reflectedLight.indirectSpecular*=aoY;') }; m.customProgramCacheKey=()=>'yuzey'+n;return m }

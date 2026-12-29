@@ -60,7 +60,7 @@ export function init(r){ R=r;
     if(!gok&&dist<70.&&gun>.02){vec2 s=vec2(res.y/res.x,1.)*clamp(.035/dist*1.9,1.3/res.y,.012);float e=0.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(s.x,0.):i==1?vec2(-s.x,0.):i==2?vec2(0.,s.y):vec2(s.x*.7,s.y*.7);vec3 r=vp(u+o);e+=smoothstep(.7,2.2,(-r.z)-(-P.z)-dist*.03);}e*=.25;float a=max(dot(wd,sun),0.);col+=sunC*e*(.05+a*a*.55)*ken*gun*(.25+min(dot(col,vec3(.33)),1.));}
     #endif
     #if RAYS>0
-    if(sunOn>.01){vec2 dv=(sunS-u)/float(RAYS);vec2 s=u+dv*n;float a=0.;for(int i=0;i<RAYS;i++){vec2 e=step(vec2(0.),s)*step(s,vec2(1.));a+=step(.99999,texture2D(tD,s).x)*e.x*e.y*(1.-float(i)/float(RAYS)*.78)*min(dot(texture2D(tC,s).rgb,vec3(.5)),1.);s+=dv;}a/=float(RAYS)*.62;float asp=res.x/res.y;float f=smoothstep(1.15,0.,length((sunS-u)*vec2(asp,1.)));col+=sunC*a*f*f*.26*sunOn;}
+    if(sunOn>.01){vec2 dv=(sunS-u)/float(RAYS);vec2 s=u+dv*n;float a=0.;for(int i=0;i<RAYS;i++){vec2 e=step(vec2(0.),s)*step(s,vec2(1.));a+=step(.99999,texture2D(tD,s).x)*e.x*e.y*(1.-float(i)/float(RAYS)*.78)*min(dot(texture2D(tC,s).rgb,vec3(.5)),1.);s+=dv;}a/=float(RAYS)*.62;float asp=res.x/res.y;float f=smoothstep(1.15,0.,length((sunS-u)*vec2(asp,1.)));col+=sunC*a*f*f*.26*sunOn*(gok?1.:mix(.10,1.,smoothstep(3.,70.,dist)));}
     #endif
     gl_FragColor=vec4(max(col,vec3(0.)),dist);}`,{tC:U(null),tD:U(null),tG:U(null),gM:U(new T.Matrix4()),gOn:U(0),nf:U(new T.Vector2()),res:U(new T.Vector2()),iP:U(new T.Matrix4()),iV:U(new T.Matrix4()),mP:U(new T.Matrix4()),mV:U(new T.Matrix4()),cp:U(new T.Vector3()),sun:U(G.sun),sunC:G.sunC,hz:G.hzC,sky:G.skyC,sunS:U(new T.Vector2()),fr:U(0),sunOn:U(1),gun:U(1),mist:U(0),yog:U(0),wet:G.islak,rain:G.yagmur,gy:U(0),time:G.time,lam:U(G.lam),lamC:U(new T.Color(1,.6,.28)),bp:U(BUHAR.map(b=>b.p)),bc:U(BUHAR.map(b=>b.c)),gi:U(0),ken:U(0)}); S.comp.defines={KENAR:0,AO:9,TEMAS:0,ISLAK:0,SIS:0,GI:0,BUHARN:0,RAYS:14,ORT:1};
   // film merceği: yalnızca çok parlak noktalar yatay çizgiye yayılır
@@ -102,11 +102,11 @@ export function init(r){ R=r;
     #endif
     c+=texture2D(tB,u).rgb*bl;
     #if MERCEK>0
-    c+=texture2D(tM,u).rgb*vec3(.32,.55,1.)*mer;{vec2 q=1.-u,d=.5-q;for(int i=0;i<3;i++){vec2 s=q+d*(.35+float(i)*.42);float w=smoothstep(.62,.1,length(s-.5));c+=min(max(texture2D(tG,s).rgb-vec3(1.8),vec3(0.)),vec3(4.))*w*mer*.05*(i==0?vec3(.9,.5,.3):i==1?vec3(.3,.8,.6):vec3(.4,.5,1.));}}
+    c+=texture2D(tM,u).rgb*vec3(.32,.55,1.)*mer;{vec2 q=1.-u,d=.5-q;for(int i=0;i<3;i++){vec2 s=q+d*(.35+float(i)*.42);float w=smoothstep(.62,.1,length(s-.5));c+=min(max(texture2D(tG,s).rgb-vec3(1.8),vec3(0.)),vec3(4.))*w*mer*.016*(i==0?vec3(.9,.5,.3):i==1?vec3(.3,.8,.6):vec3(.4,.5,1.));}}
     #endif
     c*=ex;
     #if FILM>1
-    {float a=max(texture2D(tE,vec2(.5)).r,.004);c*=clamp(pow(.2/a,mix(.42,.16,ng)),.62,1.75);}
+    {float a=max(texture2D(tE,vec2(.5)).r,.004);c*=clamp(pow(.2/a,mix(.46,.16,ng)),.5,1.75);}
     #endif
     #if FILM>0
     c=agx(c*1.62);c=mix(c,c*c*(3.-2.*c),.62);{float L=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(L),c,1.14),0.);}c=mix(c,c*vec3(.84,.95,1.14),ng*.4);
@@ -136,4 +136,4 @@ export function render(scene,camera,waterRoot){ G.frame.value=frame%16;const f3=
   camera.projectionMatrix.copy(P0);camera.projectionMatrixInverse.copy(P0).invert(); const t=S.taa.uniforms;let o=H[hi^1];t.tC.value=C.texture;t.tH.value=H[hi].texture;t.lo.value.set(w,h);t.hi.value.set(W,Ht);t.jit.value.set(-jx*-1,-jy*-1).multiplyScalar(-1);t.iP.value.copy(camera.projectionMatrixInverse);t.iV.value.copy(camera.matrixWorld);t.cp.value.copy(camera.position);t.pPV.value.copy(pPV);t.rst.value=fresh?1:0;const yeni=fresh;fresh=false;if(f3)o=By.fsr3(pass,C.texture,{jx,jy,cam:camera,pPV,taze:yeni,keskin:post.sharp});else{pass(S.taa,o);hi^=1;} if(post.film>1){const n=performance.now(),z=S.goz.uniforms;z.tC.value=C.texture;z.tO.value=E[ei].texture;z.k.value=yeni?1:1-Math.exp(-Math.min(.2,(n-eT)/1000)*1.6);eT=n;ei^=1;pass(S.goz,E[ei])} {const z=S.fin.uniforms;z.pPV.value.copy(pPV);z.iP.value.copy(camera.projectionMatrixInverse);z.iV.value.copy(camera.matrixWorld);z.cp.value.copy(camera.position);z.tE.value=E[ei].texture;z.tZ.value=C.texture} pPV.copy(PV);
   let src=o; if(post.bloom){ const n=post.bloom>1?5:4;for(let i=0;i<n;i++){S.dn.uniforms.tC.value=src.texture;S.dn.uniforms.px.value.set(.5/BL[i].width,.5/BL[i].height);S.dn.uniforms.th.value=i?0:1;pass(S.dn,BL[i]);src=BL[i]} for(let i=n-1;i>0;i--){S.up.uniforms.tC.value=BL[i].texture;S.up.uniforms.px.value.set(1/BL[i].width,1/BL[i].height);pass(S.up,BL[i-1])} }
   if(post.mercek>0){const z=S.mer.uniforms,n=LM[0].width;for(const [s,t,k,h] of [[o,LM[0],1.6,1],[LM[0],LM[1],5,0],[LM[1],LM[0],15,0]]){z.tC.value=s.texture;z.px.value.set(k/n,0);z.th.value=h;pass(S.mer,t)}}
-  if(post.sicak>0)isiKur(camera); const f=S.fin.uniforms;f.od.value.set(post.odak||10,post.odakG||0);f.tM.value=LM[0].texture;f.tG.value=(BL[2]||BL[0]).texture;f.mer.value=post.mercek*1.5;f.tC.value=o.texture;f.tB.value=BL[0].texture;f.px.value.set(1/W,1/Ht);f.sh.value=f3?0:post.sharp;f.bl.value=post.bloom?.16*post.parla:0;f.ex.value=G.expo||1;pass(S.fin,null); R.autoClear=ac;R.shadowMap.autoUpdate=true; }
+  if(post.sicak>0)isiKur(camera); const f=S.fin.uniforms;f.od.value.set(post.odak||10,post.odakG||0);f.tM.value=LM[0].texture;f.tG.value=(BL[2]||BL[0]).texture;f.mer.value=post.mercek*.8;f.tC.value=o.texture;f.tB.value=BL[0].texture;f.px.value.set(1/W,1/Ht);f.sh.value=f3?0:post.sharp;f.bl.value=post.bloom?.16*post.parla:0;f.ex.value=G.expo||1;pass(S.fin,null); R.autoClear=ac;R.shadowMap.autoUpdate=true; }

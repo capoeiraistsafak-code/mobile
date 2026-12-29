@@ -153,3 +153,5 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 .yg span small{color:var(--dim)}#dlg h3{margin:14px 0 6px}
 @media(max-height:640px){#slots{gap:3px 8px;font-size:13px;bottom:10px}#slots .pw{padding:5px 10px}}
 .kimler{margin-bottom:12px}.kimler small{opacity:.75;font-size:13px}.yg.kah>span{color:var(--gold)}
+#create .bol{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 6px}#create .bol button{padding:8px 2px;font-size:15px;min-width:0}#create label.iki{grid-template-columns:1fr 1fr;margin:9px 0 2px}#create label.iki b{grid-column:1/-1;font-weight:500}#create label.iki input{grid-column:1/-1;width:100%}#create label.iki i{font-style:normal;font-size:13px;color:var(--dim)}#create label.iki i:last-child{text-align:right}#create .ras{margin-top:16px}
+#create .bol button.on{background:var(--ink);color:var(--bg)}
