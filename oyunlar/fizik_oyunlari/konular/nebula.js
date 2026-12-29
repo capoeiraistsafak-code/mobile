@@ -208,14 +208,17 @@ static enYakin(r){return TozKaplama.R.reduce((a,b)=>Math.abs(b-r)<Math.abs(a-r)?
 /** r yarıçaplı çerçevenin CSS karşılığı */
 static stil(r){const y=TozKaplama.enYakin(r),h=TozKaplama.#hazir;if(!h.has(y))h.set(y,TozKaplama.#boya(y));return h.get(y)}
 static #boya(r){const k=2,D=TozKaplama.DIS,c=r+D+3,E=2*c+TozKaplama.ORTA,B=E*k,R=rast(31+r),G=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R());
-const say=new Float32Array(B*B),ev=new Float32Array(B*B),ic=D+1.5,w=E-2*ic,rr=Math.max(1,r-1.5),a=w-2*rr,q=Math.PI*rr/2,L=4*(a+q),tane=Math.round(L*7.5);
+const US=new Float64Array(128),say=new Float32Array(B*B),ev=new Float32Array(B*B),ic=D+1.5,w=E-2*ic,rr=Math.max(1,r-1.5),a=w-2*rr,q=Math.PI*rr/2,L=4*(a+q),tane=Math.round(L*7.5);
 const yer=u=>{let i=0;while(u>a+q){u-=a+q;i++}let x,y,nx,ny;if(u<a){x=rr+u;y=0;nx=0;ny=-1}else{const f=(u-a)/rr;nx=Math.sin(f);ny=-Math.cos(f);x=w-rr+nx*rr;y=rr+ny*rr}for(;i--;){[x,y]=[w-y,x];[nx,ny]=[-ny,nx]}return [x,y,nx,ny]};
 for(let i=0;i<tane;i++){const u=R()*L,[x,y,nx,ny]=yer(u),uz=Math.max(-2.4,Math.min(3.6,G()*1.1+.2)),so=Math.exp(-uz*uz/4),b=R(),t=(b<.025?1.5:.5+R()*.45)*(.75+.25*so)*k*.8,p=(b<.05?1:.25+R()*R()*.75)*(.25+.75*so),e=R(),X=(ic+x+nx*uz)*k,Y=(ic+y+ny*uz)*k,m=Math.ceil(t*2.3);
- for(let j=-m;j<=m;j++)for(let l=-m;l<=m;l++){const xx=Math.floor(X)+l,yy=Math.floor(Y)+j;if(xx<0||yy<0||xx>=B||yy>=B)continue;const v=p*Math.exp(-((xx-X+.5)**2+(yy-Y+.5)**2)/(t*t)),n=yy*B+xx;if(v>say[n])ev[n]=e;say[n]=Math.min(1,say[n]+v)}}
-const tv=document.createElement('canvas');tv.width=tv.height=B;const g=tv.getContext('2d'),I=g.createImageData(B,B),h=w/2;
-for(let y=0;y<B;y++)for(let x=0;x<B;x++){const px=(x+.5)/k-ic-h,py=(y+.5)/k-ic-h,dx=Math.abs(px)-h+rr,dy=Math.abs(py)-h+rr,d=Math.hypot(Math.max(dx,0),Math.max(dy,0))+Math.min(Math.max(dx,dy),0)-rr;if(Math.abs(d)>9)continue;const n=y*B+x,s=say[n],e=ev[n],par=Math.min(1,s*1.02+.3*Math.exp(-(((d-.2)/3)**2)));if(par<.01)continue;
+ const X0=Math.floor(X)-m,Y0=Math.floor(Y)-m,M=2*m,t2=t*t;for(let l=0;l<=M;l++){US[l]=Math.exp(-((X0+l-X+.5)**2)/t2);US[l+64]=Math.exp(-((Y0+l-Y+.5)**2)/t2)}
+ for(let j=0;j<=M;j++){const yy=Y0+j;if(yy<0||yy>=B)continue;for(let l=0;l<=M;l++){const xx=X0+l;if(xx<0||xx>=B)continue;const v=p*US[l]*US[j+64],n=yy*B+xx;if(v>say[n])ev[n]=e;say[n]=Math.min(1,say[n]+v)}}}
+const M1=[51,120,199],M2=[128,201,250],S1=[204,128,43],S2=[250,194,107],tv=document.createElement('canvas');tv.width=tv.height=B;const g=tv.getContext('2d'),I=g.createImageData(B,B),h=w/2;
+/* kutunun boş ortası atlanır: çerçeveden 9 birimden uzak noktalar zaten boyanmaz */
+const Q=h-rr+Math.min(0,rr-9)-.01,x0=Math.ceil((h+ic-Q)*k-.5),x1=Math.floor((h+ic+Q)*k-.5);
+for(let y=0;y<B;y++)for(let x=0,orta=Math.abs((y+.5)/k-ic-h)<Q;x<B;x++){if(orta&&x===x0&&x1>x0){x=x1;continue}const px=(x+.5)/k-ic-h,py=(y+.5)/k-ic-h,dx=Math.abs(px)-h+rr,dy=Math.abs(py)-h+rr,d=Math.hypot(Math.max(dx,0),Math.max(dy,0))+Math.min(Math.max(dx,dy),0)-rr;if(Math.abs(d)>9)continue;const n=y*B+x,s=say[n],e=ev[n],par=Math.min(1,s*1.02+.3*Math.exp(-(((d-.2)/3)**2)));if(par<.01)continue;
  /* mavi, sağ üst ve sol alt köşede yoğunlaşır; kenarlarda iki renk karışıktır */
- const kb=px*py<0&&dx>-14&&dy>-14?.82:.3,mavi=e<kb,z=s*(.6+.5*e),o=(y*B+x)*4,A=mavi?[51,120,199]:[204,128,43],C=mavi?[128,201,250]:[250,194,107];for(let i=0;i<3;i++)I.data[o+i]=A[i]+(C[i]-A[i])*Math.min(1,z);I.data[o+3]=par*255}
+ const kb=px*py<0&&dx>-14&&dy>-14?.82:.3,mavi=e<kb,z=s*(.6+.5*e),o=(y*B+x)*4,A=mavi?M1:S1,C=mavi?M2:S2;for(let i=0;i<3;i++)I.data[o+i]=A[i]+(C[i]-A[i])*Math.min(1,z);I.data[o+3]=par*255}
 g.putImageData(I,0,0);const css=`url(${tv.toDataURL()}) ${c*k} / ${c}px / ${D}px round`;tv.width=tv.height=1;return css}}
 
 /** Nebula efektlerinin yöneticisi: açılış (giris) ve sayfa geçişi (gecis) */

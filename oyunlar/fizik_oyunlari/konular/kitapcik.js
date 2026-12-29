@@ -11,6 +11,8 @@
   const SINAV = [['TYT', 'TYT', 'TYT'], ['AYT', 'AYT', 'AYT'], ['UNI', 'Üniversite', 'Universite'], ['SEC', 'Seçmeli', 'Secmeli']], HARF = 'ABCDE';
   const YOK = new Set(['soru_UNI', 'soru_SEC']);   /* bu çiftte soru yok */
   const KAY = () => window.FZ_KITAPCIK, bekle = ms => new Promise(r => setTimeout(r, ms));
+  /** Yazı tipleri ve küçük resimler (3 MB) açılışta değil, ilk PDF istenince okunur; tablet dosyasında yazısı sayfanın içindedir */
+  let kaynakSoz = null; const kaynakGetir = () => KAY() ? Promise.resolve() : kaynakSoz || (kaynakSoz = new Promise((r, x) => { const y = document.getElementById('kitapcikKaynak'), e = document.createElement('script'); if (y.textContent.trim()) { e.textContent = y.textContent; document.head.appendChild(e); y.textContent = ''; return KAY() ? r() : x(new Error('kitapçık kaynağı okunamadı')); } e.src = y.dataset.src; e.onload = () => r(); e.onerror = () => { kaynakSoz = null; x(new Error('kitapçık kaynağı okunamadı')); }; document.head.appendChild(e); }));
   /** Metnin kısa özeti: resmin adı ve şıkların sırası bundan çıkar */
   const ozet = (s, t = 0) => { let a = 0xdeadbeef ^ t, b = 0x41c6ce57 ^ t; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return 4294967296 * (2097151 & b) + (a >>> 0); };
   const karis = (n, id) => { const L = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = ozet(id, i) % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L; };
@@ -138,7 +140,7 @@ sub,sup{font-size:.68em;line-height:0}table{border-collapse:collapse;margin:1.6m
 
   const K_ = FZ.KITAPCIK = { sapma: 0, ozet, konular, konuYaz, resimYok: 0,
     /** Kitapçığı yapar: PDF dosyası (Blob) döner. ilerle(yapılan, toplam); secili: yalnız bu konular (Set) */
-    async yap(tur, s, ilerle = () => 0, secili = null) { const F = (await tipHazirla()).map(f => Object.assign(f, { var: false })), pdf = new Pdf(F), eksik = new Set(), sAd = SINAV.find(x => x[0] === s)[1], bAd = BOLUM.find(x => x[0] === tur)[3], D = konular(tur, s).filter(([k]) => !secili || secili.has(k)), say = D.map(([, L]) => L.reduce((a, M) => a + M.L.length, 0)), uzun = [];
+    async yap(tur, s, ilerle = () => 0, secili = null) { await kaynakGetir(); const F = (await tipHazirla()).map(f => Object.assign(f, { var: false })), pdf = new Pdf(F), eksik = new Set(), sAd = SINAV.find(x => x[0] === s)[1], bAd = BOLUM.find(x => x[0] === tur)[3], D = konular(tur, s).filter(([k]) => !secili || secili.has(k)), say = D.map(([, L]) => L.reduce((a, M) => a + M.L.length, 0)), uzun = [];
       K_.sapma = 0; K_.resimYok = 0; const cer = document.createElement('iframe'); cer.setAttribute('aria-hidden', 'true'); cer.style.cssText = 'position:fixed;left:-20000px;top:0;width:900px;height:1200px;border:0;opacity:0;pointer-events:none'; document.body.appendChild(cer); HIZ.mola = true;   /* 3D çizim bekler: iş on kat hızlanır */
       try { const d = cer.contentDocument, W = cer.contentWindow; d.open(); d.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>${CSS}</style></head><body></body></html>`); d.close();
         for (const f of F) { const y = new W.FontFace(f.ad, f.tt.buffer.slice(0), { weight: String(f.k) }); d.fonts.add(y); await y.load(); }
