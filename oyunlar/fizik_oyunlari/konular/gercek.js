@@ -72,7 +72,7 @@ float gerP = .5;
     hava(ad = 'ic') { this.#gok = ad; const [r, d] = PUS[ad] || PUS.ic; this.#sis.color.set(r); this.#sis.density = d; HIZ.scene.fog = this.#sis; }
     get gok() { return this.#gok; }
     /** Dalına kar tutmuş ağaç: aynı malzemenin karlı kopyası */
-    karli(m) { const q = m.clone(); q.defines = Object.assign({ STANDARD: '' }, m.defines, { GER_KAR: 1 }); return q; }
+    karli(m) { const q = m.clone(); q.defines = Object.assign({ STANDARD: '' }, m.defines, { GER_KAR: 1 }); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; return q; }
     zemin(m, cim) { m.defines = Object.assign({ STANDARD: '' }, m.defines, { GER_ZEMIN: 1 }, cim ? { GER_CIM: 1 } : {}); return m; }
 
     /** Taş duvar: yağmur izi, leke ve dipte yosun */

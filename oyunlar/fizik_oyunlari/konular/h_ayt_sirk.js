@@ -108,6 +108,6 @@
   HO.ekle('AYT', 'Tork ve Denge', { kod: 'tork', ad: 'Teneke ve Yıldız Sirki', ikon: '🎪', kisiler, esya: 'Kurtarılan gösteri', parcaAd: 'Kurtarılan gösteriler', parcalar: ['palyaçolar', 'trapez', 'ana direk', 'ip cambazı', 'altın zil', 'sancak direği'], cocuk: [['Melis', 0x65278f, { sac: 0x91592c, bicim: 'iki', etek: 0xb45309, toka: 0xef4444 }, '#d8b4fe'], ['Doruk', 0xeab308, { ten: 1, sac: 0x2c1c14, bicim: 'duz' }, '#fde047']],
     ozet: 'Fırtına Yıldız Sirki’nin bütün dengesini bozdu! Seyirciler yerinde bekliyor; bu akşamki gala yapılamazsa seksen yıllık sirk kapanacak. Palyaçoları, akrobatları ve ip cambazını dengeleyin, dev direği ayakta tutun, sirki kurtarın.',
     mekan: { koseler: KOSE, kur: (P, D, { i }) => SK.kur(P, D, { i }), giris: [-22, 27, 0], ara: [[[-22, 13], [-22, 8]], [[-22, 8.2], [0, 8.2]], [[0, 8.2], [8.75, 8.2]], [[8.75, 8.2], [22, 8.2]], [[22, 8.2], [39, 8.2]], [[34, 10], [24, 17], [22, 23], [22, 29]]],
-      genis: i => i === 0 ? [[-15, 5.5, 47], [-21, 6, 10]] : i === 5 ? [[34, 7, 60], [22, 6.5, 20]] : [[KOSE[i][0] + (i === 4 ? -5 : 3), 6.4, 14.5], [KOSE[i][0] - (i === 4 ? 3 : 1), 4.4, -6]] },
+      genis: i => i === 0 ? [[-15, 5.5, 47], [-21, 6, 10]] : i === 5 ? [[34, 7, 60], [22, 6.5, 20]] : [[KOSE[i][0] + (i === 4 ? -5 : 3), 4.9, 14], [KOSE[i][0] - (i === 4 ? 3 : 1), 4.4, -6]] },
     bolumler: [b1, b2, b3, b4, b5, b6], son: ['🎪 Yıldız Sirki kurtuldu!', 'Işıklar yanıyor, orkestra çalıyor, çadır alkıştan inliyor. Altı gösteri de dengede; afişin en üstünde <b>denge ustası Teneke</b> yazıyor.'] });
 })();
