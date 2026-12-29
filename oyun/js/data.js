@@ -48,6 +48,9 @@ export const UNITS = {
   alfa_kurt:U('Alfa kurt','wolf',210,31,7,6.2,2.2,0.95,6,{gear:3,w:'claw',size:1.18}),
   kaplan:  U('Kaplan savaşçı','tiger',105,21,3,5.8,2.0,0.95,4,{gear:1,w:'sword',up:'kaplan_golge'}),
   kaplan_golge:U('Gölge kaplan','tiger',190,34,7,6.4,2.1,0.85,7,{gear:3,w:'sword',size:1.1}),
+  gardiyan:U('Konvoy gardiyanı','human',105,15,7,4.4,2.1,1.2,3,{gear:3,w:'sword',sh:1}),
+  haydut:  U('Haydut','human',62,10,2,4.4,1.9,1.2,2,{gear:1,w:'axe',up:'mizrakci'}),
+  haydut_okcu:U('Haydut okçu','human',50,10,1,4.4,28,2.3,2,{gear:1,w:'bow',up:'okcu'}),
   iskelet: U('İskelet savaşçı','skeleton',55,12,2,3.8,2.0,1.3,2,{gear:0,w:'sword',sh:1}),
   trol:    U('Mağara trolü','troll',340,42,6,3.0,3.2,2.1,7,{gear:0,w:'club',size:1.6}),
   minotor: U('Minotor','minotaur',260,36,7,4.4,3.0,1.6,7,{gear:2,w:'axe',size:1.35}),
@@ -88,9 +91,14 @@ export const REGIONS = [
   { id:'col', n:'Güneş Çölü', x:.4,y:.36, g:0xc7a266,g2:0xd8b87a, tree:.04, h:7, fog:0xe0caa0, race:'human', foes:['akrep','iskelet','minotor'], tier:2, good:'tuz' },
   { id:'gok', n:'Işık Yaylası', x:.22,y:-.82, g:0x9aa87a,g2:0xc4c09a, tree:.3, h:15, fog:0xe6e2d2, race:'angel', foes:['melek','bas_melek','iblis','wyvern'], tier:4, good:'nur' },
 ];
+// yenebilen mallar: ucuzdan pahalıya, askerler bu sırayla yer
+export const YEMEK = ['tahil','mantar','et','sarap','bal'];
+// savaşta ayrı emir alan birlikler
+export const BIRLIK = { piyade:'Piyade', okcu:'Okçu', yaratik:'Yaratık' };
+export const DIZILIS = { sira:['Sıra','Yan yana düzenli dururlar.'], duvar:['Kalkan duvarı','Omuz omuza verip kalkan kaldırırlar, yerlerini bırakmazlar.'], daginik:['Dağınık','Aralıklı dururlar, alan hasarından az etkilenirler.'] };
 export const GOODS = {
   tahil:['Tahıl',8], sarap:['Şarap',22], iksir:['İksir otu',48], demir:['Demir',30], mantar:['Mantar',12], kukurt:['Kükürt',55],
-  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90],
+  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90], et:['Kurutulmuş et',18],
 };
 const NAMES = {
   ova:['Yurtkale','Altınbaşak','Taşköprü','Güneyhisar'], tepe:['Fındıkoyuk','Ballıtepe','Derindere'], elf:['Gümüşdal','Ayışığı','Yaprakhan'],

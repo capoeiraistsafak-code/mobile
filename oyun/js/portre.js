@@ -1,0 +1,10 @@
+// Grup ekranındaki asker portresi: seçilen askeri ayrı küçük bir sahnede çizer.
+import * as T from 'three'; import { Actor } from './actors.js';
+let sc=null,cam,rt,buf,im,act=null,ad='',don=0,bek=0; const GEN=300,YUK=400;
+function kur(){ sc=new T.Scene();cam=new T.PerspectiveCamera(30,GEN/YUK,.1,60);sc.add(new T.HemisphereLight(0xcfd8e4,0x4a3830,1.5));const l=new T.DirectionalLight(0xffe2bc,3.6);l.position.set(2.2,3.5,3);sc.add(l);const k=new T.DirectionalLight(0x8fb8d8,2.2);k.position.set(-3,2.2,-2.6);sc.add(k);rt=new T.WebGLRenderTarget(GEN,YUK,{samples:4});buf=new Uint8Array(GEN*YUK*4);im=new ImageData(GEN,YUK) }
+// doğrusal renkten ekran rengine: yumuşak omuzlu
+const EGRI=new Uint8ClampedArray(256);for(let i=0;i<256;i++){const x=i/255;EGRI[i]=255*Math.pow(x*(1+x*.12),1/2.2)}
+export function portreCiz(R,cv,{anahtar,opt},dt){ if(!sc)kur(); if(anahtar!==ad){act?.dispose();if(act)sc.remove(act.obj);act=new Actor(opt);act.combat=false;sc.add(act.obj);ad=anahtar;don=.5;bek=0} don+=dt*.5;act.obj.rotation.y=Math.sin(don)*.75; if(act.built){act.setLod(0);act.update(Math.min(dt,.05))} bek-=dt;if(bek>0||!act.built)return;bek=.04;
+  const b=act.kutu??=(()=>{const cr=act.t.cr,H=(act.t.H||1.8)*act.size;return{H:cr?H*1.05:H*1.04,w:cr?H*1.5:0}})(),y=b.H*.5+(act.fly?act.fly*.0:0),d=Math.max(b.H*.56,b.w*.62)/Math.tan(15*Math.PI/180); cam.position.set(0,y+b.H*.12,d);cam.lookAt(0,y,0);
+  const o=R.getRenderTarget(),sh=R.shadowMap.enabled,ac=R.autoClear,c=new T.Color(),a=R.getClearAlpha();R.getClearColor(c); R.shadowMap.autoUpdate=false;R.setRenderTarget(rt);R.setClearColor(0,0);R.autoClear=true;R.clear();R.render(sc,cam);R.readRenderTargetPixels(rt,0,0,GEN,YUK,buf);R.setRenderTarget(o);R.setClearColor(c,a);R.autoClear=ac;R.shadowMap.autoUpdate=true;R.shadowMap.enabled=sh;
+  const D=im.data;for(let j=0;j<YUK;j++){let p=(YUK-1-j)*GEN*4,q=j*GEN*4;for(let i=0;i<GEN;i++,p+=4,q+=4){D[q]=EGRI[buf[p]];D[q+1]=EGRI[buf[p+1]];D[q+2]=EGRI[buf[p+2]];D[q+3]=buf[p+3]}} if(cv.width!==GEN){cv.width=GEN;cv.height=YUK} cv.getContext('2d').putImageData(im,0,0) }

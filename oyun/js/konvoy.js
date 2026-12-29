@@ -1,0 +1,38 @@
+// Konvoy: atlar, arabalar, yük görünümü, yağma hasarı.
+import * as T from 'three';
+import * as C from './core.js'; import * as B from './build.js'; import * as W from './world.js'; import { Actor } from './actors.js'; import * as F from './fx.js';
+import { Kervan, ARALIK } from '../motor/kervan.js';
+export const K=new Kervan(); export const arabalar=[]; let kok=null,geo=null; const CAN=260, hyp=Math.hypot;
+export function init(scene){ kok=new T.Group();scene.add(kok) }
+/* ---- Model ---- */
+const AH=[.62,.52,.44],KOYU=[.42,.34,.28],BEZ={c:0xb7a888},CUV={c:0x9a8259},DEM={c:0x3c3a38,m:.8};
+function teker(r){ return B.parcaGeo(p=>{ p.add('g',new T.TorusGeometry(r,.045,6,22),{ry:Math.PI/2,c:{c:0x5a3f28}}).add('g',new T.TorusGeometry(r+.03,.022,4,22),{ry:Math.PI/2,c:DEM}); for(let i=0;i<5;i++)p.add('g',new T.BoxGeometry(.05,r*2,.05),{rx:i*Math.PI/5,c:{c:0x6a4b30}}); p.add('g',new T.CylinderGeometry(.09,.09,.2,10),{rz:Math.PI/2,c:{c:0x4a3322}}) }).g }
+function govde(){ return B.parcaGeo(p=>{ const b=(w,h,d,x,y,z,o={})=>p.b('tahta',w,h,d,x,y,z,{c:AH,...o}); for(let i=0;i<6;i++)b(.235,.05,2.9,-.62+i*.248,.86,0,{c:i%2?AH:[.55,.46,.39]});
+  for(const s of [1,-1]){ for(let k=0;k<3;k++)b(.045,.17,2.95,s*(.78+k*.035),.9+k*.19,0,{rz:-s*.18}); for(const z of [-1.3,-.45,.45,1.3])b(.07,.66,.08,s*.86,.84,z,{rz:-s*.18,c:KOYU}); b(.1,.12,2.8,s*.45,.74,0,{c:KOYU}); b(.06,.07,2.5,s*.4,.92,2.55,{rx:-.045,c:KOYU}); }
+  for(const z of [-1.45,1.45])for(let k=0;k<3;k++)b(1.5+k*.07,.17,.045,0,.9+k*.19,z); b(1.5,.05,.36,0,1.46,1.25,{c:KOYU}); for(const z of [-.95,.95])b(1.75,.1,.12,0,z>0?.46:.58,z,{c:KOYU}); b(.12,.3,.12,0,.5,.95,{c:KOYU}); b(.14,.14,.14,0,.62,-.95,{c:KOYU}); b(1,.07,.07,0,.92,1.62,{c:KOYU}) }) }
+function yuk(n,k){ return B.parcaGeo(p=>{ const cuv=(x,y,z,r=0)=>p.add('g',new T.SphereGeometry(.3,10,7).scale(1,.78,1.35),{x,y:y+.2,z,ry:r,c:CUV}).add('g',new T.ConeGeometry(.1,.16,7),{x,y:y+.46,z,c:CUV}),san=(x,y,z)=>{const s=.48;p.b('tahta',s,s,s,x,y,z,{c:[.7,.6,.5]});for(const q of [0,s-.06])p.b('tahta',s+.04,.06,s+.04,x,y+q,z,{c:KOYU})},fic=(x,y,z)=>{p.c('tahta',.21,.25,.3,x,y,z,{c:[.6,.45,.34]});p.c('tahta',.25,.21,.3,x,y+.3,z,{c:[.6,.45,.34]});for(const q of [.1,.44])p.add('g',new T.TorusGeometry(.24,.014,4,16),{x,y:y+q,z,rx:Math.PI/2,c:DEM})};
+  const Y=[[-.4,-1],[.35,-1.05],[-.4,-.3],[.38,-.38],[-.38,.4],[.4,.35],[0,.95]]; Y.slice(0,Math.ceil(Y.length*Math.min(1,n*1.6))).forEach(([x,z],i)=>[cuv,san,fic][(i*2+k)%3](x,.91,z,i*.7)); if(n>.65)for(const [x,z] of [[-.1,-.7],[.1,.1]])cuv(x,1.36,z,x*5) }) }
+function tente(){ return B.parcaGeo(p=>{ p.add('g',new T.CylinderGeometry(.92,.92,2.5,18,6,true,0,Math.PI).scale(1,1,1.12),{rz:Math.PI/2,ry:Math.PI/2,x:0,y:1.45,z:-.12,c:BEZ}); for(const z of [-1.3,-.5,.3,1.08])p.add('g',new T.TorusGeometry(.95,.02,5,16,Math.PI).scale(1,1.12,1),{y:1.45,z,c:{c:0x5a4128}}) }) }
+function kosum(){ return B.parcaGeo(p=>{ const d={c:0x2e1c12}; p.add('g',new T.TorusGeometry(.3,.045,6,18).scale(.82,1.15,1),{y:1.27,z:.52,rx:-.35,c:d}); p.add('g',new T.TorusGeometry(.31,.022,5,18).scale(.92,1.03,1),{y:1.14,z:.05,c:d}); for(const s of [1,-1])p.b('g',.02,.05,1.7,s*.28,1.1,-.35,{c:d}); p.b('g',.36,.09,.34,0,1.42,.05,{c:{c:0x5a2a20}}) }) }
+const ag=(o,g)=>{ for(const k in g){const m=k.replace('+',''),x=new T.Mesh(g[k],B.M[m]);x.castShadow=x.receiveShadow=true;o.add(x)} return o };
+function kur(a,i){ geo??={g:govde(),t1:teker(.5),t2:teker(.62),te:tente(),ko:kosum()}; const o=new T.Group();o.rotation.order='YXZ';ag(o,geo.g); const te=[]; for(const [r,z,g] of [[.53,.95,geo.t1],[.65,-.95,geo.t2]])for(const s of [1,-1]){const m=new T.Mesh(g,B.M.g);m.position.set(s*.98,r,z);m.castShadow=true;o.add(m);te.push([m,r])} const q={ref:a,o,te,yukM:new T.Group(),tente:i%3!==2?ag(new T.Group(),geo.te):null,yk:-1,x:0,y:0,z:0,r:1.25,aci:0,sal:0,k:i%3,barT:0}; o.add(q.yukM);if(q.tente)o.add(q.tente);
+  q.at=new Actor({body:'horse',size:1.04+(a.id%5)*.015,tint:[0xffffff,0x8a7a70,0xd8c8b8,0x5a4c48,0xffe0c0][a.id%5]});q.kos=ag(new T.Group(),geo.ko);q.at.obj.add(q.kos);q.at.obj.rotation.order='YXZ';kok.add(o,q.at.obj); return q }
+function sil(q){ kok.remove(q.o,q.at.obj);q.at.dispose();q.yok=true }
+export function temizle(){ for(const q of arabalar)sil(q);arabalar.length=0;K.hazir=false }
+export function diz(h){ K.diz(h.x,h.z,h.yaw,7);for(const q of arabalar)q.yeni=1 }
+/* ---- Her kare ---- */
+const V=new T.Vector3(),yer=(o,p,on,ark,ses)=>{ const s=Math.sin(p.yaw),c=Math.cos(p.yaw),g=(x,z)=>B.ground(x,z,(o.position.y||0)+1.2),a=g(p.x+s*on,p.z+c*on),b=g(p.x-s*ark,p.z-c*ark); return{y:(a*ark+b*on)/(on+ark),rx:-Math.atan2(a-b,on+ark)} };
+export function guncelle(dt,S,h,cam,{bekle,dur}){ const L=S.konvoy.a; for(let i=arabalar.length-1;i>=0;i--)if(!L.includes(arabalar[i].ref)){sil(arabalar[i]);arabalar.splice(i,1)} L.forEach((a,i)=>{if(!arabalar.some(q=>q.ref===a)){const q=kur(a,i);q.yeni=1;arabalar.push(q)}}); if(!arabalar.length){K.hazir=false;return} arabalar.sort((a,b)=>L.indexOf(a.ref)-L.indexOf(b.ref));
+  const M=h.H,u=hyp(h.x-K.x,h.z-K.z); if(!K.hazir||(u>95&&!bekle)){diz(h)} if(!dur)K.adim(dt,h,{bekle,ayakta:M.kip==='yer'||M.kip==='kay'||M.kip==='takla',carp:p=>{const q={x:p.x,y:arabalar[0].y||h.y,z:p.z};B.collide(q,.85);p.x=q.x;p.z=q.z}});
+  const dolu=Math.min(1,C.cargo(S)/Math.max(1,C.cargoCap(S)))*1.12; arabalar.forEach((q,i)=>{ const P=K.araba(i),{at,govde:g}=P,ud=hyp(g.x-cam.position.x,g.z-cam.position.z),ox=q.x,oz=q.z; q.x=g.x;q.z=g.z;q.yaw=g.yaw;q.ax=at.x;q.az=at.z; const vis=ud<420;q.o.visible=q.at.obj.visible=vis; if(q.barT>0)q.barT-=dt; if(!vis)return;
+    if(q.yeni){q.o.position.y=q.at.obj.position.y=W.height(g.x,g.z)+.5;q.yeni=0} const e=yer(q.o,g,1,1),f=yer(q.at.obj,at,.45,.6),k=Math.min(1,dt*9); q.o.position.set(g.x,q.o.position.y+(e.y-q.o.position.y)*k,g.z);q.o.rotation.set(q.o.rotation.x+(e.rx-q.o.rotation.x)*k,g.yaw,Math.sin(q.aci*1.7)*.012*Math.min(1,K.v)); q.y=q.o.position.y; q.at.obj.position.set(at.x,q.at.obj.position.y+(f.y-q.at.obj.position.y)*k,at.z);q.at.obj.rotation.x+=(f.rx-q.at.obj.rotation.x)*k;q.at.obj.rotation.y=at.yaw;
+    const d=Math.min(1,hyp(q.x-ox,q.z-oz));q.aci+=d;for(const [m,r] of q.te)m.rotation.x+=d/r; q.at.spd+=(K.v*.8-q.at.spd)*Math.min(1,dt*6);q.at.setLod(ud<14?0:ud<50?1:2);q.at.update(dt); if(K.v>3&&ud<30&&Math.random()<dt*4)F.dust(g.x,q.y,g.z,1);
+    const yk=dolu<=0?0:Math.min(3,Math.ceil(dolu*3)); if(yk!==q.yk){q.yk=yk;q.yukM.clear();if(yk)ag(q.yukM,(geo['y'+yk+q.k]??=yuk(yk/3,q.k)))} });
+  // araba ve atların içinden geçilmez
+  }
+export function it(e,r=.36){ for(const q of arabalar){ if(Math.abs(q.x-e.x)>5||Math.abs(q.z-e.z)>5||Math.abs(q.y-e.y)>2.2)continue; const s=Math.sin(q.yaw),c=Math.cos(q.yaw); let dx=e.x-q.x,dz=e.z-q.z,u=dx*c-dz*s,v=dx*s+dz*c; const w=1.12+r,l=1.6+r; if(Math.abs(u)<w&&Math.abs(v)<l){ if(w-Math.abs(u)<l-Math.abs(v))u=Math.sign(u||1)*w;else v=Math.sign(v||1)*l; e.x=q.x+u*c+v*s;e.z=q.z-u*s+v*c } for(const g of [.55,-.45]){const x=q.ax+Math.sin(q.at.obj.rotation.y)*g,z=q.az+Math.cos(q.at.obj.rotation.y)*g;dx=e.x-x;dz=e.z-z;const d=hyp(dx,dz)||.01,R=.42+r;if(d<R){e.x=x+dx/d*R;e.z=z+dz/d*R}} } }
+export const yakin=(x,z,r)=>{ let b=null,bd=r;for(const q of arabalar){const d=hyp(q.x-x,q.z-z);if(d<bd){bd=d;b=q}} return b };
+// gardiyanın yürüdüğü yer: arabanın yanı
+export const yani=(j)=>{ const q=arabalar[Math.min(arabalar.length-1,j>>1)];if(!q)return null;const s=j%2?1:-1,o=1.95;return{x:q.x+Math.cos(q.yaw)*o*s,z:q.z-Math.sin(q.yaw)*o*s,yaw:q.yaw,q} };
+// true: araba parçalandı
+export function vur(q,dmg){ q.ref.can-=dmg*.6/CAN;q.barT=6;F.puff(q.x,q.y+1,q.z,{n:7,c:0x8a6a48,s:.08,g:-9,sp:2}); if(q.ref.can<=0){F.dust(q.x,q.y+.5,q.z,26);F.puff(q.x,q.y+1,q.z,{n:30,c:0x7a5a3c,s:.16,g:-9,sp:4});return true} return false }

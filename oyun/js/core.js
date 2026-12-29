@@ -1,5 +1,5 @@
 // Saf oyun kuralları: çizim yok, tarayıcı yok. S = kayda giren düz JSON durum.
-import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD, KIT, RES, BASE_CITIES, IKSIR } from './data.js';
+import { RACES, UNITS, MATS, SLOTS, WEAPONS, QUAL, REGIONS, GOODS, CITIES, BUILD, KIT, RES, BASE_CITIES, IKSIR, YEMEK, BIRLIK, DIZILIS } from './data.js';
 export const VERSION = 3; const ESKI_SEHIR=37; // 2. sürümde hazır şehir sayısı
 let rnd = Math.random;
 export const setRandom = f => { rnd = f; };
@@ -16,7 +16,7 @@ export function newGame({ name='Kahraman', race='human', gender='m', skin=0, hai
     lvl:1, xp:0, pts:0, attr:{str:r.str,agi:r.agi,vit:r.vit,lead:r.lead}, hp:1,
     gold:150, jelly:1, day:1, t:0, x:CITIES[0].x, y:CITIES[0].y+.012,
     gear:{ body:{s:'body',t:0,q:0}, weapon:{s:'weapon',t:0,q:0,k:race==='orc'?'axe':'sword'}, bow:{s:'bow',t:0,q:0} },
-    bag:[], goods:{}, army:[], nid:1, cities:{}, prices:{}, stats:{kill:0,recruit:0,win:0}, look, res:{odun:20,tas:10,demir:0}, build:[], bid:1, founded:[], cut:[], px:null, pz:null, tod:.36, lair:{} };
+    bag:[], goods:{}, army:[], nid:1, cities:{}, prices:{}, stats:{kill:0,recruit:0,win:0}, look, res:{odun:20,tas:10,demir:0}, build:[], bid:1, founded:[], cut:[], px:null, pz:null, tod:.36, lair:{}, konvoy:{a:[],g:[]}, birlik:{}, dizi:{} };
   addUnit(S,'koylu'); addUnit(S,'koylu'); addUnit(S,'okcu');
   S.cities[0]=newCity(); S.cities[0].b.kisla=1;
   for (const c of CITIES) S.prices[c.id]=rollPrices(c);
@@ -85,19 +85,60 @@ export function battleReward(S,kills,win) { let xp=0,gold=0; const items=[],good
   gold=Math.round(gold); xp=Math.round(xp); S.gold+=gold; S.jelly+=jelly; for(const g in goods) S.goods[g]=(S.goods[g]||0)+goods[g];
   for(const i of items) if(S.bag.length<CANTA) S.bag.push(i);
   S.stats.kill+=kills.length; if(win) S.stats.win++; const levels=gainXp(S,xp); return {xp,gold,items,goods,jelly,iksir,levels}; }
-export function defeat(S) { const lost=Math.round(S.gold*.25); S.gold-=lost; S.hp=.35; const own=Object.keys(S.cities).map(Number);
+export function defeat(S) { const lost=Math.round(S.gold*.25); S.gold-=lost; S.hp=.35; let yag=0; if(S.konvoy.a.length) for(const g in S.goods){ const m=Math.ceil(S.goods[g]*.3); S.goods[g]-=m; yag+=m; if(!S.goods[g]) delete S.goods[g]; } const own=Object.keys(S.cities).map(Number);
   let b=null,bd=1e9; for(const id of (own.length?own:[0])){ const c=CITIES[id],d=(c.x-S.x)**2+(c.y-S.y)**2; if(d<bd){bd=d;b=c;} }
-  S.x=b.x; S.y=b.y+.012; return {lost,city:b.n,id:b.id}; }
+  S.x=b.x; S.y=b.y+.012; return {lost,yag,city:b.n,id:b.id}; }
 /* ---- Ticaret ---- */
 export function rollPrices(c) { const o={}, g=REGIONS[c.reg].good; let h=c.id*7.13; for(const k in GOODS){ h=(h*1.7+3.1)%10; o[k]=k===g?.55:.8+h/10*.75; } return o; }
 export const price = (S,cid,g) => Math.max(1,Math.round(GOODS[g][1]*S.prices[cid][g]));
 export const sellPrice = (S,cid,g) => Math.max(1,Math.floor(price(S,cid,g)*(S.race==='hobbit'?.97:.88)));
 export const cargo = S => Object.values(S.goods).reduce((a,b)=>a+b,0);
-export const cargoCap = S => 20+S.lvl*4;
-export function buyGood(S,cid,g,n=1) { let k=0; while(k<n&&cargo(S)<cargoCap(S)&&S.gold>=price(S,cid,g)){ S.gold-=price(S,cid,g); S.goods[g]=(S.goods[g]||0)+1; S.prices[cid][g]*=1.025; k++; }
+export const cargoCap = S => 20+S.lvl*4+(S.konvoy?.a.length||0)*ARABA_YUK;
+export function buyGood(S,cid,g,n=1) { let k=0; while(k<n&&cargo(S)<cargoCap(S)&&S.gold>=price(S,cid,g)){ S.gold-=price(S,cid,g); S.goods[g]=(S.goods[g]||0)+1; S.prices[cid][g]*=1.01; k++; }
   return k?ok(`${k} ${GOODS[g][0]} aldın.`):no(cargo(S)>=cargoCap(S)?'Yükün dolu.':'Altının yetmiyor.'); }
-export function sellGood(S,cid,g,n=1) { let k=0,t=0; while(k<n&&(S.goods[g]||0)>0){ const p=sellPrice(S,cid,g); S.gold+=p; t+=p; S.goods[g]--; S.prices[cid][g]*=.975; k++; }
+export function sellGood(S,cid,g,n=1) { let k=0,t=0; while(k<n&&(S.goods[g]||0)>0){ const p=sellPrice(S,cid,g); S.gold+=p; t+=p; S.goods[g]--; S.prices[cid][g]*=.99; k++; }
   if(!S.goods[g]) delete S.goods[g]; return k?ok(`${t} altın kazandın.`):no('Satacak malın yok.'); }
+// gezdiğin şehirler arasında bu malın en pahalı alındığı yer
+export function enIyiSatis(S,g,cid) { let b=null,bp=0; for(const id of new Set([...(S.seen||[]),...Object.keys(S.cities).map(Number)])){ if(id===cid||!CITIES[id]||!S.prices[id]) continue; const p=sellPrice(S,id,g); if(p>bp){bp=p;b=id;} } return b===null?null:{id:b,p:bp}; }
+/* ---- Yemek: 1 porsiyon can çubuğunun yarısını doldurur ---- */
+export const PORSIYON=.5, YEMEK_FIYAT=10;
+export const yemek = S => YEMEK.reduce((a,k)=>a+(S.goods[k]||0),0);
+export const yemekPlan = (S,n) => { const v=Math.min(n,yemek(S)); return {n,v,al:n-v,altin:(n-v)*YEMEK_FIYAT}; };
+const acik = u => Math.max(0,Math.ceil((1-(u.hp??1))/PORSIYON-.02));
+function ye(S,n) { const p=yemekPlan(S,n); if(S.gold<p.altin) return no(`Çantandaki yemek yetmiyor. Eksik ${p.al} porsiyon ${p.altin} altın tutuyor, sende ${Math.floor(S.gold)} altın var.`);
+  let k=p.v; for(const g of YEMEK){ const m=Math.min(k,S.goods[g]||0); if(m){ S.goods[g]-=m; k-=m; if(!S.goods[g]) delete S.goods[g]; } } S.gold-=p.altin; return ok(p.al?`${p.v} porsiyon çantandan yendi, ${p.al} porsiyon ${p.altin} altına alındı.`:`${p.n} porsiyon yemek yendi.`,p); }
+const besi = S => [...S.army,...(S.konvoy?.g||[])];
+export const yemekIhtiyac = L => L.reduce((a,u)=>a+acik(u),0);
+export function besle(S,ids) { const L=besi(S).filter(u=>ids.includes(u.id)&&acik(u)); if(!L.length) return no('Bu askerlerin canı zaten dolu.'); const r=ye(S,yemekIhtiyac(L)); if(r.ok) for(const u of L) u.hp=1; return r; }
+export const ziyafetPorsiyon = S => 1+besi(S).reduce((a,u)=>a+Math.max(1,acik(u)),0);
+export function ziyafet(S) { if(!besi(S).length) return no('Ziyafet verecek askerin yok.'); const r=ye(S,ziyafetPorsiyon(S)); if(!r.ok) return r; for(const u of besi(S)) u.hp=1; S.hp=1; return {...r,msg:'Ziyafet verildi, herkesin canı doldu! '+r.msg}; }
+// zamanla azar azar iyileşme. k: saniyede dolan oran. Savaşa dönebilecek hâle gelen varsa true
+export const YARALI=.2;
+export function iyiles(L,k) { let d=false; for(const u of L) if(u.hp<1){ const o=u.hp; u.hp=Math.min(1,u.hp+k); if(o<YARALI&&u.hp>=YARALI) d=true; } return d; }
+/* ---- Konvoy ---- */
+export const ARABA_EN=10, ARABA_YUK=30, GARDIYAN_FIYAT=70;
+export const arabaFiyat = S => 220+S.konvoy.a.length*60;
+export const gardiyanEn = S => S.konvoy.a.length*2;
+export function arabaAl(S) { if(S.konvoy.a.length>=ARABA_EN) return no(`Konvoyda en çok ${ARABA_EN} araba olur.`); const p=arabaFiyat(S); if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; S.konvoy.a.push({id:S.nid++,can:1}); return ok(`At arabası konvoya katıldı (${S.konvoy.a.length}/${ARABA_EN}). Yük sınırın ${cargoCap(S)} oldu.`); }
+export function arabaSat(S) { const a=S.konvoy.a; if(!a.length) return no('Araban yok.'); if(cargo(S)>cargoCap(S)-ARABA_YUK) return no('Önce yükünü azalt, mallar kalan arabalara sığmıyor.'); const q=a.pop(), p=Math.round((220+a.length*60)*.5*q.can); S.gold+=p; return ok(`At arabası ${p} altına satıldı.`); }
+export const onarFiyat = S => Math.round(S.konvoy.a.reduce((t,a)=>t+(1-a.can),0)*90);
+export function onar(S) { const p=onarFiyat(S); if(!p) return no('Arabalar sağlam.'); if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; for(const a of S.konvoy.a) a.can=1; return ok('Bütün arabalar onarıldı.'); }
+export function gardiyanAl(S) { if(!S.konvoy.a.length) return no('Önce bir at arabası almalısın.'); if(S.konvoy.g.length>=gardiyanEn(S)) return no('Her arabaya en çok 2 gardiyan düşer.'); if(S.gold<GARDIYAN_FIYAT) return no('Altının yetmiyor.'); S.gold-=GARDIYAN_FIYAT; S.konvoy.g.push({id:S.nid++,u:'gardiyan',lv:Math.max(1,Math.round(S.lvl*.6)),xp:0,hp:1}); return ok(`Gardiyan konvoya katıldı (${S.konvoy.g.length}/${gardiyanEn(S)}).`); }
+// parçalanan araba: sığmayan mallar yağmalanır
+export function arabaKaybi(S,id) { const a=S.konvoy.a,i=a.findIndex(q=>q.id===id); if(i<0) return null; a.splice(i,1); const kayip={}; let f=cargo(S)-cargoCap(S); while(f-->0){ const k=Object.keys(S.goods).sort((x,y)=>S.goods[y]-S.goods[x])[0]; S.goods[k]--; if(!S.goods[k]) delete S.goods[k]; kayip[k]=(kayip[k]||0)+1; } return kayip; }
+export function haydutlar(S) { const n=clamp(Math.round((2.5+S.lvl*.6+cargo(S)/35)*R(.8,1.25)),3,24); return Array.from({length:n},(_,i)=>({u:i%3===2?'haydut_okcu':'haydut',lv:Math.max(1,Math.round(S.lvl*R(.4,.9))),hp:1})); }
+export const konvoyDeger = S => Object.entries(S.goods).reduce((a,[g,n])=>a+GOODS[g][1]*n,0);
+/* ---- Grup ekranı: aynı türden askerler tek satır ---- */
+export const birlikOf = (S,u) => BIRLIK[S.birlik?.[u]]?S.birlik[u]:UNITS[u].w==='bow'?'okcu':RACES[UNITS[u].b]||UNITS[u].w?'piyade':'yaratik';
+export const dizilis = (S,b) => DIZILIS[S.dizi?.[b]]?S.dizi[b]:'sira';
+export function yiginlar(L) { const m=new Map(); for(const u of L){ let y=m.get(u.u); if(!y) m.set(u.u,y={u:u.u,L:[],n:0,yar:0,haz:0,lv:0,hp:0}); y.L.push(u); y.n++; y.hp+=u.hp; y.lv+=u.lv; if(u.hp<YARALI) y.yar++; if(UNITS[u.u].up&&u.lv>=4) y.haz++; } return [...m.values()].map(y=>({...y,hp:y.hp/y.n,lv:Math.round(y.lv/y.n)})); }
+export function tasi(S,u,d) { const y=yiginlar(S.army),i=y.findIndex(q=>q.u===u),j=i+d; if(i<0||j<0||j>=y.length) return false; const [q]=y.splice(i,1); y.splice(j,0,q); S.army=y.flatMap(q=>q.L); return true; }
+export function terfiHepsi(S,u,n=99) { const L=S.army.filter(q=>q.u===u&&q.lv>=4).sort((a,b)=>b.lv-a.lv); if(!UNITS[u]?.up) return no('Bu asker terfi edemez.'); if(!L.length) return no('Terfi için asker 4. level olmalı.'); let k=0; for(const q of L){ if(k>=n||!promote(S,q.id).ok) break; k++; } return k?ok(`${k} asker ${UNITS[UNITS[u].up].n} oldu!`):no('Altının yetmiyor.'); }
+const zayif = (L,u,n) => L.filter(q=>q.u===u).sort((a,b)=>unitPower(a)*(.5+a.hp)-unitPower(b)*(.5+b.hp)).slice(0,n);
+export function birak(S,u,n=1) { const L=zayif(S.army,u,n); if(!L.length) return no('Asker yok.'); S.army=S.army.filter(q=>!L.includes(q)); return ok(`${L.length} ${UNITS[u].n} gruptan ayrıldı.`); }
+const aktar = (L,f,s) => { let k=0,r; for(const q of L){ r=f(q.id); if(!r.ok) break; k++; } return k?ok(`${k} asker ${s}`):r||no('Asker yok.'); };
+export const storeN = (S,cid,u,n) => aktar(S.army.filter(q=>q.u===u).sort((a,b)=>a.hp-b.hp).slice(0,n),id=>store(S,cid,id),'şehre yerleşti.');
+export const takeN = (S,cid,u,n) => aktar((S.cities[cid]?.gar||[]).filter(q=>q.u===u).sort((a,b)=>b.hp-a.hp||b.lv-a.lv).slice(0,n),id=>take(S,cid,id),'orduna katıldı.');
 /* ---- Şehir ---- */
 export const cityPrice = (S,cid) => { const c=CITIES[cid]; return Math.round((900+c.tier*900)*(c.big?1.6:1)*(1+Object.keys(S.cities).length*.12)/50)*50; };
 export function buyCity(S,cid) { if(S.cities[cid]) return no('Bu şehir zaten senin.'); const p=cityPrice(S,cid); if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; S.cities[cid]=newCity(); return ok(`${CITIES[cid].n} artık senin!`); }
@@ -152,11 +193,11 @@ export function removeBuild(S,id) { const i=S.build.findIndex(b=>b.id===id), b=S
   for(const [r,n] of Object.entries(KIT[b.k][2])){ const g=Math.floor(n*.6); r==='altin'?S.gold+=g:S.res[r]+=g; } return ok(KIT[b.k][0]+' yıkıldı, malzemenin çoğu geri alındı.'); }
 export function production(S) { const o={odun:0,tas:0,demir:0,tahil:0}; for(const b of S.build){ if(b.k==='oduncu') o.odun+=14; else if(b.k==='tasocagi'){ o.tas+=12; o.demir+=2; } else if(b.k==='ciftlik') o.tahil+=6; } return o; }
 /* ---- Gün geçişi ---- */
-export const wages = S => Math.round(S.army.reduce((a,u)=>a+.6+UNITS[u.u].pow*.45,0)+Object.values(S.cities).reduce((a,c)=>a+c.gar.reduce((q,u)=>q+UNITS[u.u].pow*.1,0),0));
+export const wages = S => Math.round([...S.army,...(S.konvoy?.g||[])].reduce((a,u)=>a+.6+UNITS[u.u].pow*.45,0)+Object.values(S.cities).reduce((a,c)=>a+c.gar.reduce((q,u)=>q+UNITS[u.u].pow*.1,0),0));
 export const income = S => Object.entries(S.cities).reduce((a,[id,c])=>a+22+CITIES[id].tier*8+c.b.pazar*26+(c.ev||0)*9,0);
 export function nextDay(S) { S.day++; const log=[]; const pr=production(S); for(const k in pr){ if(k==='tahil') S.goods.tahil=(S.goods.tahil||0)+Math.min(pr[k],Math.max(0,cargoCap(S)-cargo(S))); else S.res[k]+=pr[k]; } if(S.day%6===0) S.cut=S.cut.slice(Math.floor(S.cut.length/2)); const i=income(S),w=wages(S); S.gold+=i-w;
   if(S.gold<0){ S.gold=0; const u=S.army.length?S.army.splice(S.army.reduce((m,x,k,a)=>unitPower(x)<unitPower(a[m])?k:m,0),1)[0]:null; log.push(u?`Maaş ödenemedi: ${UNITS[u.u].n} ordudan ayrıldı.`:'Altının bitti.'); }
-  S.hp=Math.min(1,S.hp+.3); for(const u of S.army) u.hp=Math.min(1,u.hp+.25);
+  S.hp=Math.min(1,S.hp+.3); iyiles([...S.army,...S.konvoy.g],.25);
   for(const id in S.cities){ const c=S.cities[id]; for(const u of c.gar) u.hp=Math.min(1,u.hp+.5); c.pool=Math.min(3+c.b.kisla*3,c.pool+.5+c.b.kisla);
     if(c.hive?.queen){ const r=hiveRate(c),h=c.hive; h.honey=Math.min(60,h.honey+r.honey); if(c.gar.length<garCap(c)) h.prog+=r.bee;
       while(h.prog>=1&&c.gar.length<garCap(c)){ h.prog--; h.born++; const f=rnd()<.8; c.gar.push({id:S.nid++,u:f?'ari':'ari_erkek',lv:Math.max(1,Math.floor(h.queen.lv*.7)),xp:0,hp:1}); log.push(`${CITIES[id].n}: kovandan yeni ${f?'dişi':'erkek'} arı çıktı!`); } } }
@@ -174,6 +215,6 @@ export function load(txt) { try{ const S=typeof txt==='string'?JSON.parse(txt):s
   // eski kayıt: sonradan eklenen hazır şehirler, oyuncunun kurduğu şehirlerin numarasını kaydırır
   if(!(S.v>=3)){ const k=BASE_CITIES-ESKI_SEHIR,kay=o=>{ if(!o||typeof o!=='object')return o; const r=Array.isArray(o)?[]:{}; for(const i in o) r[+i>=ESKI_SEHIR?+i+k:i]=o[i]; return r }; S.cities=kay(S.cities); S.prices=kay(S.prices); S.shops=kay(S.shops); if(Array.isArray(S.seen)) S.seen=S.seen.map(i=>i>=ESKI_SEHIR?i+k:i); }
   const f=Array.isArray(S.founded)?S.founded.filter(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&REGIONS[q.reg]):[]; const d=newGame({race:S.race}); S.founded=f; f.forEach(restoreCity); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
-  S.army=S.army.filter(u=>u&&UNITS[u.u]); for(const n of ['gold','x','y','hp','day','xp','jelly','pts']) if(!Number.isFinite(S[n])) S[n]=d[n];
+  S.army=S.army.filter(u=>u&&UNITS[u.u]); { const k=S.konvoy; S.konvoy={a:(Array.isArray(k.a)?k.a:[]).filter(a=>a&&a.can>0).slice(0,ARABA_EN),g:(Array.isArray(k.g)?k.g:[]).filter(u=>u&&UNITS[u.u])}; } for(const n of ['gold','x','y','hp','day','xp','jelly','pts']) if(!Number.isFinite(S[n])) S[n]=d[n];
   for(const id in S.cities){ if(!CITIES[id]){delete S.cities[id];continue;} const c=S.cities[id],e=newCity(); c.b={...e.b,...c.b}; c.gar=(c.gar||[]).filter(u=>UNITS[u.u]); c.pool??=3; }
   for(const c of CITIES) S.prices[c.id]={...rollPrices(c),...S.prices[c.id]}; for(const g in S.goods) if(!GOODS[g]) delete S.goods[g]; S.build=S.build.filter(b=>b&&KIT[b.k]&&Number.isFinite(b.x)&&Number.isFinite(b.z)); for(const r of ['odun','tas','demir']) if(!Number.isFinite(S.res[r])) S.res[r]=0; S.v=VERSION; return S; }catch{ return null; } }
