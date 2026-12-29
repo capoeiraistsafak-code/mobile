@@ -39,8 +39,8 @@ for v in ten.data.vertices:
 bvh = BVHTree.FromPolygons([v.co for v in ten.data.vertices], [p.vertices for p in ten.data.polygons])
 # çarpışma için deliksiz, tek kabuk beden
 tek(ten); _m = ten.modifiers.new('r', 'REMESH'); _m.mode = 'VOXEL'; _m.voxel_size = .009 * s; kat = bpy.data.objects.new('kat', bpy.data.meshes.new_from_object(ten.evaluated_get(C.evaluated_depsgraph_get()))); C.collection.objects.link(kat); ten.modifiers.clear(); ten.hide_set(True)
-def kabuk(bm):  # içeride kalan kabukları at
-    bm.verts.ensure_lookup_table(); gor, en = set(), []
+def kabuk(bm, oran=1):  # içeride kalan kabukları at (oran<1: en büyüğün o kadarı olan parçalar da kalır)
+    bm.verts.ensure_lookup_table(); gor, en, PR = set(), [], []
     for v in bm.verts:
         if v in gor: continue
         st, L = [v], []; gor.add(v)
@@ -49,8 +49,8 @@ def kabuk(bm):  # içeride kalan kabukları at
             for e in q.link_edges:
                 w = e.other_vert(q)
                 if w not in gor: gor.add(w); st.append(w)
-        if len(L) > len(en): en = L
-    en = set(en); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in en], context='VERTS')
+        PR.append(L)
+    e0 = max(len(q) for q in PR); en = {v for q in PR if len(q) >= e0 * oran for v in q}; bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in en], context='VERTS')
 _b = bmesh.new(); _b.from_mesh(kat.data); kabuk(_b); bmesh.ops.recalc_face_normals(_b, faces=_b.faces); print('kabuk', len(_b.faces), round(_b.calc_volume(signed=True), 4)); _b.to_mesh(kat.data); _b.free()
 kbvh = BVHTree.FromPolygons([v.co for v in kat.data.vertices], [p.vertices for p in kat.data.polygons])
 
@@ -64,7 +64,7 @@ def kalip(pay, kes, ic=0, vox=.0125):
     tek(o); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox * s; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .6; m.iterations = 9
     me2 = bpy.data.meshes.new_from_object(o.evaluated_get(C.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me2
     bm = bmesh.new(); bm.from_mesh(me2); bmesh.ops.delete(bm, geom=[f for f in bm.faces if kes(f.calc_center_median())], context='FACES')
-    kabuk(bm); return o, bm
+    kabuk(bm, .25); return o, bm
 def kenarlar(bm):
     E = [e for e in bm.edges if e.is_boundary]; gor, L = set(), []
     for e in E:
@@ -199,7 +199,10 @@ def pay(p):
 kes = lambda p: p.z < HP.z - .035 * s or yaka(p) or kolda(p) > SON or p.z > NK.z + .075 * s
 PACA = BOT - .035 if BOT else bil + .055 * s
 # pantolon: çizmenin içine girer, dizde ve bilekte toplanır
-o, bm = kalip(lambda p: (.013 + .012 * max(0, min(1, (HP.z - p.z) / .3))) * s, lambda p: p.z > BEL + .03 * s or p.z < PACA or abs(p.x) > .32 * s, ic=.011 * s, vox=.011); duzle(bm)
+o, bm = kalip(lambda p: (.013 + .012 * max(0, min(1, (HP.z - p.z) / .3))) * s, lambda p: p.z > BEL + .03 * s or p.z < PACA or abs(p.x) > .32 * s, ic=.011 * s, vox=.011)
+_x = [v.co.x for v in bm.verts]
+if abs(max(_x) + min(_x)) > .03: bmesh.ops.symmetrize(bm, input=bm.verts[:] + bm.edges[:] + bm.faces[:], direction='-X' if -min(_x) > max(_x) else 'X', dist=.002); print('eksik bacak aynalandı')  # yeniden örme bir bacağı düşürürse
+duzle(bm)
 u = simule(o, bm, lambda p: 1 if p.z > BEL - .0 else (max(0, 1 - max(0, p.z - BOT) / (.03 * s)) if BOT else max(0, 1 - abs(p.z - bil - .08 * s) / (.03 * s)) * .5), tut=lambda p: p.z > BEL + .012 * s, bolluk=-.13); PANT = u; PB = BVHTree.FromPolygons([v.co for v in u.data.vertices], [q.vertices for q in u.data.polygons]); u.modifiers.new('k', 'COLLISION'); u.collision.thickness_outer = .005; u.collision.cloth_friction = 6
 
 mer = Vector((0, HP.y, 0))

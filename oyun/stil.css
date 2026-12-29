@@ -116,3 +116,16 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 .gsd{display:flex;align-items:center;gap:8px;flex:none}.gsd button{width:44px;min-height:44px;padding:0;font-size:22px;line-height:1}.gsd button:disabled{opacity:.3;cursor:default}.gsd output{width:62px;font-weight:700;font-size:15px}
 .gsb{display:flex;gap:3px}.gsb i{width:9px;height:18px;background:#ffffff1f;border-radius:2px}.gsb i.d{background:var(--acc)}
 @media(max-width:620px){.gs{flex-wrap:wrap}}
+/* Macera: iş listesi, odaklanma yazıları, sinema kamerası, kule simgesi */
+#quest small{display:block;margin-top:5px;padding-top:5px;border-top:1px solid #6b565266;font-size:14px;color:var(--dim)}
+.od{position:absolute;left:0;top:0;padding:2px 8px;border-radius:4px;background:#1a1214c9;font-size:14px;font-weight:700;white-space:nowrap;border-bottom:2px solid var(--gold)}
+.od[data-k=d]{border-color:#d2402f}.od[data-k=k]{border-color:#9aa4a8}.od[data-k=s]{border-color:var(--acc)}
+.odakli #c{filter:saturate(.55) contrast(1.06)}
+#fotob{display:none}
+.foto #hud>*:not(#fotob){visibility:hidden}
+.foto #fotob{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:92vw;background:#1a1214c9;border-radius:6px;padding:9px 18px;font-size:15px;transition:opacity .8s}
+.foto #fotob.sol{opacity:0}
+.flas #c{filter:brightness(2.4)}
+#map .ku{min-width:16px;min-height:16px;width:16px;height:16px;padding:0;font-size:0;border-radius:2px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid var(--gold);background:#1a1214e6}
+#map .ku.own{background:var(--gold);border-color:#1a1214}
+#siege.bilgi{top:62px;background:#1a1214c9;font-weight:500}

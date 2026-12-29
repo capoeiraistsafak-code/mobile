@@ -23,8 +23,10 @@ export const OZELLIK = [
   { b: 'dunya', id: 'orman', ad: 'Orman altı bitkileri', terim: 'Procedural Foliage', en: 0, hazir: [1, 2, 3, 4], ne: 'Çiçek, ot, çalı ve çakıl, bölgenin kurallarına göre kendiliğinden yetişir.' },
   { b: 'dunya', id: 'sarp', ad: 'Sarp kaya ayrıntısı', terim: 'Ridged Fractal Terrain', en: 0, hazir: [1, 2, 3, 4], ne: 'Dağ ve yamaçlarda sırt, yarık ve kaya katmanları belirir.' },
   { b: 'dunya', id: 'oda', ad: 'Camların arkasındaki odalar', terim: 'Procedural City', en: 0, hazir: [0, 2, 3, 4], ne: 'Evlerin penceresinden içerideki oda, eşya ve ışık görünür.' },
+  { b: 'dunya', id: 'kumas', ad: 'Dalgalanan kumaşlar', terim: 'Cloth Simulation', en: 0, hazir: [1, 2, 3, 4], ne: 'Sancaklar ve yelkendeki flama rüzgârda gerçek kumaş gibi kıvrılır.' },
   { b: 'etki', id: 'ates', ad: 'Ateş ve duman', terim: 'Particle Simulation', en: 0, hazir: [1, 2, 3, 4], ne: 'Alev dil dil yanar, duman kıvrılarak yükselir.' },
   { b: 'etki', id: 'buhar', ad: 'Büyü ve ejderha buharı', terim: 'Ray-marched Vapor', en: 0, hazir: [0, 2, 3, 4], ne: 'Nara, büyü, kanat ve ejderha nefesi çevresinde hacimli buhar oluşur.' },
+  { b: 'etki', id: 'derinlik', ad: 'Alan derinliği', terim: 'Depth of Field', en: 0, hazir: [1, 2, 3, 4], ne: 'Fotoğraf makinesi gibi: odaktaki kişi net, arka plan bulanık. Sinema kamerasında, karakter yaratmada ve yay gererken.' },
   { b: 'etki', id: 'film', ad: 'Film görüntüsü', terim: 'Blender', en: 0, hazir: [1, 2, 3, 4], ne: 'Blender programındaki film renkleri ve göz alışması. Ultra düzeyde hareket bulanıklığı.' },
   { b: 'etki', id: 'mercek', ad: 'Film kamerası merceği', terim: 'Anamorphic Lens', en: 0, hazir: [0, 1, 2, 3], ne: 'Güneş ve ateşte film kameralarındaki yatay ışık çizgileri.' },
 ];
@@ -53,7 +55,7 @@ export function cevir(s) {
     orman: T(s.orman, 0, .35, .7, 1, 1.6), sarp: T(s.sarp, 0, .35, .65, 1, 1.25), oda: s.oda, ates: T(s.ates, .4, .7, 1, 1.5, 2.2), alev: s.ates > 1 ? 1 : 0, buhar: T(s.buhar, 0, 4, 6, 9, 14), mercek: T(s.mercek, 0, .3, .55, .8, 1.15),
     ssr: s.yansima > 0 ? 1 : 0, islak: T(s.yansima, 0, 8, 12, 18, 28),
     par: T(s.parcacik, 0, .25, .5, 1, 1.6), sis: T(s.sis, 0, 4, 7, 11, 18),
-    film: s.film, bulanik: s.film > 3 ? 7 : 0,
+    film: s.film, bulanik: s.film > 3 ? 7 : 0, derinlik: T(s.derinlik, 0, 12, 20, 32, 48),
   };
 }
 /** Ayar ekranı: düğmelerde data-g="özellik:düzey". Motor ve oyun aynı işlevi kullanır. */
