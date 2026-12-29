@@ -29,6 +29,11 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p t1 && BOZSANCAK_TEST="$(cygpath -w "$PWD/t1")" timeout 180 "${{ matrix.cikti }}/win-unpacked/${{ matrix.ad }}.exe"; echo "kod $?"; cat t1/sonuc.json
+      - name: Direct3D takılma ölçümü
+        if: matrix.urun == 'oyun'
+        continue-on-error: true
+        run: |
+          mkdir -p t3; BOZSANCAK_OLC=1 BOZSANCAK_TEST="$(cygpath -w "$PWD/t3")" timeout 460 "${{ matrix.cikti }}/win-unpacked/${{ matrix.ad }}.exe" --use-angle=d3d11-warp; echo "kod $?"; cat t3/olcum.json
       - name: Tek dosyalık exe'yi aç ve dene
         run: |
           mkdir -p t2; BOZSANCAK_TEST="$(cygpath -w "$PWD/t2")" timeout 240 ./${{ matrix.cikti }}/${{ matrix.exe }}.exe --use-angle=swiftshader --enable-unsafe-swiftshader; echo "kod $?"; cat t2/sonuc.json; grep -q '"hazir": true' t2/sonuc.json && grep -q '"hata": \[\]' t2/sonuc.json

@@ -22,7 +22,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
     w.on('unresponsive', () => { if (TEST || bek) return; bek = setTimeout(() => { bek = null; yaz('Oyun 20 saniye yanıt vermedi'); w.webContents.forcefullyCrashRenderer() }, 20000) }); w.on('responsive', () => { clearTimeout(bek); bek = null });
     ipcMain.on('cik', () => app.quit()); ipcMain.on('tam', () => w.setFullScreen(!w.isFullScreen()));
     w.loadURL('oyun://yerel/' + U.sayfa);
-    if (TEST) require('./test.cjs')(w, app, TEST);
+    if (TEST) require(process.env.BOZSANCAK_OLC ? './olc.cjs' : './test.cjs')(w, app, TEST);
   });
   app.on('window-all-closed', () => app.quit());
 }
