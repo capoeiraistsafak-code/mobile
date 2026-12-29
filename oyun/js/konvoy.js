@@ -32,7 +32,7 @@ export function guncelle(dt,S,h,cam,{bekle,dur,g:girdi}){ const L=S.konvoy.a; fo
     const d=Math.min(1,hyp(q.x-ox,q.z-oz));q.aci+=d;for(const [m,r] of q.te)m.rotation.x+=d/r; q.at.spd+=(K.v*.8-q.at.spd)*Math.min(1,dt*6);q.at.setLod(ud<14?0:ud<50?1:2);q.at.update(dt); if(K.v>3&&ud<30&&Math.random()<dt*4)F.dust(g.x,q.y,g.z,1);
     const yk=dolu<=0?0:Math.min(3,Math.ceil(dolu*3)); if(yk!==q.yk){q.yk=yk;q.yukM.clear();if(yk)ag(q.yukM,(geo['y'+yk+q.k]??=yuk(yk/3,q.k)))} });
   const b=arabalar[0]; oturak(b); if(ben){ h.x=OT.x;h.z=OT.z;h.y=OT.y;h.yaw=b.yaw;h.v=K.v;h.vx=Math.sin(b.yaw)*K.v;h.vz=Math.cos(b.yaw)*K.v;h.kx=h.kz=0;h.air=0;h.swim=false;Object.assign(h.H,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:0,vy:0,vz:0});otur(h.act,b);S.px=h.x;S.pz=h.z }
-  if(kul&&!ben){ if(sof?.id!==kul.id){sofSil();sof={id:kul.id,act:new Actor(unitActor(kul.u,kul.id*.137%1))};kok.add(sof.act.obj)} const d=hyp(b.x-cam.position.x,b.z-cam.position.z);sof.act.obj.visible=d<240;if(d<240){otur(sof.act,b);sof.act.setLod(d<14?0:d<45?1:2);sof.act.update(dt)} }else sofSil();
+  if(kul&&!ben){ if(sof?.id!==kul.id){sofSil();sof={id:kul.id,act:new Actor(unitActor(kul.u,kul.id*.137%1,kul.lv,kul.kah))};kok.add(sof.act.obj)} const d=hyp(b.x-cam.position.x,b.z-cam.position.z);sof.act.obj.visible=d<240;if(d<240){otur(sof.act,b);sof.act.setLod(d<14?0:d<45?1:2);sof.act.update(dt)} }else sofSil();
   }
 const OT=new T.Vector3(),oturak=b=>OT.set(0,1.5,1.2).applyEuler(b.o.rotation).add(b.o.position);
 function otur(a,b){ a.H=null;a.over='ride';a.spd=0;a.obj.position.copy(OT);a.obj.position.y+=.1-(a.t?.hip||1)*a.size*.93;a.obj.rotation.order='YXZ';a.obj.rotation.set(b.o.rotation.x*.7,b.yaw,b.o.rotation.z) }

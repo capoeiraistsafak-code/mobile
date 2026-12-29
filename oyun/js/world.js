@@ -140,7 +140,7 @@ function updateTerrain(cam,force){ const need=new Set();let built=0;const px=cam
 /* ---------------- Ağaçlar, kayalar ---------------- */
 const TILE=192, SPEC=['oak','pine','aspen','ash','bush','dead','rock0','rock1','rock2'], HT=[12,16,12,14,1.7,7,1,1,1];
 const MIX={ova:[0,3,4,2],gok:[2,3,0,2],tepe:[0,3,4,4],elf:[2,3,0,3,4],bozkir:[5,4,5],batak:[5,3,0,5,4],kul:[5],ayaz:[1,1,1,5],kaplan:[3,3,0,4,4],kovan:[4,4,2,0],ag:[5,0,3,5,1],ejder:[1,5,1],col:[5,4]};
-const TINT={ova:[1,1,.9],tepe:[1.05,1.1,.9],elf:[.95,1.15,1.05],bozkir:[1.25,.9,.6],batak:[.75,.85,.65],kul:[.5,.4,.4],ayaz:[.95,1.05,1.1],kaplan:[.85,1.15,.75],kovan:[1.1,1.15,.8],ag:[.62,.7,.68],ejder:[.8,.85,.8],col:[1.15,1,.7]};
+const TINT={gok:[1.05,1.1,1],ova:[1,1,.9],tepe:[1.05,1.1,.9],elf:[.95,1.15,1.05],bozkir:[1.25,.9,.6],batak:[.75,.85,.65],kul:[.5,.4,.4],ayaz:[.95,1.05,1.1],kaplan:[.85,1.15,.75],kovan:[1.1,1.15,.8],ag:[.62,.7,.68],ejder:[.8,.85,.8],col:[1.15,1,.7]};
 const veg={tiles:new Map(),near:{},g:new T.Group(),cut:new Set(),blocks:()=>false}; export const vegetation=veg;
 export const instDepth=[];
 const IGN='float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n'; veg.uNear={value:100};

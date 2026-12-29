@@ -152,3 +152,4 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 
 .yg span small{color:var(--dim)}#dlg h3{margin:14px 0 6px}
 @media(max-height:640px){#slots{gap:3px 8px;font-size:13px;bottom:10px}#slots .pw{padding:5px 10px}}
+.kimler{margin-bottom:12px}.kimler small{opacity:.75;font-size:13px}.yg.kah>span{color:var(--gold)}

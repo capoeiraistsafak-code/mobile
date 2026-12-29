@@ -70,7 +70,28 @@ export function shopOf(S,cid) { const c=CITIES[cid], s=S.shops[cid];
 export function buyItem(S,cid,idx) { const l=shopOf(S,cid), i=l[idx]; if(!i) return no('Eşya yok.'); if(S.bag.length>=CANTA) return no('Çantan dolu.'); const p=itemPrice(i);
   if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; l.splice(idx,1); S.bag.push(i); return ok(itemName(i)+' alındı.'); }
 /* ---- Ordu ---- */
-export function unitStats(u) { const d=UNITS[u.u], k=1+(u.lv-1)*.09; return { hp:Math.round(d.hp*k), dmg:d.dmg*k, arm:d.arm+(u.lv-1)*.6 }; }
+const temelStat = u => { const d=UNITS[u.u], k=1+(u.lv-1)*.09; return { hp:Math.round(d.hp*k), dmg:d.dmg*k, arm:d.arm+(u.lv-1)*.6 }; };
+export const unitStats = u => u.kah?kahStats(u):temelStat(u);
+/* ---- Kahraman: belli bir leveli geçen asker. Kendi eşyası (kah.gear), özellikleri (kah.attr) ve dağıtılacak puanı vardır ---- */
+export const KAHRAMAN_LV = 10, KAHRAMAN_PUAN = 6;
+const KAH_AD=['Toprak','Deniz','Evren','Yağmur','Umut','Bulut','Doruk','Ateş','Rüzgar','Poyraz','Güneş','Çağrı','Uğur','Yurt','Işık','Yıldız'], ZIRHLAR=['head','body','hands','feet'];
+export const kahOlur = u => !!u&&!u.kah&&u.lv>=KAHRAMAN_LV&&!!RACES[UNITS[u.u].b];
+// askerin üstünde zaten olan takım: kahraman olunca bunlarla başlar, daha iyisi takılınca güçlenir
+const eskiTakim = u => { const d=UNITS[u.u],t=Math.max(0,d.gear||0),e=(s,k)=>({s,t,q:0,y:1,...(k?{k}:{})}),G={}; for(const s of ZIRHLAR) if(s==='body'||t>=2) G[s]=e(s); if(d.w==='bow') G.bow=e('bow'); else if(d.w&&d.w!=='claw') G.weapon=e('weapon',d.w); if(d.sh) G.shield=e('shield'); return G; };
+export function kahramanYap(S,id) { const u=S.army.find(q=>q.id===id); if(!u) return no('Asker bulunamadı.'); if(u.kah) return no('Bu asker zaten kahraman.'); if(!RACES[UNITS[u.u].b]) return no('Yaratıklar kahraman olamaz.'); if(u.lv<KAHRAMAN_LV) return no(`Kahraman olmak için ${KAHRAMAN_LV}. level gerekir.`);
+  const var0=new Set(S.army.filter(q=>q.kah).map(q=>q.kah.ad)),n=KAH_AD.length; let ad=''; for(let i=0;i<n&&!ad;i++){ const a=KAH_AD[(u.id*7+i)%n]; if(!var0.has(a)) ad=a; } u.kah={ad:ad||`${KAH_AD[u.id%n]} ${u.id}`,gear:eskiTakim(u),attr:{str:0,agi:0,vit:0,lead:0},pts:KAHRAMAN_PUAN+(u.lv-KAHRAMAN_LV)*2}; return ok(`${UNITS[u.u].n} artık bir kahraman: ${u.kah.ad}!`); }
+export const kahOkcu = u => !!u.kah?.gear.bow;
+function kahStats(u) { const d=UNITS[u.u],t=temelStat(u),{gear:G,attr:a}=u.kah,E=eskiTakim(u),v=i=>i?itemVal(i):5,zr=Q=>ZIRHLAR.reduce((n,s)=>n+(Q[s]?itemVal(Q[s]):0),0),W=WEAPONS[G.weapon?.k||'claw'],W0=WEAPONS[d.w]||WEAPONS.sword,w2=G.weapon&&G.weapon2,ok=kahOkcu(u),t0=Math.max(0,d.gear||0);
+  const sil=ok?itemVal(G.bow)-itemVal({s:'bow',t:t0,q:0})+a.agi*1.4:v(G.weapon)-(d.w==='bow'?itemVal({s:'weapon',k:'sword',t:t0,q:0}):v(E.weapon))+a.str*1.6+(w2?itemVal(w2)*.35:0);
+  return { hp:Math.round(t.hp*1.2)+a.vit*8, dmg:Math.max(t.dmg*.35,t.dmg+sil), arm:Math.max(0,t.arm+zr(G)-zr(E)), okcu:ok, cift:!!w2, spd:d.spd+a.agi*.06, blk:G.shield?Math.min(.95,.7+G.shield.t*.04):.55,
+    rng:ok?(d.w==='bow'?d.rng:28):d.w==='bow'?W[3]:d.rng+W[3]-W0[3], cd:(ok?(d.w==='bow'?d.cd:2.1):(d.w==='bow'?1.1:d.cd)*W[2]/(d.w==='bow'?1:W0[2]))*(1-Math.min(.35,a.agi*.012)) }; }
+// eşya ekranı kahramana da oyuncuymuş gibi davranır: çanta ortak, takım kahramanın
+export const kahKisi = (S,u) => ({ kah:u, bag:S.bag, gear:u.kah.gear, lvl:u.lv, race:UNITS[u.u].b, attr:u.kah.attr, pts:u.kah.pts, ters:u.kah.ters });
+export function kahEsya(S,u,f) { const k=kahKisi(S,u),r=f(k); if(k.ters) u.kah.ters=1; else delete u.kah.ters; return r; }
+export function kahPuan(u,a) { const k=u?.kah; if(!k||k.pts<1||!(a in k.attr)) return false; k.pts--; k.attr[a]++; return true; }
+export const anah = u => u.kah?'k'+u.id:u.u;
+export const unitAd = u => u.kah?u.kah.ad:UNITS[u.u].n;
+export function ayril(S,id) { const u=S.army.find(q=>q.id===id); if(!u) return no('Asker bulunamadı.'); if(u.kah){ const L=Object.values(u.kah.gear); if(S.bag.length+L.length>CANTA) return no('Çantanda kahramanın eşyalarına yer yok.'); S.bag.push(...L); } S.army=S.army.filter(q=>q!==u); return ok(`${unitAd(u)} gruptan ayrıldı.`); }
 export const unitPower = u => UNITS[u.u].pow*(1+(u.lv-1)*.12);
 export const armyPower = a => a.reduce((s,u)=>s+unitPower(u)*(u.hp??1),0);
 export const heroPower = S => 2+S.lvl*1.1+heroStats(S).arm*.08;
@@ -85,9 +106,9 @@ export function binekSec(S,id) { if(id==null) { S.binek=null; return ok('Yaratı
 export const surucuOlur = S => S.army.filter(u=>RACES[UNITS[u.u].b]&&(u.hp??1)>=YARALI&&u.id!==S.binek);
 export const surucu = S => S.konvoy.a.length&&S.konvoy.sur!=null&&S.army.find(u=>u.id===S.konvoy.sur)||null;
 export function surucuYap(S,id) { if(id==null) { S.konvoy.sur=null; return ok('Araba burada bekleyecek.'); } const u=surucuOlur(S).find(q=>q.id===id); if(!u) return no('Bu asker araba süremez.'); S.konvoy.sur=id; return ok(`${UNITS[u.u].n} arabayı sürüyor, konvoy seni izleyecek.`); }
-export function unitXp(u,x) { u.xp+=x; let n=0; while(u.lv<ASKER_EN&&u.xp>=30*u.lv*Math.sqrt(UNITS[u.u].pow)){ u.xp-=30*u.lv*Math.sqrt(UNITS[u.u].pow); u.lv++; n++; } return n; }
+export function unitXp(u,x) { u.xp+=x; let n=0; while(u.lv<ASKER_EN&&u.xp>=30*u.lv*Math.sqrt(UNITS[u.u].pow)){ u.xp-=30*u.lv*Math.sqrt(UNITS[u.u].pow); u.lv++; n++; if(u.kah) u.kah.pts+=2; } return n; }
 export const upCost = u => Math.round(60*UNITS[UNITS[u.u].up].pow);
-export function promote(S,id) { const u=S.army.find(q=>q.id===id); const up=u&&UNITS[u.u].up; if(!up) return no('Bu asker terfi edemez.'); if(u.lv<4) return no('Terfi için asker 4. level olmalı.');
+export function promote(S,id) { const u=S.army.find(q=>q.id===id); const up=u&&UNITS[u.u].up; if(!up||u.kah) return no('Bu asker terfi edemez.'); if(u.lv<4) return no('Terfi için asker 4. level olmalı.');
   const c=upCost(u); if(S.gold<c) return no('Altının yetmiyor.'); S.gold-=c; u.u=up; u.lv=Math.max(1,u.lv-3); u.xp=0; return ok(UNITS[up].n+' oldu!'); }
 export const WEAK=.25;
 export function recruitChance(S,type,lv,frac) { if(frac>=WEAK||frac<=0) return 0; const d=UNITS[type];
@@ -151,15 +172,16 @@ export function haydutlar(S) { const n=clamp(Math.round((2.5+S.lvl*.6+cargo(S)/3
 export const konvoyDeger = S => Object.entries(S.goods).reduce((a,[g,n])=>a+GOODS[g][1]*n,0);
 /* ---- Grup ekranı: aynı türden askerler tek satır ---- */
 export const birlikOf = (S,u) => BIRLIK[S.birlik?.[u]]?S.birlik[u]:UNITS[u].w==='bow'?'okcu':RACES[UNITS[u].b]||UNITS[u].w?'piyade':'yaratik';
+export const kahBirlik = (S,u) => Object.keys(BIRLIK).find(k=>S.yuzbasi?.[k]==='h'+u.id)||(kahOkcu(u)?'okcu':'piyade');
 export const dizilis = (S,b) => DIZILIS[S.dizi?.[b]]?S.dizi[b]:'sira';
-export function yiginlar(L) { const m=new Map(); for(const u of L){ let y=m.get(u.u); if(!y) m.set(u.u,y={u:u.u,L:[],n:0,yar:0,haz:0,lv:0,hp:0}); y.L.push(u); y.n++; y.hp+=u.hp; y.lv+=u.lv; if(u.hp<YARALI) y.yar++; if(UNITS[u.u].up&&u.lv>=4) y.haz++; } return [...m.values()].map(y=>({...y,hp:y.hp/y.n,lv:Math.round(y.lv/y.n)})); }
-export function tasi(S,u,d) { const y=yiginlar(S.army),i=y.findIndex(q=>q.u===u),j=i+d; if(i<0||j<0||j>=y.length) return false; const [q]=y.splice(i,1); y.splice(j,0,q); S.army=y.flatMap(q=>q.L); return true; }
-export function terfiHepsi(S,u,n=99) { const L=S.army.filter(q=>q.u===u&&q.lv>=4).sort((a,b)=>b.lv-a.lv); if(!UNITS[u]?.up) return no('Bu asker terfi edemez.'); if(!L.length) return no('Terfi için asker 4. level olmalı.'); let k=0; for(const q of L){ if(k>=n||!promote(S,q.id).ok) break; k++; } return k?ok(`${k} asker ${UNITS[UNITS[u].up].n} oldu!`):no('Altının yetmiyor.'); }
-const zayif = (L,u,n) => L.filter(q=>q.u===u).sort((a,b)=>unitPower(a)*(.5+a.hp)-unitPower(b)*(.5+b.hp)).slice(0,n);
+export function yiginlar(L) { const m=new Map(); for(const u of L){ const k=anah(u); let y=m.get(k); if(!y) m.set(k,y={k,kah:u.kah?u:null,u:u.u,L:[],n:0,yar:0,haz:0,lv:0,hp:0}); y.L.push(u); y.n++; y.hp+=u.hp; y.lv+=u.lv; if(u.hp<YARALI) y.yar++; if(!u.kah&&UNITS[u.u].up&&u.lv>=4) y.haz++; } return [...m.values()].map(y=>({...y,hp:y.hp/y.n,lv:Math.round(y.lv/y.n)})); }
+export function tasi(S,u,d) { const y=yiginlar(S.army),i=y.findIndex(q=>q.k===u),j=i+d; if(i<0||j<0||j>=y.length) return false; const [q]=y.splice(i,1); y.splice(j,0,q); S.army=y.flatMap(q=>q.L); return true; }
+export function terfiHepsi(S,u,n=99) { const L=S.army.filter(q=>q.u===u&&!q.kah&&q.lv>=4).sort((a,b)=>b.lv-a.lv); if(!UNITS[u]?.up) return no('Bu asker terfi edemez.'); if(!L.length) return no('Terfi için asker 4. level olmalı.'); let k=0; for(const q of L){ if(k>=n||!promote(S,q.id).ok) break; k++; } return k?ok(`${k} asker ${UNITS[UNITS[u].up].n} oldu!`):no('Altının yetmiyor.'); }
+const zayif = (L,u,n) => L.filter(q=>q.u===u&&!q.kah).sort((a,b)=>unitPower(a)*(.5+a.hp)-unitPower(b)*(.5+b.hp)).slice(0,n);
 export function birak(S,u,n=1) { const L=zayif(S.army,u,n); if(!L.length) return no('Asker yok.'); S.army=S.army.filter(q=>!L.includes(q)); return ok(`${L.length} ${UNITS[u].n} gruptan ayrıldı.`); }
 const aktar = (L,f,s) => { let k=0,r; for(const q of L){ r=f(q.id); if(!r.ok) break; k++; } return k?ok(`${k} asker ${s}`):r||no('Asker yok.'); };
-export const storeN = (S,cid,u,n) => aktar(S.army.filter(q=>q.u===u).sort((a,b)=>a.hp-b.hp).slice(0,n),id=>store(S,cid,id),'şehre yerleşti.');
-export const takeN = (S,cid,u,n) => aktar((S.cities[cid]?.gar||[]).filter(q=>q.u===u).sort((a,b)=>b.hp-a.hp||b.lv-a.lv).slice(0,n),id=>take(S,cid,id),'orduna katıldı.');
+export const storeN = (S,cid,u,n) => aktar(S.army.filter(q=>q.u===u&&!q.kah).sort((a,b)=>a.hp-b.hp).slice(0,n),id=>store(S,cid,id),'şehre yerleşti.');
+export const takeN = (S,cid,u,n) => aktar((S.cities[cid]?.gar||[]).filter(q=>q.u===u&&!q.kah).sort((a,b)=>b.hp-a.hp||b.lv-a.lv).slice(0,n),id=>take(S,cid,id),'orduna katıldı.');
 /* ---- Şehir ---- */
 export const cityPrice = (S,cid) => { const c=CITIES[cid]; return Math.round((900+c.tier*900)*(c.big?1.6:1)*(1+Object.keys(S.cities).length*.12)/50)*50; };
 export function buyCity(S,cid) { if(S.cities[cid]) return no('Bu şehir zaten senin.'); const p=cityPrice(S,cid); if(S.gold<p) return no('Altının yetmiyor.'); S.gold-=p; S.cities[cid]=newCity(); return ok(`${CITIES[cid].n} artık senin!`); }
@@ -242,4 +264,5 @@ export function load(txt) { try{ const S=typeof txt==='string'?JSON.parse(txt):s
   const f=Array.isArray(S.founded)?S.founded.filter(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&REGIONS[q.reg]):[]; kanatHazirla(S); const d=newGame({race:S.race}); S.founded=f; f.forEach(restoreCity); for(const k in d) if(S[k]===undefined||S[k]===null) S[k]=d[k];
   S.army=S.army.filter(u=>u&&UNITS[u.u]); { const k=S.konvoy; S.konvoy={a:(Array.isArray(k.a)?k.a:[]).filter(a=>a&&a.can>0).slice(0,ARABA_EN),g:(Array.isArray(k.g)?k.g:[]).filter(u=>u&&UNITS[u.u]),...(k.sur!=null?{sur:k.sur}:{}),...(Array.isArray(k.yer)&&k.yer.length===3&&k.yer.every(Number.isFinite)?{yer:k.yer}:{})}; } for(const n of ['gold','x','y','hp','day','xp','jelly','pts']) if(!Number.isFinite(S[n])) S[n]=d[n];
   for(const id in S.cities){ if(!CITIES[id]){delete S.cities[id];continue;} const c=S.cities[id],e=newCity(); c.b={...e.b,...c.b}; c.gar=(c.gar||[]).filter(u=>UNITS[u.u]); c.pool??=3; }
+  const kahDuz=u=>{ const k=u.kah; if(!k) return; if(typeof k!=='object'||!RACES[UNITS[u.u].b]){delete u.kah;return;} const G=k.gear&&typeof k.gear==='object'?k.gear:{}; for(const s in G) if(!G[s]||!(G[s].t>=0)) delete G[s]; k.gear=G; k.ad=String(k.ad||UNITS[u.u].n); k.attr={str:0,agi:0,vit:0,lead:0,...k.attr}; k.pts=k.pts>0?Math.floor(k.pts):0; }; S.army.forEach(kahDuz); for(const id in S.cities) S.cities[id].gar.forEach(kahDuz);
   for(const c of CITIES) S.prices[c.id]={...rollPrices(c),...S.prices[c.id]}; for(const g in S.goods) if(!GOODS[g]) delete S.goods[g]; S.build=S.build.filter(b=>b&&KIT[b.k]&&Number.isFinite(b.x)&&Number.isFinite(b.z)); for(const r of ['odun','tas','demir']) if(!Number.isFinite(S.res[r])) S.res[r]=0; S.v=VERSION; return S; }catch{ return null; } }

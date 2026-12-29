@@ -222,7 +222,8 @@ export class Actor{
   refresh(o){ this.kanatSil(); Object.assign(this.o,o); for(const L of this.meshes)for(const m of L)m.removeFromParent(); this.meshes=[[],[],[]]; for(const c of [...this.obj.children])if(c.isBone||c.isSkinnedMesh)this.obj.remove(c); const l=this.lodN;this.lodN=-1;this.want=l<0?0:l;this.wpn=this.wpn2=this.shd=this.bowM=this.helm=null;this.t=body(this.o.body);this.built=false; if(this.t.ready)this.build();else this.wait(); }
   face(f){ this.o.hero.face=f; for(const m of this.meshes[0])if(m.morphTargetInfluences)f.forEach((v,i)=>{m.morphTargetInfluences[i]=v}) }
   setBow(on){ if(this.bowOn===on)return; this.bowOn=on;if(this.built)this.elKur(); if(this.bowM)this.bowM.visible=on&&this.lodN<2; for(const w of [this.wpn,this.wpn2])if(w)w.visible=!on&&this.lodN<2; if(this.shd)this.shd.visible=!on&&this.lodN<2; }
-  play(clip,{speed=1,hold=false,full=false,from=0,to=0}={}){ this.act={clip,t:from,speed,hold,full,to}; if(this.t.cr){this.atkT=.0001;this.atkD=(Ev.ucluMu(this.t.name)?.8:.75)/speed;this.sapN=0} if(this.rider)this.rider.play(clip,{speed}); }
+  play(clip,{speed=1,hold=false,full=false,from=0,to=0}={}){ if(!this.t.cr&&!CL.c[clip])return; // olmayan hareket oynatılmaz
+    this.act={clip,t:from,speed,hold,full,to}; if(this.t.cr){this.atkT=.0001;this.atkD=(Ev.ucluMu(this.t.name)?.8:.75)/speed;this.sapN=0} if(this.rider)this.rider.play(CL.c[clip]?clip:'punch',{speed}); }
   stop(){ if(this.act)this.act.end=true }
   die(){ if(this.dead)return; this.dead=1; this.dieT=0; if(!this.t.cr&&this.built)this.setBase(Math.random()<.5?'dieB':'dieF',1); }
   revive(){ this.dead=0; this.dieT=0; if(this.built&&!this.t.cr)this.setBase('idle'); }
@@ -264,7 +265,7 @@ export class Actor{
 
 /* ---- Birimden oyuncu üret ---- */
 const HAIR=[0x2a1c12,0x4a3018,0x7a5428,0x17120f,0x8a8078,0x6a2f18]; const pk=(a,r)=>a[Math.floor(r*a.length)%a.length];
-export function unitActor(u,seed=Math.random(),lv=1){ const o=birimOpt(u,seed),e=Ev.evreOl(lv); if(e&&!RACES[UNITS[u].b]&&!o.w){o.evre=e;o.tint=UNITS[u].b==='arachne'?o.tint:Ev.evreRenk(o.body,e)} return o }
+export function unitActor(u,seed=Math.random(),lv=1,kah){ const o=birimOpt(u,seed); if(kah){ const g=kah.gear,arm={}; for(const s of ['head','body','hands','feet'])if(g[s])arm[s]=g[s].t; Object.assign(o,{arm,w:g.weapon?{k:g.weapon.k,t:g.weapon.t}:undefined,w2:g.weapon&&g.weapon2?{k:g.weapon2.k,t:g.weapon2.t}:undefined,ters:!!kah.ters,sh:g.shield?.t,bow:g.bow?.t,bowOn:!!g.bow}); return o } const e=Ev.evreOl(lv); if(e&&!RACES[UNITS[u].b]&&!o.w){o.evre=e;o.tint=UNITS[u].b==='arachne'?o.tint:Ev.evreRenk(o.body,e)} return o }
 function birimOpt(u,seed){ const d=UNITS[u],r=k=>((Math.sin(seed*999+k*78.2)*43758.5)%1+1)%1; const race=RACES[d.b]; if(race){ const g=d.gear,f=r(1)<.35?'f':'m'; const arm={}; if(g>0){arm.body=g;if(r(2)<.75||g>=3)arm.head=g;if(g>=2){arm.hands=g;arm.feet=g}}else if(r(2)<.3)arm.head=0; if((d.b==='wolf'||d.b==='tiger'||d.b==='demon'||d.b==='angel')&&g<7)delete arm.head;
     return {body:d.b+'_'+f,size:d.size*(.96+r(3)*.08),tint:pk(race.skins,r(4)),hair:d.b==='elf'||d.b==='angel'?pk([0xe0d2a8,0xc8c4bc,0x6a4a28],r(5)):pk(HAIR,r(5)),sac:f==='m'?10+[5,8,16,24][Math.floor(r(6)*4)]:pk([0,14,24,45],r(6)),arm,w:d.w==='bow'?{k:'sword',t:1}:{k:d.w,t:Math.max(0,g)},sh:d.sh?Math.max(0,g):undefined,bow:d.w==='bow'?g:undefined,bowOn:d.w==='bow'}; }
   if(d.b==='skeleton')return {body:'skeleton_m',size:1,tint:0xffffff,arm:r(1)<.5?{head:0}:{},w:{k:'sword',t:0},sh:0}; if(d.b==='troll')return {body:'troll_m',size:d.size,tint:pk([0xb0b8a0,0x98a8a0,0xc0b090],r(1)),w:{k:'club',t:0}}; if(d.b==='minotaur')return {body:'minotaur_m',size:d.size,tint:0xffffff,arm:{body:2},w:{k:'axe',t:3}};
