@@ -9,6 +9,7 @@ const [, , sayfa, ad = 'once', js] = process.argv; if (!sayfa) { console.log('Ku
   const { chromium } = require('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-precise-memory-info'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), S = { hata: 0, dosyaKB: 0 };
   p.on('pageerror', e => { S.hata++; console.log('HATA', e.message); }); p.on('console', m => { if (m.type() === 'error') { S.hata++; console.log('HATA', m.text().slice(0, 200)); } });
   p.on('response', async r => { try { const u = r.url(); S.dosyaKB += (u.startsWith('file:') ? fs.statSync(decodeURIComponent(new URL(u).pathname)).size : (await r.body()).length) / 1024; } catch (e) { /* gövdesiz yanıt */ } });
+  if (process.env.HAFIF_ILK) await p.addInitScript(process.env.HAFIF_ILK); /* sayfadan ÖNCE çalışacak JS (ör. açılış efektini kapatma) */
   await p.addInitScript(() => {
     const O = window.__OLC = { kare: 0, is: 0, enk: 0, cizim: 0, ucgen: 0, veri: 0, doku: 0, dongu: 0, zam: 0, ac: false }, raf = window.requestAnimationFrame.bind(window); let son = -1, top = 0;
     window.requestAnimationFrame = f => raf(t => { const a = performance.now(); try { f(t); } finally { if (O.ac) { const d = performance.now() - a; if (t !== son) { O.kare++; O.enk = Math.max(O.enk, top); top = 0; son = t; } top += d; O.is += d; O.dongu++; } } });
