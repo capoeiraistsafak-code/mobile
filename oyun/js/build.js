@@ -2,17 +2,17 @@
 import * as T from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { REGIONS, CITIES, KIT } from './data.js';
-import { height, tex, rng, G, land, riverLevel } from './world.js';
+import { height, tex, rng, G, land, riverLevel, GRT, grtDoku } from './world.js';
 import { gearMat, paint } from './actors.js'; import { carpisma } from '../motor/carpisma.js';
 const e1=new T.Euler(),m1=new T.Matrix4(),v1=new T.Vector3();
 export const M={}; export function initMats(){ const mk=(n,o={})=>{const m=new T.MeshStandardMaterial({map:tex('t/'+n+'.webp'),normalMap:tex('t/'+n+'_n.webp',true,false),roughness:.95,vertexColors:true,...o});return yuzey(m,n)}; M.tas=mk('tas',{color:new T.Color(.82,.79,.74)});M.tahta=mk('tahta',{color:new T.Color(1.15,1.05,.95)});M.siva=mk('siva',{color:0xf4ead6});M.saman=mk('saman',{color:0xe8dcc0});M.kiremit=mk('kiremit',{color:0xe8d6cc});M.g=gearMat; M.isik=cam_(); }
 /* Yüzey: Blender'da pişirilen yükseklikle derinlik, dünya konumuna göre leke, yosun, akıntı ve yer kiri */
 const YOS={tas:.8,kiremit:.55,saman:.45,tahta:.3,siva:.25}, DRN={tas:.017,kiremit:.016,saman:.012,tahta:.006,siva:.002};
-export function yuzey(m,n){ const o={value:tex('t/'+n+'_o.webp',true,false)}; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{tO:o,uKab:G.kab,uDoku:G.dokuU,uPbr:G.pbrU,uDer:G.derin,uKar:G.karU,uYer:G.yerU});
+export function yuzey(m,n){ const o={value:tex('t/'+n+'_o.webp',true,false)}; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{tO:o,uGrt:{value:grtDoku()},uKab:G.kab,uDoku:G.dokuU,uPbr:G.pbrU,uDer:G.derin,uKar:G.karU,uYer:G.yerU});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp,vWn;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 q=vec4(transformed,1.);vec3 k=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;k=mat3(instanceMatrix)*k;\n#endif\nvWp=(modelMatrix*q).xyz;vWn=mat3(modelMatrix)*k;}');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
    uniform sampler2D tO;uniform float uKab,uDoku,uPbr,uDer,uKar;varying vec3 vWp,vWn;float aoY=1.,puY=.8;vec2 uvY;
-   float hY(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float nY(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hY(i),hY(i+vec2(1,0)),f.x),mix(hY(i+vec2(0,1)),hY(i+vec2(1,1)),f.x),f.y);}`)
+   ${GRT}float nY(vec2 p){return grt(p);}`)
   .replace('#include <map_fragment>',`uvY=vMapUv;float dY=length(vViewPosition);vec2 dxY=dFdx(vMapUv),dyY=dFdy(vMapUv);
    if(uDer>.5&&dY<24.){vec3 N0=normalize(vNormal)*(gl_FrontFacing?1.:-1.),q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),r1=cross(q1,N0),r0=cross(N0,q0);vec3 Tg=r1*dxY.x+r0*dyY.x,Bt=r1*dxY.y+r0*dyY.y;float iv=inversesqrt(max(max(dot(Tg,Tg),dot(Bt,Bt)),1e-12));vec3 V=normalize(vViewPosition);vec2 st=vec2(dot(V,Tg*iv),dot(V,Bt*iv))/(max(dot(V,N0),0.)+.28)*${(DRN[n]||.01).toFixed(4)}*smoothstep(24.,12.,dY)/uDer;float h0=1.;for(int i=0;i<16;i++){if(float(i)>=uDer)break;if(textureGrad(tO,uvY,dxY,dyY).b>=h0)break;uvY-=st;h0-=1./uDer;}}
    vec4 sY=textureGrad(map,uvY,dxY,dyY);vec3 oY=textureGrad(tO,uvY,dxY,dyY).rgb;diffuseColor*=sY;aoY=mix(1.,oY.r,.75);puY=oY.g;
