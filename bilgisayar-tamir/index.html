@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilgisayar tamir atölyesi</title>
+<meta name="claude:search" content="Türkçe bilgisayar tamir ve toplama simülatörü oyunu. Oyuncu 3B kasadaki parçaları söküp takar, arızaları bulur, mini oyunlarla parça onarır, performans ve stres testi yapar, müşteri işlerini teslim edip para kazanır. Mavi atölye matı üzerinde açık kasa görünür. PC Building Simulator tarzı, PC repair game.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--mat:#2f74b5;--deep:#1c4f82;--ink:#13212e;--mut:#51626f;--pan:#fff;--soft:#edf1f3;--line:#cbd4da;--red:#d3281f;--ok:#17703a;--warn:#8f5200}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--mat);color:var(--ink);color-scheme:light;font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3,p{margin:0}h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.1}
+h1{font-size:24px}h2{font-size:26px}h3{font-size:20px}
+button{font:600 16px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#dde5e9}button.go{background:var(--red);color:#fff}button.go:hover{background:#b21e16}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
+header{background:var(--deep);color:#fff;display:flex;gap:8px 18px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+header h1{margin-right:auto}header b{font-size:18px;font-variant-numeric:tabular-nums}
+header button{background:#2c6299;color:#fff;font-size:14px}header button:hover{background:#3a74ae}
+#lv{display:flex;align-items:center;gap:8px}#lv i{display:block;width:60px;height:8px;border-radius:4px;background:#0f3459;overflow:hidden}#lv i u{display:block;height:100%;background:#fff}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
+#stage{position:relative;overflow:hidden;background:linear-gradient(#3f86c8,#2b6aa8)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#pcs{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:8px;overflow-x:auto}
+#pcs button{flex:none;background:#ffffffd9;font-size:15px}#pcs button[aria-pressed=true]{background:var(--ink);color:#fff}
+#ctl{position:absolute;bottom:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap}
+#ctl button{background:#fff}#ctl .go{background:var(--red)}
+#say{position:absolute;left:12px;right:12px;bottom:68px;pointer-events:none}
+#say p{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:8px 12px;max-width:520px;font-weight:500}
+#side{background:var(--pan);overflow-y:auto;padding:16px;overscroll-behavior:contain}
+#side>*+*{margin-top:16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--deep)}
+nav button{background:none;color:#fff;border-radius:0;min-height:52px}nav button:hover{background:#2c6299}
+nav button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.job{background:var(--soft);border-radius:8px;padding:14px}.job>*+*{margin-top:8px}.job button:not(.go){background:#fff}
+.job ul{list-style:none;padding:0;margin-bottom:0}.job li{padding:5px 0 5px 28px;position:relative}
+.job li::before{content:"";position:absolute;left:0;top:8px;width:16px;height:16px;border:2px solid var(--mut);border-radius:4px}
+.job li.ok{color:var(--ok);font-weight:600}.job li.ok::before{background:var(--ok);border-color:var(--ok)}
+.job li.ok::after{content:"";position:absolute;left:5px;top:11px;width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.act{display:flex;flex-wrap:wrap;gap:8px}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row svg{width:40px;height:40px}.row b{display:block;line-height:1.25}.row small,.m{font-size:14px;color:var(--mut)}
+.row .act{justify-content:flex-end;max-width:190px}
+.ok{color:var(--ok)}.bad{color:var(--red)}.wa{color:var(--warn)}small.bad{color:var(--red)!important}small.ok{color:var(--ok)!important}small.wa{color:var(--warn)!important}
+.slot{width:100%;text-align:left;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border-top:1px solid var(--line);border-radius:0;padding:7px 2px;font-weight:500}
+.slot svg{width:32px;height:32px}.slot small{font-size:14px;color:var(--mut);display:block}.slot[aria-pressed=true]{background:#dcecf9}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+#modal{position:fixed;inset:0;background:#0d1d2ccc;display:none;place-items:center;padding:12px;overflow:auto;z-index:5}#modal.on{display:grid}
+.box{background:#fff;border-radius:10px;padding:18px;width:min(620px,100%);max-height:100%;overflow:auto}.box>*+*{margin-top:12px}
+.mon{background:#20262b;border-radius:12px;padding:12px 12px 8px;width:min(860px,100%)}
+.scr{position:relative;background:#0f4c5c;color:#fff;border-radius:4px;min-height:min(480px,72vh);max-height:74vh;overflow:auto;padding:16px}.scr>*+*{margin-top:12px}
+.scr.post{background:#0b0d0f;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.scr.blue{background:#0a57b8}
+.scr .m{color:#d3e6ea}
+.scr canvas{width:100%;height:210px;display:block;background:#08242c;border-radius:4px}
+.art::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,#f0f6 0 3px,transparent 3px 47px,#0f08 47px 51px,transparent 51px 113px)}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.apps button{min-height:84px;background:#fff;text-align:left}.apps small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:4px}
+.mon footer{display:flex;justify-content:space-between;align-items:center;color:#c9d2d8;padding-top:8px;gap:8px}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bar i{height:14px;background:#0b3743;border-radius:3px;overflow:hidden}.bar i u{display:block;height:100%;background:#fff}.bar b{text-align:right}
+.score{font-size:60px}
+label{display:grid;gap:4px;font-weight:600}input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.tm{position:relative;height:56px;background:linear-gradient(90deg,#8db4d6,#e8c15a,#d3281f);border-radius:6px;overflow:hidden}
+.tm i{position:absolute;top:0;bottom:0;background:#17703a;border-inline:3px solid #fff}.tm u{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#13212e;box-shadow:0 0 0 2px #fff}
+.box canvas{width:100%;aspect-ratio:16/10;display:block;border-radius:6px;touch-action:none;cursor:crosshair}
+.pins{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#1f5a41;padding:8px;border-radius:6px}
+.pins button{background:#2a7154;padding:0;min-height:46px;display:grid;place-items:center}.pins i{width:7px;height:28px;border-radius:3px;background:#f0d27a}
+.pins.sec{background:#2b3338}.pins.sec button{background:#46555e}.pins.sec i{width:26px;height:26px;background:#8fb2c4}
+.seq{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.seq button{min-height:76px;font-size:24px;color:#fff;background:var(--c)}.seq button.lit{background:#fff;color:#13212e;box-shadow:inset 0 0 0 5px var(--c)}
+@media(max-width:820px){main{display:flex;flex-direction:column}#stage{flex:0 0 50%}#side{flex:1}body:not([data-t=bench]) #stage{display:none}header{padding:6px 12px;gap:4px 12px}header h1{font-size:20px;flex:1 1 55%}#snd{order:1}#cash,#lv,#mode{order:2}header b{font-size:16px}#lv{margin-right:auto}.score{font-size:48px}#ctl button{padding:8px 11px;font-size:15px}.row .act{max-width:130px}}
+</style></head><body data-t="bench">
+<header><h1>Bilgisayar tamir atölyesi</h1><b id="cash"></b><span id="lv"></span><button id="mode" data-a="mode"></button><button id="snd" data-a="snd"></button></header>
+<main><section id="stage" aria-label="Tamir tezgâhı"><div id="pcs"></div><div id="say" role="status"></div><div id="ctl"></div></section><section id="side"></section></main>
+<nav id="nav"></nav><div id="modal"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ===== Veri ===== */
+const $=i=>document.getElementById(i),R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const nf=n=>Math.round(n).toLocaleString('tr-TR'),tl=n=>nf(n)+' ₺',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CAT={mobo:'Anakart',cpu:'İşlemci',cooler:'Soğutucu',ram:'Bellek',gpu:'Ekran kartı',ssd:'Disk',psu:'Güç kaynağı',fan:'Kasa fanı'};
+// Markalar ve puanlar kurgudur.
+const P={
+m1:{c:'mobo',n:'Kuzey A4 Eko',p:2600,so:'S4',d:'DDR4',oc:0,col:0x2b4a3c},
+m2:{c:'mobo',n:'Kuzey B4 Pro',p:4300,so:'S4',d:'DDR4',oc:1,col:0x25292e},
+m3:{c:'mobo',n:'Kuzey B5',p:6200,so:'S5',d:'DDR5',oc:0,col:0x2d3a52},
+m4:{c:'mobo',n:'Kuzey X5 Usta',p:12500,so:'S5',d:'DDR5',oc:1,col:0x1b1c20},
+c1:{c:'cpu',n:'Volt 3 4100',p:3200,so:'S4',s:3000,w:65,ig:1,k:4},
+c2:{c:'cpu',n:'Volt 5 4600',p:5200,so:'S4',s:5200,w:65,ig:0,k:6},
+c3:{c:'cpu',n:'Volt 7 4800',p:9000,so:'S4',s:7600,w:105,ig:0,k:8},
+c4:{c:'cpu',n:'Volt 5 7600',p:10500,so:'S5',s:8200,w:105,ig:1,k:6},
+c5:{c:'cpu',n:'Volt 7 7800',p:17000,so:'S5',s:11500,w:120,ig:1,k:8},
+c6:{c:'cpu',n:'Volt 9 7950',p:27000,so:'S5',s:17000,w:170,ig:1,k:16},
+k1:{c:'cooler',n:'Esinti Eko',p:700,cap:80},
+k2:{c:'cooler',n:'Esinti Kule',p:1900,cap:140},
+k3:{c:'cooler',n:'Esinti Çift Kule',p:3600,cap:210},
+k4:{c:'cooler',n:'Buzul 240 sıvı',p:4800,cap:245,aio:1},
+k5:{c:'cooler',n:'Buzul 360 sıvı',p:7500,cap:310,aio:1},
+r1:{c:'ram',n:'Şimşek 8 GB',p:900,d:'DDR4',g:8,mh:3200},
+r2:{c:'ram',n:'Şimşek 16 GB',p:1700,d:'DDR4',g:16,mh:3600},
+r3:{c:'ram',n:'Şimşek Neo 16 GB',p:2900,d:'DDR5',g:16,mh:6000},
+r4:{c:'ram',n:'Şimşek Neo 32 GB',p:5400,d:'DDR5',g:32,mh:6400},
+g1:{c:'gpu',n:'Piksel GX 50',p:5500,s:3500,w:75},
+g2:{c:'gpu',n:'Piksel GX 60',p:12500,s:8700,w:170},
+g3:{c:'gpu',n:'Piksel GX 70',p:28000,s:17500,w:220},
+g4:{c:'gpu',n:'Piksel GX 80',p:52000,s:26000,w:320},
+g5:{c:'gpu',n:'Piksel GX 90',p:85000,s:36000,w:450},
+s1:{c:'ssd',n:'Arşiv 480 GB',p:1200,i:'SATA',v:500},
+s2:{c:'ssd',n:'Arşiv 1 TB',p:2200,i:'SATA',v:550},
+s3:{c:'ssd',n:'Hızır 500 GB',p:2100,i:'M.2',v:3500},
+s4:{c:'ssd',n:'Hızır 1 TB',p:4200,i:'M.2',v:7000},
+s5:{c:'ssd',n:'Hızır 2 TB',p:7600,i:'M.2',v:7400},
+p1:{c:'psu',n:'Kaynak 450 Bronz',p:1600,W:450},
+p2:{c:'psu',n:'Kaynak 650 Altın',p:3200,W:650},
+p3:{c:'psu',n:'Kaynak 850 Altın',p:5200,W:850},
+p4:{c:'psu',n:'Kaynak 1200 Platin',p:9800,W:1200},
+f1:{c:'fan',n:'Rüzgâr 120',p:300},
+f2:{c:'fan',n:'Rüzgâr 120 Işıklı',p:550,rgb:1}};
+const spec=d=>({mobo:()=>`Soket ${d.so}, ${d.d}${d.oc?', hız aşırtma var':''}`,cpu:()=>`Soket ${d.so}, ${d.k} çekirdek, ${d.w} W${d.ig?', dahili grafik':''}`,cooler:()=>`${d.cap} W’a kadar soğutur`,ram:()=>`${d.d}, ${nf(d.mh)} MHz`,gpu:()=>`Grafik gücü ${nf(d.s)}, ${d.w} W`,ssd:()=>`${d.i}, ${nf(d.v)} MB/sn`,psu:()=>`${nf(d.W)} W`,fan:()=>d.rgb?'120 mm, ışıklı':'120 mm'})[d.c]();
+const SL={psu:['psu','Güç kaynağı'],mobo:['mobo','Anakart'],cpu:['cpu','İşlemci'],cooler:['cooler','Soğutucu'],ram1:['ram','Bellek yuvası 1'],ram2:['ram','Bellek yuvası 2'],ram3:['ram','Bellek yuvası 3'],ram4:['ram','Bellek yuvası 4'],m2:['ssd','M.2 disk yuvası'],gpu:['gpu','Ekran kartı'],sata:['ssd','SATA disk yuvası'],fan1:['fan','Arka fan'],fan2:['fan','Ön fan, üst'],fan3:['fan','Ön fan, alt']};
+const ONB=['cpu','cooler','ram1','ram2','ram3','ram4','m2','gpu'],RAMS=['ram1','ram2','ram3','ram4'],FANS=['fan1','fan2','fan3'];
+const CB={atx:['Anakart güç kablosu (24 pin)',['psu','mobo']],eps:['İşlemci güç kablosu (8 pin)',['psu','mobo']],pcie:['Ekran kartı güç kablosu',['psu','gpu']],sata:['SATA disk kablosu',['psu','mobo','sata']]};
+// f: [ad, mini oyun, malzeme ücreti, açıklama]; oyun yoksa onarılamaz
+const FA={
+gpu_fan:['Fan rulmanı sıkışmış','tm',120,'Rulmanı ısıtıp yağla.'],gpu_vram:['Görüntü belleği lehimi çatlak','tm',300,'Lehimi doğru sıcaklıkta yenile.'],gpu_guc:['Güç devresi kısa devre','tm',350,'Yanık devre elemanını değiştir.'],
+psu_kond:['Kondansatör şişmiş','tm',150,'Şişen kondansatörü değiştir.'],psu_sig:['Sigorta atmış','tm',80,'Yeni sigortayı lehimle.'],
+ram_temas:['Temas yüzeyi kirli','wipe',20,'Altın uçları silgiyle temizle.'],ram_cip:['Bellek çipi bozuk',null,0,'Onarılamaz, yenisiyle değiştir.'],
+mobo_kond:['Kondansatör patlamış','tm',200,'Patlayan kondansatörü değiştir.'],mobo_bios:['BIOS yazılımı bozuk','seq',100,'Kod dizisini doğru sırayla geri yükle.'],
+cpu_pin:['Pinler eğilmiş','spot',50,'Eğik pinleri bulup düzelt.'],
+ssd_sek:['Bozuk sektörler var','spot',60,'Bozuk sektörleri işaretle.'],ssd_olu:['Denetleyici yanmış',null,0,'Onarılamaz, yenisiyle değiştir.'],
+cooler_fan:['Soğutucu motoru durmuş','tm',90,'Motor sargısını lehimle.'],fan_rul:['Rulman dağılmış','tm',40,'Rulmanı ısıtıp yerine oturt.']};
+const GAMES=[['Balkon Savaşları',.03,.04],['Köy Hayatı',.012,.02],['Ralli Anadolu',.0085,.016],['Şehir 2099',.0055,.012]];
+/* ===== Durum ===== */
+let S,sel=null,tab='bench',shopC='all',invC='all',msg='',tok=0;
+const D=i=>P[i.id],cur=()=>S.pcs.find(p=>p.id===S.cur)||S.pcs[0];
+const mk=(id,o={})=>({u:++S.uid,id,hp:100,dust:0,f:null,kn:true,...(P[id].c==='ssd'?{os:false,vir:false}:{}),...(P[id].c==='cpu'?{paste:0}:{}),...o});
+const val=i=>i.free?0:D(i).p*(.35+.5*i.hp/100)*(i.f?.35:1);
+const parts=p=>Object.values(p.s).filter(Boolean);
+const dustOf=p=>{const a=parts(p);return a.length?a.reduce((t,i)=>t+i.dust,0)/a.length:0};
+const newPC=(kind,o={})=>({id:++S.uid,kind,s:{},cb:{},bios:{xmp:false,oc:0,goc:0,fan:1},panel:true,on:false,col:pick([0xe9ecee,0x3a4046,0xc9d3da]),meas:null,heat:null,stable:false,...o});
+const touch=p=>{p.meas=p.heat=null;p.stable=false};
+/* ===== Simülasyon ===== */
+const drive=p=>p.s.m2&&(p.s.m2.os||!p.s.sata)?p.s.m2:(p.s.sata&&p.cb.sata?p.s.sata:p.s.m2);
+function boot(p){const s=p.s,c=p.cb,F=(k,led,t,h)=>({ok:false,k,led,t,h}),rams=RAMS.map(r=>s[r]).filter(Boolean);
+ if(!s.psu)return F('ölü',null,'Hiç tepki yok.','Kasada güç kaynağı takılı değil.');
+ if(!s.mobo)return F('ölü',null,'Hiç tepki yok.','Kasada anakart takılı değil.');
+ if(!c.atx)return F('ölü',null,'Hiç tepki yok, ışık bile yanmıyor.','Anakart güç kablosunu (24 pin) kontrol et.');
+ if(s.psu.f==='psu_sig')return F('ölü',null,'Hiç tepki yok, ışık bile yanmıyor.','Kablo takılıysa güç kaynağını multimetreyle test et.');
+ if(s.mobo.f==='mobo_kond')return F('titrek',null,'Fanlar bir an dönüp durdu.','Bu belirti anakartta kısa devreye işaret eder, anakartı test et.');
+ if(!s.cpu)return F('dön','CPU','Fanlar dönüyor, CPU ışığı yanıyor.','İşlemci takılı değil.');
+ if(!c.eps)return F('dön','CPU','Fanlar dönüyor, CPU ışığı yanıyor.','İşlemci güç kablosunu (8 pin) kontrol et.');
+ if(s.cpu.f)return F('dön','CPU','Fanlar dönüyor, CPU ışığı yanıyor.','Soğutucuyu söküp işlemciyi test et.');
+ if(!s.cooler)return F('titrek','CPU','Birkaç saniyede aşırı ısınıp kapandı.','Soğutucu takılı değil.');
+ if(!rams.length)return F('dön','DRAM','Uzun bip sesi geliyor, DRAM ışığı yanıyor.','Bellek takılı değil.');
+ if(rams.some(r=>r.f==='ram_temas'))return F('dön','DRAM','Uzun bip sesi geliyor, DRAM ışığı yanıyor.','Bellekleri tek tek test et, temas uçları kirli olabilir.');
+ if(s.mobo.f==='mobo_bios')return F('dön','BOOT','Fanlar dönüyor ama ekran açılmıyor, BOOT ışığı yanıp sönüyor.','BIOS bozulmuş olabilir, anakartı test et.');
+ if(s.gpu&&D(s.gpu).w>75&&!c.pcie)return F('dön','VGA','Ekran siyah, VGA ışığı yanıyor.','Ekran kartı güç kablosunu kontrol et.');
+ if(s.gpu?.f==='gpu_guc')return F('dön','VGA','Ekran siyah, VGA ışığı yanıyor.','Kablo takılıysa ekran kartını test et.');
+ if(!s.gpu&&!D(s.cpu).ig)return F('dön','VGA','Ekran siyah, VGA ışığı yanıyor.','Bu işlemcide dahili grafik yok, ekran kartı tak.');
+ const d=drive(p);
+ if(!d||d.f==='ssd_olu')return{ok:false,scr:'disk',led:'BOOT',t:'Ekran geldi ama açılış diski bulunamadı.',h:s.sata&&!c.sata?'SATA disk kablosunu kontrol et.':d?'Diski test et.':'Bir disk tak.'};
+ if(!d.os)return{ok:false,scr:'os',led:null,t:'Diskte işletim sistemi yok.',h:'Ekrandan işletim sistemini kur.'};
+ return{ok:true,led:null,t:'Bilgisayar açıldı.',h:''}}
+function load(p){const s=p.s,b=p.bios,c=D(s.cpu),g=s.gpu&&D(s.gpu),rs=RAMS.map(r=>s[r]).filter(Boolean),fn=FANS.filter(k=>s[k]&&!s[k].f).length;
+ const air=[1.25,1.1,1,.93][fn]*[1.1,1,.9][b.fan],df=i=>1+i.dust/100*.6,pa=s.cpu.paste,pf=pa===0?2.1:pa<=30?1.5:1.06-pa*.0006;
+ const cw=c.w*(1+2.2*b.oc/100),gw=g?g.w*(1+1.5*b.goc/100):0;
+ const cpuT=26+4*[1,0,-1][b.fan]+60*(cw/D(s.cooler).cap)*pf*df(s.cooler)*air*(s.cooler.f?2.1:1),gpuT=g?30+38*df(s.gpu)*air*(1+b.goc/60)*(s.gpu.f==='gpu_fan'?1.9:1):0;
+ const draw=60+cw+gw,W=D(s.psu).W,thr=(T,l)=>T>l?cl(1-(T-l)*.02,.4,1):1,d=drive(p),gb=rs.reduce((t,r)=>t+D(r).g,0),mh=Math.min(...rs.map(r=>D(r).mh))*(b.xmp?1:.75);
+ let crash=null;
+ if(draw>W*.95)crash=`Yük altında kapandı: sistem ${nf(draw)} W istiyor, güç kaynağı ${nf(W)} W.`;
+ else if(s.psu.f)crash='Yük altında aniden kapandı. Güç kaynağını test et.';
+ else if(cpuT>112)crash=`İşlemci ${nf(cpuT)} °C’ye çıktı ve sistem kendini kapattı. Soğutucuyu, macunu ve tozu kontrol et.`;
+ else if(gpuT>108)crash=`Ekran kartı ${nf(gpuT)} °C’ye çıktı ve sistem kendini kapattı. Kartın fanını ve tozunu kontrol et.`;
+ else if(rs.some(r=>r.f))crash='Mavi ekran: bellek hatası. Bellekleri test et.';
+ else if(s.gpu?.f==='gpu_vram')crash='Görüntü sürücüsü çöktü. Ekran kartını test et.';
+ else if(b.oc>15&&!crash)crash='Hız aşırtma kararsız. BIOS’tan işlemci artışını düşür.';
+ else if(b.goc>15)crash='Ekran kartı hız aşırtması kararsız. BIOS’tan artışı düşür.';
+ const vir=d.vir?.6:1,cpu=c.s*(1+b.oc/100)*thr(cpuT,95)*vir,gpu=(g?g.s*(1+b.goc/100*.9)*thr(gpuT,88):900)*(d.vir?.8:1),ram=Math.sqrt(gb)*mh*.25*(rs.length>1?1:.75),disk=D(d).v*.8*(d.f?.08:1);
+ const fps=GAMES.map(([n,a,e])=>[1,.68,.36].map(q=>Math.round(Math.min(gpu*a*q,cpu*e)*(gb<16?.75:1))));
+ return{cpuT:Math.round(cpuT),gpuT:Math.round(gpuT),draw,W,crash,cpu,gpu,ram,disk,gb,fps,score:Math.round(cpu*.35+gpu*.5+ram*.1+disk*.05)}}
+/* ===== İşler ===== */
+const TI=[{mobo:'m1',cpu:'c1',cooler:'k1',ram1:'r1',ram3:'r1',gpu:'g1',sata:'s1',psu:'p1',fan1:'f1',fan2:'f1'},
+{mobo:'m2',cpu:'c2',cooler:'k2',ram1:'r1',ram3:'r1',gpu:'g2',m2:'s3',psu:'p2',fan1:'f1',fan2:'f1',fan3:'f1'},
+{mobo:'m3',cpu:'c4',cooler:'k3',ram1:'r3',ram3:'r3',gpu:'g3',m2:'s4',psu:'p3',fan1:'f2',fan2:'f2',fan3:'f2'},
+{mobo:'m4',cpu:'c5',cooler:'k4',ram1:'r4',ram3:'r4',gpu:'g4',m2:'s5',psu:'p3',fan1:'f2',fan2:'f2',fan3:'f2'}];
+function wire(p){const s=p.s;p.cb={atx:true,eps:true,pcie:!!(s.gpu&&D(s.gpu).w>75),sata:!!s.sata}}
+function mkPC(t){const p=newPC('job');for(const k in TI[t])p.s[k]=mk(TI[t][k],{hp:ri(55,90),dust:ri(4,20),kn:false,own:p.id});const d=p.s.m2||p.s.sata;d.os=true;p.s.cpu.paste=ri(65,90);wire(p);return p}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function ideal(p,up={}){const q=clone(p);for(const i of parts(q)){i.f=null;i.dust=0;if('os'in i){i.os=true;i.vir=false}}for(const k in up)q.s[k]=mk(up[k],P[up[k]].c==='ssd'?{os:true}:{});q.s.cpu.paste=100;wire(q);return load(q)}
+const setF=(p,k,f)=>{p.s[k].f=f};
+const JOBS=[
+[1,'Bilgisayar açılmıyor',t=>{const p=mkPC(t),x=pick(['sig','kond','cab','eps','temas','bios','vga','pin']);let c=0;
+ ({sig:()=>setF(p,'psu','psu_sig'),kond:()=>setF(p,'mobo','mobo_kond'),cab:()=>p.cb.atx=false,eps:()=>p.cb.eps=false,temas:()=>setF(p,pick(['ram1','ram3']),'ram_temas'),bios:()=>setF(p,'mobo','mobo_bios'),vga:()=>setF(p,'gpu','gpu_guc'),pin:()=>setF(p,'cpu','cpu_pin')})[x]();
+ return{p,c,g:[{t:'boot'}],x:pick(['Dün gece kapattım, bu sabah açılmadı. Tuşa basıyorum, masaüstü gelmiyor.','Taşınırken biraz sarsıldı, o günden beri açılmıyor.'])}}],
+[1,'Toz temizliği ve bakım',t=>{const p=mkPC(t);for(const i of parts(p))i.dust=ri(55,95);p.s.cpu.paste=ri(8,25);const r=ideal(p);return{p,c:0,g:[{t:'boot'},{t:'dust',v:15},{t:'temp',v:r.cpuT+8}],x:'Üç yıldır kapağını açmadım. Uçak gibi ses çıkarıyor, içini bir temizler misin?'}}],
+[1,'Virüs bulaşmış',t=>{const p=mkPC(t),d=p.s.m2||p.s.sata;d.vir=true;return{p,c:0,g:[{t:'boot'},{t:'vir'}],x:'Kardeşim bir şey indirdi, o günden beri reklam açılıyor ve her şey yavaş.'}}],
+[1,'Oyunda kapanıyor',t=>{const p=mkPC(t),x=pick(['psu','cool','gfan','cip','vram']);let c=0;
+ ({psu:()=>setF(p,'psu','psu_kond'),cool:()=>{setF(p,'cooler','cooler_fan');p.s.cpu.paste=12;p.s.cooler.dust=70},gfan:()=>{setF(p,'gpu','gpu_fan');p.s.gpu.dust=80},cip:()=>{setF(p,'ram3','ram_cip');c=D(p.s.ram3).p},vram:()=>setF(p,'gpu','gpu_vram')})[x]();
+ return{p,c,g:[{t:'boot'},{t:'stable'}],x:'Masaüstünde sorun yok ama oyuna girince birkaç dakikada kapanıyor.'}}],
+[1,'Disk bozuldu',t=>{const p=mkPC(t),k=p.s.m2?'m2':'sata',dead=R()<.6;p.s[k].f=dead?'ssd_olu':'ssd_sek';return{p,c:dead?D(p.s[k]).p:0,g:[{t:'boot'},{t:'disk'}],x:dead?'Açılışta disk bulunamadı yazıyor. Yedeğim var, yeni disk ve sistem kurulumu yeterli.':'Dosya açmak dakikalar sürüyor, bazen donup kalıyor.'}}],
+[1,'Bellek yükseltme',t=>{t=Math.min(t,2);const p=mkPC(t),d=D(p.s.mobo).d,r=d==='DDR4'?'r2':'r4',v=2*P[r].g;return{p,c:P[r].p*2,g:[{t:'boot'},{t:'ram',v}],x:`Tarayıcıda yirmi sekme açınca kilitleniyor. En az ${v} GB bellek istiyorum.`}}],
+[2,'Ekran kartı yükseltme',t=>{t=Math.min(t,2);const p=mkPC(t),g='g'+(t+2),need=60+D(p.s.cpu).w+P[g].w,up={gpu:g};if(need>D(p.s.psu).W*.9)up.psu=need<600?'p2':'p3';const r=ideal(p,up),gi=ri(1,3);return{p,c:Object.values(up).reduce((a,i)=>a+P[i].p,0),g:[{t:'boot'},{t:'fps',i:gi,v:Math.floor(r.fps[gi][0]*.9)},{t:'stable'}],x:`${GAMES[gi][0]} oynarken takılıyor. Akıcı oynamak istiyorum, güç kaynağı yetmezse onu da değiştir.`}}],
+[2,'Sıfırdan bilgisayar topla',t=>{const p=mkPC(t),r=ideal(p),c=parts(p).reduce((a,i)=>a+D(i).p,0);p.s={};p.cb={};return{p,c,g:[{t:'boot'},{t:'ram',v:r.gb},{t:'score',v:Math.floor(r.score*.88/100)*100},{t:'stable'}],x:'Bana sıfırdan bir bilgisayar topla. Parça parasını peşin veriyorum, kalanı senin.'}}],
+[3,'Birden çok arıza',t=>{const p=mkPC(t);setF(p,'ram1','ram_temas');setF(p,'gpu',pick(['gpu_fan','gpu_vram']));setF(p,'fan1','fan_rul');p.s.gpu.dust=75;p.cb.eps=false;p.s.cpu.paste=10;const r=ideal(p);return{p,c:0,g:[{t:'boot'},{t:'stable'},{t:'temp',v:r.cpuT+8},{t:'nof'}],x:'Başka bir tamirci baktı, daha kötü oldu. Baştan sona elden geçir.'}}],
+[4,'Hız aşırtma isteği',t=>{const p=mkPC(3),q=clone(p);q.bios.oc=8;q.bios.goc=8;q.bios.xmp=true;const r=ideal(q);return{p,c:0,g:[{t:'boot'},{t:'score',v:Math.floor(r.score*.985/100)*100},{t:'stable'}],x:'Parça değiştirmeden son damlasına kadar hız istiyorum. BIOS ayarları sende.'}}]];
+const WHO=['Elif K.','Murat T.','Zeynep A.','Deniz Y.','Hasan B.','Ayşe D.','Kerem S.','Selin Ö.','Umut G.','Nil E.','Cem P.','Derya U.'];
+function mkJob(i){const L=S.lv,o=JOBS.map((j,n)=>n).filter(n=>JOBS[n][0]<=L),n=i??pick(o),t=cl(ri(0,L>1?Math.floor(L/2)+1:1),0,3),j=JOBS[n][2](t);
+ j.p.job={n,title:JOBS[n][1],x:j.x,who:pick(WHO),g:j.g,adv:Math.round(j.c*1.08/50)*50,pay:Math.round((900+t*450+JOBS[n][0]*450+j.c*.06)/50)*50,v0:parts(j.p).reduce((a,i)=>a+val(i),0)};return j.p}
+const gtx=g=>({boot:'Bilgisayar açılıyor ve masaüstü geliyor',dust:`Ortalama toz en fazla %${g.v}`,temp:`Yük altında işlemci en fazla ${g.v} °C`,vir:'Virüs temizlendi',stable:'Stres testi hatasız tamamlandı',disk:'Disk sağlam',ram:`Toplam bellek en az ${g.v} GB`,fps:`${GAMES[g.i]?.[0]} (1080p) en az ${g.v} kare/sn`,score:`Performans puanı en az ${nf(g.v||0)}`,nof:'Kasada arızalı parça kalmadı'})[g.t];
+const gok=(p,g)=>{const d=drive(p);return !!({boot:()=>boot(p).ok,dust:()=>parts(p).length&&dustOf(p)<=g.v,temp:()=>p.heat&&p.heat.cpuT<=g.v,vir:()=>d&&!d.vir,stable:()=>p.stable,disk:()=>d&&!d.f,ram:()=>RAMS.reduce((t,r)=>t+(p.s[r]?D(p.s[r]).g:0),0)>=g.v,fps:()=>p.meas&&p.meas.fps[g.i][0]>=g.v,score:()=>p.meas&&p.meas.score>=g.v,nof:()=>parts(p).every(i=>!i.f)})[g.t]()};
+const needM=g=>['temp','fps','score'].includes(g.t);
+const mkAds=()=>Array.from({length:5},()=>{const id=pick(Object.keys(P)),fs=Object.keys(FA).filter(k=>k.startsWith(P[id].c+'_')&&FA[k][1]),i=mk(id,{hp:ri(45,75),dust:ri(20,80),f:pick(fs),kn:true});return{i,p:Math.round(P[id].p*(.2+R()*.12)/10)*10}});
+function fresh(){S={v:1,uid:0,money:15000,lv:1,xp:0,rep:[],free:false,mute:false,done:0,inv:[],pcs:[],offers:[],ads:[],cur:0};
+ const own=newPC('own',{panel:false});S.pcs.push(own);
+ const j=mkJob(0);for(const i of parts(j)){i.f=null;i.dust=ri(13,26)}wire(j);j.cb.atx=false;j.s.cpu.paste=70;j.panel=false;j.job.x='Taşınırken biraz sarsıldı, o günden beri açılmıyor. Tuşa basıyorum, hiçbir şey olmuyor.';j.job.who='Elif K.';
+ S.pcs.unshift(j);S.cur=j.id;S.offers=[mkJob(1),mkJob(2),mkJob(3)];S.ads=mkAds();S.inv.push(mk('f1'),mk('r1'))}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('bta1',JSON.stringify(S))}catch(e){}},200)};
+/* ===== Ses ===== */
+let AC;function snd(f,d=.08,t='square',v=.04,w=0){if(S.mute)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+w;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+const good=()=>[523,659,784].forEach((f,i)=>snd(f,.15,'triangle',.08,i*.09)),nope=()=>snd(140,.22,'sawtooth',.04),clk=()=>{snd(900,.03);snd(420,.05,'square',.04,.05)};
+/* ===== Simgeler ===== */
+const IC={mobo:'<rect x="6" y="4" width="28" height="32" rx="2" fill="#2d5a47"/><rect x="11" y="9" width="10" height="10" fill="#dfe5e8"/><path d="M26 8v13M30 8v13" stroke="#13212e" stroke-width="2"/><path d="M10 26h20M10 31h14" stroke="#dfe5e8" stroke-width="2"/>',cpu:'<rect x="6" y="6" width="28" height="28" rx="2" fill="#2d5a47"/><rect x="11" y="11" width="18" height="18" rx="2" fill="#c5ced4"/><path d="M15 17h10M15 22h7" stroke="#51626f" stroke-width="2"/>',cooler:'<rect x="5" y="5" width="30" height="30" rx="3" fill="#8b99a3"/><circle cx="20" cy="20" r="12" fill="#2a333a"/><path d="M20 20c0-9 8-9 8-5zM20 20c9 0 9 8 5 8zM20 20c0 9-8 9-8 5zM20 20c-9 0-9-8-5-8z" fill="#c5ced4"/>',ram:'<rect x="3" y="12" width="34" height="14" rx="1" fill="#2d5a47"/><path d="M7 15h5v7H7zM15 15h5v7h-5zM23 15h5v7h-5zM31 15h3v7h-3z" fill="#13212e"/><path d="M5 28h30" stroke="#d9a92f" stroke-width="3" stroke-dasharray="2 1"/>',gpu:'<rect x="4" y="9" width="33" height="20" rx="3" fill="#2a333a"/><circle cx="14" cy="19" r="7" fill="#8b99a3"/><circle cx="28" cy="19" r="7" fill="#8b99a3"/><circle cx="14" cy="19" r="2"/><circle cx="28" cy="19" r="2"/><path d="M10 31h18" stroke="#d9a92f" stroke-width="3"/>',ssd:'<rect x="7" y="5" width="26" height="30" rx="3" fill="#2a333a"/><rect x="11" y="10" width="18" height="12" fill="#d3281f"/><path d="M12 27h10M12 31h6" stroke="#c5ced4" stroke-width="2"/>',psu:'<rect x="4" y="7" width="32" height="26" rx="2" fill="#3b464e"/><circle cx="17" cy="20" r="9" fill="#13212e"/><path d="M10 20h14M17 13v14" stroke="#8b99a3" stroke-width="2"/><path d="M31 13v14" stroke="#d9a92f" stroke-width="3"/>',fan:'<rect x="5" y="5" width="30" height="30" rx="4" fill="#2a333a"/><circle cx="20" cy="20" r="13" fill="#51626f"/><path d="M20 20c0-11 9-10 9-5zM20 20c11 0 10 9 5 9zM20 20c0 11-9 10-9 5zM20 20c-11 0-10-9-5-9z" fill="#dfe5e8"/>'};
+const ico=c=>`<svg viewBox="0 0 40 40" aria-hidden="true">${IC[c]}</svg>`;
+/* ===== 3B ===== */
+let G=null;
+function init3(){const T=THREE,st=$('stage'),ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;st.prepend(ren.domElement);
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.1,60),root=new T.Group();sc.add(root);
+ sc.add(new T.HemisphereLight(0xffffff,0x6d8ba5,.5));const sun=new T.DirectionalLight(0xfff4e2,.62);sun.position.set(3.5,6,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5});sun.shadow.bias=-.002;sun.shadow.radius=3;sc.add(sun);
+ {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#2c6dac';x.fillRect(0,0,512,512);x.strokeStyle='#4b8bc6';for(let i=0;i<=8;i++){x.lineWidth=i%4?2:5;x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,512);x.moveTo(0,i*64);x.lineTo(512,i*64);x.stroke()}const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,3);t.anisotropy=8;const m=new T.Mesh(new T.PlaneGeometry(16,12),new T.MeshStandardMaterial({map:t,roughness:.95}));m.rotation.x=-Math.PI/2;m.position.y=-2.52;m.receiveShadow=true;sc.add(m);
+ // tezgâhtaki aletler
+ const tool=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.5});const h=new T.Mesh(new T.CylinderGeometry(.13,.16,1.1,12),M(0xd3281f)),s=new T.Mesh(new T.CylinderGeometry(.045,.045,1.3,8),M(0xd5dbe0));s.position.y=1.15;tool.add(h,s);tool.rotation.set(Math.PI/2,0,-.5);tool.position.set(3.2,-2.36,2.1);tool.traverse(o=>o.castShadow=true);sc.add(tool);const cup=new T.Mesh(new T.CylinderGeometry(.38,.32,.8,20),M(0xf3f5f6));cup.position.set(-3.4,-2.1,.9);cup.castShadow=true;sc.add(cup)}
+ let yaw=.42,pit=.2,dist=11,zoom=1,spin=[],anims=[],box=null,dirty=true;const place=()=>{const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;dist=Math.max(11.4,9/cam.aspect+2.6);cam.updateProjectionMatrix();dirty=true};new ResizeObserver(place).observe(st);
+ const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.1,...o});
+ const B=(g,w,h,d,c,x=0,y=0,z=0,o)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m};
+ const C=(g,r,h,c,x,y,z,ax='z',o)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,24),mat(c,o));m.position.set(x,y,z);if(ax==='z')m.rotation.x=Math.PI/2;if(ax==='x')m.rotation.z=Math.PI/2;m.castShadow=true;g.add(m);return m};
+ const lab=(g,t,w,h,x,y,z,bg='#13212e',fg='#fff')=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,c.width,c.height);q.fillStyle=fg;let z0=c.height*.72;do{q.font=`700 ${z0}px "Barlow Condensed",sans-serif`;z0-=2}while(q.measureText(t).width>236);q.textAlign='center';q.textBaseline='middle';q.fillText(t,128,c.height*.54);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tx,roughness:.6}));m.position.set(x,y,z);g.add(m)};
+ const HUE=[0xff4b3e,0x3ec6ff,0xffffff];
+ function fan(g,r,x,y,z,ax,on,rgb,ok=true,fr=true){const f=new T.Group();if(fr){const a=new T.Mesh(new T.TorusGeometry(r,.07,8,32),mat(rgb?0xf2f5f7:0x2a3138,rgb&&on?{emissive:0x3ec6ff,emissiveIntensity:.9}:{}));f.add(a);const q=r*1.04,fc=rgb?0xd9dfe3:0x2a3138;for(const k of[-1,1]){B(f,q*2+.08,.08,.2,fc,0,k*q,0);B(f,.08,q*2,.2,fc,k*q,0,0)}for(const a of[0,Math.PI/2]){const e=B(f,r*2.6,.03,.03,fc,0,0,-.07);e.rotation.z=a+Math.PI/4}}
+ const b=new T.Group();const n=7;for(let i=0;i<n;i++){const m=new T.Mesh(new T.BoxGeometry(r*.72,r*.36,.03),mat(rgb?0xe6eef3:0x707d87,{side:T.DoubleSide}));const p=new T.Group();m.position.x=r*.54;m.rotation.x=.55;p.add(m);p.rotation.z=i/n*Math.PI*2;b.add(p)}const hub=C(b,r*.24,.12,0x1a1f24,0,0,0);f.add(b);f.position.set(x,y,z);if(ax==='x')f.rotation.y=Math.PI/2;if(ax==='y')f.rotation.x=Math.PI/2;g.add(f);if(on&&ok)spin.push(b);return f}
+ const mk3={
+ mobo(g,i,p){const d=D(i);B(g,2.7,3.1,.08,d.col,-.75,.55,-.9);B(g,.42,1.35,.42,0x9aa5ad,-1.88,1.3,-.68);B(g,.9,.2,.24,0x8a969e,-.85,1.92,-.75);B(g,.62,.62,.05,0xd8dde1,-.85,1.25,-.84);for(let k=0;k<4;k++)B(g,.07,1.25,.08,k%2?0xb9c3ca:0x3b444b,.02+k*.14,1.2,-.83);B(g,2,.08,.1,0xc6ced4,-.95,-.1,-.82);B(g,1.6,.07,.09,0x3b444b,-1.1,-.6,-.82);B(g,.5,.5,.14,0x8a969e,.22,-.45,-.8);lab(g,d.n,.95,.16,-1,-.82,-.855,'#'+d.col.toString(16).padStart(6,'0'));for(let k=0;k<5;k++)C(g,.055,.16,0xc6ced4,-1.45+k*.13,.72,-.78);
+  const l=p.on?boot(p).led:null;['CPU','DRAM','VGA','BOOT'].forEach((n,k)=>B(g,.07,.07,.05,l===n?0xff3b30:0x59636b,.12+k*.13,2,-.84,l===n?{emissive:0xff2a1f,emissiveIntensity:2}:{}))},
+ cpu(g,i){B(g,.52,.52,.05,0x2d6a4a,-.85,1.25,-.8);B(g,.4,.4,.06,0xd2d9de,-.85,1.25,-.76,{metalness:.35,roughness:.35});if(i.paste)C(g,.12,.02,i.paste>30?0xa9b2b8:0x6b6256,-.85,1.25,-.72);else lab(g,D(i).n.slice(0,6),.32,.1,-.85,1.25,-.725,'#d2d9de','#13212e')},
+ cooler(g,i,p){const d=D(i);if(d.aio){const w=d.cap>300?3.3:2.4,n=d.cap>300?3:2;C(g,.3,.3,0x20262b,-.85,1.25,-.58);C(g,.24,.02,0xeaf2f6,-.85,1.25,-.42,'z',p.on?{emissive:0x3ec6ff,emissiveIntensity:.8}:{});B(g,w,.18,1.05,0x20262b,.15,2.12,.2);for(let k=0;k<n;k++)fan(g,.46,.15-w/2+w/n*(k+.5),1.95,.2,'y',p.on,1,!i.f);for(const k of[0,.14]){const q=new T.CatmullRomCurve3([new T.Vector3(-.65,1.3-k,-.5),new T.Vector3(.1,1.25-k,.35),new T.Vector3(.9,1.5-k,.4),new T.Vector3(1.1+k,2.05,.1)]);const m=new T.Mesh(new T.TubeGeometry(q,24,.055,8),mat(0x15191c));m.castShadow=true;g.add(m)}}
+  else{const s=d.cap<100?.55:1,z0=-.72;if(s<1){C(g,.46,.3,0xaab4bb,-.85,1.25,-.55);fan(g,.4,-.85,1.25,-.35,'z',p.on,0,!i.f)}else{const n=d.cap>200?2:1;for(let t=0;t<n;t++)for(let k=0;k<9;k++)B(g,n>1?.36:.5,1.02,.05,0xc3ccd2,-.85+(n>1?(t?.24:-.24):-.08),1.25,z0+.3+k*.115,{metalness:.3,roughness:.4});for(const y of[-.3,0,.3])C(g,.035,1.25,0xc27a48,-.85,1.25+y,-.1);fan(g,.48,n>1?-.85:-.45,1.25,.05,'x',p.on,0,!i.f)}}},
+ ram(g,i,p,k){const x=.02+(+k[3]-1)*.14,d=D(i);B(g,.045,1.2,.42,0x215c42,x,1.2,-.6);B(g,.085,1.14,.3,d.d==='DDR5'?0xe8edf0:0xd3281f,x,1.2,-.52);B(g,.09,1.14,.05,0xffffff,x,1.2,-.35,p.on&&d.d==='DDR5'?{emissive:0xff4b3e,emissiveIntensity:.8}:{})},
+ m2(g,i){B(g,1,.24,.04,0x1c2226,-.85,.42,-.82);lab(g,D(i).n,.8,.18,-.85,.42,-.795,'#d3281f')},
+ sata(g,i){B(g,1.1,.14,.8,0x2a3138,1.25,-1.95,.25);lab(g,D(i).n,.9,.12,1.25,-1.95,.655,'#d3281f')},
+ gpu(g,i,p){const d=D(i),w=d.w>200?2.65:d.w>100?2.3:1.7,x=-2.05+w/2,th=d.w>300?.5:.36;B(g,w,.05,1.25,0x1f3f33,x,-.05,-.22);B(g,w,th,1.2,d.w>300?0x23282d:0xe4e9ec,x,-.1-th/2,-.2);lab(g,d.n,Math.min(1.5,w*.75),.2,x,-.1-th/2,.405,d.w>300?'#23282d':'#e4e9ec',d.w>300?'#fff':'#13212e');B(g,w,.03,.03,0xffffff,x,-.07,.4,p.on?{emissive:0x3ec6ff,emissiveIntensity:1}:{});const n=w>2.5?3:w>2?2:1;for(let k=0;k<n;k++)fan(g,Math.min(.42,w/n/2.1),x-w/2+w/n*(k+.5),-.13-th,-.2,'y',p.on,0,i.f!=='gpu_fan',false)},
+ psu(g,i,p){const d=D(i);B(g,1.75,.85,1.55,0x343c43,-1.3,-1.82,-.05);lab(g,`${d.W} W`,.9,.36,-1.3,-1.8,.73,'#d3281f');B(g,.03,.5,.9,0x20262b,-.41,-1.8,-.05)},
+ fan(g,i,p,k){const[x,y]={fan1:[-2.08,1.2],fan2:[2.08,1.15],fan3:[2.08,-.45]}[k];fan(g,.56,x,y,.1,'x',p.on,D(i).rgb,!i.f)}};
+ const GH={psu:[1.75,.85,1.55,-1.3,-1.82,-.05],mobo:[2.7,3.1,.1,-.75,.55,-.88],cpu:[.55,.55,.12,-.85,1.25,-.77],cooler:[1,1.1,.9,-.85,1.25,-.2],ram1:[.1,1.2,.42,.02,1.2,-.6],ram2:[.1,1.2,.42,.16,1.2,-.6],ram3:[.1,1.2,.42,.3,1.2,-.6],ram4:[.1,1.2,.42,.44,1.2,-.6],m2:[1,.24,.08,-.85,.42,-.8],gpu:[2.3,.4,1.2,-.9,-.25,-.2],sata:[1.1,.14,.8,1.25,-1.95,.25],fan1:[.16,1.15,1.15,-2.08,1.2,.1],fan2:[.16,1.15,1.15,2.08,1.15,.1],fan3:[.16,1.15,1.15,2.08,-.45,.1]};
+ const CP={atx:[[.95,-1.35,-.5],[1.05,-.6,-.45],[1,.2,-.4],[.62,.35,-.72],.1,0x22282d],eps:[[-1.95,-1.35,-.75],[-2.12,.2,-.8],[-2.05,1.95,-.7],[-1.62,2,-.78],.065,0x22282d],pcie:[[.95,-1.35,.2],[1.15,-.7,.5],[.95,.25,.45],[.1,.02,.25],.075,0x22282d],sata:[[.35,-.8,-.7],[.75,-1.2,-.3],[.55,-1.7,.1],[.75,-1.92,.2],.04,0xd3281f]};
+ const vis=(p,k)=>!(ONB.includes(k)&&!p.s.mobo)&&!(k==='cooler'&&!p.s.cpu);
+ const kill=o=>o.traverse(m=>{if(m.geometry){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}});
+ function build(ch){const p=cur(),old=ch&&root.children.find(c=>c.userData.k===ch&&!c.userData.gh);if(old&&!p.s[ch]&&!calm){root.remove(old);sc.add(old);anims.push({o:old,t:0,out:true})}
+  while(root.children.length){const c=root.children[0];root.remove(c);kill(c)}spin=[];
+  const cs=new T.Group();root.add(cs);const c=p.col,w=0xdfe4e7;B(cs,4.5,4.7,.06,c,0,0,-1.02);B(cs,4.5,.08,2.1,c,0,2.35,0);B(cs,4.5,.08,2.1,c,0,-2.38,0);
+  B(cs,.06,4.7,2.1,c,2.27,0,0);B(cs,.06,2,2.1,c,-2.27,-1.35,0);B(cs,.06,.5,2.1,c,-2.27,2.1,0);B(cs,.06,2,.3,c,-2.27,.9,-.9);B(cs,.06,2,.3,c,-2.27,.9,.9);
+  B(cs,1.9,.05,1.9,c,1.25,-1.4,-.05);for(const x of[-1.9,1.9])B(cs,.4,.14,1.6,0x20262b,x,-2.47,0);for(const y of[2.2,-2.2])B(cs,4.5,.06,.06,c,0,y>0?2.3:-2.33,1.02);
+  for(const k in SL){if(!vis(p,k))continue;const i=p.s[k],g=new T.Group();g.userData={k};if(i){(mk3[k]||mk3[SL[k][0]])(g,i,p,k);if(i.dust>12){const dc=new T.Color(0x8d8069);g.traverse(m=>{if(m.material?.color)m.material.color.lerp(dc,i.dust/100*.72)})}if(k===ch&&!calm)anims.push({o:g,t:0})}
+   else{g.userData.gh=1;const q=GH[k],bg=new T.BoxGeometry(q[0],q[1],q[2]),m=new T.Mesh(bg,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:k===sel?.42:.13,depthWrite:false})),e=new T.LineSegments(new T.EdgesGeometry(bg),new T.LineBasicMaterial({color:0xffffff}));m.position.set(q[3],q[4],q[5]);e.position.copy(m.position);g.add(m,e)}root.add(g)}
+  for(const k in CB){if(!cabNeed(p,k))continue;const q=CP[k],on=p.cb[k],pts=q.slice(0,4).map(a=>new T.Vector3(...a));if(!on){pts[3].add(new T.Vector3(.35,-.45,.75));pts[2].add(new T.Vector3(.1,-.4,.3))}const g=new T.Group();g.userData={k:'cb_'+k};const cc=new T.CatmullRomCurve3(pts),m=new T.Mesh(new T.TubeGeometry(cc,28,q[4],8),mat(q[5]));m.castShadow=true;g.add(m);const e=pts[3];B(g,k==='atx'?.16:.3,k==='atx'?.62:.16,.2,on?0x15191c:0xffd23e,e.x,e.y,e.z);root.add(g)}
+  if(p.panel){const g=new T.Group();g.userData={k:'panel'};const m=new T.Mesh(new T.BoxGeometry(4.5,4.66,.05),new T.MeshStandardMaterial({color:0xbfe0f5,transparent:true,opacity:.24,roughness:.05}));m.position.z=1.1;g.add(m);for(const[x,y]of[[-2.1,2.2],[2.1,2.2],[-2.1,-2.2],[2.1,-2.2]])C(g,.08,.06,0x20262b,x,y,1.14);root.add(g)}
+  mark()}
+ function mark(){if(box){sc.remove(box);box.geometry.dispose();box=null}const g=sel&&root.children.find(c=>c.userData.k===sel);if(g){box=new T.BoxHelper(g,0xffd23e);sc.add(box)}dirty=true}
+ const rc=new T.Raycaster(),cv=ren.domElement,pt=new Map();let mv=0,pd=0;
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1)mv=0});
+ cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(pt.size===1){const dx=n[0]-o[0],dy=n[1]-o[1];mv+=Math.abs(dx)+Math.abs(dy);yaw=cl(yaw-dx*.007,-1.15,1.15);pit=cl(pit+dy*.006,-.15,.8)}pt.set(e.pointerId,n);if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=cl(zoom*pd/d,.45,1.25);pd=d;mv=99}dirty=true});
+ const up=e=>{const one=pt.size===1;pt.delete(e.pointerId);pd=0;if(e.type==='pointerup'&&one&&mv<9){const r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);const hs=rc.intersectObjects(root.children,true).map(h=>{let o=h.object;while(o&&!o.userData.k)o=o.parent;return{d:h.distance,u:o?.userData}});let h=hs[0]?.u;if(h?.gh){const q=hs.find(a=>a.u&&!a.u.gh&&a.d<hs[0].d+.15);if(q)h=q.u}if(h?.k)pickK(h.k)}};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom*(1+e.deltaY*.001),.45,1.25);dirty=true},{passive:false});
+ let lt=0;(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if(document.hidden||!st.clientWidth)return;
+  if(spin.length&&!calm){for(const b of spin)b.rotation.z+=dt*14;dirty=true}
+  if(anims.length){anims=anims.filter(a=>{a.t+=dt*2.8;const e=1-(1-Math.min(1,a.t))**3;a.o.position.z=a.out?e*3:(1-e)*2.4;if(a.out)a.o.scale.setScalar(1-e*.5);if(a.t>=1&&a.out){sc.remove(a.o);kill(a.o)}return a.t<1});if(box)box.update();dirty=true}
+  if(!dirty)return;dirty=false;const d=dist*zoom;cam.position.set(Math.sin(yaw)*Math.cos(pit)*d,Math.sin(pit)*d+.1,Math.cos(yaw)*Math.cos(pit)*d);cam.lookAt(0,-.3,0);ren.render(sc,cam)})(0);
+ G={build,mark,view(){yaw=.42;pit=.2;zoom=1;dirty=true},pos(k){const o=root.children.find(c=>c.userData.k===k);const v=new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(cam),r=cv.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}}}
+/* ===== Takma / sökme ===== */
+const cabNeed=(p,k)=>CB[k][1].every(x=>p.s[x])&&!(k==='pcie'&&D(p.s.gpu).w<=75)&&!(k==='sata'&&!p.s.sata);
+const say=t=>{msg=t;$('say').innerHTML=t?`<p>${t}</p>`:'';clearTimeout(say.t);if(t)say.t=setTimeout(()=>{$('say').innerHTML=''},6500)};
+function fits(p,k,i){const d=D(i),s=p.s;if(d.c!==SL[k][0])return'Bu yuvaya uymaz';if(i.own&&i.own!==p.id)return'Başka müşterinin parçası';
+ if(ONB.includes(k)&&!s.mobo)return'Önce anakart takılmalı';
+ if(k==='cpu'){if(d.so!==D(s.mobo).so)return`Soket uymuyor: anakart ${D(s.mobo).so}`;if(s.cooler)return'Önce soğutucu sökülmeli'}
+ if(k==='cooler'&&!s.cpu)return'Önce işlemci takılmalı';
+ if(d.c==='ram'&&d.d!==D(s.mobo).d)return`Bellek türü uymuyor: anakart ${D(s.mobo).d}`;
+ if(k==='m2'&&d.i!=='M.2')return'Bu disk SATA yuvasına takılır';if(k==='sata'&&d.i!=='SATA')return'Bu disk M.2 yuvasına takılır';return''}
+const lock=p=>p.on?'Önce bilgisayarı kapat.':p.panel?'Önce yan paneli aç.':'';
+function canOut(p,k){if(k==='cpu'&&p.s.cooler)return'İşlemciyi sökmek için önce soğutucuyu sök.';if(k==='mobo'){const l=ONB.filter(x=>p.s[x]);if(l.length)return`Anakartı sökmek için önce şunları sök: ${l.map(x=>SL[x][1]).join(', ')}.`}return''}
+function out(k){const p=cur(),e=lock(p)||canOut(p,k);if(e)return nope(),say(e);const i=p.s[k];delete p.s[k];for(const c in CB)if(CB[c][1].includes(k))p.cb[c]=false;if(k==='cooler'&&p.s.cpu?.paste)p.s.cpu.paste=Math.min(p.s.cpu.paste,15);S.inv.unshift(i);touch(p);clk();say(`${D(i).n} söküldü ve depoya kondu.${k==='cooler'?' Macun bozuldu, yenisini sürmelisin.':''}`);draw(k)}
+function put(k,u){const p=cur(),e=lock(p),n=S.inv.findIndex(i=>i.u===u),i=S.inv[n];const w=e||(i?fits(p,k,i):'Parça bulunamadı.');if(w)return nope(),say(w);if(p.s[k])return;S.inv.splice(n,1);p.s[k]=i;touch(p);clk();const c=Object.keys(CB).filter(c=>CB[c][1].includes(k)&&cabNeed(p,c)&&!p.cb[c]);say(`${D(i).n} takıldı.${c.length?' Kablosunu bağlamayı unutma.':''}${k==='cooler'&&!p.s.cpu.paste?' İşlemcide termal macun yok!':''}`);draw(k)}
+function buy(id,k){const pr=S.free?0:P[id].p;if(S.money<pr)return nope(),say('Paran yetmiyor.'),false;const i=mk(id);if(S.free)i.free=true;if(k){const e=lock(cur())||fits(cur(),k,i);if(e)return nope(),say(e),false}S.money-=pr;S.inv.unshift(i);snd(660,.1,'triangle',.07);if(k)put(k,i.u);else{say(`${P[id].n} depoya eklendi.`);draw()}return true}
+function pickK(k){const p=cur();if(k==='panel')return act('panel');if(k.startsWith('cb_'))return act('cab',k.slice(3));sel=k;tab='bench';ui();G?.mark();const p0=$('card');p0?.scrollIntoView({block:'nearest'});if(!p.s[k])G?.build()}
+/* ===== Arayüz ===== */
+const btn=(a,v,t,c='',d='')=>`<button data-a="${a}" data-v="${v}" ${c?`class="${c}"`:''} ${d?'disabled':''}>${t}</button>`;
+const cond=i=>{const a=[];a.push(!i.kn?'<small class="wa">Test edilmedi</small>':i.f?`<small class="bad">Arıza: ${FA[i.f][0]}</small>`:'<small class="ok">Sağlam</small>');if(i.dust>12)a.push(`<small class="wa">Toz %${nf(i.dust)}</small>`);if('paste'in i)a.push(`<small class="${i.paste>30?'ok':'bad'}">${i.paste>30?'Termal macun iyi':i.paste?'Termal macun kurumuş':'Termal macun yok'}</small>`);return a.join(' · ')};
+const fixB=(i,w)=>[!i.kn?btn('test',i.u,'Test et'):'',i.kn&&i.f&&FA[i.f][1]?btn('fix',i.u,`Onar (${tl(S.free?0:FA[i.f][2])})`,'go'):'',i.dust>12?btn('dust',i.u,'Tozunu al'):''].join('');
+const isz=i=>cur().s&&Object.keys(cur().s).find(k=>cur().s[k]===i);
+function find(u){for(const p of S.pcs)for(const k in p.s)if(p.s[k]?.u===u)return{i:p.s[k],p,k};const i=S.inv.find(i=>i.u===u);return i&&{i}}
+function jobCard(p){if(p.kind==='own'){const n=parts(p).length,b=boot(p),v=sellV(p);return`<div class="job"><h2>Kendi bilgisayarın</h2><p>${n?'Parçaları istediğin gibi değiştir, ölç ve sat.':'Kasa boş. Kasadaki beyaz çerçevelere dokunup parça tak.'}</p>${n?`<div class="act">${btn('sell','','Sat: '+tl(v),'go',!b.ok)}</div>${b.ok?'':'<p class="m">Satmak için bilgisayarın açılması gerekir.</p>'}`:`<p class="m">Sıra: güç kaynağı, anakart, işlemci, termal macun, soğutucu, bellek, disk, ekran kartı, kablolar.</p>`}</div>`}
+ const j=p.job,all=j.g.every(g=>gok(p,g));return`<div class="job"><h2>${j.title}</h2><p>${j.who}: “${j.x}”</p><ul>${j.g.map(g=>`<li class="${gok(p,g)?'ok':''}">${gtx(g)}${needM(g)&&!(g.t==='temp'?p.heat:p.meas)?' <span class="m">(ölçüm yap)</span>':''}</li>`).join('')}<li class="${p.panel?'ok':''}">Yan panel kapalı</li></ul><p><b>${tl(j.pay)}</b> işçilik${j.adv?`, ${tl(j.adv)} parça parası peşin alındı`:''}</p><div class="act">${btn('deliver','','Teslim et',all&&p.panel?'go':'')}${btn('hint','','İpucu')}${dusty(p)}${btn('cancel','','İşi iptal et')}</div></div>`}
+const dusty=p=>dustOf(p)>12?btn('dustall','','Bütün kasanın tozunu al (100 ₺)'):'';
+const sellV=p=>Math.round(parts(p).reduce((a,i)=>a+val(i),0)*1.36/50)*50;
+function card(p){if(!sel||!SL[sel])return'<div id="card"><p class="m">Bir parçaya, kabloya ya da boş yuvaya dokun. Sürükleyince kasa döner, iki parmakla yakınlaşır.</p></div>';const k=sel,i=p.s[k];
+ if(i)return`<div id="card"><h3>${SL[k][1]}</h3><div class="row">${ico(D(i).c)}<div><b>${D(i).n}</b><small>${spec(D(i))}</small><br>${cond(i)}</div></div>${i.kn&&i.f?`<p class="m">${FA[i.f][3]}</p>`:''}<div class="act">${btn('out',k,'Sök',i.f&&i.kn?'':'')}${fixB(i)}${k==='cpu'&&!p.s.cooler&&i.paste<90?btn('paste','','Termal macun sür (40 ₺)','go'):''}</div></div>`;
+ const c=SL[k][0],iv=S.inv.filter(i=>D(i).c===c),sh=Object.keys(P).filter(id=>P[id].c===c&&!fits(p,k,{id}));const w=ONB.includes(k)&&!p.s.mobo?'Önce anakart takılmalı.':k==='cooler'&&!p.s.cpu?'Önce işlemci takılmalı.':'';
+ return`<div id="card"><h3>${SL[k][1]}: boş</h3>${w?`<p>${w}</p>`:`${iv.map(i=>{const e=fits(p,k,i);return`<div class="row">${ico(c)}<div><b>${D(i).n}</b><small>${e||spec(D(i))}</small><br>${cond(i)}</div><div class="act">${btn('put',k+':'+i.u,'Tak','go',e)}${fixB(i)}</div></div>`}).join('')||'<p class="m">Depoda uygun parça yok. Mağazadan alıp hemen takabilirsin:</p>'}${sh.map(id=>`<div class="row">${ico(c)}<div><b>${P[id].n}</b><small>${spec(P[id])}</small></div>${btn('buyput',id+':'+k,'Al ve tak<br>'+tl(S.free?0:P[id].p))}</div>`).join('')}`}</div>`}
+function ui(){const p=cur();document.body.dataset.t=tab;$('cash').textContent=S.free?'Serbest mod':tl(S.money);const rp=S.rep.length?(S.rep.reduce((a,b)=>a+b,0)/S.rep.length).toFixed(1).replace('.',','):null;$('lv').innerHTML=`Seviye ${S.lv}<i><u style="width:${S.xp/(S.lv*100)*100}%"></u></i>${rp?`Puan ${rp}/5`:''}`;$('mode').textContent=S.free?'Kariyere dön':'Serbest mod';$('snd').textContent=S.mute?'Sesi aç':'Sesi kapat';
+ $('nav').innerHTML=[['bench','Tezgâh'],['jobs','İşler'],['shop','Mağaza'],['inv',`Depo (${S.inv.length})`]].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-pressed="${k===tab}">${t}</button>`).join('');
+ $('pcs').innerHTML=S.pcs.map(q=>`<button data-a="pc" data-v="${q.id}" aria-pressed="${q===p}">${q.kind==='own'?'Kendi bilgisayarım':q.job.who+': '+q.job.title}</button>`).join('');
+ $('ctl').innerHTML=btn('power','',p.on?'Kapat':'Çalıştır','go')+(p.on&&(boot(p).ok||boot(p).scr)?btn('screen','','Ekrana bak'):'')+btn('panel','',p.panel?'Paneli aç':'Paneli kapat')+btn('view','','Görünümü sıfırla');
+ let h='';
+ if(tab==='bench')h=jobCard(p)+card(p)+`<div><h3>Parçalar</h3>${Object.keys(SL).map(k=>{const i=p.s[k];return`<button class="slot" data-a="sel" data-v="${k}" aria-pressed="${sel===k}">${ico(SL[k][0])}<span>${i?D(i).n:'Boş'}<small>${SL[k][1]}</small></span>${i?(i.kn&&i.f?'<small class="bad">Arızalı</small>':i.dust>30?'<small class="wa">Tozlu</small>':''):'<small>Tak</small>'}</button>`}).join('')}</div><div><h3>Kablolar</h3>${Object.keys(CB).filter(k=>cabNeed(p,k)).map(k=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${CB[k][0]}</b><small class="${p.cb[k]?'ok':'bad'}">${p.cb[k]?'Bağlı':'Bağlı değil'}</small></div>${btn('cab',k,p.cb[k]?'Çıkar':'Bağla',p.cb[k]?'':'go')}</div>`).join('')||'<p class="m">Güç kaynağı ve anakart takılınca kablolar burada görünür.</p>'}</div>`;
+ if(tab==='jobs')h=`<h2>Bekleyen işler</h2><p class="m">Aynı anda en fazla 3 iş alabilirsin. Şimdiye kadar ${S.done} iş teslim ettin.</p>${S.offers.map(q=>`<div class="job"><h3>${q.job.title}</h3><p>${q.job.who}: “${q.job.x}”</p><ul>${q.job.g.map(g=>`<li>${gtx(g)}</li>`).join('')}</ul><p><b>${tl(q.job.pay)}</b> işçilik${q.job.adv?` + ${tl(q.job.adv)} parça parası`:''}</p><div class="act">${btn('take',q.id,'İşi al','go')}${btn('skip',q.id,'Geç')}</div></div>`).join('')}`;
+ if(tab==='shop'){const cs=['all',...Object.keys(CAT),'ads'];h=`<h2>Mağaza</h2><div class="chips">${cs.map(c=>`<button data-a="shopC" data-v="${c}" aria-pressed="${c===shopC}">${c==='all'?'Hepsi':c==='ads'?'Arızalı ilanlar':CAT[c]}</button>`).join('')}</div>`+(shopC==='ads'?`<p>Ucuza al, onar, depodan sat.</p>${S.ads.map((a,n)=>`<div class="row">${ico(D(a.i).c)}<div><b>${D(a.i).n}</b><small class="bad">${FA[a.i.f][0]}</small><br><small>Onarılınca yaklaşık ${tl(D(a.i).p*(.35+.5*a.i.hp/100))}</small></div>${btn('ad',n,'Al<br>'+tl(S.free?0:a.p),'go')}</div>`).join('')}${btn('ads','','İlanları yenile (100 ₺)')}`:`<div>${Object.keys(P).filter(i=>shopC==='all'||P[i].c===shopC).map(id=>{const d=P[id],mb=p.s.mobo&&D(p.s.mobo);const bad=mb&&((d.c==='cpu'&&d.so!==mb.so)||(d.c==='ram'&&d.d!==mb.d));return`<div class="row">${ico(d.c)}<div><b>${d.n}</b><small>${spec(d)}</small>${bad?'<br><small class="wa">Tezgâhtaki anakarta uymaz</small>':''}</div>${btn('buy',id,tl(S.free?0:d.p),'go')}</div>`}).join('')}</div>`)}
+ if(tab==='inv'){const l=S.inv.filter(i=>invC==='all'||D(i).c===invC);h=`<h2>Depo</h2>${S.inv.length?`<div class="chips">${['all',...new Set(S.inv.map(i=>D(i).c))].map(c=>`<button data-a="invC" data-v="${c}" aria-pressed="${c===invC}">${c==='all'?'Hepsi':CAT[c]}</button>`).join('')}</div><div>${l.map(i=>`<div class="row">${ico(D(i).c)}<div><b>${D(i).n}</b><small>${spec(D(i))}</small><br>${cond(i)}${i.own?'<br><small>Müşterinin parçası</small>':''}</div><div class="act">${fixB(i)}${i.own?'':btn('sellp',i.u,'Sat '+tl(val(i)))}</div></div>`).join('')}</div>`:'<p>Depo boş. Söktüğün ve satın aldığın parçalar burada durur.</p>'}`}
+ const sd=$('side'),y=sd.dataset.t===tab?sd.scrollTop:0;sd.innerHTML=h;sd.dataset.t=tab;sd.scrollTop=y;save()}
+function draw(ch){ui();try{G?.build(ch)}catch(e){console.error(e)}}
+/* ===== Pencereler ===== */
+const modal=h=>{$('modal').innerHTML=h;$('modal').className='on';$('modal').querySelector('button')?.focus({preventScroll:true})},close=()=>{tok++;$('modal').className='';$('modal').innerHTML='';draw()};
+const mon=(h,c='')=>modal(`<div class="mon"><div class="scr ${c}">${h}</div><footer><span>Ekran</span><span class="act">${btn('desk','','Masaüstü')}${btn('close','','Tezgâha dön')}</span></footer></div>`);
+const wait=(ms,t)=>new Promise(r=>setTimeout(()=>{if(t===tok)r()},ms));
+async function power(){const p=cur();if(p.on){p.on=false;snd(300,.2,'sine',.06);say('Bilgisayar kapatıldı.');return draw()}const b=boot(p),t=++tok;
+ if(b.k==='ölü'){nope();return say(`${b.t} ${p.kind==='own'?b.h:'Gerekirse İpucu’na bas.'}`)}
+ p.on=true;snd(110,.7,'sawtooth',.02);draw();if(b.k==='titrek'){await wait(900,t);p.on=false;nope();say(b.t);return draw()}
+ if(b.k==='dön'){for(let i=0;i<(b.led==='DRAM'?3:1);i++)snd(880,.35,'square',.04,.4+i*.5);return say(b.t)}
+ snd(1000,.12,'square',.04,.5);await wait(calm?100:900,t);screen(true)}
+async function screen(first){const p=cur(),b=boot(p),t=++tok,s=p.s;if(!p.on)return;
+ if(first&&(b.ok||b.scr)){mon('','post');const L=['Kuzey BIOS',`İşlemci: ${D(s.cpu).n}`,`Bellek: ${nf(RAMS.reduce((a,r)=>a+(s[r]?D(s[r]).g:0),0))} GB`,`Ekran kartı: ${s.gpu?D(s.gpu).n:'dahili grafik'}`,`Disk: ${b.scr==='disk'?'BULUNAMADI':D(drive(p)).n}`];const e=document.querySelector('.scr');for(const l of L){e.textContent+=l+'\n';snd(1400,.02,'square',.015);await wait(calm?30:260,t)}await wait(calm?50:500,t)}
+ if(b.scr==='disk')return mon(`Açılış diski bulunamadı.\n\n${b.h}`,'post');
+ if(b.scr==='os')return mon(`<h2>İşletim sistemi kurulumu</h2><p>${D(drive(p)).n} boş. Kuruluma hazır.</p>${btn('os','','Kurulumu başlat','go')}`,'blue');
+ if(b.ok)desk()}
+const isArt=p=>p.s.gpu?.f==='gpu_vram'?'art':'';
+function desk(){tok++;const p=cur(),d=drive(p);if(!boot(p).ok)return screen();mon(`<h2>Masaüstü</h2>${d.vir?'<p><b>TEBRİKLER! 1.000.000. ziyaretçisiniz!</b> Kapatılamayan reklamlar açılıyor.</p>':''}${d.f?'<p><b>Disk çok yavaş yanıt veriyor.</b></p>':''}<div class="apps">${[['bench','Performans testi','Puan ve oyun kare hızları'],['stress','Stres testi','Isı, güç ve kararlılık'],['diag','Donanım tanılama','Yazılımla arıza tarar'],['virus','Virüs taraması','Zararlıları temizler'],['info','Sistem bilgisi','Takılı parçalar'],['bios','BIOS ayarları','Hız aşırtma, bellek, fan']].map(([a,n,x])=>`<button data-a="${a}">${n}<small>${x}</small></button>`).join('')}</div>`,isArt(p))}
+const bars=l=>l.map(([n,v,mx,u=''])=>`<div class="bar"><span>${n}</span><i><u style="width:${cl(v/mx*100,1,100)}%"></u></i><b>${nf(v)}${u}</b></div>`).join('');
+function crash(p,r){p.on=false;touch(p);nope();mon(`<h2>Sistem çöktü</h2><p>${r.crash}</p><p class="m">Bilgisayar kapandı. Sorunu giderip yeniden çalıştır.</p>`,'blue');document.querySelector('[data-a=desk]')?.remove();ui();G?.build()}
+async function benchm(){const p=cur(),r=load(p),t=++tok;mon(`<h2>Performans testi</h2><canvas id="cv"></canvas><p id="st" role="status">Hazırlanıyor</p><div id="br"></div>`,isArt(p));const cv=$('cv'),x=cv.getContext('2d');cv.width=cv.clientWidth*2;cv.height=420;const t0=performance.now(),dur=calm?1500:6000,N=['İşlemci','Ekran kartı','Bellek','Disk'],V=[r.cpu,r.gpu,r.ram,r.disk],M=[20000,40000,14000,6000];
+ (function f(n){if(t!==tok||!$('cv'))return;const q=Math.min(1,(n-t0)/dur),W=cv.width,H=cv.height;if(!calm||q>=1||f.n===undefined){f.n=1;const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f2a65a');g.addColorStop(1,'#fbe3bd');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#fff4d6';x.beginPath();x.arc(W*.7,H*.42,60,0,7);x.fill();[['#c96f4a',.18,90,.45],['#8f4338',.42,130,.62],['#4c2530',.95,170,.8]].forEach(([c,s,w,y])=>{x.fillStyle=c;const o=(n-t0)*s%(w*4);for(let i=-4;i<W/w+5;i++){const h=60+((i%4+4)%4)*37%90;x.fillRect(i*w-o,H*y-h,w-14,H)}});x.fillStyle='#2a1720';x.fillRect(0,H-46,W,46);x.fillStyle='#fff4d6';for(let i=0;i<14;i++)x.fillRect((i*160-(n-t0)*1.6%160),H-26,80,6);x.fillStyle='#d3281f';x.beginPath();x.moveTo(W*.3,H-34);x.lineTo(W*.3+20,H-74);x.lineTo(W*.3+70,H-98);x.lineTo(W*.3+130,H-98);x.lineTo(W*.3+175,H-72);x.lineTo(W*.3+230,H-62);x.lineTo(W*.3+236,H-34);x.fill();x.fillStyle='#15191c';for(const a of[50,185]){x.beginPath();x.arc(W*.3+a,H-32,20,0,7);x.fill()}
+  x.fillStyle='#13212e';x.fillRect(16,16,300,62);x.fillStyle='#fff';x.font='700 40px Barlow,sans-serif';x.fillText(nf(r.fps[2][0]*(.94+.06*Math.sin(n/180)))+' kare/sn',32,60)}
+  const s=Math.min(3,Math.floor(q*4));$('st').textContent=q<1?`${N[s]} ölçülüyor. İşlemci ${nf(35+(r.cpuT-35)*Math.min(1,q*1.8))} °C${r.gpuT?`, ekran kartı ${nf(35+(r.gpuT-35)*Math.min(1,q*1.8))} °C`:''}`:'Tamamlandı';$('br').innerHTML=bars(N.map((a,i)=>[a,V[i]*cl(q*4-i,0,1),M[i]]));
+  if(r.crash&&q>.55)return crash(p,r);if(q<1)requestAnimationFrame(f);else{p.meas=r;p.heat=r;good();ui();const best=S.best||0;if(r.score>best)S.best=r.score;mon(`<div class="act" style="justify-content:space-between;align-items:end"><div><h2>Performans puanı</h2><div class="big score">${nf(r.score)}</div></div><p class="m">${best&&r.score>best?'Yeni rekor!':best?`Atölye rekoru ${nf(Math.max(best,r.score))}`:'İlk ölçüm'}</p></div>${bars(N.map((a,i)=>[a,V[i],M[i]]))}<p>İşlemci ${r.cpuT} °C${r.cpuT>95?' (ısındığı için yavaşladı)':''}${r.gpuT?`, ekran kartı ${r.gpuT} °C${r.gpuT>88?' (ısındığı için yavaşladı)':''}`:''}, çekilen güç ${nf(r.draw)} / ${nf(r.W)} W</p><h3>Oyunlarda kare hızı (kare/sn)</h3><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><thead><tr><th style="text-align:left">Oyun<th style="text-align:right">1080p<th style="text-align:right">1440p<th style="text-align:right">4K</tr></thead><tbody>${GAMES.map((g,i)=>`<tr style="border-top:1px solid #ffffff44"><td style="padding:6px 0">${g[0]}${r.fps[i].map(v=>`<td style="text-align:right">${v}`).join('')}</tr>`).join('')}</tbody></table>`)}})(t0)}
+async function stress(){const p=cur(),r=load(p),t=++tok;mon(`<h2>Stres testi</h2><canvas id="cv"></canvas><p id="st" role="status"></p><p class="m">Beyaz çizgi işlemci, sarı çizgi ekran kartı sıcaklığı.</p>`,isArt(p));const cv=$('cv'),x=cv.getContext('2d');const W=cv.width=cv.clientWidth*2,H=cv.height=420,N=80,Y=v=>H-20-(v-20)/100*(H-40),a=[],b=[];x.font='26px Barlow,sans-serif';
+ for(let i=0;i<=N;i++){const e=1-Math.exp(-i/14),n=()=>(R()-.5)*2;a.push(30+(r.cpuT-30)*e+n());if(r.gpuT)b.push(30+(r.gpuT-30)*e*.98+n());x.fillStyle='#08242c';x.fillRect(0,0,W,H);for(const v of[40,60,80,100]){x.fillStyle='#2b5560';x.fillRect(70,Y(v),W,2);x.fillStyle='#d3e6ea';x.fillText(v+'°',14,Y(v)+9)}for(const[l,c]of[[a,'#fff'],[b,'#ffd23e']]){x.strokeStyle=c;x.lineWidth=5;x.beginPath();l.forEach((v,j)=>x.lineTo(80+j*(W-100)/N,Y(Math.min(118,v))));x.stroke()}
+  $('st').textContent=`${Math.floor(i*30/N)}. dakika / 30. İşlemci ${nf(a[i])} °C${b.length?`, ekran kartı ${nf(b[i])} °C`:''}, güç ${nf(60+(r.draw-60)*e)} W`;if(r.crash&&i>30)return crash(p,r);await wait(calm?12:65,t)}
+ p.heat=r;p.stable=true;good();ui();$('st').innerHTML+=`<br><b>Test hatasız tamamlandı.</b>${r.cpuT>90?' İşlemci çok sıcak, soğutmayı iyileştir.':''}`}
+async function prog(ti,ms,done){const t=++tok;mon(`<h2>${ti}</h2><div id="br"></div>`);for(let i=0;i<=20;i++){$('br').innerHTML=bars([['İlerleme',i*5,100,'%']]);await wait(calm?15:ms/20,t)}done()}
+function bios(){tok++;const p=cur(),b=p.bios,oc=D(p.s.mobo).oc;mon(`<h2>BIOS ayarları</h2><div><b>Bellek tam hız profili (XMP)</b><div class="act" style="margin-top:6px">${btn('xmp','',b.xmp?'Açık, kapat':'Kapalı, aç')}</div></div>${oc?`<label>İşlemci hız artışı: %${b.oc}<input type="range" id="oc" min="0" max="20" value="${b.oc}"></label>`:'<p class="m">Bu anakart işlemci hız aşırtmayı desteklemiyor.</p>'}${p.s.gpu?`<label>Ekran kartı hız artışı: %${b.goc}<input type="range" id="goc" min="0" max="20" value="${b.goc}"></label>`:''}<div><b>Fan hızı</b><div class="chips" style="margin-top:6px">${['Sessiz','Dengeli','Tam güç'].map((n,i)=>`<button data-a="fan" data-v="${i}" aria-pressed="${b.fan===i}">${n}</button>`).join('')}</div></div><p class="m">Hız artışı ısı ve güç tüketimini yükseltir. Değişiklikten sonra stres testi yap.</p>`)}
+/* ===== Mini oyunlar ===== */
+function mini(i,type,o){const t=++tok,win=()=>{if(t!==tok)return;tok++;good();o.win();modal(`<div class="box"><h2>${o.okT||'Onarım tamam'}</h2><p>${o.ok||D(i).n+' '+(o.okM||'artık sağlam.')}</p>${btn('close','','Tamam','go')}</div>`)},lose=()=>{tok++;nope();i.hp=Math.max(10,i.hp-12);modal(`<div class="box"><h2>Onarım tutmadı</h2><p>${D(i).n} biraz yıprandı, malzeme boşa gitti. Yeniden deneyebilirsin.</p>${btn('close','','Tamam','go')}</div>`)};
+ const head=(h,x)=>`<div class="box"><h2>${h}</h2><p>${x}</p>`,foot=`<p id="ms" role="status"></p><div class="act">${btn('close','','Vazgeç')}</div></div>`;
+ if(type==='tm'){let hit=0,miss=0,z=ri(35,70),w=18,pos=0;const st=()=>{$('ms').textContent=`Başarılı: ${hit} / 3. Hata: ${miss} / 3.`;const g=$('zn');g.style.left=z-w/2+'%';g.style.width=w+'%'};modal(head(FA[i.f][0],FA[i.f][3]+' İbre yeşil bölgedeyken Lehimle’ye bas.')+`<div class="tm"><i id="zn"></i><u id="nd"></u></div><button class="go" id="hit" style="width:100%;min-height:60px">Lehimle</button>`+foot);st();$('hit').focus();const t0=performance.now();(function f(n){if(t!==tok)return;pos=50+49*Math.sin((n-t0)/1000*(1.7+hit*.45));$('nd').style.left=pos+'%';requestAnimationFrame(f)})(t0);$('hit').onclick=()=>{if(Math.abs(pos-z)<=w/2+1){hit++;snd(700+hit*120,.1,'triangle',.08);w-=3;z=ri(15,85)}else{miss++;nope()}if(hit>=3)return win();if(miss>=3)return lose();st()}}
+ if(type==='wipe'){const gx=16,gy=10,cells=new Set();modal(head(o.h||FA[i.f][0],(o.x||FA[i.f][3])+' Parmağınla ya da fareyle yüzeyin her yerini sil.')+'<canvas id="wp"></canvas>'+foot);const cv=$('wp'),x=cv.getContext('2d');cv.width=640;cv.height=400;const im=new Image();im.onload=()=>{base.getContext('2d').drawImage(im,120,0,400,400);pt()};const base=document.createElement('canvas');base.width=640;base.height=400;{const b=base.getContext('2d');b.fillStyle='#cfe0ec';b.fillRect(0,0,640,400)}im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 40 40">${IC[D(i).c]}</svg>`);
+  const du=document.createElement('canvas');du.width=640;du.height=400;const q=du.getContext('2d');q.fillStyle='#8d8069ee';q.fillRect(0,0,640,400);for(let n=0;n<900;n++){q.fillStyle=pick(['#75694f','#a89a7f','#665b45']);q.beginPath();q.arc(R()*640,R()*400,1+R()*4,0,7);q.fill()}q.globalCompositeOperation='destination-out';const pt=()=>{x.drawImage(base,0,0);x.drawImage(du,0,0)};pt();$('ms').textContent='Temizlenen: %0';let dn=false,lx,ly;const go=e=>{const r=cv.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*640,Y=(e.clientY-r.top)/r.height*400;if(lx==null){lx=X;ly=Y}const n=Math.ceil(Math.hypot(X-lx,Y-ly)/20)+1;for(let s=1;s<=n;s++){const a=lx+(X-lx)*s/n,b=ly+(Y-ly)*s/n;q.beginPath();q.arc(a,b,48,0,7);q.fill();for(let i=0;i<gx;i++)for(let j=0;j<gy;j++)if(Math.hypot((i+.5)*40-a,(j+.5)*40-b)<46)cells.add(i+j*gx)}lx=X;ly=Y;pt();const k=cells.size/(gx*gy);$('ms').textContent=`Temizlenen: %${nf(k*100)}`;if(k>=.93)win()};cv.onpointerdown=e=>{dn=true;lx=null;cv.setPointerCapture(e.pointerId);go(e)};cv.onpointermove=e=>{if(dn)go(e)};cv.onpointerup=cv.onpointercancel=()=>dn=false}
+ if(type==='spot'){const sec=D(i).c==='ssd',b=new Set();while(b.size<6)b.add(ri(0,35));let miss=0;modal(head(FA[i.f][0],sec?'Rengi farklı 6 bozuk sektöre dokun.':'Eğik duran 6 pine dokunup düzelt.')+`<div class="pins ${sec?'sec':''}">${Array.from({length:36},(_,n)=>`<button data-n="${n}" aria-label="${sec?'Sektör':'Pin'} ${n+1}${b.has(n)?', bozuk':''}"><i style="${b.has(n)?(sec?'background:#c98f8f':`transform:rotate(${pick([-1,1])*ri(14,28)}deg)`):''}"></i></button>`).join('')}</div>`+foot);const st=()=>$('ms').textContent=`Kalan: ${b.size}. Hata: ${miss} / 3.`;st();document.querySelector('.pins').onclick=e=>{const k=e.target.closest('button');if(!k)return;const n=+k.dataset.n;if(b.delete(n)){k.firstChild.style=sec?'background:#fff':'';snd(900,.06,'triangle',.08)}else{miss++;nope()}if(!b.size)return win();if(miss>=3)return lose();st()}}
+ if(type==='seq'){const K=['A7','3F','C2','E9'],Co=['#d3281f','#1c4f82','#17703a','#8f5200'];let len=3,q=[],at=0,play=false;modal(head(FA[i.f][0],'Yanan kodları izle, sonra aynı sırayla bas. 3 tur var.')+`<div class="seq">${K.map((k,n)=>`<button data-n="${n}" style="--c:${Co[n]}">${k}</button>`).join('')}</div>`+foot);const bs=[...document.querySelectorAll('.seq button')];const round=async()=>{play=false;at=0;q=Array.from({length:len},()=>ri(0,3));$('ms').textContent=`Tur ${len-2} / 3: izle`;await wait(700,t);for(const n of q){bs[n].classList.add('lit');snd(400+n*130,.25,'triangle',.08);await wait(420,t);bs[n].classList.remove('lit');await wait(180,t)}play=true;$('ms').textContent=`Tur ${len-2} / 3: sıra sende`};bs.forEach((e,n)=>e.onclick=()=>{if(!play)return;snd(400+n*130,.15,'triangle',.08);if(q[at]!==n)return lose();if(++at===q.length){if(++len>5)return win();round()}});round()}}
+/* ===== Eylemler ===== */
+function finish(p){S.pcs=S.pcs.filter(q=>q!==p);S.cur=S.pcs[0].id;sel=null;while(S.offers.length<3)S.offers.push(mkJob());if(R()<.6)S.ads=mkAds()}
+let sure='';const twice=(k,t)=>{if(sure===k){sure='';return true}sure=k;say(t);setTimeout(()=>{if(sure===k)sure=''},6000);return false};
+function act(a,v){const p=cur();({
+ tab(){tab=v;ui()},pc(){S.cur=+v;sel=null;draw()},sel(){sel=v;ui();G?.build();$('card')?.scrollIntoView({block:'nearest'})},view(){G?.view()},snd(){S.mute=!S.mute;ui()},
+ mode(){S.free=!S.free;say(S.free?'Serbest mod: bütün parçalar bedava. Bedava parçalar satılınca para getirmez.':'Kariyer moduna döndün.');ui()},
+ power,screen(){screen()},panel(){if(p.on&&!p.panel===false)return nope(),say('Önce bilgisayarı kapat.');p.panel=!p.panel;clk();say(p.panel?'Yan panel kapatıldı.':'Yan panel açıldı.');draw()},
+ cab(){const e=lock(p);if(e)return nope(),say(e);p.cb[v]=!p.cb[v];touch(p);clk();say(`${CB[v][0]} ${p.cb[v]?'bağlandı':'çıkarıldı'}.`);draw()},
+ out(){out(v)},put(){const[k,u]=v.split(':');put(k,+u)},buyput(){const[id,k]=v.split(':');buy(id,k)},buy(){buy(v)},shopC(){shopC=v;ui()},invC(){invC=v;ui()},
+ paste(){const e=lock(p);if(e)return nope(),say(e);if(!S.free){if(S.money<40)return say('Paran yetmiyor.');S.money-=40}p.s.cpu.paste=100;touch(p);clk();say('Eski macun silindi, yeni termal macun sürüldü. Şimdi soğutucuyu tak.');draw()},
+ test(){const f=find(+v);if(f.p){const e=lock(f.p);if(e)return nope(),say(e);if(f.k==='cpu'&&f.p.s.cooler)return nope(),say('İşlemciyi test etmek için önce soğutucuyu sök.')}f.i.kn=true;snd(f.i.f?200:1200,.15);say(f.i.f?`${D(f.i).n}: ${FA[f.i.f][0]}.`:`${D(f.i).n} sağlam.`);ui()},
+ fix(){const f=find(+v),i=f.i;if(f.p){nope();return say(lock(f.p)||'Onarmak için parçayı önce sök, sonra depodan onar.')}const c=S.free?0:FA[i.f][2];if(S.money<c)return nope(),say('Paran yetmiyor.');S.money-=c;ui();mini(i,FA[i.f][1],{win(){i.f=null;i.kn=true;i.hp=Math.min(95,i.hp+8);S.xp+=5}})},
+ dust(){const f=find(+v),i=f.i;if(f.p){const e=lock(f.p);if(e)return nope(),say(e)}mini(i,'wipe',{h:'Toz temizliği',x:'Basınçlı havayla tozu al.',okT:'Tertemiz oldu',okM:'tozdan arındı.',win(){i.dust=0;if(f.p)touch(f.p)}})},
+ dustall(){const e=lock(p);if(e)return nope(),say(e);const c=S.free?0:100;if(S.money<c)return nope(),say('Paran yetmiyor.');S.money-=c;mini(p.s.mobo||parts(p)[0],'wipe',{h:'Kasa temizliği',x:'Kompresörle kasanın içindeki tozu uçur.',okT:'Tertemiz oldu',ok:'Kasadaki bütün parçalar tozdan arındı.',win(){for(const i of parts(p))i.dust=0;touch(p)}})},
+ sellp(){const n=S.inv.findIndex(i=>i.u===+v),i=S.inv[n];S.money+=Math.round(val(i));S.inv.splice(n,1);snd(990,.1,'triangle',.08);say(`${D(i).n} satıldı: ${tl(val(i))}.`);ui()},
+ ad(){const x=S.ads[+v],c=S.free?0:x.p;if(S.money<c)return nope(),say('Paran yetmiyor.');S.money-=c;if(S.free)x.i.free=true;S.inv.unshift(x.i);S.ads.splice(+v,1);snd(660,.1,'triangle',.07);say(`${D(x.i).n} depoda, onarılmayı bekliyor.`);ui()},
+ ads(){if(!S.free){if(S.money<100)return say('Paran yetmiyor.');S.money-=100}S.ads=mkAds();ui()},
+ take(){if(S.pcs.length>3)return nope(),say('Tezgâh dolu, önce bir işi teslim et.'),modal(`<div class="box"><h2>Tezgâh dolu</h2><p>Aynı anda en fazla 3 iş alabilirsin. Önce bir işi teslim et.</p>${btn('close','','Tamam','go')}</div>`);const q=S.offers.find(o=>o.id===+v);S.offers=S.offers.filter(o=>o!==q);S.offers.push(mkJob());S.pcs.unshift(q);S.cur=q.id;S.money+=q.job.adv;sel=null;tab='bench';say(`İş alındı.${q.job.adv?` ${tl(q.job.adv)} parça parası kasaya girdi.`:''}`);draw()},
+ skip(){S.offers=S.offers.filter(o=>o.id!==+v);S.offers.push(mkJob());ui()},
+ hint(){const b=boot(p),l=p.job.g.filter(g=>!gok(p,g));let h;const un=parts(p).find(i=>i.f&&i.kn);if(un)h=`${D(un).n} arızalı: ${FA[un.f][3]} Parçayı sök, Onar’a bas ya da yenisini tak.`;else if(!b.ok)h=b.h;else if(!l.length)h=p.panel?'Her şey hazır, teslim edebilirsin.':'Yan paneli kapat ve teslim et.';else{const r=load(p),g=l[0];h=r.crash&&g.t!=='vir'?r.crash:({dust:'“Bütün kasanın tozunu al”a bas ya da parçaları tek tek temizle.',temp:r.cpuT<=g.v?'Çalıştır ve performans ya da stres testiyle sıcaklığı ölç.':'Tozu al, soğutucuyu söküp termal macunu yenile, sonra ölçüm yap.',vir:'Çalıştır, ekranda Virüs taraması’nı aç.',stable:'Çalıştır, ekranda Stres testi’ni tamamla.',ram:'Bellek yuvalarına anakarta uygun daha büyük bellek tak.',disk:'Diski test et, onar ya da değiştir.',fps:r.fps[g.i]?.[0]>=g.v?'Çalıştır ve Performans testi yap.':'Daha güçlü bir ekran kartı tak, güç kaynağının yettiğini kontrol et.',score:r.score>=g.v?'Çalıştır ve Performans testi yap.':'BIOS’ta bellek profilini aç, hız artışı dene ya da daha güçlü parça tak.',nof:'Test edilmemiş parçaları tek tek test et.'})[g.t]}say(h)},
+ deliver(){const j=p.job,l=j.g.filter(g=>!gok(p,g)).map(gtx);if(!p.panel)l.push('Yan panel kapalı');if(l.length){nope();return modal(`<div class="box"><h2>Henüz bitmedi</h2><p>Eksik kalanlar:</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>${btn('close','','Tezgâha dön','go')}</div>`)}
+  const now=parts(p).reduce((a,i)=>a+D(i).p*(.35+.5*i.hp/100)*(i.f?.35:1),0),cut=Math.max(0,Math.round(j.v0*.92-now)),dirty=dustOf(p)>30,bad=parts(p).some(i=>i.f),r=load(p),hot=r.cpuT>90;let st=5-dirty-bad*2-hot-(cut>500);st=Math.max(1,st);const tip=st===5?Math.round(j.pay*.15/10)*10:0,inc=Math.max(0,j.pay+tip-cut);if(!S.free)S.money+=inc;S.done++;S.rep.push(st);const xp=30+JOBS[j.n][0]*15+st*5;S.xp+=xp;let up=false;while(S.xp>=S.lv*100){S.xp-=S.lv*100;S.lv++;up=true}
+  for(const i of S.inv)if(i.own===p.id)delete i.own;finish(p);good();draw();modal(`<div class="box"><h2>İş teslim edildi</h2><p>${j.who} ${st} / 5 puan verdi.</p>${[dirty?'Kasa hâlâ tozluydu.':'',bad?'İçinde arızalı parça kaldı.':'',hot?'İşlemci yük altında çok ısınıyor.':'',cut>500?'Kasadaki parçaların değeri düştü, farkı ücretten kesildi.':''].filter(Boolean).map(x=>`<p class="wa">${x}</p>`).join('')}<div class="big score">${S.free?'Serbest mod':'+'+tl(inc)}</div><p>İşçilik ${tl(j.pay)}${tip?`, bahşiş ${tl(tip)}`:''}${cut?`, kesinti ${tl(cut)}`:''}. ${xp} deneyim kazandın.</p>${up?`<p><b>Seviye ${S.lv} oldun!</b> Yeni iş türleri gelebilir.</p>`:''}<div class="act">${btn('gojobs','','Yeni iş seç','go')}${btn('close','','Tezgâha dön')}</div></div>`)},
+ gojobs(){tab='jobs';close()},
+ cancel(){if(!twice('c'+p.id,`İptal için bir daha bas.${p.job.adv?` ${tl(p.job.adv)} parça parası geri ödenecek.`:''}`))return;for(const i of parts(p))if(!i.own)S.inv.unshift(i);S.inv=S.inv.filter(i=>i.own!==p.id);S.money-=p.job.adv;finish(p);say('İş iptal edildi.');draw()},
+ sell(){const v=sellV(p);if(!twice('s','Satmak için bir daha bas.'))return;S.money+=v;const q=newPC('own',{panel:false});S.pcs[S.pcs.indexOf(p)]=q;S.cur=q.id;sel=null;good();say(`Bilgisayar ${tl(v)} karşılığında satıldı.`);draw()},
+ close,desk(){if(p.on)screen();else close()},bench:benchm,stress,bios,
+ info(){tok++;mon(`<h2>Sistem bilgisi</h2>${Object.keys(SL).filter(k=>p.s[k]).map(k=>`<p><b>${SL[k][1]}:</b> ${D(p.s[k]).n}, ${spec(D(p.s[k]))}</p>`).join('')}`,isArt(p))},
+ virus(){prog('Virüs taranıyor',2500,()=>{const d=drive(p),h=d.vir;d.vir=false;if(h)touch(p);good();mon(`<h2>${h?'3 zararlı temizlendi':'Tehdit bulunamadı'}</h2><p>${h?'Bilgisayar yeniden normal hızında.':'Sistem temiz.'}</p>`);ui()})},
+ os(){prog('İşletim sistemi kuruluyor',3500,()=>{drive(p).os=true;touch(p);good();ui();desk()})},
+ diag(){prog('Donanım taranıyor',2500,()=>{const l=[];for(const k in p.s){const i=p.s[k];if(!i||['psu','mobo','cpu'].includes(k))continue;i.kn=true;l.push([SL[k][1],i])}ui();mon(`<h2>Donanım tanılama</h2>${l.map(([n,i])=>`<p><b>${n}:</b> ${i.f?FA[i.f][0]:'sağlam'}</p>`).join('')}<p class="m">Güç kaynağı, anakart ve işlemci yalnızca tezgâhta test edilir.</p>`,isArt(p))})},
+ xmp(){p.bios.xmp=!p.bios.xmp;touch(p);bios()},fan(){p.bios.fan=+v;touch(p);bios()}
+ })[a]?.()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('input',e=>{const k=e.target.id;if(k==='oc'||k==='goc'){const p=cur();p.bios[k]=+e.target.value;touch(p);e.target.parentNode.firstChild.textContent=`${k==='oc'?'İşlemci':'Ekran kartı'} hız artışı: %${e.target.value}`;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').className)close()});
+/* ===== Başlangıç ===== */
+let went=false;function start(d){if(went)return;went=true;let o=d&&d.v===1?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('bta1'))}catch(e){}if(o&&o.v===1&&o.pcs?.length)S=o;else fresh();ui();try{init3();G.build();document.fonts?.ready.then(()=>G.build())}catch(e){console.error(e);say('3B görüntü açılamadı. Parça listesinden oynayabilirsin.')}if(!S.done&&!o)say('Önce Çalıştır’a bas ve belirtiye bak.')}
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+if(location.hash==='#test')window.T={get S(){return S},set tab(v){tab=v},act,boot,load,ideal,mkJob,JOBS,gok,parts,wire,drive,mk,P,D,SL,cur,draw,touch,RAMS,get G(){return G},fits};
+}
+</script></body></html>
