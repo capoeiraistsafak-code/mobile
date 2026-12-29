@@ -1,5 +1,5 @@
 // Boz Sancak masaüstü penceresi. Oyun dosyaları paketten, internete çıkmadan okunur.
-const { app, BrowserWindow, protocol, net, Menu, ipcMain } = require('electron'), path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
+const { app, BrowserWindow, protocol, net, Menu, ipcMain, shell } = require('electron'), path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
 const U = require('./urun.json'), KOK = path.join(__dirname, 'oyun'), TEST = process.env.BOZSANCAK_TEST;
 app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'oyun', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -9,6 +9,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
   app.whenReady().then(() => {
     protocol.handle('oyun', async r => { const p = path.normalize(path.join(KOK, decodeURIComponent(new URL(r.url).pathname))); if (p !== KOK && !p.startsWith(KOK + path.sep)) return new Response('', { status: 403 }); if (!fs.existsSync(p)) return new Response('', { status: 404 }); return net.fetch(pathToFileURL(p).toString()) });
     Menu.setApplicationMenu(null);
+    const K = require('./kayit.cjs')(app.getPath('documents'), U.ad); ipcMain.on('kayit-yer', e => { e.returnValue = K.klasor }); ipcMain.on('kayit-oku', (e, k) => { e.returnValue = K.oku(k) }); ipcMain.on('kayit-yaz', (e, k, t) => { e.returnValue = K.yaz(k, t) }); ipcMain.on('kayit-ac', () => { fs.mkdirSync(K.klasor, { recursive: true }); shell.openPath(K.klasor) });
     w = new BrowserWindow({ width: 1600, height: 900, minWidth: 960, minHeight: 540, show: false, fullscreen: !TEST && !U.motor, backgroundColor: '#1a1214', title: U.ad, icon: path.join(__dirname, 'simge.png'), webPreferences: { preload: path.join(__dirname, 'kopru.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, nodeIntegration: false, backgroundThrottling: false } });
     w.once('ready-to-show', () => { if (U.motor && !TEST) w.maximize(); w.show() }); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('oyun://')) e.preventDefault() });
     w.webContents.on('before-input-event', (e, i) => { if (i.type !== 'keyDown') return; if (i.key === 'F11' || (i.alt && i.key === 'Enter')) { w.setFullScreen(!w.isFullScreen()); e.preventDefault() } else if (i.control && ['w', 'r'].includes(i.key.toLowerCase())) e.preventDefault() });
