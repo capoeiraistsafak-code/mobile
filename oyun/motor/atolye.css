@@ -22,3 +22,10 @@ body.oyna #ust{display:none}
 body.oyna #bil{left:0}
 #dur{position:fixed;top:16px;right:16px;font:500 30px/1 "Grenze Gotisch",serif;text-shadow:0 1px 6px #000;pointer-events:none}
 @media(max-width:1100px){body.at{--w:280px}#olc{display:none}}
+
+/* Görsel özellikler listesi (Boz Motor ve oyun ayarlarında aynı) */
+#gorsel{max-width:none}.gsh{margin:18px 0 6px;font-size:16px;color:var(--gold);font-weight:700}.gsl{border-top:1px solid #ffffff14}
+.gs{display:flex;align-items:center;gap:8px 20px;padding:9px 0;border-bottom:1px solid #ffffff14}.gsa{flex:1 1 260px}.gsa b{margin-right:8px}.gsa small{color:var(--dim);font-size:13px}.gsa p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--dim);max-width:62ch}
+.gsd{display:flex;align-items:center;gap:8px;flex:none}.gsd button{width:44px;min-height:44px;padding:0;font-size:22px;line-height:1}.gsd button:disabled{opacity:.3;cursor:default}.gsd output{width:62px;font-weight:700;font-size:15px}
+.gsb{display:flex;gap:3px}.gsb i{width:9px;height:18px;background:#ffffff1f;border-radius:2px}.gsb i.d{background:var(--acc)}
+.gs{flex-wrap:wrap}.gsa{flex-basis:100%}

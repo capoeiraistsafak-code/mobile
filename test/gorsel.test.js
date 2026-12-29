@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { OZELLIK, hazir, birlestir, hangisi, kaydir, cevir, ekran, HAZIR } from '../oyun/motor/gorsel.js';
+test('dört hazır seçenek her özelliği kapsar ve düzey düzey yükselir', () => { const L = Object.keys(HAZIR).map(hazir); for (const o of OZELLIK) for (let i = 0; i < 4; i++) { assert.ok(L[i][o.id] >= o.en && L[i][o.id] <= 4); if (i) assert.ok(L[i][o.id] >= L[i - 1][o.id]) } });
+test('tek tek değiştirilen ayar hazır seçeneğin üstüne yazar, bozuk değer oyunu bozmaz', () => { const s = birlestir('mid', { sis: 0, golge: 0, yansima: 99, yok: 3, film: 'x' }); assert.equal(s.sis, 0); assert.equal(s.golge, 1); assert.equal(s.yansima, 4); assert.equal(s.yok, undefined); assert.ok(s.film >= 0); assert.equal(hangisi(s), null); assert.equal(hangisi(hazir('ultra')), 'ultra') });
+test('düşür ve yükselt sınırda durur', () => { let s = hazir('low'); for (let i = 0; i < 9; i++) s = kaydir(s, 'sis', 1); assert.equal(s.sis, 4); for (let i = 0; i < 9; i++) s = kaydir(s, 'model', -1); assert.equal(s.model, 1) });
+test('her düzey için çizim değerleri tanımlı', () => { for (let d = 0; d < 5; d++) { const q = cevir(birlestir('mid', Object.fromEntries(OZELLIK.map(o => [o.id, d])))); for (const k in q) if (k !== 's') assert.equal(typeof q[k], 'number', k + ' ' + d) } });
+test('ayar ekranı her özelliği terimiyle gösterir', () => { const h = ekran(hazir('high')); for (const o of OZELLIK) assert.ok(h.includes(o.ad) && h.includes(o.terim) && h.includes(`data-g="${o.id}:`)) });

@@ -109,3 +109,10 @@ table{border-collapse:collapse;width:100%;max-width:760px}td,th{text-align:left;
 .galt{margin-top:18px;padding-top:14px;border-top:1px solid #ffffff1f}.galt .sum{font-size:16px}.dl{display:grid;grid-template-columns:auto auto;gap:5px}
 @media(max-width:1000px){.grup{grid-template-columns:1fr 1fr}.grup .go{grid-column:1/-1;order:-1}}
 #body:has(.grup){max-width:1480px;padding-bottom:0}#panel:has(.grup) header{max-width:1480px}.grup{padding-bottom:16px}.grup h4{margin:10px 0 5px}.grup .chips button{min-height:38px}.go .son{margin-top:10px}.cift{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px}.galt{position:sticky;bottom:0;margin:0;padding:12px 0 16px;background:#1a1214;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}.galt .sum{margin:0;flex:1 1 420px}
+
+/* Görsel özellikler listesi (Boz Motor ve oyun ayarlarında aynı) */
+#gorsel{max-width:980px}.gsh{margin:18px 0 6px;font-size:16px;color:var(--gold);font-weight:700}.gsl{border-top:1px solid #ffffff14}
+.gs{display:flex;align-items:center;gap:8px 20px;padding:9px 0;border-bottom:1px solid #ffffff14}.gsa{flex:1 1 260px}.gsa b{margin-right:8px}.gsa small{color:var(--dim);font-size:13px}.gsa p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--dim);max-width:62ch}
+.gsd{display:flex;align-items:center;gap:8px;flex:none}.gsd button{width:44px;min-height:44px;padding:0;font-size:22px;line-height:1}.gsd button:disabled{opacity:.3;cursor:default}.gsd output{width:62px;font-weight:700;font-size:15px}
+.gsb{display:flex;gap:3px}.gsb i{width:9px;height:18px;background:#ffffff1f;border-radius:2px}.gsb i.d{background:var(--acc)}
+@media(max-width:620px){.gs{flex-wrap:wrap}}
