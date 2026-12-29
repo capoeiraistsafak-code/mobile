@@ -11,6 +11,7 @@
 #   1) opencv-python-headless 4.12.0.88 kaynak paketi (PyPI) açılır, "opencv" klasörü alınır; Emscripten 3.1.6 kurulur (Ubuntu: apt install emscripten)
 #   2) python3 opencv/platforms/js/build_js.py bld --opencv_dir opencv --build_wasm --config vendor/opencv-liste.py \
 #        --cmake_option=-DBUILD_opencv_{dnn,photo,objdetect,video,ml,gapi,imgcodecs}=OFF   (her biri ayrı --cmake_option)
+#      Release bayrağı -O3; calib3d, flann ve js modülleri -Os (hız gerektirmeyen parçalar küçük kalsın)
 #   3) bld/bin/opencv.js içeriği bir metin sabitine çevrilip opencv-kaynak.js'e "window.OPENCV_KAYNAK = ..." olarak yazılır
 core = {'': ['bitwise_and', 'countNonZero', 'divide', 'subtract'], 'Algorithm': []}
 imgproc = {'': ['cvtColor', 'dilate', 'erode', 'GaussianBlur', 'getStructuringElement', 'morphologyEx', 'threshold', 'warpPerspective']}
