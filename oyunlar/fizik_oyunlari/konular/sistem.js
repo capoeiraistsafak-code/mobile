@@ -10,6 +10,7 @@
   B('laboratuvar', FZ.LAB, 'lab.js', 'laboratuvar kartları ve yıldızları', ['kapat', 'yildiz'], { sahneOnce: () => FZ.LAB.kapat() });   // çıkışta ölçü aleti ve düzenek ölçeği sıfırlanır
   B('akis', window.AKIS, 'akis.js', 'sahne akışı, tekrar, kamera takibi, soru kadrajı', ['iptal', 'kamera', 'kamDurum']);
   B('grafik', window.GRAFIK, 'grafik.js', 'ışık, malzeme, yansıma, ton', ['kur', 'cevreSec']);
+  B('gercek', window.GERCEK, 'gercek.js', 'hikâye mekânlarının doğal görünüşü: pus, pürüz, ot, bulut', ['hava', 'zemin', 'serp']);
   B('kamera', window.GRAFIK && GRAFIK.KAMERA, 'grafik.js', 'kamera seçici, 1. ve 3. şahıs', ['liste', 'sec', 'birinci', 'ucuncu', 'uygula']);
   B('gosterge', window.GRAFIK && GRAFIK.GOSTERGE, 'grafik.js', 'ölçü aleti göstergelerini taşıma ve sabitleme', ['kur']);
   B('kameraModulu', FZ.KAMERAMODUL, 'kamera_modul.js', 'taşıta takılan kamera', ['ekle', 'bul']);

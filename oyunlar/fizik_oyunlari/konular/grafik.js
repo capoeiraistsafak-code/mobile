@@ -26,7 +26,8 @@
       if (p.metalness == null && sp && Math.min(sp.r, sp.g, sp.b) > 0.8 && s >= 80 && h.l > 0.18 && (gri || altin) && !(p.transparent && (p.opacity ?? 1) < 0.9)) { this.metalness = 0.82; this.envMapIntensity = 2.1; this.roughness = Math.max(0.2, this.roughness); this.emissiveIntensity = 0; } }
     get shininess() { return this._s ?? 30; } set shininess(v) { this._s = v; this.roughness = pur(v); } }
   T.MeshLambertMaterial = Mat; T.MeshPhongMaterial = Parlak;
-  const Bas = T.MeshBasicMaterial; T.MeshBasicMaterial = class extends Bas { constructor(p) { super(); this.toneMapped = false; if (p) this.setValues(p); } };   // yazı, ışın, etiket: rengi aynen
+  const Bas = T.MeshBasicMaterial; T.MeshBasicMaterial = class extends Bas { constructor(p) { super(); this.toneMapped = false; this.fog = false; if (p) this.setValues(p); } };   // yazı, ışın, etiket: rengi aynen, hava pusu almaz
+  const Spr = T.SpriteMaterial; T.SpriteMaterial = class extends Spr { constructor(p) { super(); this.fog = false; if (p) this.setValues(p); } };
 
   // ---------- 3) Ton eşleme (Khronos "nötr": renk tonunu bozmadan yalnız çok parlak yerleri yumuşatır) ----------
   T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
