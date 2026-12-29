@@ -10,4 +10,4 @@ const bm = Buffer.alloc(54 + W * H * 3); bm.write('BM'); bm.writeUInt32LE(bm.len
 fs.rmSync('oyun', { recursive: true, force: true }); fs.cpSync('../oyun', 'oyun', { recursive: true });
 fs.writeFileSync('urun.json', JSON.stringify({ ad: AD, sayfa: MOT ? 'motor.html' : 'index.html', motor: MOT }));
 const ek = MOT ? ['-c.productName=Boz Motor', '-c.appId=bozsancak.motor', '-c.extraMetadata.name=boz-motor', '-c.extraMetadata.description=Boz Motor', '-c.directories.output=cikti-motor', '-c.portable.artifactName=BozMotor.exe', '-c.portable.unpackDirName=BozMotor'] : [];
-execFileSync(process.execPath, ['node_modules/electron-builder/cli.js', process.argv.find(q => /^--(win|linux)$/.test(q)) || '--win', '--x64', ...ek], { stdio: 'inherit', env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: '5', ...process.env } });
+execFileSync(process.execPath, ['node_modules/electron-builder/cli.js', process.argv.find(q => /^--(win|linux)$/.test(q)) || '--win', '--x64', ...ek], { stdio: 'inherit', env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: '9', ...process.env } });
