@@ -23,3 +23,10 @@
 
 ## Yapana bırakılan
 Sayısal denge, görsel ayrıntılar, dosya düzeni. Ses: yalnız WebAudio ile üretilen basit efekt; ElevenLabs KULLANILMAZ.
+
+## Ek istekler (kullanıcı, aynı gün) — yukarıdakilerin önüne geçer
+- **Tek parça devasa açık dünya** (6×6 km): ayrı harita/savaş sahnesi yok; ordu arkadan gelir, savaş olduğu yerde başlar. Harita ekranı ve hızlı yolculuk ayrıca var.
+- **Motor:** yalnız kameranın gördüğü çizilir (parça parça kesme); arazi, ağaç, çimen ve karakterlerde uzaklığa göre kademeli ayrıntı.
+- **Gerçekçilik:** hazır paketler (hepsi CC0/MIT): ara3d karakter + hareket yakalama, ez-tree ağaç, Poly Haven / ambientCG dokular. Nehir, deniz, gökyüzü.
+- **Yapı kurma:** hayatta kalma oyunları gibi parça parça (temel, duvar, çatı, sur, kapı, ev); odun ve taş toplanır; boş araziye yeni şehir kurulur.
+- Esin: Bellwright, Conqueror's Blade, Crimson Desert, Satisfactory, Windrose, Medieval Dynasty. Bu oyunların tamamı değil, çekirdekleri hedeflenir.

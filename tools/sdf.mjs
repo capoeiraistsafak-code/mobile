@@ -1,0 +1,36 @@
+// SDF yontucu: yumuşak birleşen ilkel şekillerden organik ağ üretir (surface nets), kemik ağırlığı ve köşe rengiyle.
+export const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],len:a=>Math.hypot(...a),lerp:(a,b,t)=>[0,1,2].map(i=>a[i]+(b[i]-a[i])*t),norm:a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)},cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
+const h3=(x,y,z)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+export function noise(x,y,z){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-i),v=s(y-j),w=s(z-k),L=(a,b,t)=>a+(b-a)*t;return L(L(L(h3(i,j,k),h3(i+1,j,k),u),L(h3(i,j+1,k),h3(i+1,j+1,k),u),v),L(L(h3(i,j,k+1),h3(i+1,j,k+1),u),L(h3(i,j+1,k+1),h3(i+1,j+1,k+1),u),v),w)}
+export const fbm=(x,y,z,o=4)=>{let a=.5,s=0;for(let i=0;i<o;i++){s+=a*noise(x,y,z);x*=2.03;y*=2.03;z*=2.03;a*=.5}return s};
+export function cell(x,y,z){let m=9,m2=9;const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++){const p=i+a,q=j+b,r=k+c,d=Math.hypot(p+h3(p,q,r)-x,q+h3(q,r,p+9)-y,r+h3(r,p+5,q)-z);if(d<m){m2=m;m=d}else if(d<m2)m2=d}return[m,m2]}
+export const cone=(a,b,ra,rb,bone,col,o={})=>{const d=V.sub(b,a),l2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1e-9;return{bone,col,k:.03,...o,bb:[0,1,2].map(i=>[Math.min(a[i]-ra,b[i]-rb),Math.max(a[i]+ra,b[i]+rb)]),f:(x,y,z)=>{const px=x-a[0],py=y-a[1],pz=z-a[2];let t=(px*d[0]+py*d[1]+pz*d[2])/l2;t=t<0?0:t>1?1:t;const ex=px-d[0]*t,ey=py-d[1]*t,ez=pz-d[2]*t;return Math.sqrt(ex*ex+ey*ey+ez*ez)-(ra+(rb-ra)*t)}}};
+export const ell=(c,r,bone,col,o={})=>{const rx=o.rx||0,cs=Math.cos(rx),sn=Math.sin(rx),m=Math.min(...r),M=Math.max(...r);return{bone,col,k:.03,...o,bb:c.map(v=>[v-M,v+M]),f:(x,y,z)=>{x-=c[0];y-=c[1];z-=c[2];if(rx){const t=y*cs+z*sn;z=-y*sn+z*cs;y=t}const a=x/r[0],b=y/r[1],e=z/r[2],q=Math.sqrt(a*a+b*b+e*e);if(q<1e-6)return-m;const g=Math.sqrt(a*a/r[0]/r[0]+b*b/r[1]/r[1]+e*e/r[2]/r[2]);return q*(q-1)/(g||1e-6)}}};
+export const mir=f=>[...f(1,'L'),...f(-1,'R')];
+// prims, step: hücre boyu, disp(p): yüzey kabartması
+export function mesh(prims,step,{disp,pad=.03,wk=.05}={}){
+ const lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(const p of prims)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p.bb[i][0]);hi[i]=Math.max(hi[i],p.bb[i][1])}
+ for(let i=0;i<3;i++){lo[i]-=pad+step*2;hi[i]+=pad+step*2}const n=lo.map((l,i)=>Math.ceil((hi[i]-l)/step)+1),[nx,ny,nz]=n,G=new Float32Array(nx*ny*nz).fill(1);
+ const ev=(x,y,z)=>{let d=1;for(const p of prims){const b=p.bb,m=.12;if(x<b[0][0]-m||x>b[0][1]+m||y<b[1][0]-m||y>b[1][1]+m||z<b[2][0]-m||z>b[2][1]+m)continue;const e=p.f(x,y,z);if(p.sub){const k=p.k,h=Math.max(0,Math.min(1,.5-.5*(d+e)/k));d=d*(1-h)-e*h+k*h*(1-h);continue}const k=p.k,h=Math.max(k-Math.abs(d-e),0)/k;d=Math.min(d,e)-h*h*k*.25}return d};
+ const evd=disp?(x,y,z)=>{const d=ev(x,y,z);return d<step*3&&d>-step*3?d-disp(x,y,z):d}:ev;
+ // yalnız ilkellere yakın hücreler
+ const mark=new Uint8Array(nx*ny*nz);for(const p of prims){const a=p.bb.map((b,i)=>Math.max(0,Math.floor((b[0]-pad-lo[i])/step)-1)),c=p.bb.map((b,i)=>Math.min(n[i]-1,Math.ceil((b[1]+pad-lo[i])/step)+1));for(let k=a[2];k<=c[2];k++)for(let j=a[1];j<=c[1];j++)mark.fill(1,a[0]+nx*(j+ny*k),c[0]+1+nx*(j+ny*k))}
+ for(let k=0,q=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++,q++)if(mark[q])G[q]=evd(lo[0]+i*step,lo[1]+j*step,lo[2]+k*step);
+ const id=new Int32Array(nx*ny*nz).fill(-1),P=[];const E=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]],of=[0,1,nx,nx+1,nx*ny,nx*ny+1,nx*ny+nx,nx*ny+nx+1];
+ for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=i+nx*(j+ny*k);let s=0;for(let c=0;c<8;c++)if(G[q+of[c]]<0)s|=1<<c;if(!s||s==255)continue;let x=0,y=0,z=0,m=0;for(const[a,b]of E){const A=s>>a&1,B=s>>b&1;if(A==B)continue;const ga=G[q+of[a]],t=ga/(ga-G[q+of[b]]);x+=(a&1)+((b&1)-(a&1))*t;y+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;z+=(a>>2)+((b>>2)-(a>>2))*t;m++}id[q]=P.length/3;P.push(lo[0]+(i+x/m)*step,lo[1]+(j+y/m)*step,lo[2]+(k+z/m)*step)}
+ const I=[];const quad=(a,b,c,d,f)=>{if(a<0||b<0||c<0||d<0)return;f?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c)};
+ for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const q=i+nx*(j+ny*k),g=G[q]<0;if(g!=(G[q+1]<0))quad(id[q-nx-nx*ny],id[q-nx*ny],id[q],id[q-nx],g);if(g!=(G[q+nx]<0))quad(id[q-1-nx*ny],id[q-1],id[q],id[q-nx*ny],g);if(g!=(G[q+nx*ny]<0))quad(id[q-1-nx],id[q-nx],id[q],id[q-1],g)}
+ const nv=P.length/3,N=new Float32Array(nv*3),C=new Float32Array(nv*4),bones=[...new Set(prims.flatMap(p=>p.bone))],J=new Uint16Array(nv*4),W=new Float32Array(nv*4);
+ for(let v=0;v<nv;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2],e=step*.6;let g=[evd(x+e,y,z)-evd(x-e,y,z),evd(x,y+e,z)-evd(x,y-e,z),evd(x,y,z+e)-evd(x,y,z-e)];g=V.norm(g);N.set(g,v*3);
+  const bw={};let cs=0,c=[0,0,0,0],md=9;const ds=prims.map(p=>p.sub?9:p.f(x,y,z));for(const d of ds)md=Math.min(md,d);
+  prims.forEach((p,i)=>{const d=ds[i]-md;const wc=Math.exp(-d/(p.ck||.008));if(!p.sub&&wc>.001){const q=typeof p.col=='function'?p.col([x,y,z],g):p.col;const a=q.length>3?q[3]:.5;for(let m=0;m<3;m++)c[m]+=q[m]*wc;c[3]+=a*wc;cs+=wc}const w=Math.exp(-Math.max(0,d)/wk);if(!p.sub&&w>.01)bw[p.bone]=Math.max(bw[p.bone]||0,w)});
+  for(let m=0;m<4;m++)C[v*4+m]=c[m]/cs;const t=Object.entries(bw).sort((a,b)=>b[1]-a[1]).slice(0,4),s=t.reduce((a,b)=>a+b[1],0);t.forEach(([b,w],m)=>{J[v*4+m]=bones.indexOf(b);W[v*4+m]=w/s})}
+ return{P:Float32Array.from(P),N,C,J,W,I:Uint32Array.from(I),bones}}
+export function sheet(rows,bones2,col){ // rows: [[pos,bone,weightsObj]...] zar yüzey ızgarası (kanat)
+ const P=[],N=[],C=[],J=[],W=[],I=[],bones=[];const bi=b=>{let i=bones.indexOf(b);if(i<0)i=bones.push(b)-1;return i};const w=rows[0].length;
+ rows.forEach((r,ri)=>r.forEach((q,ci)=>{P.push(...q.p);const c=col(q.p,ri/(rows.length-1),ci/(w-1));C.push(...c);const t=Object.entries(q.w).sort((a,b)=>b[1]-a[1]).slice(0,4);const s=t.reduce((a,b)=>a+b[1],0)||1;for(let m=0;m<4;m++){J.push(t[m]?bi(t[m][0]):0);W.push(t[m]?t[m][1]/s:0)}}));
+ for(let r=0;r<rows.length-1;r++)for(let c=0;c<w-1;c++){const a=r*w+c;I.push(a,a+1,a+w,a+1,a+w+1,a+w)}
+ const nn=new Float32Array(P.length);for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i],I[i+1],I[i+2]].map(k=>P.slice(k*3,k*3+3)),n=V.cross(V.sub(b,a),V.sub(c,a));for(const k of[I[i],I[i+1],I[i+2]])for(let m=0;m<3;m++)nn[k*3+m]+=n[m]}for(let i=0;i<nn.length;i+=3){const n=V.norm([nn[i],nn[i+1],nn[i+2]]);nn.set(n,i)}
+ return{P:Float32Array.from(P),N:nn,C:Float32Array.from(C),J:Uint16Array.from(J),W:Float32Array.from(W),I:Uint32Array.from(I),bones}}
+export function join(ms){const bones=[...new Set(ms.flatMap(m=>m.bones))];let nv=0,ni=0;for(const m of ms){nv+=m.P.length/3;ni+=m.I.length}const o={P:new Float32Array(nv*3),N:new Float32Array(nv*3),C:new Float32Array(nv*4),J:new Uint16Array(nv*4),W:new Float32Array(nv*4),I:new Uint32Array(ni),bones};let v=0,i=0;
+ for(const m of ms){o.P.set(m.P,v*3);o.N.set(m.N,v*3);o.C.set(m.C,v*4);o.W.set(m.W,v*4);for(let k=0;k<m.J.length;k++)o.J[v*4+k]=bones.indexOf(m.bones[m.J[k]]);for(let k=0;k<m.I.length;k++)o.I[i+k]=m.I[k]+v;v+=m.P.length/3;i+=m.I.length}return o}
