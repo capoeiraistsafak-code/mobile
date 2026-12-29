@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Kumas } from '../oyun/motor/kumas.js';
+const kos = (k, sn, dt, r, c) => { for (let t = 0; t < sn; t += dt) k.adim(dt, r, c); };
+test('asılı kumaş sarkar, esnemesi sınırlı kalır', () => { const k = new Kumas({ gen: 1, yuk: 1 }); k.kur((u, v) => [u, 0, v]); kos(k, 4, 1 / 60); const son = (k.en * k.boy - 1) * 3; assert.ok(k.p[son + 1] < -.8 && k.p[son + 1] > -1.3); assert.ok(k.esneme() < 1.2); });
+test('rüzgâr bayrağı kendi yönüne savurur', () => { const k = new Kumas({ gen: 1.5, yuk: 1, bag: i => i === 0 }); k.kur((u, v) => [0, -v - u * .4, u * .3]); kos(k, 5, 1 / 60, { x: 14, y: 0, z: 0 }); assert.ok(k.p[(k.en - 1) * 3] > .7); });
+test('kare hızı düşünce de patlamaz', () => { const k = new Kumas({}); k.kur((u, v) => [u, -v, 0]); kos(k, 6, .2, { x: 25, y: 0, z: 9 }); assert.ok(k.p.every(Number.isFinite)); assert.ok(k.esneme() < 1.7); });
+test('engelin içine girmez', () => { const k = new Kumas({ gen: 1, yuk: 1 }); k.kur((u, v) => [u, -v, 0]); const c = (p, q) => { if (p[q + 2] > -.05) p[q + 2] = -.05; }; k.tut(u => [u, 0, -.05]); kos(k, 2, 1 / 60, { x: 0, y: 0, z: 10 }, c); for (let a = k.en; a < k.en * k.boy; a++)assert.ok(k.p[a * 3 + 2] <= -.05 + 1e-6); });

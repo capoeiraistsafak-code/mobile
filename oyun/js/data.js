@@ -92,13 +92,13 @@ export const REGIONS = [
   { id:'gok', n:'Işık Yaylası', x:.22,y:-.82, g:0x9aa87a,g2:0xc4c09a, tree:.3, h:15, fog:0xe6e2d2, race:'angel', foes:['melek','bas_melek','iblis','wyvern'], tier:4, good:'nur' },
 ];
 // yenebilen mallar: ucuzdan pahalıya, askerler bu sırayla yer
-export const YEMEK = ['tahil','mantar','et','sarap','bal'];
+export const YEMEK = ['tahil','mantar','et','sarap','bal','ekmek'];
 // savaşta ayrı emir alan birlikler
 export const BIRLIK = { piyade:'Piyade', okcu:'Okçu', yaratik:'Yaratık' };
 export const DIZILIS = { sira:['Sıra','Yan yana düzenli dururlar.'], duvar:['Kalkan duvarı','Omuz omuza verip kalkan kaldırırlar, yerlerini bırakmazlar.'], daginik:['Dağınık','Aralıklı dururlar, alan hasarından az etkilenirler.'] };
 export const GOODS = {
   tahil:['Tahıl',8], sarap:['Şarap',22], iksir:['İksir otu',48], demir:['Demir',30], mantar:['Mantar',12], kukurt:['Kükürt',55],
-  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90], et:['Kurutulmuş et',18],
+  kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90], et:['Kurutulmuş et',18], ekmek:['Ekmek',14],
 };
 const NAMES = {
   ova:['Yurtkale','Altınbaşak','Taşköprü','Güneyhisar'], tepe:['Fındıkoyuk','Ballıtepe','Derindere'], elf:['Gümüşdal','Ayışığı','Yaprakhan'],
