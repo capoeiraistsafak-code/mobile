@@ -57,7 +57,7 @@
 
   // ======================= ALTERNATİF AKIM (N1, N2, V1, ac, f) =======================
   const ac = o => Object.assign({ N1: 200, N2: 1000, V1: 220, ac: 1, f: 0.5 }, o);
-  ekle('Alternatif Akım ve Transformatörler', T('AYT', 'Alternatif Akım ve Transformatörler'), 'AYT15-k2', 11, '🔌', 'Kitap soruları 2: reaktans, rezonans, transformatör zinciri', 'Kapasitif reaktans, frekansın etkisi, rezonans, DC\'de bobin ve kondansatör, zincir transformatör, enerji iletimi.', [
+  ekle('Alternatif Akım ve Transformatörler', T('AYT', 'Alternatif Akım ve Transformatörler'), 'AYT15-k2', 11, '🔌', 'Kitap soruları 2: reaktans, rezonans', 'Kapasitif reaktans, frekansın etkisi, rezonans, DC\'de bobin ve kondansatör, zincir transformatör, enerji iletimi.', [
     BAS(ac({}), 'Alternatif akım devresi ve transformatörler.'),
     { do: D(ac({})), q: { t: 'Sığası 500 μF olan kondansatör açısal frekansı 200 rad/s olan alternatif akım kaynağına bağlanıyor. Kapasitif reaktans kaç Ω\'dur?', o: ['10', '0,1', '100', '1', '20'],
       b: [FM(`X<sub>C</sub> = ${F('1', 'ω C')}`) + ' = ' + FM(`${F('1', '2π f C')}`)], s: [`X<sub>C</sub> = ${F('1', '200 · 5 · 10⁻⁴')} = ${F('1', '0,1')} = <em>10 Ω</em> ✓`] } },
@@ -77,7 +77,7 @@
 
   // ======================= DALGA MEKANİĞİ (lam, P) =======================
   const dm = o => Object.assign({ lam: 1, P: 1 }, o);
-  ekle('Dalga Mekaniği', T('AYT', 'Dalga Mekaniği'), 'AYT20-k2', 11, '🌊', 'Kitap soruları 2: kırınım, girişim, Young, Doppler, EM dalgalar', 'Kırınım şartı, yol farkı ile çizgi bulma, saçak genişliği, ortam etkisi, tek yarık, Doppler, EM spektrum.', [
+  ekle('Dalga Mekaniği', T('AYT', 'Dalga Mekaniği'), 'AYT20-k2', 11, '🌊', 'Kitap soruları 2: kırınım, girişim', 'Kırınım şartı, yol farkı ile çizgi bulma, saçak genişliği, ortam etkisi, tek yarık, Doppler, EM spektrum.', [
     BAS(dm({}), 'Dalga leğeninde kaynaklar; ışık deneyleri için çift yarık.'),
     { do: D(dm({})), q: { t: 'Aralarında w = 4 cm boşluk olan iki engelden geçen doğrusal su dalgalarının dalga boyu 3 cm, 5 cm ya da 6 cm olabilir. Hangilerinde belirgin kırınım gözlenir?', o: ['5 cm ve 6 cm', 'Yalnız 3 cm', 'Yalnız 6 cm', 'Üçünde de'],
       b: ['Kırınım şartı: dalga boyu yarık genişliğine eşit ya da büyük olmalı: ' + FM('λ ≥ w')], s: ['5 ≥ 4 ve 6 ≥ 4 ✓; 3 < 4 → belirgin kırınım yok', '<em>5 cm ve 6 cm</em> ✓'], n: ['Kırınımı artırmak için: yarığı daraltmak ya da dalga boyunu büyütmek (frekansı azaltmak, derinliği artırmak).'] } },

@@ -1696,7 +1696,7 @@ function ask(q) {
   $('opts').innerHTML = order.map((oi, k) => `<button class="op" data-k="${k}"><i>${'ABCDE'[k]}</i><span>${YZ(YAZIM.indis(q.o[oi], q.o.concat(q.t)))}</span></button>`).join('');
   [...$('opts').children].forEach(b => b.onclick = () => answer(+b.dataset.k));
   $('qc').classList.remove('hide'); $('qc').classList.remove('cev'); $('sub').classList.add('q'); subSigdir(); CAM.gvo = 170;
-  soruSigdir(q); if (window.SEKIL) SEKIL.goster(q); altYaziDenet(); panelDuzen();
+  soruSigdir(q); if (window.SEKIL) { SEKIL.goster(q); if (document.body.classList.contains('sekilli')) soruSigdir(q); /* tahta açılınca kart kısalır, yazı yeniden sığdırılır */ } altYaziDenet(); panelDuzen();
 }
 // ÖSYM düzeni: 5 seçenekli (A–E) sorularda seçenekler sıkışır; soru kökü kartı taşırırsa yazı küçülür
 function soruSigdir(q) { $('opts').classList.toggle('bes', q.o.length > 4); const qt = $('qt'), qc = $('qc'); qt.style.fontSize = ''; let f = 34; const gv = $('qGovde') || qc, tasar = () => gv.scrollHeight > gv.clientHeight + 2 || qc.scrollHeight > qc.clientHeight + 2;
