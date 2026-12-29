@@ -9,7 +9,7 @@ const giysi=(s,t)=>{ const k=s+t;if(memo.has(k))return memo.get(k); const M=A.AR
   else if(s==='hands')for(const q of [-1,1]){ek(new T.CylinderGeometry(.045,.065,.17,10),q*.09,.055,-.06,Math.PI/2,0,0);const e=new T.SphereGeometry(.052,10,8);e.scale(1,.6,1.4);ek(e,q*.09,.05,.07)}
   else for(const q of [-1,1]){ek(new T.CylinderGeometry(.065,.055,.26,12),q*.1,.17,-.04);const e=new T.SphereGeometry(.062,12,8);e.scale(.85,.75,1.9);ek(e,q*.1,.045,.04)}
   const g=birlestir(L);memo.set(k,g);return g };
-const sekil=i=>i.s==='weapon'?A.weaponGeo(i.k,i.t):i.s==='shield'?A.shieldGeo(i.t):i.s==='bow'?A.bowGeo(i.t):i.s==='head'?A.helmGeo(i.t):giysi(i.s,i.t);
+export const sekil=i=>i.s==='weapon'?A.weaponGeo(i.k,i.t):i.s==='shield'?A.shieldGeo(i.t):i.s==='bow'?A.bowGeo(i.t):i.s==='head'?A.helmGeo(i.t):giysi(i.s,i.t);
 /* ---- Düşürme ---- */
 export function ustundeki(o){ const L=[],q=()=>Math.random()<.04?2:Math.random()<.2?1:0,ek=(s,t,x)=>L.push({s,t:Math.max(0,Math.min(7,t)),q:q(),y:1,...x}); if(!o)return L; if(o.bow!=null)ek('bow',o.bow);else if(o.w&&o.w.k&&o.w.k!=='claw')ek('weapon',o.w.t,{k:o.w.k}); if(o.sh!=null)ek('shield',o.sh); for(const s of ['head','body','hands','feet'])if(o.arm?.[s]!=null)ek(s,o.arm[s]); return L }
 export function dusur(e){ const a=e.act,L=ustundeki(a.o); if(!L.length)return 0; for(const k of ['wpn','shd','bowM','helm'])if(a[k]){a[k].visible=false;a[k].removeFromParent();if(k!=='helm')a[k]=null} L.forEach((i,n)=>{ const y=e.yaw+n*6.283/L.length+Math.random()*.6,d=.55+Math.random()*.55+e.r*.5; birak(i,e.x,e.y+1.1,e.z,e.x+Math.sin(y)*d,e.z+Math.cos(y)*d) }); return L.length }
@@ -21,4 +21,5 @@ export function temizle(){ while(yer.length)sil(yer[0]) }
 export function guncelle(dt,h,parla,ses){ for(const o of [...yer]){ o.t+=dt;if(o.t>OMUR){sil(o);continue} const u=Math.min(1,o.t/DUR);if(!o.dur){koy(o,u);if(u>=1){o.dur=1;ses?.(o)}} const d=Math.hypot(o.x-h.x,o.z-h.z);o.m.visible=d<70;if(o.dur&&d<16&&Math.random()<dt*.7)parla?.(o) } }
 /* ---- Toplama ---- */
 export const yakin=h=>yer.filter(o=>o.dur&&Math.hypot(o.x-h.x,o.z-h.z)<MENZIL&&Math.abs(o.y-h.y)<1.8);
+export function alYer(S,o){ if(S.bag.length>=C.CANTA||!yer.includes(o))return null;S.bag.push(o.i);sil(o);return o.i }
 export function topla(S,h){ const L=yakin(h),al=[];for(const o of L){if(S.bag.length>=C.CANTA)break;S.bag.push(o.i);al.push(o.i);sil(o)} return {al,kalan:L.length-al.length} }

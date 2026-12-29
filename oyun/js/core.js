@@ -50,6 +50,7 @@ export function makeItem(t,s) {
 }
 export function equip(S,idx) { const i=S.bag[idx]; if(!i) return no('Eşya yok.'); if(S.lvl<itemLvl(i)) return no(`Bunu giymek için ${itemLvl(i)}. level gerekir.`);
   const old=S.gear[i.s]; S.bag.splice(idx,1); if(old) S.bag.push(old); S.gear[i.s]=i; return ok(itemName(i)+' kuşanıldı.'); }
+export function unequip(S,s) { const i=S.gear[s]; if(!i) return no('Yuva boş.'); if(S.bag.length>=CANTA) return no('Çantan dolu.'); S.gear[s]=null; delete S.gear[s]; S.bag.push(i); return ok(itemName(i)+' çantaya kondu.'); }
 export function sellItem(S,idx) { const i=S.bag[idx]; if(!i) return no('Eşya yok.'); const p=Math.round(itemPrice(i)*.35); S.bag.splice(idx,1); S.gold+=p; return ok(`${p} altın kazandın.`,{p}); }
 // ganimeti topluca elden çıkar: üstündekinden iyi olmayan yıpranmış eşyalar
 export const fazlalik = S => S.bag.filter(i=>i.y&&!(itemVal(i)>(S.gear[i.s]?itemVal(S.gear[i.s]):0)));
@@ -207,11 +208,11 @@ export function nextDay(S) { S.day++; const log=[]; const pr=production(S); for(
   for(const c of CITIES){ const b=rollPrices(c), p=S.prices[c.id]; for(const g in b) p[g]=clamp(p[g]+(b[g]-p[g])*.25+R(-.05,.05),.35,2.2); }
   return {income:i,wages:w,log}; }
 /* ---- Dünya grupları ---- */
-export function genParty(S,reg,boss) { const r=REGIONS[reg], bosses=r.foes.filter(u=>UNITS[u].boss), com=r.foes.filter(u=>!UNITS[u].boss);
-  const lvK=Math.max(0,Math.round(S.lvl*.45+r.tier-1)); 
+export function genParty(S,reg,boss,bl=0) { const r=REGIONS[reg], bosses=r.foes.filter(u=>UNITS[u].boss), com=r.foes.filter(u=>!UNITS[u].boss);
+  const lvK=bl||Math.max(0,Math.round(S.lvl*.45+r.tier-1)), gl=bl||S.lvl; 
   if(boss&&bosses.length){ const b=pick(bosses), n=Math.round(R(0,2+r.tier*.5)); return [{u:b,lv:1+Math.floor(lvK*.5),hp:1},...Array.from({length:com.length?n:0},()=>({u:pick(com),lv:1+Math.floor(R(lvK)),hp:1}))]; }
-  const lead=pick(com), n=Math.max(2,Math.round((2+r.tier*1.2+S.lvl*.55)*R(.6,1.45)/Math.sqrt(UNITS[lead].pow)*1.35));
-  return Array.from({length:Math.min(n,45)},(_,i)=>({u:i===0||rnd()<.6?lead:pick(com.filter(u=>UNITS[u].pow<=UNITS[lead].pow+1)),lv:1+Math.floor(R(lvK+1)),hp:1})); }
+  const lead=pick(com), n=Math.max(2,Math.round((2+r.tier*(bl?.6:1.2)+gl*(bl?.25:.55))*R(.6,1.45)/Math.sqrt(UNITS[lead].pow)*1.35));
+  return Array.from({length:Math.min(n,45)},(_,i)=>({u:i===0||rnd()<.6?lead:pick(com.filter(u=>UNITS[u].pow<=UNITS[lead].pow+1)),lv:bl?Math.max(1,bl-1+Math.floor(R(3))):1+Math.floor(R(lvK+1)),hp:1})); }
 /* ---- Kayıt ---- */
 export const save = S => JSON.stringify(S);
 export function load(txt) { try{ const S=typeof txt==='string'?JSON.parse(txt):structuredClone(txt); if(!S||typeof S!=='object'||!RACES[S.race]||!(S.lvl>=1)||!Array.isArray(S.army)||!S.cities) return null;
