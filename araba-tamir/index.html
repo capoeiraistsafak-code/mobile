@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Usta Garaj</title>
+<meta name="claude:search" content="Türkçe 3D araba tamir oyunu (car mechanic simulator tarzı). Oyuncu müşteri işlerini alır, arızalı parçayı bulur, cıvataları söker, parçayı değiştirip geri takar; hurda araba alıp yeniler, boyar ve satar. 12 kurgusal araç, araç başına yaklaşık 90 parça, lift ve atölye sahnesi.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/oyun.css"></head><body>
+<canvas id="c" aria-label="Atölyedeki araç, 3 boyutlu görünüm"></canvas>
+<header><div><b id="hName">Usta Garaj</b><span id="hJob"></span></div><div class="r"><b id="hMoney"></b><span id="hLv"></span></div></header>
+<nav id="views" aria-label="Kamera"></nav><nav id="quick" aria-label="Araç kumandaları"></nav>
+<svg id="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><circle id="ringP" cx="40" cy="40" r="34" pathLength="100"/></svg>
+<div id="toast" role="status"></div>
+<div id="dock"><section id="card" hidden></section>
+<div id="modes" role="group" aria-label="Çalışma modu"></div>
+<nav id="tabs" aria-label="Menü"></nav></div>
+<aside id="sheet" hidden></aside>
+<div id="load"><h1>Usta Garaj</h1><p id="loadT">Atölye açılıyor</p></div>
+<script src="lib/three.min.js"></script>
+<script src="js/cars.js"></script><script src="js/geo.js"></script><script src="js/parts.js"></script>
+<script src="js/scene.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+</body></html>

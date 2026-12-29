@@ -1,0 +1,18 @@
+// Araç modelleri (hepsi kurgusal). Uzunluklar metre; x ileri, y yukarı, z sağ.
+// W yarı genişlik, fa/ra ön/arka aks, a0→a1 ön cam, b1→b0 arka cam, dm orta direk, d1 arka kapı sonu.
+const BASE={n:2.7,ef:.42,er:.36,ro:.07,s:.21,R:.315,bu:.5,rake:.1,doors:4,drive:'fwd',eng:'I4',rear:'sedan',qg:0,rim:0,crown:.035,hp:1.8,tum:.8,bump:'body',lt:'slim',lv:1,tw:.2};
+const CARS=[
+{id:'doruk',name:'Doruk 1600',cls:'Klasik sedan',lv:1,price:190000,L:4.2,W:.81,fa:1.27,ra:-1.2,yc:.93,yn:.8,yb:.94,yt:.87,H:1.4,a0:.72,a1:.2,b1:-.88,b0:-1.32,dm:-.2,d1:-1.0,n:4.6,ef:.24,er:.22,ro:.03,rake:.02,drive:'rwd',bump:'chrome',lt:'square',tum:.84,crown:.015,hp:1.2,R:.3,tw:.175,rim:4,col:'#b8a98a'},
+{id:'findik',name:'Fındık 1.2',cls:'Şehir otomobili',lv:1,price:260000,L:3.62,W:.8,fa:1.13,ra:-1.18,yc:.98,yn:.77,yb:1.0,yt:.97,H:1.49,a0:.86,a1:.2,b1:-1.4,b0:-1.68,dm:-.24,d1:-1.02,rear:'hatch',ef:.46,R:.29,tw:.17,lt:'round',col:'#d9452f'},
+{id:'vega',name:'Vega 1.4',cls:'Hatchback',lv:1,price:480000,L:4.05,W:.87,fa:1.26,ra:-1.28,yc:.97,yn:.75,yb:1.0,yt:.97,H:1.45,a0:.86,a1:.12,b1:-1.45,b0:-1.86,dm:-.26,d1:-1.08,rear:'hatch',R:.31,rim:1,col:'#2c6fb3'},
+{id:'atlas',name:'Atlas 2.0',cls:'Sedan',lv:2,price:820000,L:4.65,W:.9,fa:1.42,ra:-1.33,yc:.95,yn:.74,yb:.99,yt:.98,H:1.44,a0:.94,a1:.18,b1:-1.05,b0:-1.72,dm:-.22,d1:-1.12,rake:.13,R:.325,rim:2,col:'#e6e7e8'},
+{id:'bozkir',name:'Bozkır 4x2',cls:'Pikap',lv:2,price:900000,L:5.2,W:.92,fa:1.62,ra:-1.55,yc:1.14,yn:1.02,yb:1.16,yt:1.12,H:1.76,a0:1.08,a1:.5,b1:-.72,b0:-.86,dm:-.02,d1:-.74,rear:'pickup',drive:'rwd',s:.33,R:.38,tw:.24,bu:.66,n:3.6,ef:.32,er:.18,rake:.05,ro:.05,lt:'square',hp:1.3,rim:3,clad:1,col:'#6d2a22'},
+{id:'poyraz',name:'Poyraz SW',cls:'Station wagon',lv:3,price:760000,L:4.62,W:.88,fa:1.4,ra:-1.32,yc:.96,yn:.76,yb:1.0,yt:.98,H:1.47,a0:.92,a1:.2,b1:-1.88,b0:-2.14,dm:-.22,d1:-1.1,rear:'hatch',qg:1,rails:1,R:.32,rim:1,col:'#3b4a44'},
+{id:'kervan',name:'Kervan Van',cls:'Minivan',lv:3,price:980000,L:4.75,W:.95,fa:1.52,ra:-1.45,yc:1.13,yn:.86,yb:1.15,yt:1.13,H:1.88,a0:1.26,a1:.55,b1:-2.1,b0:-2.24,dm:.08,d1:-1.02,rear:'hatch',qg:1,s:.24,R:.33,tw:.21,bu:.55,tum:.87,rake:.16,rim:5,col:'#c9ced2'},
+{id:'yoruk',name:'Yörük 4x4',cls:'Arazi aracı',lv:4,price:1650000,L:4.6,W:.95,fa:1.42,ra:-1.38,yc:1.2,yn:1.08,yb:1.22,yt:1.2,H:1.84,a0:.86,a1:.48,b1:-1.98,b0:-2.14,dm:-.2,d1:-1.05,rear:'hatch',qg:1,rails:1,drive:'rwd',eng:'V6',s:.36,R:.4,tw:.26,bu:.7,n:4.2,ef:.24,er:.2,ro:.045,rake:.03,lt:'round',hp:1.1,tum:.89,clad:1,rim:3,col:'#5d6b48'},
+{id:'retro',name:'Retro 1300',cls:'Klasik',lv:4,price:1100000,L:4.05,W:.78,fa:1.22,ra:-1.18,yc:.95,yn:.77,yb:.95,yt:.77,H:1.39,a0:.62,a1:.14,b1:-.7,b0:-1.24,dm:-.52,doors:2,qg:1,n:2.2,ef:.6,er:.62,ro:.12,crown:.06,drive:'rwd',bump:'chrome',lt:'round',hp:2.3,R:.31,tw:.165,rim:4,col:'#7fb3a5'},
+{id:'zarif',name:'Zarif 300',cls:'Lüks sedan',lv:5,price:2900000,L:4.95,W:.93,fa:1.52,ra:-1.44,yc:.98,yn:.79,yb:1.01,yt:.98,H:1.45,a0:.9,a1:.16,b1:-1.14,b0:-1.84,dm:-.3,d1:-1.2,drive:'rwd',eng:'V6',rake:.09,R:.345,tw:.235,rim:2,chr:1,col:'#15181c'},
+{id:'kaplan',name:'Kaplan V8',cls:'Amerikan klasiği',lv:6,price:3400000,L:4.85,W:.93,fa:1.5,ra:-1.28,yc:.97,yn:.86,yb:.99,yt:.92,H:1.32,a0:.62,a1:.08,b1:-.72,b0:-1.55,dm:-.62,doors:2,qg:0,drive:'rwd',eng:'V8',n:4,ef:.28,er:.22,ro:.05,rake:-.05,bump:'chrome',lt:'round',hp:1.3,stripe:1,R:.34,tw:.25,rim:3,col:'#c4541c'},
+{id:'simsek',name:'Şimşek RS',cls:'Spor coupe',lv:7,price:5200000,L:4.45,W:.95,fa:1.36,ra:-1.26,yc:.88,yn:.66,yb:.95,yt:.93,H:1.25,a0:.8,a1:-.02,b1:-.62,b0:-1.66,dm:-.52,doors:2,qg:0,drive:'rwd',eng:'V8',ef:.62,er:.4,ro:.09,s:.16,bu:.44,rake:.2,crown:.045,tum:.74,R:.345,tw:.27,rim:2,spoiler:1,col:'#c81e2b'}
+].map(c=>({...BASE,...c}));
+const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
