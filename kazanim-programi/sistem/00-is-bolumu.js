@@ -72,6 +72,6 @@ function excelCoz(veri, X) {
 const EXCEL_ARKA_EN_AZ = 40 * 1024;   // bundan küçük dosya, işçiyi açmaktan daha kısa sürede okunur
 const ExcelIscisi = new ArkaIsci(async () => {
   const gom = document.getElementById('xlsxGom'), adres = document.querySelector('script[src*="xlsx"]')?.src;
-  const kutuphane = gom ? gom.textContent : await (await fetch(adres)).text();
+  const kutuphane = gom ? await gomOku('xlsxGom') : await (await fetch(adres)).text();
   return `${kutuphane}\n;const coz = ${excelCoz.toString()};\nonmessage = e => { try { postMessage({ no: e.data.no, sonuc: coz(e.data.veri, XLSX) }); } catch (h) { postMessage({ no: e.data.no, hata: String(h && h.message || h) }); } };\npostMessage('hazir');`;
 });

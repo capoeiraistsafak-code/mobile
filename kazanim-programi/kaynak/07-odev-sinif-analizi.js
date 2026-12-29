@@ -235,6 +235,7 @@ function cizAnaliz() {
     }).join('') : '<p class="muted">Bu öğrenci için girilmiş sınav sonucu yok. “Sonuç Girişi” sekmesinden girin.</p>'}
   </div>
 
+  ${yksOgrenciKart(o, girilmis.filter(s => analizSecim.sinavlar.has(s.id)))}
   ${konular.length ? `<div class="card">
     <h2>Soru çözme önerisi</h2>
     <p class="muted small">Seçili ${analizSecim.sinavlar.size > 1 ? 'sınavlardaki' : 'sınavdaki'} sonuçlara göre ${esc(o.ad)} şu konulardan soru çözmeli (en zayıf konu en üstte):</p>

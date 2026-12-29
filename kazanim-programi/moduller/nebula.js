@@ -18,7 +18,7 @@ class TozAdam {
 static YILDIZ=5200;
 /** olcu: tutarlılık göstergesi. Yalnız adam, kitap ve saat vardır (Dünya, uçan toz ve yıldız yoktur), zemin saydamdır. */
 constructor(ren,olcu=false){
-const R=rast(7),G=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R()),VERI=window.NEBULA_VERI,coz=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);return u};
+const R=rast(7),G=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R()),VERI=window.NEBULA_VERI;
 const sc=new T.Scene,cam=new T.PerspectiveCamera(33,1,.1,200),EN={value:1};let W=1,H=1;
 const DUNYA=V(0,4.98,0),RD=.66,EL=[V(-2.15,1.42,.8),V(2.15,1.42,.8)];
 /* nokta deposu: yer, yön, renk, boy+parlaklık+tür+evre, doğuş */
@@ -54,7 +54,7 @@ if(!olcu)for(const el of [0,1])for(let i=0;i<44000;i++){const kol=R()<.72?R()*5|
 if(!olcu)for(let i=0;i<5200;i++){const v=V(G(),G(),G()).normalize().multiplyScalar(38);if(v.z>0)v.z*=-1;const r=R();koy(v,V(0,0,1),r<.2?MAVI:r<.45?ALTIN:[.8,.85,1],.7+Math.pow(R(),9)*3,.25+Math.pow(R(),5)*1.6,7,-9)}
 
 /* tek tampon: önce yıldızlar, sonra karışık sırada bütün tozlar (yavaş cihazda sondan kısılır, şekil bozulmaz) */
-const nA=K.o.length,nY=olcu?0:TozAdam.YILDIZ,nB=VERI.n,N=nA+nB,geo=new T.BufferGeometry;{const D=new DataView(coz(VERI.nokta).buffer),RK=[KOR,ALTIN,BEYAZ],p=new Float32Array(N*3),y=new Float32Array(N*3),r=new Uint8Array(N*4),s=new Float32Array(N*4),o=new Float32Array(N);
+const nA=K.o.length,nY=olcu?0:TozAdam.YILDIZ,nB=VERI.n,N=nA+nB,geo=new T.BufferGeometry;{const D=new DataView(VERI.nokta),RK=[KOR,ALTIN,BEYAZ],p=new Float32Array(N*3),y=new Float32Array(N*3),r=new Uint8Array(N*4),s=new Float32Array(N*4),o=new Float32Array(N);
  const sira=new Uint32Array(N-nY);for(let i=0;i<sira.length;i++)sira[i]=i;for(let i=sira.length-1;i>0;i--){const j=R()*(i+1)|0,q=sira[i];sira[i]=sira[j];sira[j]=q}
  for(let i=0;i<N;i++){const k=i<nY?nA-nY+i:sira[i-nY];if(k<nA){for(let q=0;q<3;q++){p[i*3+q]=K.p[k*3+q];y[i*3+q]=K.n[k*3+q];r[i*4+q]=K.c[k*3+q]*255}for(let q=0;q<4;q++)s[i*4+q]=K.s[k*4+q];o[i]=K.o[k]}
   else{const b=(k-nA)*13,f=D.getUint8(b+9),c=RK[f&3];for(let q=0;q<3;q++){p[i*3+q]=D.getInt16(b+q*2,true)/8000;y[i*3+q]=D.getInt8(b+6+q)/127;r[i*4+q]=c[q]*255}s[i*4]=D.getUint8(b+10)/255*3.2;s[i*4+1]=D.getUint8(b+11)/255*2.4;s[i*4+2]=f>>2;s[i*4+3]=R();o[i]=D.getUint8(b+12)/255*4.5}}
@@ -104,7 +104,7 @@ fragmentShader:`varying vec3 vc;varying float vb;void main(){float r=length(gl_P
 mat.vertexShader=mat.vertexShader.replace('if(tur>3.5){vec3 q=position; }',`if(tur>3.5){vec4 h=smi*vec4(p,1.);if(tur<4.5){float r=h.x,a=h.y-t*.35*(1.4-r);h.xy=vec2(sin(a),cos(a))*r;}else{float a=tur<5.5?(t*.55+1.0)/12.+5.2:t*.55+1.0;h.xy=vec2(h.x*cos(a)+h.y*sin(a),-h.x*sin(a)+h.y*cos(a));}p=(sm*h).xyz;}`).replace('uniform mat4 sm;','uniform mat4 sm,smi;');
 const nk=new T.Points(geo,mat);nk.frustumCulled=false;nk.renderOrder=5;sc.add(nk);
 /* arkayı kapatan karanlık gövdeler: beden, kitap, kadran, dünya */
-const BED=(()=>{const D=new DataView(coz(VERI.kose).buffer),n=D.byteLength/9,p=new Float32Array(n*3),y=new Float32Array(n*3),g=new T.BufferGeometry;for(let i=0;i<n;i++)for(let q=0;q<3;q++){p[i*3+q]=D.getInt16(i*9+q*2,true)/8000;y[i*3+q]=D.getInt8(i*9+6+q)/127}g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(y,3));g.setIndex(new T.BufferAttribute(new Uint16Array(coz(VERI.ucgen).buffer),1));return g})();
+const BED=(()=>{const D=new DataView(VERI.kose),n=D.byteLength/9,p=new Float32Array(n*3),y=new Float32Array(n*3),g=new T.BufferGeometry;for(let i=0;i<n;i++)for(let q=0;q<3;q++){p[i*3+q]=D.getInt16(i*9+q*2,true)/8000;y[i*3+q]=D.getInt8(i*9+6+q)/127}g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(y,3));g.setIndex(new T.BufferAttribute(VERI.ucgen,1));return g})();
 const kesik=new T.Plane(V(0,-1,0),1e3),kar=(g,m)=>{const x=new T.Mesh(g,new T.MeshBasicMaterial({clippingPlanes:olcu?[kesik]:null,color:0x050302,transparent:true,opacity:0,side:T.DoubleSide}));if(m){x.matrixAutoUpdate=false;x.matrix.copy(m)}x.renderOrder=1;sc.add(x);return x};
 const gB=kar(BED),gS=kar(new T.CylinderGeometry(SR,SR,.06,48).rotateX(Math.PI/2).translate(0,0,-.03),saat),gD=kar(new T.SphereGeometry(RD*.985,48,32).translate(DUNYA.x,DUNYA.y,DUNYA.z));
 const kg=new T.PlaneGeometry(KW*2,KD*2,40,1).rotateX(-Math.PI/2);for(let i=0;i<kg.attributes.position.count;i++)kg.attributes.position.setY(i,yuz(kg.attributes.position.getX(i))-.012);const gK=kar(kg,kit);
@@ -233,6 +233,19 @@ for(let y=0;y<B;y++)for(let x=0;x<B;x++){const px=(x+.5)/k-ic-h,py=(y+.5)/k-ic-h
 g.putImageData(I,0,0);const css=`url(${tv.toDataURL()}) ${c*k} / ${c}px / ${D}px round`;tv.width=tv.height=1;return css}}
 
 /** Büyük dosyaları bir kez yükler: tek dosyalı sürümde programın içinden, tablette vendor/ klasöründen. */
+/** Paketli nokta verisini açar: sütun sütun ve bir öncekinin farkı olarak saklanan sayılar çizimin okuduğu düzene getirilir. */
+async function nebulaVeriAc(V) {
+  if (!V.paket) return;
+  const u = await gzipAc(V.paket), n = V.n, m = V.kose, a = new DataView(new ArrayBuffer(n * 13)), k = new Uint8Array(m * 9), c = new Uint16Array(V.ucgen), geri = x => x & 1 ? -(x + 1) / 2 : x / 2, on = [0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    for (let q = 0; q < 3; q++) { on[q] += geri(u[2 * q * n + i] | u[(2 * q + 1) * n + i] << 8); a.setInt16(i * 13 + q * 2, on[q] * 8 + 4, true); }
+    for (let q = 6; q < 13; q++) a.setUint8(i * 13 + q, u[q * n + i]);
+  }
+  let y = n * 13;
+  for (let q = 0; q < 9; q++) for (let i = 0; i < m; i++) k[i * 9 + q] = u[y++];
+  for (let i = 0, t = 0, L = V.ucgen; i < L; i++) c[i] = t += geri(u[y + i] | u[y + L + i] << 8 | u[y + 2 * L + i] << 16);
+  V.nokta = a.buffer; V.kose = k.buffer; V.ucgen = c; V.paket = null;
+}
 const NebulaKitap = new class {
   #soz = null; sahne = null;
   get hazir() { return !!this.sahne; }
@@ -240,9 +253,10 @@ const NebulaKitap = new class {
     return this.#soz ||= (async () => {
       for (const [gom, yol] of [['threeGom', 'vendor/three.min.js'], ['nebulaGom', 'vendor/nebula-veri.js']]) await new Promise((tamam, hata) => {
         const s = document.createElement('script'), g = document.getElementById(gom);
-        if (g) { s.textContent = g.textContent; document.head.append(s); s.remove(); return tamam(); }
+        if (g) { gomOku(gom).then(k => { s.textContent = k; document.head.append(s); s.remove(); tamam(); }, hata); return; }
         s.onload = tamam; s.onerror = () => hata(new Error(yol + ' yüklenemedi')); s.src = yol; document.head.append(s);
       });
+      await nebulaVeriAc(window.NEBULA_VERI);
       this.sahne = nebulaSahneleri(window.THREE);
     })().catch(h => { this.#soz = null; throw h; });
   }
@@ -418,7 +432,7 @@ class NebulaArayuzu extends ProgramArayuzu {
   /** Dağılım grafiği her çizildiğinde yanına tutarlılığı gösteren toz adam konur. */
   dagilim(veri) {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!yan) return;
-    const k = dagilimTutarliligi(veri().noktalar), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', d = document.createElement('section'), detay = $('#anNoktaDetay');
+    const k = dagilimTutarliligi(veri().noktalar), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu !== 'net' ? 'puan' : 'net', d = document.createElement('section'), detay = $('#anNoktaDetay');
     yan.querySelector('.nb-tutar')?.remove(); d.className = 'nb-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
     d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><div class="nb-adam"><span class="nb-olcek" aria-hidden="true"><i>%100</i><i>%0</i></span><span class="nb-cizgi" aria-hidden="true"></span></div><p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Toz adam, grafik ne kadar tutarlıysa aşağıdan yukarıya o kadar şekil alır. Çizginin üstünde kalan tutarsız kısımda tozlar dağınıktır. %100: bütün noktalar ortalamada.</p>`;
     yan.prepend(d); if (detay) d.after(detay); TozTutarlilik.kur(d, k.oran / 100, anAnimasyon);

@@ -139,7 +139,7 @@ function anRaporAc() {
         ${raporSecenek('tur', 'Sınav türü', [['', 'Bütün türler'], ...turler.map(t => [t, t])], v.tur)}
         ${raporSecenek('donem', 'Hangi dönem?', RAPOR_DONEM, v.donem)}
         ${raporSecenek('grup', 'Göster', [['sinav', 'Sınava göre'], ['ay', 'Aya göre'], ['yil', 'Yıla göre']], v.grup)}
-        ${raporSecenek('olcu', 'Ölçü', [['net', 'Net'], ['oran', 'Başarı yüzdesi']], v.olcu)}
+        ${raporSecenek('olcu', 'Ölçü', [['net', 'Net'], ['oran', 'Başarı yüzdesi'], ['puan', 'Tahmini puan']], v.olcu)}
       </div>
       ${raporSistemHtml(v.konuSistem || '')}
       <p class="muted small">MEB: 12. sınıf konuları · TYT/AYT: TYT ve AYT konuları. Grafikler (işlenmiş / işlenmemiş konulara göre), tablolar ve konu listeleri bu seçime göre hazırlanır; TYT ve AYT türündeki sınavlar her zaman TYT/AYT konularıyla değerlendirilir.</p>
@@ -339,7 +339,7 @@ function anRaporSayfa(v, ders, kayit, donemler, ogrenciler, kimler) {
   const ilk = donemler[0], son = donemler[donemler.length - 1];
   const sinavSay = new Set(kayit.map(k => k.s.id)).size;
   const altYazi = `${kimler} · ${esc(v.tur || 'Bütün sınav türleri')} · ${esc(RAPOR_DONEM.find(x => x[0] === v.donem)?.[1] || '')} · ${esc({ sinav: 'Sınava göre', ay: 'Aya göre', yil: 'Yıla göre' }[v.grup])} · Ölçü: ${olcuAd()}`;
-  const olcuBaslik = AN.olcu === 'oran' ? 'Başarı yüzdesi' : 'Net';
+  const olcuBaslik = AN.olcu === 'oran' ? 'Başarı yüzdesi' : AN.olcu === 'puan' ? (AN.ders ? 'Puan katkısı' : 'Tahmini puan') : 'Net';
   const donemBilgi = { ad: `${RAPOR_DONEM_AD[v.donem] || ''} istatistik raporu`, aralik: raporAralik(kayit.map(k => k.s), donemBaslangic()) };
   let h = raporBas('Öğrenci Gelişim Analizi · İstatistik raporu', `${dersAd} · ${olcuBaslik} istatistik raporu`, altYazi, donemBilgi);
   const soruSay = soruSayisiHtml(ders);

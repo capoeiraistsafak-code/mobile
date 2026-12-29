@@ -27,7 +27,7 @@ function modulAc(m, cizilsin = true) {
 // ANALİZ: deneme sonuçlarının gelişimi (borsa grafiği gibi), ders ve öğrenci izleme
 // Net = doğru − yanlış / 4 (5–8. sınıflarda yanlış / 3). "X" (girmediği seçmeli soru) sayılmaz.
 // ---------------------------------------------------------------------------
-const AN_VARSAYILAN = { sinifSec: [], nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '', islenme: 'tum' };
+const AN_VARSAYILAN = { sinifSec: [], nokta: 'ogrenci', kurumTip: '', ogretmen: '', kapsam: 'tum', tur: null, ders: '', donem: '12', grup: 'ay', grafik: 'mum', olcu: 'net', puanTuru: '', ogr: '', sira: 'degisim', altSekme: 'ogrenci', ho: true, katilim: true, pastaDonem: '', islenme: 'tum' };
 /** Gelişim analizinde sınav türü süzgeci: 'TYT+AYT' ikisini birden kapsar. */
 function anTurUygun(s) {
   if (!AN.tur) return true;
@@ -54,7 +54,7 @@ function anKaydet() { const { ogr, ...k } = AN; S.ayarlar.analiz = k; kaydet(); 
 // Sayı biçimi: her ondalık basamak sayısı için biçimlendirici bir kez kurulur.
 const fmtBicim = [];
 const fmt = (v, d = 1) => Number.isFinite(v) ? (fmtBicim[d] ||= new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })).format(v) : '—';
-const olcuAd = () => AN.olcu === 'oran' ? 'başarı %' : 'net';
+const olcuAd = () => AN.olcu === 'oran' ? 'başarı %' : AN.olcu === 'puan' ? (AN.ders ? 'puan katkısı' : 'tahmini puan') : 'net';
 const olcuFmt = v => AN.olcu === 'oran' ? '%' + fmt(v, 0) : fmt(v, 1);
 function degisimHtml(v, d = 1) {
   if (!Number.isFinite(v)) return '<span class="degisim flat">—</span>';
@@ -62,7 +62,7 @@ function degisimHtml(v, d = 1) {
   const cls = yuvarlak ? 'flat' : v > 0 ? 'up' : 'down';
   const ikon = yuvarlak ? '■' : v > 0 ? '▲' : '▼';
   const ad = yuvarlak ? 'değişmedi' : v > 0 ? 'yükseldi' : 'düştü';
-  return `<span class="degisim ${cls}" title="${ad}">${ikon} ${AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), d)}</span>`;
+  return `<span class="degisim ${cls}" title="${ad}">${ikon} ${AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), d) + (AN.olcu === 'puan' ? ' puan' : '')}</span>`;
 }
 
 const anOnbellek = { v: -1, m: new Map() };
@@ -97,7 +97,7 @@ function sinavPuan(s, o, islenme = 'tum') {
     if (v === 'Y') { x.y++; Y++; } else if (v === 'B') { x.b++; B++; } else { x.d++; D++; }
   }
   for (const x of Object.values(dersler)) { x.n = x.d + x.y + x.b; x.net = x.d - x.y / bolen; x.oran = x.n ? x.d / x.n * 100 : 0; }
-  const p = { d: D, y: Y, b: B, n: D + Y + B, net: D - Y / bolen, oran: D + Y + B ? D / (D + Y + B) * 100 : 0, dersler };
+  const p = { s, o, d: D, y: Y, b: B, n: D + Y + B, net: D - Y / bolen, oran: D + Y + B ? D / (D + Y + B) * 100 : 0, dersler };
   anOnbellek.m.set(key, p);
   return p;
 }
@@ -113,6 +113,7 @@ const anPuan = (p, ders = AN.ders) => !p ? null : ders === '@sozel' || ders === 
 function anDeger(p, ders = AN.ders) {
   const x = anPuan(p, ders);
   if (!x || !x.n) return null;
+  if (AN.olcu === 'puan') return yksDeger(p.s, p.o, ders)?.v ?? null;
   return AN.olcu === 'oran' ? x.oran : x.net;
 }
 
@@ -232,7 +233,7 @@ function anVeri(ders = AN.ders) {
     const o = ogrenciBul(oid);
     if (!o || !kapsamUygun(o)) continue;
     const p = sinavPuan(s, o, AN.islenme), v = anDeger(p, ders);
-    if (v != null) kayit.push({ s, o, v, soru: anPuan(p, ders).n });   // soru: bu sonucun hesaplandığı soru sayısı
+    if (v != null) kayit.push({ s, o, v, soru: AN.olcu === 'puan' ? yksDeger(s, o, ders).tam : anPuan(p, ders).n });   // soru: bu sonucun hesaplandığı soru sayısı
   }
   return kayit;
 }
@@ -434,6 +435,7 @@ function cizAnalizModul(animasyon = false) {
   $('#anNokta').hidden = AN.grafik !== 'dagilim';
   $$('#anNokta [data-nokta]').forEach(b => b.classList.toggle('active', b.dataset.nokta === (AN.nokta || 'ogrenci')));
   $$('#anOlcu [data-olcu]').forEach(b => b.classList.toggle('active', b.dataset.olcu === AN.olcu));
+  $('#anPuanTuru').hidden = AN.olcu !== 'puan'; $('#anPuanTuru').value = AN.puanTuru || '';
   $$('#gaIslenme [data-islenme]').forEach(b => b.classList.toggle('active', b.dataset.islenme === (AN.islenme || 'tum')));
   const gma = $('#gaModulAraclar'); if (gma) { gma.innerHTML = ''; Moduller.cagir('gelisimAracCiz', gma); }
   cizAnalizIslenmeOzet();
@@ -445,7 +447,8 @@ function cizAnalizModul(animasyon = false) {
     const hicSonuc = !Object.keys(S.sonuclar).length;
     el.innerHTML = `<div class="card bos-durum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>
       <h2>${hicSonuc ? 'Henüz sınav sonucu yok' : 'Bu seçimde sonuç bulunamadı'}</h2>
-      <p>${hicSonuc ? 'Rehberlik bölümünden sınav sonuçlarını yükleyince gelişim grafikleri burada oluşur.' : 'Kapsamı, sınav türünü ya da dönemi değiştirmeyi deneyin.'}</p>
+      <p>${hicSonuc ? 'Rehberlik bölümünden sınav sonuçlarını yükleyince gelişim grafikleri burada oluşur.' : AN.olcu === 'puan' ? 'Puan yalnız TYT ve AYT denemelerinde hesaplanır; AYT puanı için öğrencinin bir TYT sonucu da gerekir.' : 'Kapsamı, sınav türünü ya da dönemi değiştirmeyi deneyin.'}</p>
+      ${!hicSonuc && AN.olcu === 'puan' ? '<button type="button" class="btn primary" data-olcu="net">Net ölçüsüne dön</button>' : ''}
       ${hicSonuc && !S.ornek ? '<button type="button" class="btn primary" id="anOrnek">Örnek verilerle göster</button>' : ''}</div>`;
     anSon = null;
     return;
@@ -474,7 +477,8 @@ function cizAnalizModul(animasyon = false) {
       ${kpi('--g-7', 'ogr', 'Yükselen / düşen', `<span class="degisim up">▲ ${yukselen}</span> <span class="degisim down">▼ ${dusen}</span>`, `${ogrenciler.length} öğrenci`)}
       ${kpi('--g-2', 'sinav', 'Sınav', String(sinavSayisi), `${donemler.length} dönemde`, sinavSayisi)}
     </div>
-    ${(!AN.tur || AN.tur === 'TYT+AYT') && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? `<p class="ornek-uyari">Farklı sınav türleri birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; ${AN.olcu === 'net' ? '“Başarı %” ölçüsüne geçmeniz ya da ' : ''}tek sınav türü seçmeniz önerilir.</p>` : ''}
+    ${(!AN.tur || AN.tur === 'TYT+AYT') && new Set(kayit.map(x => sinavTuru(x.s))).size > 1 ? `<p class="ornek-uyari">${AN.olcu === 'puan' ? 'TYT ve AYT birlikte gösteriliyor. Bunlar farklı puan türleridir; tek sınav türü seçmeniz önerilir.</p>' : `Farklı sınav türleri birlikte gösteriliyor. Soru sayıları farklı olduğu için netler karşılaştırılamayabilir; ${AN.olcu === 'net' ? '“Başarı %” ölçüsüne geçmeniz ya da ' : ''}tek sınav türü seçmeniz önerilir.</p>`}` : ''}
+    ${AN.olcu === 'puan' && (AN.islenme || 'tum') !== 'tum' ? '<p class="ornek-uyari">Puan her zaman sınavın bütün sorularından hesaplanır; işlenmiş ve işlenmemiş konu seçimi puanı değiştirmez.</p>' : ''}
     <div class="an-ana">
       <div class="card grafik-kart" id="anAnaKart">
         <div class="grafik-bas"><h2>${esc(kapsamAd())} · ${esc(dersAdi)} ${AN.grafik === 'pasta' ? 'dağılımı' : olcuAd() + ' gelişimi'}</h2>
@@ -541,7 +545,7 @@ function ozetHtml(donemler, ogrenciler) {
   const ilk = donemler[0], son = donemler[donemler.length - 1];
   const sec = AN.ogr ? ogrenciler.find(x => x.o.id === AN.ogr) : null;
   const baslik = sec ? `${adSoyad(sec.o)} durum özeti` : `${kapsamAd(true)} durum özeti`;
-  const fark = v => AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), 1) + ' net';
+  const fark = v => AN.olcu === 'oran' ? fmt(Math.abs(v), 0) + ' puan' : fmt(Math.abs(v), 1) + (AN.olcu === 'puan' ? ' puan' : ' net');
   const yon = v => Math.abs(v) < (AN.olcu === 'oran' ? 0.5 : 0.05) ? 'değişmedi' : v > 0 ? `<b class="degisim up">▲ ${fark(v)}</b> yükseldi` : `<b class="degisim down">▼ ${fark(v)}</b> düştü`;
   const m = [];
   if (sec) {
@@ -605,7 +609,7 @@ function dgDetay(sec = dgSec) {
   }).filter(x => Number.isFinite(x.v)).sort((a, b) => (Number.isFinite(a.deg) ? a.deg : 0) - (Number.isFinite(b.deg) ? b.deg : 0) || cmpTr(a.ders, b.ders));
   const top = [...sorular.values()].reduce((a, x) => ({ d: a.d + x.d, y: a.y + x.y, b: a.b + x.b }), { d: 0, y: 0, b: 0 });
   const ad = sec.o ? adSoyad(ogrenciBul(sec.o)) : sec.c ? sinifEtiket(sinifBul(sec.c)) : `${kapsamAd()} · bütün öğrenciler`;
-  return { s, ad, tek: !!sec.o, n: grup.length, v: ortalama(grup.map(k => k.v)), ort: ortalama(tum.map(k => k.v)), oSinav, ov: oGrup.length ? ortalama(oGrup.map(k => k.v)) : NaN,
+  return { s, ad, tek: !!sec.o, o: sec.o ? ogrenciBul(sec.o) : null, n: grup.length, v: ortalama(grup.map(k => k.v)), ort: ortalama(tum.map(k => k.v)), oSinav, ov: oGrup.length ? ortalama(oGrup.map(k => k.v)) : NaN,
     top, sorular, herkes, konular, oKonular, dersler };
 }
 const ND_VARSAYILAN = { dersTablo: true, konuListe: true, soruListe: true, d: false, y: true, b: true, konu: true, kazanim: true, sira: 'no' };
@@ -628,14 +632,15 @@ function dgSoruListeHtml(x, o) {
   };
   l.sort(sirala[o.sira] || sirala.no);
   const dersSutun = !(AN.ders && !AN.ders.startsWith('@'));
+  const puanVar = x.o && yksSoruBolumleri(x.s).size;   // ÖSYM verisiyle: sorunun puan değeri
   const secAd = [o.d && 'doğru', o.y && 'yanlış', o.b && 'boş'].filter(Boolean).join(', ');
   if (!l.length) return `<h3>Soru listesi</h3><p class="muted small">Bu sınavda ${secAd} soru yok.</p>`;
-  return `<h3>Soru listesi <small>${l.length} soru · ${secAd}</small></h3><table class="nd-tablo nd-soru-tablo"><thead><tr><th class="sag">Soru</th>${dersSutun ? '<th>Ders</th>' : ''}<th>Durum</th>${o.konu ? '<th>Konu</th>' : ''}${o.kazanim ? '<th>Kazanım</th>' : ''}<th class="sag">Doğru yapan</th></tr></thead><tbody>
+  return `<h3>Soru listesi <small>${l.length} soru · ${secAd}</small></h3><table class="nd-tablo nd-soru-tablo"><thead><tr><th class="sag">Soru</th>${dersSutun ? '<th>Ders</th>' : ''}<th>Durum</th>${o.konu ? '<th>Konu</th>' : ''}${o.kazanim ? '<th>Kazanım</th>' : ''}<th class="sag">Doğru yapan</th>${puanVar ? '<th class="sag">Sorunun puanı</th><th class="sag">Kaybedilen puan</th>' : ''}</tr></thead><tbody>
     ${l.map(q => {
       const hk = x.herkes.get(q.q.no), hn = hk ? hk.d + hk.y + hk.b : 0, kz = kazanimBul(q.q.kazanimId);
       const durum = x.tek ? (q.y ? '<span class="nd-y">Yanlış</span>' : q.b ? '<span class="nd-b">Boş</span>' : '<span class="nd-d">Doğru</span>')
         : [o.d && q.d ? `<span class="nd-d">${q.d} doğru</span>` : '', o.y && q.y ? `<span class="nd-y">${q.y} yanlış</span>` : '', o.b && q.b ? `<span class="nd-b">${q.b} boş</span>` : ''].filter(Boolean).join(' · ');
-      return `<tr><td class="sag"><b>${esc(q.q.no)}</b></td>${dersSutun ? `<td>${esc(q.ders)}</td>` : ''}<td>${durum}</td>${o.konu ? `<td>${esc(ndSoruKonu(x.s, q.q))}</td>` : ''}${o.kazanim ? `<td class="nd-kz">${kz ? esc(kazanimEtiket(kz)) : '<span class="muted">—</span>'}</td>` : ''}<td class="sag">${hn ? '%' + fmt(hk.d / hn * 100, 0) : '—'}</td></tr>`;
+      return `<tr><td class="sag"><b>${esc(q.q.no)}</b></td>${dersSutun ? `<td>${esc(q.ders)}</td>` : ''}<td>${durum}</td>${o.konu ? `<td>${esc(ndSoruKonu(x.s, q.q))}</td>` : ''}${o.kazanim ? `<td class="nd-kz">${kz ? esc(kazanimEtiket(kz)) : '<span class="muted">—</span>'}</td>` : ''}<td class="sag">${hn ? '%' + fmt(hk.d / hn * 100, 0) : '—'}</td>${puanVar ? (k => `<td class="sag">${k ? fmt(k, 2) : '—'}</td><td class="sag">${k && (q.y || q.b) ? fmt(q.y ? k * 1.25 : k, 2) : '—'}</td>`)(yksSoruDegeri(x.s, x.o, q.q.no)) : ''}</tr>`;
     }).join('')}</tbody></table>`;
 }
 function dgDetayHtml(rapor = false, o = ndSecim()) {
@@ -649,7 +654,7 @@ function dgDetayHtml(rapor = false, o = ndSecim()) {
     <div class="nd-kpiler">${kpi(`Bu sınavda ${olcuAd()}`, olcuFmt(x.v))}
       ${kpi('Önceki sınava göre', Number.isFinite(deg) ? degisimHtml(deg) : '—', x.oSinav ? `${esc(x.oSinav.ad)}: ${olcuFmt(x.ov)}` : 'Önceki sınav yok')}
       ${kpi('Bu sınavın ortalaması', olcuFmt(x.ort), esc(kapsamAd()))}</div>
-    <p class="nd-dyb"><span class="nd-d">${x.top.d} doğru</span> · <span class="nd-y">${x.top.y} yanlış</span> · <span class="nd-b">${x.top.b} boş</span></p>`;
+    <p class="nd-dyb"><span class="nd-d">${x.top.d} doğru</span> · <span class="nd-y">${x.top.y} yanlış</span> · <span class="nd-b">${x.top.b} boş</span></p>${x.o ? yksKutuHtml(x.s, x.o, rapor && o.dersTablo) : ''}`;
   if (!rapor) return h + dgKisaHtml(x);
   if (o.dersTablo && x.dersler.length > 1) h += `<h3>Derslere göre</h3><table class="nd-tablo"><thead><tr><th>Ders</th><th class="sag">Bu sınav</th><th class="sag">Önceki</th><th class="sag">Değişim</th></tr></thead><tbody>
     ${x.dersler.map(d => `<tr class="${d.deg < 0 ? 'nd-dusen' : ''}"><td>${esc(d.ders)}</td><td class="sag"><b>${olcuFmt(d.v)}</b></td><td class="sag">${Number.isFinite(d.ov) ? olcuFmt(d.ov) : '—'}</td><td class="sag">${Number.isFinite(d.deg) ? degisimHtml(d.deg) : '—'}</td></tr>`).join('')}</tbody></table>`;
@@ -660,11 +665,11 @@ function dgDetayHtml(rapor = false, o = ndSecim()) {
   h += `<h3>${x.tek ? 'Yapamadığı konu ve kazanımlar' : 'En çok yapılamayan konu ve kazanımlar'}</h3>`;
   if (!kl.length) h += '<p class="muted small">Bu sınavda yapılamayan soru yok.</p>';
   else h += `<ul class="nd-konular">${kl.map(k => {
-    const o = x.oKonular.get(k.ders + '|' + k.konu);
-    const kiyas = o ? `Önceki sınavda %${fmt(o.oran, 0)} doğru, bu sınavda %${fmt(k.oran, 0)}${k.oran < o.oran ? ' → <b class="degisim down">düştü</b>' : k.oran > o.oran ? ' → <b class="degisim up">yükseldi</b>' : ''}` : `Bu sınavda %${fmt(k.oran, 0)} doğru`;
+    const onc = x.oKonular.get(k.ders + '|' + k.konu);
+    const kiyas = onc ? `Önceki sınavda %${fmt(onc.oran, 0)} doğru, bu sınavda %${fmt(k.oran, 0)}${k.oran < onc.oran ? ' → <b class="degisim down">düştü</b>' : k.oran > onc.oran ? ' → <b class="degisim up">yükseldi</b>' : ''}` : `Bu sınavda %${fmt(k.oran, 0)} doğru`;
     const sl = k.sorular.filter(q => q.y + q.b).sort((a, b) => a.q.no - b.q.no);
     return `<li><div class="nd-konu"><b>${esc(k.konu)}</b>${AN.ders && !AN.ders.startsWith('@') ? '' : ` <span class="muted small">${esc(k.ders)}</span>`}<span class="nd-say">${k.y ? `${k.y} yanlış` : ''}${k.y && k.b ? ' · ' : ''}${k.b ? `${k.b} boş` : ''}</span></div>
-      <p class="nd-kiyas">${kiyas}</p>
+      <p class="nd-kiyas">${kiyas}${yksKayipYazi(x, k)}</p>
       <ul class="nd-sorular">${sl.map(q => {
         const kz = kazanimBul(q.q.kazanimId), hk = x.herkes.get(q.q.no), hn = hk ? hk.d + hk.y + hk.b : 0;
         const durum = x.tek ? (q.y ? '<span class="nd-y">Yanlış</span>' : '<span class="nd-b">Boş</span>') : [q.y ? `<span class="nd-y">${q.y} yanlış</span>` : '', q.b ? `<span class="nd-b">${q.b} boş</span>` : ''].filter(Boolean).join(', ');
@@ -672,6 +677,11 @@ function dgDetayHtml(rapor = false, o = ndSecim()) {
       }).join('')}</ul></li>`;
   }).join('')}</ul>`;
   return h;
+}
+/** Tek öğrencide: bu konudaki yanlış ve boşların götürdüğü puan. */
+function yksKayipYazi(x, k) {
+  const v = x.o ? k.sorular.reduce((t, q) => t + (q.y ? 1.25 : q.b ? 1 : 0) * yksSoruDegeri(x.s, x.o, q.q.no), 0) : 0;
+  return v ? ` · ${fmt(v, 1)} puan kayıp` : '';
 }
 /** Kutudaki kısa görünüm: en çok düşen dersler ve yapılamayan ilk konular (soru soru ayrıntı ok düğmesiyle açılan sayfada). */
 function dgKisaHtml(x) {
@@ -685,7 +695,7 @@ function dgKisaHtml(x) {
   else h += `<ul class="nd-kisa">${kl.slice(0, KISA).map(k => {
     const o = x.oKonular.get(k.ders + '|' + k.konu);
     return `<li><span class="nd-kisa-ad">${esc(k.konu)}${AN.ders && !AN.ders.startsWith('@') ? '' : ` <span class="muted small">${esc(k.ders)}</span>`}</span>
-      <span class="nd-say">${[k.y ? `${k.y} yanlış` : '', k.b ? `${k.b} boş` : ''].filter(Boolean).join(' · ')}${o && k.oran < o.oran ? ' <b class="degisim down">▼</b>' : ''}</span></li>`;
+      <span class="nd-say">${[k.y ? `${k.y} yanlış` : '', k.b ? `${k.b} boş` : ''].filter(Boolean).join(' · ')}${yksKayipYazi(x, k)}${o && k.oran < o.oran ? ' <b class="degisim down">▼</b>' : ''}</span></li>`;
   }).join('')}</ul>`;
   h += `<button type="button" class="etut-ok nd-ok" data-an-yazdir="nokta" title="Soru soru ayrıntı ve kazanımlar; buradan yazdırılır">▼ ${kl.length > KISA ? `${kl.length - KISA} konu daha · ` : ''}Ayrıntılı göster ve yazdır</button>`;
   return h;
@@ -812,7 +822,7 @@ function anDagilimCiz(kap) {
   const pay = Math.max((t1 - t0) * .04, 3 * 864e5); t0 -= pay; t1 += pay;
   const soru = new Map(); if (AN.olcu !== 'oran') kayit.forEach(k => soru.set(k.s.id, Math.max(soru.get(k.s.id) || 1, k.soru)));   // her sınavın soru sayısı
   const enCokSoru = Math.max(0, ...soru.values()), enAz = Math.min(...noktalar.map(n => n.v));
-  const ol = enCokSoru ? soruOlcegi(enAz, enCokSoru) : yuzdeOlcegi(enAz, Math.max(...noktalar.map(n => n.v)));
+  const ol = AN.olcu === 'puan' ? puanOlcegi(enAz, enCokSoru) : enCokSoru ? soruOlcegi(enAz, enCokSoru) : yuzdeOlcegi(enAz, Math.max(...noktalar.map(n => n.v)));
   const x = t => m.l + (t - t0) / (t1 - t0) * pw, y = v => m.t + ph - (v - ol.a) / (ol.b - ol.a) * ph;
   const kay = n => mod === 'sinav' ? 0 : (kaydirma(n.kay) - .5) * Math.min(14, pw / Math.max(8, sinavOrt.length * 3));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kapsamAd())} ${olcuAd()} dağılım grafiği">`;
@@ -861,7 +871,7 @@ function anDagilimCiz(kap) {
   const ogr = secili ? ogrenciBul(AN.ogr) : null;
   const ad = { ogrenci: 'Bir öğrencinin bir sınavı', sinif: 'Bir sınıfın bir sınav ortalaması', sinav: 'Bir sınavın ortalaması' }[mod];
   $('#anLejant').innerHTML = [
-    `<span class="muted small">${ad} · renkler: ${mod === 'sinav' ? 'yayın' : 'sınıf'}${enCokSoru ? ` · dikey: net, en üst çizgi soru sayısı (${enCokSoru})` : ''}</span>`,
+    `<span class="muted small">${ad} · renkler: ${mod === 'sinav' ? 'yayın' : 'sınıf'}${AN.olcu === 'puan' ? (AN.ders ? ` · dikey: dersin kazandırdığı puan, en üst çizgi tam puanı (${enCokSoru})` : ' · dikey: tahmini puan (100–500)') : enCokSoru ? ` · dikey: net, en üst çizgi soru sayısı (${enCokSoru})` : ''}</span>`,
     ...lejant.map(([g, rk]) => `<span><i class="nokta" style="background:${rk}"></i>${esc(g)}</span>`),
     '<span><i style="background:var(--g-ink)"></i>Sınav ortalaması</span>',
     e ? '<span><i style="background:repeating-linear-gradient(90deg,var(--g-ink2) 0 6px,transparent 6px 10px)"></i>Eğilim (genel yön)</span>' : '',
@@ -973,7 +983,7 @@ function anaGrafikCiz(kapIc) {
   const mum = AN.grafik === 'mum', sutun = AN.grafik === 'sutun', dagilim = AN.grafik === 'dagilim';
   const degerler = donemler.flatMap(d => mum ? [d.yuksek, d.dusuk] : sutun ? [0, d.ort] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q1, d.q3, d.ort]).concat(sec ? sec.seri.map(x => x[1]) : []).filter(Number.isFinite);
   const enCokSoru = AN.olcu === 'oran' ? 0 : Math.max(0, ...donemler.map(d => d.soru));
-  const ol = enCokSoru ? soruOlcegi(Math.min(...degerler), enCokSoru) : yuzdeOlcegi(Math.min(...degerler), Math.max(...degerler));
+  const ol = AN.olcu === 'puan' ? puanOlcegi(Math.min(...degerler), enCokSoru) : enCokSoru ? soruOlcegi(Math.min(...degerler), enCokSoru) : yuzdeOlcegi(Math.min(...degerler), Math.max(...degerler));
   const ph = 270, KH = 6.3;
   // noktanın grafiğin tepesine uzaklığı (px); ad bundan uzunsa üstte o kadar yer açılır
   const tepeUzak = i => { const d = donemler[i]; const l = mum ? [d.yuksek] : sutun ? [d.ort, 0] : dagilim ? [d.ort, ...d.ogrOrt.values()] : [d.q3, d.ort]; if (sec) sec.seri.forEach(([j, v]) => { if (j === i) l.push(v); }); return Math.min(...l.filter(Number.isFinite).map(v => ph - (v - ol.a) / (ol.b - ol.a) * ph)); };
@@ -1074,7 +1084,8 @@ function anaGrafikCiz(kapIc) {
   if (sec) lj.push(`<span><i ${sutun ? 'class="kutu" ' : ''}style="background:var(--g-2)"></i>${esc(adSoyad(sec.o))}</span>`);
   if (sec) lj.push(`<span><i style="background:repeating-linear-gradient(90deg,var(--g-2) 0 6px,transparent 6px 10px)"></i>${esc(sec.o.ad)} · ortalama çizgisi (genel yön)</span>`);
   if (katilimVar) lj.push('<span><i class="kutu" style="background:var(--g-1);opacity:.35"></i>Katılım</span>');
-  if (enCokSoru) lj.push(`<span class="muted small">Dikey: net, en üst çizgi soru sayısı (${enCokSoru})</span>`);
+  if (AN.olcu === 'puan') lj.push(`<span class="muted small">Dikey: ${AN.ders ? `dersin kazandırdığı puan, en üst çizgi tam puanı (${enCokSoru})` : 'tahmini puan (100–500)'}</span>`);
+  else if (enCokSoru) lj.push(`<span class="muted small">Dikey: net, en üst çizgi soru sayısı (${enCokSoru})</span>`);
   $('#anLejant').innerHTML = lj.join('');
 }
 // --- Pasta grafik: seçilen dönemde seviye dağılımı, gidiş ve derslere dağılım ---
@@ -1250,6 +1261,7 @@ function analizOlaylari() {
   $('#anGrup').addEventListener('click', e => { const b = e.target.closest('[data-grup]'); if (b) degis('grup', b.dataset.grup); });
   $('#anGrafik').addEventListener('click', e => { const b = e.target.closest('[data-grafik]'); if (b) degis('grafik', b.dataset.grafik); });
   $('#anNokta').addEventListener('click', e => { const b = e.target.closest('[data-nokta]'); if (b) degis('nokta', b.dataset.nokta); });
+  $('#anPuanTuru').addEventListener('change', e => degis('puanTuru', e.target.value));
   $('#anOlcu').addEventListener('click', e => { const b = e.target.closest('[data-olcu]'); if (b) degis('olcu', b.dataset.olcu); });
   $('#gaIslenme').addEventListener('click', e => { const b = e.target.closest('[data-islenme]'); if (b) degis('islenme', b.dataset.islenme); });
   $('#anIslenmeOzet')?.addEventListener('toggle', e => { const d = e.target.closest('details.aio'); if (d) anIslenmeAcik = d.open; }, true);

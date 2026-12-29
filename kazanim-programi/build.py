@@ -19,7 +19,7 @@
                                    + tablet.html: internet adresinden açılan hafif sürüm (kütüphaneler vendor/ klasöründen, gerekince iner)
   python3 build.py --artifact X -> Claude'da yayın için sayfa (kütüphane cdnjs'den)
 """
-import sys, re, subprocess, tempfile, os
+import sys, re, subprocess, tempfile, os, gzip, base64
 h = open('index.html', encoding='utf-8').read()
 # Stiller: style.css + modüllerin stilleri (index.html'deki sırayla; dosyası silinmiş modül atlanır)
 css = open('style.css', encoding='utf-8').read()
@@ -79,17 +79,14 @@ else:
         # Yazı tipi beklenmez: internet yavaşsa program yedek yazı tipiyle hemen açılır
         w = re.sub(r'<link rel="stylesheet" (href="https://fonts[^"]*")>', r"""<link rel="stylesheet" \1 media="print" onload="this.media='all'">""", w)
         open('tablet.html', 'w', encoding='utf-8').write(w.replace(KOD_YERI, '<script>\n' + js + '\n</script>'))
-    x = open('vendor/xlsx.full.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
+    # Kütüphaneler sıkıştırılmış metin olarak durur, gerekince açılır (kaynak/01: gomOku). Excel ekran açılınca, PDF okuyucu PDF
+    # seçilince, Nebula'nın çizim kitaplığı ve nokta verisi yalnız Nebula seçiliyken kurulur.
+    gom = ''
+    for _id, _yol in (('xlsxGom', 'xlsx.full.min.js'), ('pdfjsWorkerGom', 'pdf.worker.min.js'), ('pdfjsGom', 'pdf.min.js'), ('threeGom', 'three.min.js'), ('nebulaGom', 'nebula-veri.js')):
+        if _id in ('threeGom', 'nebulaGom') and not os.path.exists('moduller/nebula.js'):
+            continue
+        gom += f'<script type="text/plain" id="{_id}">' + base64.b64encode(gzip.compress(open('vendor/' + _yol, 'rb').read(), 9, mtime=0)).decode() + '</script>\n'
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
-    h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '<script id="xlsxGom">' + x + '</script>')
-    # PDF okuyucu (pdf.js) yalnızca PDF seçilince çalıştırılır; tek dosyada metin olarak durur
-    pw = open('vendor/pdf.worker.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
-    pl = open('vendor/pdf.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
-    gom = ('<script type="text/plain" id="pdfjsWorkerGom">' + pw + '</script>\n'
-           + '<script type="text/plain" id="pdfjsGom">' + pl + '</script>\n')
-    # Nebula'nın çizim kitaplığı ve nokta verisi: yalnız Nebula seçiliyken çalıştırılır, metin olarak durur
-    if os.path.exists('moduller/nebula.js'):
-        for _id, _yol in (('threeGom', 'vendor/three.min.js'), ('nebulaGom', 'vendor/nebula-veri.js')):
-            gom += f'<script type="text/plain" id="{_id}">' + open(_yol, encoding='utf-8').read().replace('</script', '<\\/script') + '</script>\n'
+    h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '')
     h = h.replace(KOD_YERI, gom + '<script>\n' + js + '\n</script>')
     open('KritikKazanımTakip.html', 'w', encoding='utf-8').write(h)

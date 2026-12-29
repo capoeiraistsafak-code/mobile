@@ -72,5 +72,8 @@
   KalemModul.baslat();
   cihazOlaylari();
   fabrikaSonrasi();
+  if (document.getElementById('xlsxGom')) setTimeout(async () => {   // tek dosya sürüm: Excel kütüphanesi ekran açıldıktan sonra kurulur
+    const s = document.createElement('script'); s.textContent = await gomOku('xlsxGom'); document.head.append(s); s.remove();
+  }, 60);
   setTimeout(cihazSor, 600);   // ilk açılışta (ya da kayıt sıfırlandıktan sonra) cihaz kaydı sorusu
 })();

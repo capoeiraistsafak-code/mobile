@@ -285,7 +285,7 @@ function pdfKutuphanesi() {
     const gw = document.getElementById('pdfjsWorkerGom'), gl = document.getElementById('pdfjsGom');
     // PDF'ler ayrı bir iş parçacığında (Web Worker) okunur: tarayıcı donmaz. Olmazsa sayfanın içinde okunur.
     let isci = null;
-    if (gw && gl) { isci = gw.textContent; await ekle(null, gl.textContent); }   // tek dosya sürüm: program içinde
+    if (gw && gl) { isci = await gomOku('pdfjsWorkerGom'); await ekle(null, await gomOku('pdfjsGom')); }   // tek dosya sürüm: program içinde
     else {
       const kok = ARTIFACT ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/' : 'vendor/';
       try { const u = kok + 'pdf.worker.min.js'; const r = await fetch(u, PDFJS_SRI[u] ? { integrity: PDFJS_SRI[u] } : {}); if (r.ok) isci = await r.text(); } catch (e) { /* dosyadan açılınca fetch olmaz */ }

@@ -393,7 +393,7 @@ class DegisimYildizlari {
     const l = [...m.values()].map(x => { const d = [...x.d].sort((a, b) => cmpTr(a[0], b[0])).map(q => ortalama(q[1])); return { kim: x.kim, p: x.p, deg: d.length > 1 ? d[d.length - 1] - d[0] : NaN }; });
     this.liste = DegisimYildizlari.sec(l, AN.olcu === 'oran' ? .5 : .05).map(x => {
       const p = x.p.sort((a, b) => a.t - b.t).map(n => [n.px, n.py]), u = [0]; for (let i = 1; i < p.length; i++) u.push(u[i - 1] + Math.max(1, Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))); const yol = new Path2D(); p.forEach(q => yol.lineTo(q[0], q[1]));
-      const T = DegisimYildizlari.TUR[x.tur], birim = AN.olcu === 'oran' ? ' puan' : ' net', deger = `${T.im} ${x.tur === 'sari' && x.deg > 0 ? '+' : x.tur === 'sari' && x.deg < 0 ? '−' : ''}${fmt(Math.abs(x.deg), 1)}`; return { kim: x.kim, tur: x.tur, T, p, u, yol, ad: adBul(x.kim), deger, yazi: `${adBul(x.kim)}  ${deger}${birim}` };
+      const T = DegisimYildizlari.TUR[x.tur], birim = AN.olcu !== 'net' ? ' puan' : ' net', deger = `${T.im} ${x.tur === 'sari' && x.deg > 0 ? '+' : x.tur === 'sari' && x.deg < 0 ? '−' : ''}${fmt(Math.abs(x.deg), 1)}`; return { kim: x.kim, tur: x.tur, T, p, u, yol, ad: adBul(x.kim), deger, yazi: `${adBul(x.kim)}  ${deger}${birim}` };
     });
     this.#kur(1.3);
   }
@@ -444,7 +444,7 @@ class DegisimYildizlari {
   /** Grafiğin altındaki açıklama. */
   html(tekil) {
     if (!this.liste.length) return '<b>Yıldızlar:</b> Yükselme ve düşme için en az iki dönemde sonuç gerekir.';
-    const T = DegisimYildizlari.TUR, l = Object.keys(T).map(k => [T[k], k, this.liste.filter(x => x.tur === k)]).filter(q => q[2].length), birim = AN.olcu === 'oran' ? 'puan' : 'net';
+    const T = DegisimYildizlari.TUR, l = Object.keys(T).map(k => [T[k], k, this.liste.filter(x => x.tur === k)]).filter(q => q[2].length), birim = AN.olcu !== 'net' ? 'puan' : 'net';
     return `<b>Yıldızlar neyi gösterir?</b>${l.map(([t, k, x]) => `<p class="ml-${k}"><span aria-hidden="true">✦</span> <b>${this.liste.length < 3 ? { yesil: 'Yükselen', sari: 'Değişmeyen', kirmizi: 'Düşen' }[k] : t.ad}:</b> ${x.map(o => `<button type="button" data-ml-kim="${esc(o.kim)}" aria-pressed="false">${esc(o.ad)} ${o.deger}</button>`).join(' ')}</p>`).join('')}<small>Sayılar ilk dönemden son döneme ${birim} değişimidir. Yıldız ${tekil} sınavlarını soldan sağa izler, son sınavında adına dönüşür. Ada ya da yıldıza tıklayınca yalnız o yol parlar.</small>`;
   }
 }
@@ -479,7 +479,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
   dagilim(veri) {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
     const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; this.#yildizKur(v); yan.querySelector('.ml-tutar')?.remove();
-    const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu === 'oran' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
+    const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu !== 'net' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
     d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Başarısı yüksek olan nokta ortadaki ışığa yakın, düşük olan uzaktır.</p><p class="small">Noktalar grafikte ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. Ortadaki ışık %100'de yeşil, %50'de sarı, %0'da kırmızıdır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
     yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
     const yer = e => { const r = t.getBoundingClientRect(); return k.bul(e.clientX - r.left, e.clientY - r.top); };

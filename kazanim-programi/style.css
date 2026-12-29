@@ -1930,3 +1930,16 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 @media print { .sis-cubuk i, .sis-cubuk b, .sis-dagilim b, .sis-lejant i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* Ekranda görünmeyen kartlar yerleştirilmez ve boyanmaz (yazdırmada hepsi çizilir) */
 @media screen { .sis-panel .problem-kart { content-visibility: auto; contain-intrinsic-size: auto 700px; } }
+
+/* YKS puanı */
+.yks-kutu { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.yks-kutu p { margin: 0; }
+.yks-puan b { font-size: 1.35em; }
+#anPuanTuru { width: auto; }
+.yks-diger { opacity: .8; font-size: .9em; }
+.yks-ust { color: var(--g-up); font-weight: 600; }
+.yks-alt { color: var(--g-down); font-weight: 600; }
+.yks-nasil { margin-top: 10px; }
+.yks-nasil summary { cursor: pointer; }
+.yks-tablo .tek-satir { white-space: nowrap; }
+.yks-toplam td { font-weight: 700; }

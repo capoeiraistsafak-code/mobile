@@ -57,6 +57,44 @@ derinDondur(VARSAYILAN_AYARLAR); derinDondur(VARSAYILAN_DERSLER);   // fabrika a
 // ---------------------------------------------------------------------------
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+/** gzip'li veriyi açar (base64 metin → baytlar). Eski tarayıcılarda (iOS 16.4 öncesi) kendi açıcımız çalışır. */
+async function gzipAc(b64) {
+  const m = atob(b64), u = new Uint8Array(m.length);
+  for (let i = 0; i < u.length; i++) u[i] = m.charCodeAt(i);
+  if (typeof DecompressionStream === 'function') return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  return gzipAcEski(u);
+}
+/** DEFLATE açıcı (RFC 1951). Yalnız build.py'nin yazdığı gzip başlığını (10 bayt) bekler; son 4 bayt açılmış boydur. */
+function gzipAcEski(u) {
+  const L = u.length, cikti = new Uint8Array(new DataView(u.buffer).getUint32(L - 4, true));
+  let k = 10, bit = 0, say = 0, y = 0;
+  const al = n => { while (say < n) { bit |= u[k++] << say; say += 8; } const v = bit & (1 << n) - 1; bit >>>= n; say -= n; return v; };
+  const agac = boy => { const adet = new Uint16Array(16), yer = new Uint16Array(16), s = new Uint16Array(boy.length); for (const b of boy) adet[b]++; adet[0] = 0; for (let i = 1; i < 16; i++) yer[i] = yer[i - 1] + adet[i - 1]; boy.forEach((b, i) => { if (b) s[yer[b]++] = i; }); return { adet, s }; };
+  const oku = a => { let kod = 0, ilk = 0, sira = 0; for (let i = 1; i < 16; i++) { kod |= al(1); const c = a.adet[i]; if (kod - c < ilk) return a.s[sira + kod - ilk]; sira += c; ilk = ilk + c << 1; kod <<= 1; } throw new Error('Bozuk sıkıştırma'); };
+  const UZ = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], UE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const GE = i => i < 2 ? 0 : (i >> 1) - 1, G = [1]; for (let i = 1; i < 30; i++) G[i] = G[i - 1] + (1 << GE(i - 1));
+  const SIRA = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  for (let son = 0; !son;) {
+    son = al(1); const tur = al(2);
+    if (!tur) { bit = say = 0; const n = u[k] | u[k + 1] << 8; k += 4; cikti.set(u.subarray(k, k + n), y); k += n; y += n; continue; }
+    let H, M;
+    if (tur === 1) { H = agac(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); M = agac(Array(30).fill(5)); }
+    else {
+      const a = al(5) + 257, b = al(5) + 1, c = al(4) + 4, kb = Array(19).fill(0), boy = []; for (let i = 0; i < c; i++) kb[SIRA[i]] = al(3);
+      const K = agac(kb);
+      while (boy.length < a + b) { const x = oku(K); if (x < 16) boy.push(x); else { const v = x === 16 ? boy[boy.length - 1] : 0; for (let t = x === 16 ? al(2) + 3 : x === 17 ? al(3) + 3 : al(7) + 11; t--;) boy.push(v); } }
+      H = agac(boy.slice(0, a)); M = agac(boy.slice(a));
+    }
+    for (let x; (x = oku(H)) !== 256;) {
+      if (x < 256) { cikti[y++] = x; continue; }
+      const n = UZ[x - 257] + al(UE[x - 257]), g = oku(M), uz = G[g] + al(GE(g));
+      for (let i = 0; i < n; i++, y++) cikti[y] = cikti[y - uz];
+    }
+  }
+  return cikti;
+}
+/** Tek dosya sürümde gömülü duran kütüphanenin kodu (sıkıştırılmış saklanır, istenince açılır). */
+const gomOku = async id => new TextDecoder().decode(await gzipAc(document.getElementById(id).textContent));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const trLower = s => String(s ?? '').toLocaleLowerCase('tr-TR');
