@@ -59,16 +59,17 @@ const EY = {
   deneSonuc: [], // canlı okuma: { okunan, guven, satir, kutu }
   tekrar: null, // tekrar yazma etkinliği: { kelime, adet }
   okuyucu: "ogretmen", // "ogretmen": PaddleOCR okur (öğrenci arkada da okur) · "ogrenci": kendi kelime ağımız okur
+  sozluk: true, // okuyucu kararsız kalınca Türkçe sözlükteki kelimeyi seçer
 };
 try {
   const a = JSON.parse(localStorage.getItem("ok_elyazi") || "{}");
-  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar", "okuyucu"]) if (k in a) EY[k] = a[k];
+  for (const k of ["yazar", "kagit", "ozelKagit", "kalem", "kalinlik", "yalnizKalem", "sekme", "tekrar", "okuyucu", "sozluk"]) if (k in a) EY[k] = a[k];
   if (!["ogretmen", "ogrenci"].includes(EY.okuyucu)) EY.okuyucu = "ogretmen"; // eski sürümün "birlikte/kendi/paddle" seçimi
   EY.cizgiler = JSON.parse(localStorage.getItem("ok_elyazi_sayfa") || "[]");
 } catch (e) {}
 const eyAyarKaydet = () => {
   try {
-    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme, tekrar: EY.tekrar, okuyucu: EY.okuyucu }));
+    localStorage.setItem("ok_elyazi", JSON.stringify({ kagit: EY.kagit, ozelKagit: EY.ozelKagit, kalem: EY.kalem, kalinlik: EY.kalinlik, yalnizKalem: EY.yalnizKalem, yazar: EY.yazar, sekme: EY.sekme, tekrar: EY.tekrar, okuyucu: EY.okuyucu, sozluk: EY.sozluk }));
   } catch (e) {}
 };
 let eySayfaZaman = 0;
@@ -583,11 +584,13 @@ async function eyKelimeOku(blob) {
   if (ogretmen) return { ...ogretmen, okuyan: "ogretmen", ogretmen, ogrenci, ders: ogretmen.ders };
   return { ...(await eyKendiOku(blob)), okuyan: "kendi" };
 }
+/** Sözlüğe eklenen özel adlar: öğrencilerin ad ve soyadları. */
+const eySozlukEk = () => [...new Set(list("ogrenciler").flatMap((o) => `${o.ad || ""} ${o.soyad || ""}`.toLocaleLowerCase("tr-TR").split(/\s+/)).filter((w) => w.length > 1))];
 async function eyPaddleOku(blob) {
   try {
-    const r = await PaddleOkuyucu.oku(blob, { ogrenci: true });
+    const r = await PaddleOkuyucu.oku(blob, { ogrenci: true, sozluk: EY.sozluk ? { ek: eySozlukEk() } : null });
     const metin = r.metin.replace(/\s+/g, "");
-    return { tur: /^\d+$/.test(metin) ? "rakam" : "harf", okunan: metin, guven: r.guven, ders: r.ders || null };
+    return { tur: /^\d+$/.test(metin) ? "rakam" : "harf", okunan: metin, guven: r.guven, ders: r.ders || null, sozlukOncesi: r.sozlukle ? r.ham.replace(/\s+/g, "") : null };
   } catch (e) {
     console.warn("PaddleOCR:", e.message);
     return null;
@@ -633,7 +636,8 @@ function eyOgrKartHtml() {
 const eyOkuyanAd = (o) => ({ ogretmen: "🏫 Öğretmen (PaddleOCR)", ogrenci: "🎓 Öğrenci (kendi ağımız)", kendi: "🧠 Harf ağımız" })[o.okuyan] || "YZ";
 /** Gösterilmeyen okuyucunun ne okuduğu (öğretmen gösteriliyorsa öğrencininki ve tersi). */
 const eyDigerOkuma = (o) =>
-  o.okuyan === "ogretmen" && o.ogrenci ? ` · 🎓 öğrenci: ${o.ogrenci.okunan || "–"}` : o.okuyan === "ogrenci" && o.ogretmen ? ` · 🏫 öğretmen: ${o.ogretmen.okunan || "–"}` : "";
+  (o.okuyan === "ogretmen" && o.ogretmen?.sozlukOncesi ? ` · 📖 sözlükle düzeltildi, harf harf okuma: ${o.ogretmen.sozlukOncesi}` : "") +
+  (o.okuyan === "ogretmen" && o.ogrenci ? ` · 🎓 öğrenci: ${o.ogrenci.okunan || "–"}` : o.okuyan === "ogrenci" && o.ogretmen ? ` · 🏫 öğretmen: ${o.ogretmen.okunan || "–"}` : "");
 // ---------- Eğitimi sına: yazdıkça anında dijitale dönüştürür ----------
 // Aynı kelime yeniden okunmaz (kalem darbeleri değişmediyse); böylece yazdıkça hızlı güncellenir.
 const eyOkunmus = new Map();
@@ -1060,7 +1064,8 @@ EKRAN.elyazi = (el) => {
       <div class="card ey-dijital"><div class="ey-dijital-bas"><h2>🔤 Dijital yazı</h2><span class="small muted" id="eyDeneBilgi">${eyDeneBilgiHtml()}</span>
         <span class="ey-dijital-dugmeler"><button class="btn small" id="eyDeneKopya">📋 Kopyala</button></span></div>
         ${window.PaddleOkuyucu?.var ? `<div class="ey-okuyucu" role="group" aria-label="Okuyucu"><span class="small muted">Okuyan:</span>
-          ${eyOkuyucuDugmeleri()}</div>
+          ${eyOkuyucuDugmeleri()}
+          <button type="button" class="btn small ${EY.sozluk ? "primary" : ""}" id="eySozluk" title="Açıkken okuyucu iki okuma arasında kararsız kalırsa Türkçe sözlükte olan kelimeyi seçer. Ödev puanlamasında kullanılmaz.">📖 Türkçe sözlük: ${EY.sozluk ? "açık" : "kapalı"}</button></div>
         <p class="small muted" style="margin:0 0 6px">Öğrencinin ne kadar öğrendiğini görmek için <b>🎓 Öğrenci</b>yi seçin: PaddleOCR'nin yardımı olmadan, yalnız kendi ağımız okur.</p>` : ""}
         <div id="eyDeneMetin" class="ey-dijital-metin" aria-live="polite">${eyDeneMetinHtml()}</div>
         <p class="small muted" style="margin:0">Altı turuncu çizili kelimelerden yapay zekâ emin değil. Yanlış okuduğu yazıyı ✍ Eğitim ekranında öğretin.</p></div>
@@ -1121,6 +1126,7 @@ EKRAN.elyazi = (el) => {
     eyOkunmus.clear(); // eğitimden sonra yapay zekâ değişmiş olabilir: yazı yeniden okunur
     if (EY.deneCizgiler.length) eyDeneOku();
   }
+  el.querySelector("#eySozluk")?.addEventListener("click", () => ((EY.sozluk = !EY.sozluk), eyAyarKaydet(), eyOkunmus.clear(), ciz(), EY.cizgiler.length && eyA4OkuZamanla()));
   el.querySelectorAll("[data-okuyucu]").forEach((b) => (b.onclick = () => ((EY.okuyucu = b.dataset.okuyucu), eyAyarKaydet(), eyOkunmus.clear(), ciz(), EY.cizgiler.length && eyA4OkuZamanla())));
   el.querySelector("#ogrEgit")?.addEventListener("click", async (e) => {
     e.target.disabled = true;

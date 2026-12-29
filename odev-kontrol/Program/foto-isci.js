@@ -386,7 +386,7 @@ const FotoIsci = (() => {
         `\n;self.Resim = (${ResimFabrika})();\n;self.YapayZeka = (${window.YapayZekaFabrika})();\n`,
         `;(${FOTO_ISCI})({ T: ${JSON.stringify(T)}, PAGE_WIDTH: ${PAGE_WIDTH}, STUDENT_MAX_SIDE: ${STUDENT_MAX_SIDE}, kelimeSorusu: ${kelimeSorusu} });\n`,
       ];
-      window.OPENCV_KAYNAK = null; // 13 MB metin artık gerekmez: bellek boşalsın
+      window.OPENCV_KAYNAK = null; // metin artık gerekmez: bellek boşalsın
       return parcalar;
     },
   });

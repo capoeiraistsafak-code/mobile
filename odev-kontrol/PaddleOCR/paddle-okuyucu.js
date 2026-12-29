@@ -74,6 +74,53 @@ const cozMetin = (y, T, C) => {
   for (let t = 0; t < T; t++) { let b = 0; for (let k = 1; k < C; k++) if (y[t * C + k] > y[t * C + b]) b = k; if (b && b !== o) m += anahtar[b]; o = b; }
   return m;
 };
+// ---------- Sözlük: okuyucu kararsızsa, birbirine yakın okumalardan Türkçe sözlükte olan seçilir ----------
+// Olasılıklardan en iyi 16 okuma çıkarılır (CTC ışın araması); sözlükteki kelimeye ODUL kadar puan eklenir.
+// Emin okunan kelime, sayı ve formül değişmez. Ayar, eğitime girmeyen kişilerin yazısıyla ölçülerek seçildi.
+let sozluk = null; // { k, bit, b }: Bloom süzgeci (sozluk.js)
+const ODUL = 4;
+const kucuk = (s) => s.replace(/I/g, "ı").replace(/İ/g, "i").toLowerCase();
+const sozlukOz = (s) => kucuk(s).trim().split(/['’]/)[0].replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu, "");
+const fnv = (s, h) => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
+const sozlukte = (w, ek) => {
+  if (ek && ek.has(w)) return true;
+  const a = fnv(w, 2166136261), b = (fnv(w, 0x9747b28c) | 1) >>> 0;
+  for (let i = 0; i < sozluk.k; i++) { const y = (a + i * b) % sozluk.bit; if (!((sozluk.b[y >> 3] >> (y & 7)) & 1)) return false; }
+  return true;
+};
+const topla = (a, b) => (a < b ? topla(b, a) : b === -Infinity ? a : a + Math.log1p(Math.exp(b - a)));
+const adaylar = (p, T, C) => {
+  let I = [["", 0, -Infinity]]; // [okuma, boşlukla biten, harfle biten] (log)
+  for (let t = 0; t < T; t++) {
+    const o = t * C, ix = [];
+    for (let c = 1; c < C; c++) if (p[o + c] > 1e-4) ix.push(c);
+    ix.sort((a, b) => p[o + b] - p[o + a]).length = Math.min(ix.length, 5);
+    const bos = Math.log(p[o] + 1e-10);
+    if (!ix.length) { I = I.map(([k, b, n]) => [k, topla(b, n) + bos, -Infinity]); continue; }
+    const Y = new Map(), ekle = (k, b, n) => { const q = Y.get(k); if (q) (q[1] = topla(q[1], b)), (q[2] = topla(q[2], n)); else Y.set(k, [k, b, n]); };
+    for (const [k, b, n] of I) {
+      const h = topla(b, n), son = k ? k.charCodeAt(k.length - 1) : -1;
+      ekle(k, h + bos, -Infinity);
+      for (const c of ix) {
+        const l = Math.log(p[o + c] + 1e-10), z = k + String.fromCharCode(c);
+        if (c === son) { ekle(k, -Infinity, n + l); ekle(z, -Infinity, b + l); } else ekle(z, -Infinity, h + l);
+      }
+    }
+    I = [...Y.values()].sort((a, b) => topla(b[1], b[2]) - topla(a[1], a[2])).slice(0, 16);
+  }
+  return I.map(([k, b, n]) => ({ metin: [...k].map((h) => anahtar[h.charCodeAt(0)]).join(""), puan: topla(b, n) }));
+};
+/** Sözlüğe göre okuma; değişiklik gerekmiyorsa null. */
+const sozlukle = (p, T, C, ham, ek) => {
+  const sade = ham.replace(/\\s/g, ""), harf = (sade.match(/\\p{L}/gu) || []).length, oz = sozlukOz(ham);
+  if (!sozluk || harf < 0.6 * sade.length || oz.length < 2 || sozlukte(oz, ek)) return null;
+  let iyi = null;
+  for (const a of adaylar(p, T, C)) {
+    const w = sozlukOz(a.metin), v = a.puan + (w.length > 1 && /^\\p{L}+$/u.test(w) && sozlukte(w, ek) ? ODUL : 0);
+    if (!iyi || v > iyi.v) iyi = { v, metin: a.metin };
+  }
+  return iyi && iyi.metin.trim() && iyi.metin.trim() !== ham.trim() ? iyi.metin : null;
+};
 // Kelimenin sağına boş kâğıt eklenir: ağ son harfe karar verirken biraz ötesini de görür. Ölçümde tek başına
 // tam doğru okunan kelimeyi belirgin artırdı (sayılar: BENI_OKU.txt).
 const BOSLUK = 24;
@@ -135,6 +182,7 @@ self.isciKur({
       ort.env.wasm.proxy = false;
       ort.env.wasm.wasmBinary = veri.wasm;
       anahtar = veri.anahtar;
+      sozluk = veri.sozluk || null;
       oturum = await ort.InferenceSession.create(new Uint8Array(veri.model), { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
       return true;
     },
@@ -163,7 +211,8 @@ self.isciKur({
         olasilik = new Uint8Array(T * C);
         for (let i = 0; i < T * C; i++) olasilik[i] = Math.round(y.data[i] * 255);
       }
-      return self.aktarla({ metin, harfler, T, olasilik }, olasilik ? [olasilik.buffer] : []);
+      const sozlukMetni = veri.sozluk ? sozlukle(y.data, T, C, metin, new Set(veri.sozluk.ek || [])) : null;
+      return self.aktarla({ metin, sozlukMetni, harfler, T, olasilik }, olasilik ? [olasilik.buffer] : []);
     },
     /** Kayıtlı kelime resimlerini okur (toplu): [{girdi, w}] → [{metin, guven}] */
     topluOku: async ({ xs }) => {
@@ -248,6 +297,7 @@ self.isciKur({
     if (durum.yukleniyor) return durum.yukleniyor;
     durum.yukleniyor = (async () => {
       await window.Kutuphane.yukle("paddle").catch(() => {});
+      await window.Kutuphane.yukle("sozluk").catch(() => {}); // yoksa sözlüksüz okunur
       V = window.PADDLE_VERI;
       if (!V) {
         durum.yok = true; // klasör silinmiş: bir daha denenmez, program kendi ağıyla devam eder
@@ -264,7 +314,8 @@ self.isciKur({
         delete V.model;
       }
       const [wasm, model] = await Promise.all([window.Kutuphane.ac(V.wasmB), window.Kutuphane.ac(V.modelB)]);
-      await gonder("kur", { wasm, model, anahtar: V.anahtar }, [wasm, model]);
+      const S = window.SOZLUK_VERI;
+      await gonder("kur", { wasm, model, anahtar: V.anahtar, sozluk: S ? { k: S.k, bit: S.bit, b: window.Kutuphane.b64(S.b) } : null }, [wasm, model]);
       delete V.ort; // işçinin kodu Blob adresinde duruyor
       durum.hazir = true;
       if (uyumKaydi && (!uyumKaydi.surum || uyumKaydi.surum === SURUM)) await gonder("uyumKoy", uyumKaydi);
@@ -279,18 +330,22 @@ self.isciKur({
   }
 
   /** Bir kelime resmini (canvas, ImageBitmap, img ya da Blob) okur.
-      Döner: { metin, guven (0-1, harflerin en düşüğü ile ortalamanın karışımı), harfler: [{h, p, h2, p2, t}] } */
-  async function oku(kaynak, { kenar = 4, ogrenci = false } = {}) {
+      sozluk: { ek: [kelimeler] } verilirse kararsız okumada Türkçe sözlük kullanılır (ödev puanlamada ve sınamada VERİLMEZ:
+      orada öğrencinin yazım yanlışı düzeltilmeden, ne yazdıysa o okunmalıdır).
+      Döner: { metin, ham (sözlüksüz okuma), guven (0-1, harflerin en düşüğü ile ortalamanın karışımı), harfler: [{h, p, h2, p2, t}] } */
+  async function oku(kaynak, { kenar = 4, ogrenci = false, sozluk = null } = {}) {
     await kur();
     const hz = await window.KelimeResmi.hazirla(kaynak, { kenar, ogrenci });
     if (!hz) return { metin: "", guven: 0, harfler: [] };
     const { w, rgb: t, girdi, kw } = hz;
     const H = window.KelimeResmi.H;
-    const r = await gonder("oku", { w, h: H, x: t, ogrenci }, [t.buffer]);
+    const r = await gonder("oku", { w, h: H, x: t, ogrenci, sozluk }, [t.buffer]);
     durum.okunan++;
     const ps = r.harfler.map((h) => h.p);
     const guven = ps.length ? 0.5 * Math.min(...ps) + 0.5 * (ps.reduce((a, b) => a + b, 0) / ps.length) : 0;
-    const sonuc = { metin: r.metin.normalize("NFKC").trim(), guven, harfler: r.harfler };
+    const sade = (m) => m.normalize("NFKC").trim();
+    // Sözlükle değişen okuma "emin" sayılmaz: yapay zekâ bunu kendi kendine doğru kabul edip öğrenmesin.
+    const sonuc = { metin: sade(r.sozlukMetni ?? r.metin), ham: sade(r.metin), sozlukle: r.sozlukMetni != null, guven: r.sozlukMetni != null ? Math.min(guven, 0.8) : guven, harfler: r.harfler };
     if (ogrenci) {
       // boş kısmın dersi: "boşluk" (CTC boş sınıfı, 0) kesin
       const C = r.olasilik.length / r.T, T = kw / 8;
