@@ -134,3 +134,4 @@ export const KIT={
 };
 export const RES={ odun:'Odun', tas:'Taş', demir:'Demir', altin:'Altın' };
 export const BASE_CITIES=CITIES.length;
+export const SURUM = '1.3.1'; // masaustu/package.json ile aynı
