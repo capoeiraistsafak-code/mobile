@@ -5,7 +5,7 @@ import { REGIONS, CITIES, KIT } from './data.js';
 import { height, tex, rng, G, land } from './world.js';
 import { gearMat, paint } from './actors.js';
 const e1=new T.Euler(),m1=new T.Matrix4(),v1=new T.Vector3();
-export const M={}; export function initMats(){ const mk=(n,o={})=>{const m=new T.MeshStandardMaterial({map:tex('t/'+n+'.webp'),normalMap:G.q.nor?tex('t/'+n+'_n.webp',true,false):null,roughness:.9,vertexColors:true,...o});return m}; M.tas=mk('tas',{color:0xe8dfd0});M.tahta=mk('tahta',{color:0xd8c4a8});M.siva=mk('siva',{color:0xf4ead6});M.saman=mk('saman',{color:0xe0cfa0});M.kiremit=mk('kiremit',{color:0xffe0d0});M.g=gearMat; M.isik=new T.MeshBasicMaterial({color:0xffb050}); M.isik.toneMapped=false; }
+export const M={}; export function initMats(){ const mk=(n,o={})=>{const m=new T.MeshStandardMaterial({map:tex('t/'+n+'.webp'),normalMap:G.q.nor?tex('t/'+n+'_n.webp',true,false):null,roughness:.9,vertexColors:true,...o});return m}; M.tas=mk('tas',{color:new T.Color(1.9,1.75,1.55)});M.tahta=mk('tahta',{color:new T.Color(1.25,1.1,.95)});M.siva=mk('siva',{color:0xf4ead6});M.saman=mk('saman',{color:0xe0cfa0});M.kiremit=mk('kiremit',{color:0xffe0d0});M.g=gearMat; M.isik=new T.MeshBasicMaterial({color:0xffb050}); M.isik.toneMapped=false; }
 const SCL={tas:.28,tahta:.45,siva:.4,saman:.3,kiremit:.42};
 /* ---- Çizici ---- */
 class Pen{ constructor(){this.l={};this.col=[];this.d=0;this.tint={}} 
