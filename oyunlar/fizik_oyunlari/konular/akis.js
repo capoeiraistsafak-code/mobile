@@ -230,11 +230,12 @@
       const enUzun = gs ? gs.sonra || 5 : q.sure || q._sure || this.ayar.sonraEnUzun, t0 = this._saat(); let goruldu = false, sonImza = this._imza(M.S), sessiz = 0, onceT = t0;
       const adim = () => { if (this.faz !== 'sonra') return;
         const gecen = this._saat() - t0, dt = this._saat() - onceT; onceT = this._saat();
-        const im = this._imza(M.S), oynuyor = !!this.kam.izlenen || im !== sonImza; sonImza = im;
+        const im = this._imza(M.S), oynuyor = gs ? enUzun > .5 : !!this.kam.izlenen || im !== sonImza;   /* soru sahnesi hareketinin süresini kendisi bilir (yavaş hareket de sayılır) */ sonImza = im;
         sessiz = oynuyor ? 0 : sessiz + dt;
         if (oynuyor && !goruldu) { goruldu = true; this._paneller(true); this._goster(true, false, '🎬 Soru sonrası animasyonu'); }
         if (!goruldu && gecen > 0.3) return this._bitir();                       // BOŞ SAHNE YOK: hiçbir şey hareket etmiyor → doğrudan sonraki adım
-        const bitti = gecen >= enUzun || (gecen > 1.2 && sessiz > this.ayar.sessizBitis);
+        const sn = gs && SORUSAHNE.acik ? SORUSAHNE.acik.M.S.son : gecen;   /* yavaş cihazda soru sahnesi yarıda kesilmez: sahnenin kendi süresi sayılır */
+        const bitti = sn >= enUzun || gecen >= enUzun * 4 || (!gs && gecen > 1.2 && sessiz > this.ayar.sessizBitis);
         if (bitti) return this._bitirGoster();                                   // olay bitti: öğretmen 'Soruyu bitir'e basana kadar beklenir
         this._t = requestAnimationFrame(adim); };
       this._t = requestAnimationFrame(adim); };
