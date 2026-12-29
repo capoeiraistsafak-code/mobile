@@ -1,0 +1,9 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Kombo, HAREKET, ZINCIR } from '../oyun/motor/kombo.js'; import { register } from 'node:module';
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s,c,n){return s==='three'?{url:'${new URL('../oyun/lib/three.module.min.js', import.meta.url)}',shortCircuit:true}:n(s,c)}`));
+const { Dovus, YON } = await import('../oyun/motor/dovus.js');
+const cal = s => { const k = new Kombo(); return [...s].map(c => k.sec(c).k).join(' ') };
+test('zincirdeki her hareket tanımlı, yönü geçerli', () => { for (const k of Object.values(ZINCIR)) assert.ok(HAREKET[k], k); for (const [k, h] of Object.entries(HAREKET)) if (h.yon) assert.ok(YON[h.yon], k) });
+test('hafif ve ağır vuruş sırası farklı kombo çıkarır', () => { assert.equal(cal('HHHH'), 'h1 h2 h3 h4'); assert.equal(cal('HA'), 'h1 kaldir'); assert.equal(cal('HHA'), 'h1 h2 bic'); assert.equal(cal('AAA'), 'agir agir2 yer'); assert.equal(cal('HHHAH'), 'h1 h2 h3 yer h1') });
+test('ara verince zincir baştan başlar', () => { const k = new Kombo(); k.sec('H'); k.adim(.5, false); assert.equal(k.dizi, 'H'); k.adim(5, true); assert.equal(k.dizi, 'H'); k.adim(1.2, false); assert.equal(k.sec('A').k, 'agir') });
+test('koşu, takla ve hava ayrı hareket verir; nefes yetmezse hafif vuruş olur', () => { const k = new Kombo(); assert.equal(k.sec('H', 'depar').k, 'kosu'); assert.equal(k.sec('A', 'depar').k, 'kosuA'); assert.equal(k.sec('H', 'takla').k, 'takla'); assert.equal(k.sec('A', 'hava').k, 'dalis'); const q = k.sec('A', 'yer', .05); assert.equal(q.k, 'h1'); assert.ok(q.yorgun) });
+test('yeni vuruş önceki hareketi unutur', () => { const D = new Dovus(); D.bas('sag'); D.hr = HAREKET.yer; D.birak(); for (let i = 0; i < 200; i++) D.adim(1 / 60); D.bas('sol'); assert.equal(D.hr, null) });

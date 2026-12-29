@@ -4,14 +4,14 @@ import * as T from 'three'; import { dunya, cevir, ikiKemik } from './durus.js';
 /* ---- Silahlar: menzil eki, dengeyi bozma, siper kırma, hız payı ---- */
 export const TUR = { sword: { denge: 1, kir: 1, hiz: 1 }, axe: { denge: 1.25, kir: 1.7, hiz: 1.06 }, spear: { denge: .9, kir: .8, hiz: 1 }, club: { denge: 1.7, kir: 1.9, hiz: 1.12 }, claw: { denge: .8, kir: .6, hiz: .9 } };
 // yay: vurduğu açı (yarım), hasar, uzanma, siper kırma, zırh delme
-export const YON = { sag: { yay: 1.2, hasar: 1, uzan: 0, kir: 1, del: 0, en: 3 }, sol: { yay: 1.2, hasar: 1, uzan: 0, kir: 1, del: 0, en: 3 }, ust: { yay: .6, hasar: 1.2, uzan: 0, kir: 1.6, del: 0, en: 1 }, dur: { yay: .42, hasar: .95, uzan: .5, kir: .7, del: .5, en: 1 } };
+export const YON = { sag: { yay: 1.2, hasar: 1, uzan: 0, kir: 1, del: 0, en: 3 }, sol: { yay: 1.2, hasar: 1, uzan: 0, kir: 1, del: 0, en: 3 }, ust: { yay: .6, hasar: 1.2, uzan: 0, kir: 1.6, del: 0, en: 1 }, dur: { yay: .42, hasar: .95, uzan: .5, kir: .7, del: .5, en: 1 }, alt: { yay: .7, hasar: 1.1, uzan: .1, kir: 1.3, del: 0, en: 2 } };
 export const AYAR = { dolum: .6, enCok: 1.75, tut: 1.5, karsila: .2, tampon: .28, sendele: .95 };
 export class Dovus {
   constructor(o = {}) { Object.assign(this, { kip: 'bos', t: 0, yon: 'sag', sira: 0, guc: 1, sure: .7, birakti: false, tampon: 0, tamponYon: null, siper: false, siperT: 9, dengeEn: 40, denge: 40, dengeT: 0, no: 0, olay: [], ...o }) }
   get mesgul() { return this.kip !== 'bos' } get ger() { return this.sure * .34 } get sal() { return this.sure * .24 } get top() { return this.sure * .42 }
   // yön verilmezse vuruşlar sırayla değişir
   siradaki(tur) { this.sira++; return tur === 'spear' ? (this.sira % 4 === 3 ? 'sag' : 'dur') : tur === 'club' || tur === 'axe' ? ['sag', 'sol', 'ust'][this.sira % 3] : this.sira % 2 ? 'sag' : 'sol' }
-  bas(yon, sure = this.sure, tur = 'sword') { if (this.kip === 'sendele') return false; if (this.kip !== 'bos') { this.tampon = AYAR.tampon; this.tamponYon = yon; this.birakti = this.kip === 'ger' && this.birakti; return false } this.sure = sure; this.kip = 'ger'; this.t = 0; this.yon = yon || this.siradaki(tur); this.guc = 1; this.birakti = false; this.siper = false; this.no++; this.tampon = 0; this.tur = tur; this.vurdu = false; return true }
+  bas(yon, sure = this.sure, tur = 'sword') { if (this.kip === 'sendele') return false; if (this.kip !== 'bos') { this.tampon = AYAR.tampon; this.tamponYon = yon; this.birakti = this.kip === 'ger' && this.birakti; return false } this.sure = sure; this.kip = 'ger'; this.t = 0; this.yon = yon || this.siradaki(tur); this.guc = 1; this.birakti = false; this.siper = false; this.no++; this.tampon = 0; this.tur = tur; this.vurdu = false; this.hr = null; return true }
   birak() { this.birakti = true }
   yonSec(y) { if (this.kip === 'ger' && this.t < .3 && y) this.yon = y }
   iptal() { if (this.kip === 'ger' || this.kip === 'top') { this.kip = 'bos'; this.t = 0; this.tampon = 0; return true } return this.kip === 'bos' }
@@ -39,6 +39,7 @@ const DURUS = {
   sag: [K(-.75, -.04, [-.44, 1.5, -.08], [-.35, .75, -.55], [-.9, -.2, -.5]), K(.05, .1, [-.12, 1.3, .5], [-.45, .08, .9]), K(.75, .14, [.3, 1.08, .3], [.95, -.12, .3], [-.3, -1, .2])],
   sol: [K(.7, -.02, [.16, 1.42, .28], [.55, .8, -.25], [-.6, -.7, .4]), K(-.05, .1, [-.16, 1.28, .5], [.45, .05, .9]), K(-.65, .12, [-.52, 1.08, .2], [-.92, -.2, .3], [-.5, -.6, -.6])],
   ust: [K(-.22, -.16, [-.2, 1.78, -.02], [.12, .62, -.78], [-.9, .1, .2]), K(.02, .2, [-.12, 1.42, .48], [0, .35, .94]), K(.2, .42, [.02, .92, .44], [.12, -.55, .83])],
+  alt: [K(-.6, .34, [-.44, .82, -.12], [-.25, -.55, -.7], [-.9, -.1, -.6]), K(.1, .02, [-.12, 1.22, .54], [0, .35, .93]), K(.45, -.2, [.08, 1.76, .24], [.1, .97, -.05], [-.5, .1, .6])],
   dur: [K(-.6, .02, [-.32, 1.2, -.16], [.1, .06, 1], [-.7, -.3, -1]), K(.3, .14, [-.1, 1.34, .54], [0, 0, 1]), K(.36, .17, [-.08, 1.35, .55], [0, -.02, 1])],
 };
 const eks = (a, ad, ax, k) => { const i = a.t.ix[ad]; if (i !== undefined && Math.abs(k) > 1e-4) cevir(a, i, qR.setFromAxisAngle(ax, k)) };

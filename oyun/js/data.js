@@ -95,7 +95,7 @@ export const REGIONS = [
 export const YEMEK = ['tahil','mantar','et','sarap','bal','ekmek'];
 // savaşta ayrı emir alan birlikler
 export const BIRLIK = { piyade:'Piyade', okcu:'Okçu', yaratik:'Yaratık' };
-export const DIZILIS = { sira:['Sıra','Yan yana düzenli dururlar.'], duvar:['Kalkan duvarı','Omuz omuza verip kalkan kaldırırlar, yerlerini bırakmazlar.'], daginik:['Dağınık','Aralıklı dururlar, alan hasarından az etkilenirler.'] };
+export const DIZILIS = { sira:['Sıra','Yan yana düzenli dururlar.'], duvar:['Kalkan duvarı','Omuz omuza verip kalkan kaldırırlar, yerlerini bırakmazlar.'], daginik:['Dağınık','Aralıklı dururlar, alan hasarından az etkilenirler.'], kare:['Kare','İçi boş kare kurup dört yana bakarlar, çevrilince dayanırlar.'], daire:['Daire','Halka olup dışarı bakarlar, arkaları açık kalmaz.'], kama:['Kama','Üçgen olup düşman sırasını yarmaya giderler.'], kol:['Yürüyüş kolu','İkişerli dizilirler, dar yollardan geçerler.'] };
 export const GOODS = {
   tahil:['Tahıl',8], sarap:['Şarap',22], iksir:['İksir otu',48], demir:['Demir',30], mantar:['Mantar',12], kukurt:['Kükürt',55],
   kurk:['Kürk',40], baharat:['Baharat',52], bal:['Bal',26], ipek:['Örümcek ipeği',60], mucevher:['Mücevher',120], tuz:['Tuz',16], nur:['Nur taşı',90], et:['Kurutulmuş et',18], ekmek:['Ekmek',14],
