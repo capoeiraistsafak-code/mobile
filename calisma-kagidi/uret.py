@@ -49,7 +49,7 @@ def sorular(k):
     s = k['so']; assert len(s) == 4 and all(q['c'] for q in s), k['ad']
     return f'<div class="sb">SORULAR</div><div class="sorular"><div class="kol">{soru(1, s[0])}{soru(2, s[1])}</div><div class="kol">{soru(3, s[2])}{soru(4, s[3])}</div></div>'
 def ust(g, ilk): 
-    return f'<div class="ust"><div><b>{g}. SINIF FİZİK</b><br><span>2026-2027 · 1. Dönem 2. Yazılı Çalışma Kâğıdı</span></div><div class="sg"><span>Ad Soyad: ............................................<br>Sınıf / No: ............................................</span></div></div>' if ilk else f'<div class="ince"><span>{g}. Sınıf Fizik · 1. Dönem 2. Yazılı Çalışma Kâğıdı</span><span>Ad Soyad: ..............................................</span></div>'
+    return f'<div class="ust"><div><b>{g}. SINIF FİZİK</b><br><span>2026-2027 · 1. Dönem 2. Yazılı Çalışma Kâğıdı</span></div></div>' if ilk else f'<div class="ince"><span>{g}. Sınıf Fizik · 1. Dönem 2. Yazılı Çalışma Kâğıdı</span></div>'
 def belge(ic, ad): return f'<!doctype html><html lang="tr"><meta charset="utf-8"><title>{ad}</title><style>{CSS}</style><body>{ic}</body></html>'
 is_ = []
 def sayfalar(l): return ''.join(x.replace('@@', f'{i} / {len(l)}') for i, x in enumerate(l, 1))
@@ -58,7 +58,7 @@ for g in (int(a) for a in (sys.argv[1:] or ('9', '10', '11'))):
     K = importlib.import_module(f's{g}').KONULAR; l = []
     alt = f'<div class="alt"><span>Şafak Hoca · Fizik</span><span>@@</span></div>'
     for n, k in enumerate(K, 1):
-        bas = f'<h2><span>{n}. {k["ad"]}</span><small>{k["kod"]}</small></h2>'
+        bas = f'<h2><span>{n}. {k["ad"]}</span></h2>'
         U = ust(g, n == 1)
         if k['cift']:
             l.append(f'<div class="sayfa cift">{U}{bas}<div class="an">{k["an"]}</div>{alt}</div>')
