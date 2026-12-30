@@ -61,6 +61,16 @@ html,body{width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-seri
 .dy{list-style:none;margin-top:4px}
 .dy li{margin:3px 0;position:relative;padding-left:50px}
 .dy .par{position:absolute;left:0;top:-2px;font:600 15px Inter;color:#16181D;width:46px;letter-spacing:3px}
+/* el yazısı matematik (Fizik oyunlarındaki yazim.js ile aynı): kesir pay üstte / payda altta, kök işareti üst çizgili, üs ve alt indis aynı el yazısıyla */
+.h .fr{display:inline-flex;flex-direction:column;vertical-align:middle;position:relative;top:-.12em;text-align:center;line-height:.92;margin:-.6em 3px;font-size:.7em}
+.h .fr>span{padding:0 4px}.h .fr>span:last-child{border-top:2px solid currentColor;padding-top:1px}
+.h .sq{display:inline-block;position:relative;padding-left:.6em;margin-left:.05em;white-space:nowrap}
+.h .sq::before{content:"";position:absolute;left:0;top:0;bottom:.04em;width:.62em;pointer-events:none;
+  background:linear-gradient(to top left,transparent calc(50% - .05em),currentColor calc(50% - .05em),currentColor calc(50% + .05em),transparent calc(50% + .05em)) right top/.4em 100% no-repeat,
+             linear-gradient(to top right,transparent calc(50% - .045em),currentColor calc(50% - .045em),currentColor calc(50% + .045em),transparent calc(50% + .045em)) left bottom/.24em 46% no-repeat}
+.h .sq>span{display:inline-block;border-top:.085em solid currentColor;padding:.06em .1em 0 .06em;margin-left:-.02em}
+.h sup{font-size:.65em;vertical-align:.6em;line-height:0;margin-left:.05em;margin-right:.04em}
+.h sub{font-size:.65em;vertical-align:-.25em;line-height:0;margin-left:.04em;margin-right:.03em}
 .dy .par .h{left:11px;top:-1px}
 .ul{position:absolute;height:3px;background:#F5A300;transform-origin:0 50%;transform:scaleX(0);border-radius:2px}
 .band .tag{font-size:24px}
@@ -168,6 +178,6 @@ html,body{width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-seri
 const Q=new URLSearchParams(location.search), K=Q.get('k')||'isi_sicaklik', SY=Q.get('s');
 const load=src=>new Promise(r=>{const e=document.createElement('script');e.src=src;e.onload=r;e.onerror=r;document.body.appendChild(e);});
 Promise.all(['700 23px Caveat','400 15px "Noto Serif"','700 17px "Noto Serif"','800 52px Inter','600 34px Inter','40px "Noto Color Emoji"'].map(f=>document.fonts.load(f,'ğşıİçö₁²√🧭'))).then(async()=>{
-  await load('konu_yardim.js'); await load(K+'.js'); if(SY) await load(SY+'.js'); await load((Q.get('m')||'konu_motor')+'.js');});
+  await load('yazim.js'); await load('konu_yardim.js'); await load(K+'.js'); if(SY) await load(SY+'.js'); await load((Q.get('m')||'konu_motor')+'.js');});
 </script>
 </body></html>

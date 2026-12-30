@@ -43,6 +43,13 @@ Bu format üç formatın birleşimidir:
 4. **Kamera:** sorular arasında **azıcık geri çekilip kayar** (1,6 sn, `dip 0.45`); sayfa geçişinde biraz daha geri çekilip yan sayfaya geçer (2,6 sn, `dipSayfa 1.1`). Yakınlık logaritmik ve yumuşak değişir; abartı yok, ani kesme yok.
 5. **Son:** puan kutusuna kırmızı "100", sayfanın tamamı, "10 TUZAK ÇÖZÜLDÜ · Sıradaki: …" ve Takip Et.
 
+### El yazısı matematik (kesir, kök, üs) — HER VİDEODA
+- Notlardaki (`H`/`N`) bütün matematik el yazısı stilinde çizilir: `tyt/video/yazim.js` (Fizik oyunlarındaki yazım motoru) `konu_yardim.js` içindeki `H()` tarafından kendiliğinden uygulanır.
+- Kesir: "a = v² / r", "P = G / A", "1/2·m·v²" → pay üstte, bölü çizgisi, payda altta. Birimler (m/s, g/cm³, N/C) yatay kalır. Paydada birden çok terim varsa parantezle yazılır: "600 N / (0,3 m²)".
+- Kök: "√(2·g·h)", "2π√(L / g)", "√2" → üst çizgili kök işareti.
+- Üs ve alt indis: ², ³, ₁, ₂ karakterleri el yazısıyla küçük üs/alt indis olarak yazılır.
+- Kesirli not 32 px satır aralığına sığar; yine de her yeni videoda kesirli notların üst/alt satıra değmediği kontrol edilir.
+
 ## 4. Seslendirme
 
 - **Ses:** ElevenLabs "Safak Ulusoy Ses 2" (`yc417FKH7xlKI5Rt09Km`), model `eleven_v4`.

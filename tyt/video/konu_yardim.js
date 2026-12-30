@@ -9,7 +9,7 @@ const st = (id, o) => Object.assign($(id).style, o);
 const pulse = (s, a, b) => Math.sin(Math.PI * prog(s, a, b));
 
 // kurşun kalem notu (el yazısı), ✓ işareti
-const H = (o, t, x, y, w = '') => `<div class="h" data-o="${o}"${w ? ` data-w="${w}"` : ''} style="left:${x}px;top:${y}px">${t}</div>`;
+const H = (o, t, x, y, w = '') => `<div class="h" data-o="${o}"${w ? ` data-w="${w}"` : ''} style="left:${x}px;top:${y}px">${window.YAZIM ? YAZIM.yaz(t) : t}</div>`;
 const CK = '<span class="ck">✓</span>';
 // kalemle çekilen düz çizgi (kalem ucu çizginin üzerinden gider, sesi düz sürtünme)
 const PL = (o, x1, y1, x2, y2, extra = '') => `<line class="pl" data-o="${o}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" ${extra}/>`;
