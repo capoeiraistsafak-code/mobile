@@ -244,23 +244,6 @@ konu('Sürtünme kuvveti', 'FİZ.11.1.6 · FİZ.11.1.7',
    soru('2 kg’lık bir blok yatay zeminde 10 m/s hızla fırlatılıyor. Blok ile zemin arasındaki kinetik sürtünme katsayısı 0,5’tir. (g = 10 m/s²)', 'Bloğa etki eden sürtünme kuvvetini bulunuz.', 'Bloğun ivmesinin büyüklüğü ve yönü nedir?', 'Blok kaç saniyede ve kaç metre sonra durur?',
      cev='a) 0,5·20 = 10 N.  b) 10/2 = 5 m/s², harekete zıt yönde.  c) t = 10/5 = 2 s; x = 10·2/2 = 10 m.')], True),
 
-konu('Limit hız', 'FİZ.11.1.8',
-  yan(p('Cisim hızlandıkça **hava direnci** büyür, ivme küçülür.',
-        'Hava direnci ağırlığa (G) **eşit olunca** cisim sabit hızla düşer. Bu hıza **limit hız** denir.',
-        'Düşerken ivme:  a = {G − direnç|m}             Limit hızda:  direnç = G  ve  a = 0'), limit_graf(True))
-  + yan(alt('Limit hız neye bağlı?') + p('Ağırlık artarsa → limit hız **artar**.', 'Kesit alanı artarsa → limit hız **azalır**.'), limit())
-  + ipucu('“Limit hız” yazısını görünce **direnç = ağırlık** yaz.')
-  + ornek('80 kg’lık paraşütçüye bir anda 200 N hava direnci etki ediyor. İvmesi nedir? Limit hızda direnç kaç N olur? (g = 10 m/s²)',
-      'G = 80·10 = 800 N          a = {800 − 200|80} = ==7,5 m/s²==          Limit hızda direnç = G = ==800 N=='),
-  [soru('60 kg’lık bir sporcu uçaktan atlıyor. (g = 10 m/s²)', 'Hava direnci 240 N iken sporcunun ivmesi kaç m/s²’dir?', 'Limit hıza ulaştığında hava direnci kaç N olur?', 'Limit hızla düşen sporcunun ivmesi neden sıfırdır?',
-     cev='a) (600 − 240)/60 = 6 m/s².  b) 600 N.  c) Direnç ile ağırlık eşit ve zıt yönlüdür; net kuvvet sıfırdır.'),
-   soru('Yüksekten bırakılan bir cismin hız-zaman grafiği şekildeki gibidir.', 'I. bölgede cismin ivmesi nasıl değişir? Grafiğin eğimiyle açıklayınız.', 'II. bölgede cisme etki eden net kuvvet için ne söylenir?', 'II. bölgedeki hıza ne ad verilir?', sek=limit_graf(False),
-     cev='a) Azalır; eğim giderek küçülür.  b) Sıfırdır.  c) Limit hız.'),
-   soru('Bir öğrenci iç içe geçirdiği kâğıt kek kalıplarını bırakıp limit hızlarını ölçüyor:', 'Bağımsız ve bağımlı değişkeni yazınız.', 'Deneyden hangi sonuç çıkarılır?', 'Aynı kütlede daha geniş bir kalıp kullanılırsa limit hız nasıl değişir?', sek=tablo(['Kalıp sayısı', '1', '2', '4'], ['Limit hız (m/s)', '1,0', '1,4', '2,0'], cls='bt'),
-     cev='a) Bağımsız: kalıp sayısı (kütle); bağımlı: limit hız.  b) Kesit alanı aynıyken kütle artınca limit hız artar.  c) Azalır; kesit alanı büyür.'),
-   soru('Bir paraşütçü limit hızla düşerken paraşütünü açıyor.', 'Paraşüt açıldığı anda hava direnci ile ağırlığı karşılaştırınız.', 'Paraşütçünün hızı bundan sonra nasıl değişir?', 'Yeni limit hız öncekinden neden küçüktür?',
-     cev='a) Kesit alanı arttığı için direnç ağırlıktan büyük olur.  b) Yavaşlar, sonra yeni ve küçük limit hızla sabit iner.  c) Geniş yüzeyde aynı direnç (= ağırlık) daha küçük hızda oluşur.')], True),
-
 konu('Düzgün çembersel hareket', 'FİZ.11.1.9 · FİZ.11.1.10',
   yan(p('Sürat sabittir ama hızın **yönü sürekli değişir**. Bu yüzden ivme vardır.',
         'Hız (v) → her an yörüngeye **teğettir**.', 'İvme (a) ve merkezcil kuvvet (F) → her an **merkeze** doğrudur.',
