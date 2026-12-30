@@ -78,8 +78,7 @@ konu('Hız-zaman grafiği ve sabit ivmeli hareket', 'FİZ.10.1.2 · FİZ.10.1.3'
 
 konu('İvme-zaman grafiği ve grafikleri birbirine dönüştürme', 'FİZ.10.1.3',
   p('**İvme-zaman grafiğinin altındaki ALAN hız değişimini verir:**   Δv = a·Δt     Son hız:  v = v_0 + Δv')
-  + '<div class="zincir"><span>KONUM-ZAMAN</span><i>eğim →<br>← alan</i><span>HIZ-ZAMAN</span><i>eğim →<br>← alan</i><span>İVME-ZAMAN</span></div>'
-  + '<div class="uc">' + ''.join(f'<b>{m(ad)}</b>' + ''.join(G(168, 98, 't', y, e, el=True, xm=4, ym=4, yn=yn, kes=False) for y, e, yn in sat) for ad, sat in (
+  + '<div class="uc"><b></b><span>KONUM-ZAMAN</span><i>eğim →<br>← alan</i><span>HIZ-ZAMAN</span><i>eğim →<br>← alan</i><span>İVME-ZAMAN</span>' + ''.join(f'<b>{m(ad)}</b>' + '<i></i>'.join(G(150, 98, 't', y, e, el=True, xm=4, ym=4, yn=yn, kes=False) for y, e, yn in sat) for ad, sat in (
       ('Sabit hızlı', (('x', [(0, 0), (4, 3.6)], 0), ('v', [(0, 2.4), (4, 2.4)], 0), ('a', [(0, 0), (4, 0)], 0))),
       ('Düzgün hızlanan', (('x', E_(lambda t: .23*t*t), 0), ('v', [(0, 0), (4, 3.6)], 0), ('a', [(0, 2.4), (4, 2.4)], 0))),
       ('Düzgün yavaşlayan', (('x', E_(lambda t: 1.8*t-.225*t*t), 0), ('v', [(0, 3.6), (4, 0)], 0), ('a', [(0, -2.4), (4, -2.4)], 3.4))))) + '</div>'
