@@ -56,6 +56,7 @@ konu('Temel ve türetilmiş nicelikler, skaler ve vektörel nicelikler', 'FİZ.9
   + tablo(['**K**ütle', '**I**şık şiddeti', '**S**ıcaklık', '**A**kım', '**M**adde mik.', '**U**zunluk', '**Z**aman'], ['kilogram (kg)', 'kandela (cd)', 'kelvin (K)', 'amper (A)', 'mol (mol)', 'metre (m)', 'saniye (s)'], cls='kucuk')
   + p('**Türetilmiş nicelik:** Temel niceliklerden elde edilir.  Örnek:  Sürat = {uzunluk|zaman} → m/s')
   + yan(p('**Skaler nicelik:** Sayı ve birim yeter. (kütle, zaman, sıcaklık, sürat)', '**Vektörel nicelik:** Sayı, birim ve **yön** gerekir. (kuvvet, hız, ivme, yer değiştirme)'), vek_ogeler())
+  + ipucu('“Ne yöne?” sorusu anlamlı mı? Anlamlıysa **vektöreldir**.', 'Kendine sor:')
   + ornek('Kütle ve kuvveti sınıflandıralım.', 'Kütle:  listede var → ==temel==, yönü yok → ==skaler==     Kuvvet:  listede yok → ==türetilmiş==, yönü var → ==vektörel=='),
   [soru('Aşağıdaki tabloyu “temel / türetilmiş” ve “skaler / vektörel” yazarak doldurunuz.', 'Tablodaki temel niceliklerin SI birimlerini yazınız.', sek=tablo(['Nicelik', 'Temel / türetilmiş', 'Skaler / vektörel'], *[[x, '', ''] for x in ('Kütle', 'Hız', 'Sıcaklık', 'İvme', 'Zaman')], cls='bt genis'),
      cev='Kütle: temel, skaler; hız: türetilmiş, vektörel; sıcaklık: temel, skaler; ivme: türetilmiş, vektörel; zaman: temel, skaler.  a) kg, K, s.'),
@@ -68,6 +69,7 @@ konu('Vektörler: eşit, zıt ve sayıyla çarpılmış vektörler', 'FİZ.9.2.3
       izgara(12, 6, [(1, 5, 3, 0, 'K'), (7, 5, 3, 0, 'L'), (4, 3, -3, 0, 'M = −K', K), (5, 3, 6, 0, '2K', K), (8, 1, -6, 0, '−2K', K)], 22, True))
   + alt('Aynı doğrultudaki vektörlerin bileşkesi (R)') + adim('Aynı yönlü olanları **topla**.', 'Zıt yönlü olanları **çıkar**. Yön, büyük olanın yönüdür.')
   + p('Bileşke, vektörler **aynı yönlüyken en büyük**, **zıt yönlüyken en küçüktür**.')
+  + ipucu('Eksi işareti vektörün yalnız **yönünü** ters çevirir.')
   + ornek('Bir kutuya doğuya 9 N ve 5 N, batıya 6 N kuvvet uygulanıyor. Bileşke kuvvet nedir?', 'Doğu:  9 + 5 = 14 N     Batı:  6 N     R = 14 − 6 = ==8 N, doğu yönünde=='),
   [soru('Kare bölmeli düzlemde K, L, M ve N vektörleri verilmiştir.', 'Birbirine eşit olan vektörleri yazınız.', 'K’nin zıt vektörünü yazınız.', 'N vektörünü K cinsinden yazınız.', sek=izgara(12, 5, [(1, 4, 3, 0, 'K'), (7, 4, 3, 0, 'L'), (5, 2.0, -3, 0, 'M'), (6, 1, 6, 0, 'N')], 21), cev='a) K = L.  b) M = −K.  c) N = 2K.'),
    soru('Halat çekme yarışında öğrencilerin uyguladığı kuvvetler verilmiştir.', 'Her takımın toplam kuvvetini bulunuz.', 'Bileşke kuvvetin büyüklüğünü ve yönünü bulunuz.', 'Dengenin sağlanması için hangi yönde kaç N’luk kuvvet eklenmelidir?', sek=halat(), cev='a) Sol 550 N, sağ 600 N.  b) 50 N, sağa.  c) Sola 50 N.'),
@@ -78,6 +80,7 @@ konu('Vektörlerin toplanması: uç uca ekleme ve paralelkenar', 'FİZ.9.2.4',
   yan(alt('1. yol: Uç uca ekleme') + adim('İkinci vektörü, birincinin **ucundan** başlat.', 'Bileşke (R): **ilk vektörün başından son vektörün ucuna** çizilir.'), izgara(8, 6, [(1, 1, 4, 1, 'K', None, 1), (5, 2, 1, 3, 'L', None, 1), (1, 1, 5, 4, 'R', K)], 22, True))
   + yan(alt('2. yol: Paralelkenar') + adim('İki vektörü **aynı noktadan** başlat.', 'Paralelkenarı tamamla.', 'Bileşke, başlangıç noktasından çizilen **köşegendir**.'), paralel())
   + p('Vektörler dikse:  R = √(K^2 + L^2)     Açı büyüdükçe bileşke **küçülür**.')
+  + ipucu('6-8-10 ve 3-4-5 üçgenlerini unutma!     Kapalı şekil oluşursa bileşke **sıfırdır**.')
   + ornek('K sağa 3 ve yukarı 1 birim, L sola 1 ve yukarı 2 birimdir. K + L nedir?', 'Yatay:  3 − 1 = 2     Düşey:  1 + 2 = 3     R:  ==sağa 2, yukarı 3 birim=='),
   [soru('Kare bölmeli düzlemde K ve L vektörleri verilmiştir. (1 bölme = 1 birim)', 'K + L vektörünü uç uca ekleme yöntemiyle şekil üzerinde çiziniz.', 'Bileşkenin büyüklüğü kaç birimdir?', sek=izgara(12, 5, [(1, 1, 4, 0, 'K'), (8, 1, 0, 3, 'L')], 21), cev='a) K’nin ucundan L çizilir; R, K’nin başından L’nin ucuna (sağa 4, yukarı 3).  b) √(16 + 9) = 5 birim.'),
    soru('Kare bölmeli düzlemde K, L ve M vektörleri verilmiştir. (1 bölme = 1 birim)', 'Vektörleri uç uca ekleyerek bileşkeyi çiziniz.', 'Bileşkenin büyüklüğünü ve yönünü yazınız.', sek=izgara(13, 6, [(1, 1, 3, 2, 'K'), (7, 2, -1, 2, 'L'), (9, 5, 2, -4, 'M')], 20), cev='Yatay: 3 − 1 + 2 = 4; düşey: 2 + 2 − 4 = 0.  R = 4 birim, sağa (+x).'),
@@ -88,6 +91,7 @@ konu('Vektörleri bileşenlerine ayırma', 'FİZ.9.2.4',
   yan(p('Eğik vektör, yatay (x) ve düşey (y) iki **bileşene** ayrılır.', 'Açıya **komşu** bileşen → cos,   **karşısındaki** bileşen → sin')
       + adim('Vektörün ucundan x ve y eksenlerine **dik in**.', 'F_x = F·cosα,   F_y = F·sinα', 'Birden çok vektör varsa x’leri ve y’leri ayrı ayrı topla.', 'Bileşke:  R = √(R_x^2 + R_y^2)'), bilesen())
   + tablo(['Açı', '30°', '37°', '45°', '53°', '60°'], ['sin', '0,5', '0,6', '0,7', '0,8', '0,87'], ['cos', '0,87', '0,8', '0,7', '0,6', '0,5'], cls='dar')
+  + ipucu('Bileşen açıya **yapışık mı**? Yapışıksa cos, değilse sin.', 'Kendine sor:')
   + ornek('50 N’luk kuvvet yatayla 37° açı yapıyor. Bileşenlerini bulalım.', 'F_x = 50·cos37° = 50·0,8 = ==40 N==     F_y = 50·sin37° = 50·0,6 = ==30 N=='),
   [soru('100 N büyüklüğündeki F kuvveti yatayla 53° açı yapmaktadır. (sin53° = 0,8; cos53° = 0,6)', 'Kuvveti ve bileşenlerini çiziniz.', 'Kuvvetin yatay bileşenini bulunuz.', 'Kuvvetin düşey bileşenini bulunuz.', cev='a) Uçtan eksenlere dikler inilir.  b) 100·0,6 = 60 N.  c) 100·0,8 = 80 N.'),
    soru('Kare bölmeli düzlemdeki vektörlerin bileşenlerini bularak tabloyu doldurunuz.', 'Bileşke vektörün bileşenlerini yazınız.', sek=izgara(14, 5, [(1, 0, 3, 4, 'K'), (5, 3, 5, -2, 'L'), (13, 2, -2, 1, 'M', None, 1)], 20) + tablo(['Vektör', 'x bileşeni', 'y bileşeni'], ['K', '', ''], ['L', '', ''], ['M', '', ''], cls='bt genis'), cev='K: (3; 4), L: (5; −2), M: (−2; 1).  a) R: x = 6, y = 3 birim.'),
@@ -98,6 +102,7 @@ konu('Doğadaki dört temel kuvvet', 'FİZ.9.2.5',
   p('**En şiddetliden en zayıfa doğru sırası:**')
   + '<div class="zincir"><span>1. Güçlü nükleer</span><i>&gt;</i><span>2. Elektromanyetik</span><i>&gt;</i><span>3. Zayıf nükleer</span><i>&gt;</i><span>4. Kütle çekim</span></div>'
   + tablo(['Kuvvet', 'Ne yapar?', 'Menzili'], ['**Güçlü nükleer**', 'Proton ve nötronları çekirdekte bir arada tutar.', 'Çok kısa (çekirdek kadar)'], ['**Elektromanyetik**', 'Yükler ve mıknatıslar arasındadır; iter de çeker de.', 'Sonsuz'], ['**Zayıf nükleer**', 'Bazı çekirdeklerin beta bozunmasını sağlar.', 'En kısa'], ['**Kütle çekim**', 'Kütleli cisimler arasındadır; yalnız çeker.', 'Sonsuz'])
+  + ipucu('Çekirdek bir arada → güçlü,     beta bozunması → zayıf,     yük, mıknatıs → elektromanyetik,     ağırlık, gezegen → kütle çekim')
   + ornek('Ay’ı Dünya çevresinde tutan kuvvet ile saça sürtülen balonun kâğıdı çekmesini sağlayan kuvvet hangisidir?', 'Ay ve Dünya kütleli cisimlerdir → ==kütle çekim==     Balon elektrikle yüklenmiştir → ==elektromanyetik=='),
   [soru('Aşağıdaki olaylarda etkili olan temel kuvveti yazınız.', 'Mıknatısın çiviyi çekmesi ve daldan kopan elmanın yere düşmesi', 'Çekirdekteki proton ve nötronların bir arada durması', 'Karbon-14 çekirdeğinin beta bozunması yapması', cev='a) Elektromanyetik; kütle çekim.  b) Güçlü nükleer.  c) Zayıf nükleer.'),
    soru('Doğadaki dört temel kuvveti düşününüz.', 'Kuvvetleri şiddeti en büyük olandan en küçük olana doğru sıralayınız.', 'Menzili sonsuz olan kuvvetleri yazınız.', 'Yalnız atom çekirdeği boyutunda etkili olan kuvvetleri yazınız.', cev='a) Güçlü nükleer > elektromanyetik > zayıf nükleer > kütle çekim.  b) Elektromanyetik, kütle çekim.  c) Güçlü ve zayıf nükleer.'),
@@ -107,6 +112,7 @@ konu('Doğadaki dört temel kuvvet', 'FİZ.9.2.5',
 konu('Hareketin temel kavramları', 'FİZ.9.2.6',
   p('**Referans noktası:** Harekete baktığımız yer. Cisim bir noktaya göre durgun, başka noktaya göre hareketli olabilir.', '**Konum:** Cismin referans noktasına göre yeri.')
   + tablo(['Skaler (yönsüz)', 'Vektörel (yönlü)'], ['**Alınan yol:** Gidilen bütün yolların toplamı', '**Yer değiştirme:** Δx = son konum − ilk konum'], ['**Sürat** = alınan yol / geçen süre', '**Hız** = yer değiştirme / geçen süre'])
+  + ipucu('“Başladığı yerden ne kadar uzakta?” → **yer değiştirme**.     “Toplam kaç metre gitti?” → **alınan yol**.', 'Kendine sor:')
   + '<div class="ornek"><div class="os"><b>ÖRNEK</b> Elif 60 m doğuya, sonra 80 m kuzeye yürüyor ve bu 20 saniye sürüyor. Bulalım:</div>'
   + yan(adim('Alınan yol: hepsini topla.  60 + 80 = ==140 m==', 'Yer değiştirme: başlangıcı bitişe birleştir.  √(60^2 + 80^2) = ==100 m==', 'Sürat = {140|20} = ==7 m/s==', 'Hız = {100|20} = ==5 m/s==  (yer değiştirme yönünde)'), yurume('60 m', '80 m')) + '</div>'
   + dikkat('Cisim başladığı yere dönerse yer değiştirmesi ve ortalama hızı sıfırdır; aldığı yol sıfır değildir.'),
@@ -119,6 +125,7 @@ konu('Hareket türleri', 'FİZ.9.2.7',
   turler()
   + p('**Öteleme:** Cismin bütün noktaları aynı yönde, eşit miktarda yer değiştirir.  Örnek: asansör, çekmece', '**Dönme:** Cisim bir eksen etrafında döner.  Örnek: pervane, saat ibresi', '**Titreşim:** Cisim iki nokta arasında gidip gelir.  Örnek: salıncak, gitar teli')
   + p('Bir cisim **aynı anda iki hareketi** birden yapabilir.')
+  + ipucu('Gidip geliyor mu? → titreşim     Dönüyor mu? → dönme     İlerliyor mu? → öteleme', 'Kendine sor:')
   + ornek('Düz yolda giden bisikletin gövdesi ve tekerleği hangi hareketi yapar?', 'Gövde yalnız ilerler → ==öteleme==     Tekerlek hem döner hem ilerler → ==dönme + öteleme=='),
   [soru('Asansör, tavan pervanesi, gitar teli, çekmece, saatin yelkovanı, salıncak', 'Bu cisimleri hareket türlerine göre gruplandırınız.', 'Her grubun ortak özelliğini yazınız.', cev='a) Öteleme: asansör, çekmece; dönme: pervane, yelkovan; titreşim: gitar teli, salıncak.  b) Bütün noktalar eşit yer değiştirir; bir eksen çevresinde dönülür; iki nokta arasında gidip gelinir.'),
    soru('Çalışan bir matkap duvarı delerken ucu ilerlemektedir.', 'Matkap ucunun yaptığı hareket türlerini yazınız.', 'Matkabın gövdesi hangi hareketi yapar?', 'Günlük hayattan aynı anda iki hareket türünü yapan bir örnek veriniz.', cev='a) Dönme ve öteleme.  b) Öteleme.  c) Yuvarlanan top, giden aracın tekerleği vb.'),
@@ -129,6 +136,7 @@ konu('Fiziğin alt dalları ve kariyer', 'FİZ.9.1.2 · FİZ.9.1.4',
   p('**Olayın anahtar kelimesini bul, alt dalı seç.**')
   + tablo(['Alt dal', 'Neyi inceler?', 'Örnek'], ['**Mekanik**', 'Hareket, kuvvet, denge', 'Köprü, araç hareketi'], ['**Termodinamik**', 'Isı ve sıcaklık', 'Termos, buzdolabı'], ['**Elektromanyetizma**', 'Yük, akım, mıknatıs', 'Elektrik motoru, telefon'], ['**Optik**', 'Işık olayları', 'Gözlük, mikroskop'], ['**Atom fiziği**', 'Atomun yapısı', 'Lazer'], ['**Nükleer fizik**', 'Atom çekirdeği', 'Nükleer santral'], ['**Katıhâl fiziği**', 'Katıların yapısı', 'Çip, transistör'], ['**Yüksek enerji ve plazma**', 'Temel parçacıklar; iyonlaşmış gaz', 'CERN; yıldızlar'])
   + p('**Kurumlar:** TÜBİTAK (bilimsel araştırma), TENMAK (nükleer, enerji ve maden), TUA (uzay), ASELSAN (savunma elektroniği), CERN (parçacık fiziği)')
+  + ipucu('Işık → optik,     ısı → termodinamik,     çekirdek → nükleer,     çip → katıhâl')
   + ornek('Işığı büküp görüntü oluşturan gözlük camını hangi alt dal inceler?', 'Anahtar kelime: ışık  →  ==optik=='),
   [soru('Aşağıdaki çalışmaları inceleyen fizik alt dalını yazınız.', 'Binanın ısı yalıtımının hesaplanması', 'Teleskop merceğinin tasarlanması', 'Radyoaktif maddeyle kanser tedavisi', cev='a) Termodinamik.  b) Optik.  c) Nükleer fizik.'),
    soru('Bir cep telefonunu inceleyiniz.', 'Kamerasının merceği hangi alt dalla ilgilidir?', 'İşlemcisindeki çipler hangi alt dalla ilgilidir?', 'Kablosuz haberleşmesi hangi alt dalla ilgilidir?', cev='a) Optik.  b) Katıhâl fiziği.  c) Elektromanyetizma.'),

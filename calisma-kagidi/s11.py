@@ -147,6 +147,7 @@ konu('Düşey eksen: Serbest düşme', 'FİZ.11.1.1 · FİZ.11.1.2',
       + alt('2. yol: h, 3h, 5h kuralı (formülsüz!)')
       + p('Her saniye bir öncekinden **10 m fazla** düşer:', '1. saniyede h = 5 m,     2. saniyede 3h = 15 m,     3. saniyede 5h = 25 m,     4. saniyede 7h = 35 m',
           'Toplam yol:  2 s → 20 m,     3 s → 45 m,     4 s → 80 m'), dusme())
+  + ipucu('5, 15, 25, 35… Yükseklik bitene kadar topla. **Kaç sayı topladıysan o kadar saniye!**')
   + ornek('45 m yükseklikten bırakılan taş kaç saniyede, hangi hızla yere çarpar?',
       '1. yol:  45 = {1|2}·10·t^2  →  t^2 = 9  →  ==t = 3 s==          2. yol:  5 + 15 + 25 = 45 m  →  üç parça var  →  ==t = 3 s==',
       'Çarpma hızı:  v = g·t = 10·3 = ==30 m/s==')
@@ -167,6 +168,7 @@ konu('Yatay atış', 'FİZ.11.1.3',
       adim('**y ekseni** (düşey): Serbest düşme gibidir. Yükseklikten **süreyi bul**:  h = {1|2}·g·t^2  ya da  h, 3h, 5h kuralı.',
            '**x ekseni** (yatay): Hız değişmez. Bulduğun süreyi buraya yaz:  **x = v_0·t**',
            'Çarpma hızı:  v_x = v_0,  v_y = g·t     →  v = √(v_x^2 + v_y^2)'), yatay())
+  + ipucu('**Süre y ekseninden, uzaklık x ekseninden** bulunur.')
   + ornek('45 m yükseklikten yatay 40 m/s hızla atılan top yere ne zaman, kaç m ileride ve hangi hızla çarpar?',
       'y ekseni:  5 + 15 + 25 = 45 m  →  ==t = 3 s==          x ekseni:  x = v_0·t = 40·3 = ==120 m==',
       'Hız:  v_x = 40 m/s,  v_y = 10·3 = 30 m/s  →  v = √(40^2 + 30^2) = ==50 m/s==')
@@ -186,6 +188,7 @@ konu('Eğik atış ve maksimum yükseklik', 'FİZ.11.1.3',
        '**Maksimum yüksekliği bul:**  h_(maks) = {v_(0y)^2|2·g}     ya da çıkış süresi kadar h, 3h, 5h topla.',
        '**x eksenine geç.** Yatay hız değişmez. Uçuş süresini yaz:  x_(menzil) = v_(0x)·t_(uçuş)')
   + tablo(['Açı', '30°', '37°', '45°', '53°', '60°'], ['sin', '0,5', '0,6', '0,7', '0,8', '0,87'], ['cos', '0,87', '0,8', '0,7', '0,6', '0,5'], cls='dar')
+  + ipucu('Maksimum yükseklikte **tepeden düşüyormuş gibi** düşün.     Toplamı 90° olan açıların menzili eşittir.')
   + ornek('Bir top yatayla 37° açı yapacak şekilde 50 m/s hızla atılıyor. Uçuş süresi, maksimum yükseklik ve menzil nedir?',
       'Bileşenler:  v_(0x) = 50·0,8 = 40 m/s          v_(0y) = 50·0,6 = 30 m/s',
       'y ekseni:  t_(çıkış) = {30|10} = 3 s   →   ==t_(uçuş) = 6 s==',
@@ -208,6 +211,7 @@ konu('Newton’ın hareket yasaları ve serbest cisim diyagramı', 'FİZ.11.1.4 
       + alt('Serbest cisim diyagramı nasıl çizilir?')
       + adim('Ağırlığı aşağı çiz:  G = m·g', 'Tepki kuvvetini (N) yüzeye dik çiz.', 'Çekme, ip ve sürtünme kuvvetlerini ekle.'), newton_kutu())
   + p('**Asansör:** yukarı ivmelenirse N = m·(g + a),   aşağı ivmelenirse N = m·(g − a),   sabit hızda N = m·g')
+  + ipucu('Cismi **kim itiyor, kim çekiyor**? Her biri için bir ok çiz.', 'Kendine sor:')
   + ornek('Sürtünmesiz düzlemde yan yana duran 2 kg ve 3 kg’lık kutular 20 N ile itiliyor. İvme ve kutular arasındaki kuvvet nedir?',
       'Önce hepsine birlikte bak:  a = {20|2 + 3} = ==4 m/s²==      Sonra yalnız 3 kg’lık kutuya bak:  F = m·a = 3·4 = ==12 N=='),
   [soru('Sürtünmesiz yatay düzlemde duran 5 kg’lık kutuya sağa 30 N, sola 10 N yatay kuvvet uygulanıyor. (g = 10 m/s²)', 'Kutunun serbest cisim diyagramını çiziniz.', 'Kutunun ivmesi kaç m/s²’dir?', 'Kutunun 3 s sonraki hızı kaç m/s olur?',
@@ -225,6 +229,7 @@ konu('Sürtünme kuvveti', 'FİZ.11.1.6 · FİZ.11.1.7',
         '**Bağlıdır:** yüzeyin cinsine ve tepki kuvvetine (N).     **Bağlı değildir:** temas alanına.')
       + adim('Tepki kuvvetini bul. Yatay yüzeyde N = m·g', 'Uygulanan kuvveti f_(s,maks) ile karşılaştır. Küçükse cisim durur.', 'Büyükse kayar:  a = {F − f_k|m}'),
       surt_graf(True, 20, 14, [(10, 22.3, 'duruyor'), (31, 17, 'kayıyor')]))
+  + ipucu('Cisim **kayıyor mu**? Önce buna karar ver, sonra formülü seç.', 'Kendine sor:')
   + ornek('5 kg’lık durgun kutuya yatay 25 N uygulanıyor. k_s = 0,4 ve k_k = 0,3 ise kutunun ivmesi nedir? (g = 10 m/s²)',
       'N = 5·10 = 50 N          f_(s,maks) = 0,4·50 = 20 N.   25 N, 20 N’dan büyüktür → kutu kayar.',
       'f_k = 0,3·50 = 15 N          a = {25 − 15|5} = ==2 m/s²=='),
@@ -242,6 +247,7 @@ konu('Limit hız', 'FİZ.11.1.8',
         'Hava direnci ağırlığa (G) **eşit olunca** cisim sabit hızla düşer. Bu hıza **limit hız** denir.',
         'Düşerken ivme:  a = {G − direnç|m}             Limit hızda:  direnç = G  ve  a = 0'), limit_graf(True))
   + yan(alt('Limit hız neye bağlı?') + p('Ağırlık artarsa → limit hız **artar**.', 'Kesit alanı artarsa → limit hız **azalır**.'), limit())
+  + ipucu('“Limit hız” yazısını görünce **direnç = ağırlık** yaz.')
   + ornek('80 kg’lık paraşütçüye bir anda 200 N hava direnci etki ediyor. İvmesi nedir? Limit hızda direnç kaç N olur? (g = 10 m/s²)',
       'G = 80·10 = 800 N          a = {800 − 200|80} = ==7,5 m/s²==          Limit hızda direnç = G = ==800 N=='),
   [soru('60 kg’lık bir sporcu uçaktan atlıyor. (g = 10 m/s²)', 'Hava direnci 240 N iken sporcunun ivmesi kaç m/s²’dir?', 'Limit hıza ulaştığında hava direnci kaç N olur?', 'Limit hızla düşen sporcunun ivmesi neden sıfırdır?',
@@ -264,6 +270,7 @@ konu('Düzgün çembersel hareket', 'FİZ.11.1.9 · FİZ.11.1.10',
          '**Çizgisel hızı bul:**  v = {2·π·r|T}     ya da     v = ω·r',
          '**Merkezcil ivmeyi bul:**  a = {v^2|r}     ya da     a = ω^2·r',
          '**Merkezcil kuvveti bul:**  F = m·a = {m·v^2|r}')
+  + ipucu('Önce **periyodu** bul, gerisi sırayla gelir.     Hız teğete, kuvvet **merkeze**.')
   + ornek('İpe bağlı 2 kg’lık taş, 3 m yarıçaplı çemberde 10 saniyede 5 tur atıyor. Hızı, ivmesi ve merkezcil kuvveti nedir? (π = 3)',
       'Periyot:  T = {10|5} = 2 s               Açısal hız:  ω = {2·3|2} = 3 rad/s',
       'Çizgisel hız:  v = ω·r = 3·3 = ==9 m/s==          İvme:  a = {9^2|3} = ==27 m/s²==          Kuvvet:  F = 2·27 = ==54 N==')
@@ -283,6 +290,7 @@ konu('Elektriksel kuvvet (Coulomb yasası)', 'FİZ.11.2.1',
       + p('Elektriksel kuvvet:  F = k·{q_1·q_2|d^2}     k = 9·10^9 N·m²/C²')
       + adim('Birimleri çevir:  1 μC = 10^(−6) C,   30 cm = 0,3 m', 'İşareti formüle yazma; **itme mi çekme mi** ona bak.', 'Üç yük varsa kuvvetleri ayrı bul, sonra bileşkeyi al.'), coulomb())
   + p('**Oranla çözme:** Bir yük 2 katına çıkarsa kuvvet 2 katına çıkar. Uzaklık 2 katına çıkarsa kuvvet {1|4}’üne iner.')
+  + ipucu('Uzaklığın **karesini** almayı unutma!     cm’yi metreye çevir.')
   + ornek('Aralarında 30 cm olan +2 μC ve +3 μC yükleri birbirine kaç N kuvvet uygular?',
       'F = 9·10^9·{2·10^(−6) · 3·10^(−6)|(0,3)^2} = {54·10^(−3)|9·10^(−2)} = ==0,6 N==     İşaretler aynı → birbirini **iterler**.'),
   [soru('+4 μC ve −2 μC yüklü iki küçük küre arasındaki uzaklık 20 cm’dir. (k = 9·10⁹ N·m²/C²)', 'Küreler arasındaki kuvvet itme mi, çekme midir?', 'Kuvvetin büyüklüğü kaç N’dur?', 'Uzaklık 40 cm yapılırsa kuvvet kaç N olur?',
@@ -299,6 +307,7 @@ konu('Elektriksel alan', 'FİZ.11.2.2',
       + p('Elektriksel alan:  E = k·{q|d^2}  (birimi N/C)     Alandaki yüke etki eden kuvvet:  F = q·E')
       + adim('**Yönü bul:** + yükte alan dışarı, − yükte yüke doğrudur.', '**Birden çok yük varsa** alanları ayrı bul. Aynı yönlüyse topla, zıt yönlüyse çıkar.'), alan_cizgi(True))
   + p('Kuvvet, + yüke alanla **aynı yönde**, − yüke **zıt yönde** etki eder. Çizgiler sıklaştıkça alan büyür.')
+  + ipucu('“Oraya **+1 yük** koysam ne yöne giderdi?” Alanın yönü odur.', 'Kendine sor:')
   + ornek('+2 μC yükün 3 m uzağındaki elektriksel alan kaç N/C’dir? Oraya konan 5 μC’luk yüke kaç N kuvvet etki eder?',
       'E = 9·10^9·{2·10^(−6)|3^2} = ==2000 N/C==          F = q·E = 5·10^(−6)·2000 = 10·10^(−3) = ==0,01 N=='),
   [soru('+8 μC’luk noktasal bir yükün 2 m uzağında K noktası bulunuyor. (k = 9·10⁹ N·m²/C²)', 'K noktasındaki elektriksel alanın büyüklüğünü bulunuz.', 'Bu alanın yönünü yazınız.', 'K’ye −1 μC’luk yük konursa etki eden kuvvetin büyüklüğü ve yönü ne olur?',

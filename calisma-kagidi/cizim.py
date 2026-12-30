@@ -108,5 +108,6 @@ def ornek(soru, *coz): return f'<div class="ornek"><div class="os"><b>ÖRNEK</b>
 def dikkat(s): return f'<p class="dik"><b>!</b> {hs(s)}</p>'
 def tablo(bas, *sat, cls=''): return f'<table class="{cls}"><tr>' + ''.join(f'<th>{m(x)}</th>' for x in bas) + '</tr>' + ''.join('<tr>' + ''.join(f'<td>{m(x)}</td>' for x in r) + '</tr>' for r in sat) + '</table>'
 def formul(*f): return '<div class="for">' + ''.join(f'<span>{m(x)}</span>' for x in f) + '</div>'
+def ipucu(s, b='İpucu:'): return f'<div class="ipucu"><b>{b}</b> {hs(s)}</div>'
 def konu(ad, kod, anlatim, sorular, cift=False): return dict(ad=ad, kod=kod, an=anlatim, so=sorular, cift=cift)
 def soru(metin, *sik, sek='', cev=''): return dict(m=metin, s=sik, f=sek, c=cev)

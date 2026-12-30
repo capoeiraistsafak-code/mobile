@@ -32,6 +32,7 @@ sub,sup{font-size:.68em;line-height:0}
 .miniler{display:flex;justify-content:space-around;gap:8px;white-space:normal}.mini{text-align:center;line-height:1.1;max-width:215px}.mini .sek{display:block;margin:0 auto 2px}.mini span{display:block}.siy{gap:0;font-weight:700}
 .zincir{display:flex;justify-content:center;align-items:center;gap:12px;white-space:normal}.zincir span{border:2px solid #D0262A;color:#D0262A;border-radius:9px;padding:2px 14px}.zincir i{font-style:normal;line-height:1.05;text-align:center}
 .uc{display:grid;grid-template-columns:110px repeat(3,168px);justify-content:center;align-items:center;gap:0 14px;white-space:normal}.uc b{color:#D0262A}
+.ipucu{background:#FFF6CF;border-radius:9px;padding:3px 12px;margin:4px 0}.ipucu>b{color:#D0262A}
 table{border-collapse:collapse;margin:5px auto;white-space:normal}.an table{width:100%}.an th,.an td{border:1.5px solid #7f93d6;padding:2px 8px;text-align:left}.an th{color:#D0262A;font-weight:700}.an table.dar{width:auto}.an table.dar td,.an table.dar th{text-align:center;padding:1px 16px}
 .sb{font:700 13px "Liberation Serif";text-align:center;border-top:2px solid #151515;border-bottom:1px solid #151515;padding:2px;margin-top:5px}
 .sorular{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0;font:14.4px/1.3 "Liberation Serif"}
