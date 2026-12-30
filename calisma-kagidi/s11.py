@@ -147,9 +147,9 @@ konu('Düşey eksen: Serbest düşme', 'FİZ.11.1.1 · FİZ.11.1.2',
       + alt('2. yol: h, 3h, 5h kuralı (formülsüz!)')
       + p('Her saniye bir öncekinden **10 m fazla** düşer:', '1. saniyede h = 5 m,     2. saniyede 3h = 15 m,     3. saniyede 5h = 25 m,     4. saniyede 7h = 35 m',
           'Toplam yol:  2 s → 20 m,     3 s → 45 m,     4 s → 80 m'), dusme())
-  + ipucu('5, 15, 25, 35… Yükseklik bitene kadar topla. **Kaç sayı topladıysan o kadar saniye!**')
+  + ipucu('Her sayı **1 saniyedir**.     20 m = 5 + 15  →  **2 tane sayı** var  →  **t = 2 s**     (Metreleri değil, sayıların **adedini** say.)')
   + ornek('45 m yükseklikten bırakılan taş kaç saniyede, hangi hızla yere çarpar?',
-      '1. yol:  45 = {1|2}·10·t^2  →  t^2 = 9  →  ==t = 3 s==          2. yol:  5 + 15 + 25 = 45 m  →  üç parça var  →  ==t = 3 s==',
+      '1. yol:  45 = {1|2}·10·t^2  →  t^2 = 9  →  ==t = 3 s==          2. yol:  5 + 15 + 25 = 45 m  →  3 tane sayı var  →  ==t = 3 s==',
       'Çarpma hızı:  v = g·t = 10·3 = ==30 m/s==')
   + dikkat('Soruda “3 saniyede” derse toplam yol 45 m, “3. saniyede” derse yalnız o saniyenin yolu 25 m sorulur.'),
   [soru('Bir taş 80 m yükseklikteki kuleden serbest bırakılıyor. (g = 10 m/s², hava direnci önemsiz)', 'h, 3h, 5h kuralını kullanarak taşın kaç saniyede yere düştüğünü bulunuz.', 'Taş yere kaç m/s hızla çarpar?', 'Taş son saniyede kaç metre yol alır?',
