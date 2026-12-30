@@ -42,10 +42,10 @@ def uclu():
 
 KONULAR = [
 konu('Konum-zaman grafiği ve sabit hızlı hareket', 'FİZ.10.1.1',
-  p('**Konum (x):** Cismin başlangıç noktasına göre yeri.     **Yer değiştirme (Δx):** Son konum − ilk konum. Yönü vardır.', '**Alınan yol:** Gittiği bütün yolların toplamı. Hiç azalmaz.')
+  p('**Konum (x):** Cismin yeri.     **Yer değiştirme (Δx):** Son konum − ilk konum', '**Alınan yol:** Gittiği bütün yolların toplamı.')
   + formul('Hız:  v = {Δx|Δt} = {son konum − ilk konum|geçen süre}', '**Konum-zaman grafiğinin EĞİMİ hızı verir.**')
   + miniler(mini('Yukarı eğimli doğru: + yönde sabit hız', [(0, 0), (4, 3.6)], 'x'), mini('Yatay doğru: cisim duruyor (hız = 0)', [(0, 2.4), (4, 2.4)], 'x'), mini('Aşağı eğimli doğru: − yönde sabit hız', [(0, 3.6), (4, 0)], 'x'))
-  + p('Doğru ne kadar dikse cisim o kadar hızlıdır. İki grafiğin kesiştiği yerde cisimler **yan yanadır**.')
+  + p('Doğru **dikleştikçe hız artar**.     Grafikler kesişirse cisimler **yan yanadır**.')
   + '<div class="ornek"><div class="os"><b>ÖRNEK</b> Konum-zaman grafiği verilen aracın her aralıktaki hızını, yer değiştirmesini ve aldığı yolu bulalım.</div>'
   + yan(p('0-2 s:  v = {20 − 0|2} = ==10 m/s==     (+ yönde gidiyor)', '2-4 s:  konum değişmiyor  →  ==v = 0==  (duruyor)', '4-8 s:  v = {0 − 20|8 − 4} = ==−5 m/s==     (geri dönüyor)', 'Yer değiştirme:  Δx = 0 − 0 = ==0==     Alınan yol:  20 + 20 = ==40 m=='),
         G(250, 165, 't (s)', 'x (m)', [(0, 0), (2, 20), (4, 20), (8, 0)], (2, 4, 8), (20,), el=True)) + '</div>'
@@ -60,9 +60,9 @@ konu('Konum-zaman grafiği ve sabit hızlı hareket', 'FİZ.10.1.1',
      sek=G(270, 160, 't (s)', 'x (m)', [(0, 0), (2, 30), (5, 30), (8, 0)], (2, 5, 8), (30,)), cev='a) 0-2 s: 15 m/s; 2-5 s: 0; 5-8 s: −10 m/s.  b) 0-2 s arası +15’te, 2-5 s arası 0’da, 5-8 s arası −10’da yatay doğrular.  c) 0-2 s; doğru en diktir.')], True),
 
 konu('Hız-zaman grafiği ve sabit ivmeli hareket', 'FİZ.10.1.2 · FİZ.10.1.3',
-  p('**İvme (a):** Hızın bir saniyedeki değişimidir. a = 3 m/s² ise hız her saniye 3 m/s değişir.')
+  p('**İvme (a):** Hızın bir saniyedeki değişimidir.')
   + formul('İvme:  a = {Δv|Δt} = {son hız − ilk hız|geçen süre}', 'Son hız:  v = v_0 + a·t', 'Yer değiştirme:  Δx = v_0·t + {1|2}·a·t^2')
-  + adim('**Hız-zaman grafiğinin EĞİMİ ivmeyi verir.**  Yukarı çıkıyorsa hızlanıyor, yataysa sabit hızlı, eksene iniyorsa yavaşlıyor.', '**Hız-zaman grafiğinin altındaki ALAN yer değiştirmeyi verir.**  Eksenin üstü +, altı − alınır.', 'Grafik zaman eksenini **kestiği anda** cisim durur ve yön değiştirir.')
+  + adim('**Hız-zaman grafiğinin EĞİMİ ivmeyi verir.**', '**Hız-zaman grafiğinin altındaki ALAN yer değiştirmeyi verir.**  (üstü +, altı −)', 'Grafik zaman eksenini **kestiği anda** cisim durur ve yön değiştirir.')
   + '<div class="ornek"><div class="os"><b>ÖRNEK</b> Hız-zaman grafiği verilen aracın ivmelerini ve 10 saniyedeki yer değiştirmesini bulalım.</div>'
   + yan(p('0-4 s:  a = {20 − 0|4} = ==5 m/s²==  (hızlanıyor)', '4-8 s:  hız değişmiyor  →  ==a = 0==  (sabit hızlı)', '8-10 s:  a = {0 − 20|2} = ==−10 m/s²==  (yavaşlıyor)', 'Alanlar:  {4·20|2} = 40 m     4·20 = 80 m     {2·20|2} = 20 m', 'Yer değiştirme:  40 + 80 + 20 = ==140 m=='),
         G(270, 180, 't (s)', 'v (m/s)', [(0, 0), (4, 20), (8, 20), (10, 0)], (4, 8, 10), (20,), el=True, alan=[[(0, 0), (4, 20), (8, 20), (10, 0)]], notlar=[(2.8, 5, '40'), (6, 9, '80'), (8.65, 5, '20')])) + '</div>'
@@ -96,8 +96,8 @@ konu('İvme-zaman grafiği ve grafikleri birbirine dönüştürme', 'FİZ.10.1.3
 
 konu('İş ve kuvvet-yer değiştirme grafiği', 'FİZ.10.2.1',
   yan(p('Kuvvet, cismi **kendi doğrultusunda** hareket ettirirse iş yapılır.') + formul('İş:  W = F·Δx     (birimi joule, J)')
-      + adim('Kuvvet ve hareket aynı yöndeyse iş **pozitiftir**.', 'Zıt yöndeyse (sürtünme gibi) iş **negatiftir**.', 'Kuvvet harekete dikse ya da cisim yer değiştirmiyorsa **iş yapılmaz**.', '**Net iş** = (F − f_s)·Δx. Net iş cismin kinetik enerjisini değiştirir.'), is_sek())
-  + p('**Kuvvet-yer değiştirme grafiğinin altındaki ALAN yapılan işi verir.**  Eksenin altındaki alan negatif iştir.')
+      + adim('Kuvvet hareketle aynı yönlüyse iş **pozitif**, zıt yönlüyse **negatiftir**.', 'Kuvvet harekete dikse ya da cisim yer değiştirmiyorsa **iş yapılmaz**.', '**Net iş** = (F − f_s)·Δx = kinetik enerjideki değişim'), is_sek())
+  + p('**Kuvvet-yer değiştirme grafiğinin altındaki ALAN yapılan işi verir.**')
   + '<div class="ornek"><div class="os"><b>ÖRNEK</b> Kuvvet-yer değiştirme grafiği verilen kuvvetin 8 metrede yaptığı işi bulalım.</div>'
   + yan(p('0-4 m (dikdörtgen):  4·20 = 80 J', '4-8 m (üçgen):  {4·20|2} = 40 J', 'Toplam iş:  W = 80 + 40 = ==120 J=='), G(268, 150, 'Δx (m)', 'F (N)', [(0, 20), (4, 20), (8, 0)], (4, 8), (20,), el=True, alan=[[(0, 0), (0, 20), (4, 20), (8, 0)]], notlar=[(2, 8, '80 J'), (5.3, 4.5, '40 J')])) + '</div>',
   [soru('Bir cisme uygulanan yatay kuvvetin yer değiştirmeye bağlı grafiği verilmiştir.', 'Kuvvetin ilk 2 m’de yaptığı işi bulunuz.', 'Kuvvetin 8 m boyunca yaptığı toplam işi bulunuz.', 'Cisme yol boyunca 10 N sürtünme etki ediyorsa net iş kaç J’dür?',
@@ -111,8 +111,8 @@ konu('İş ve kuvvet-yer değiştirme grafiği', 'FİZ.10.2.1',
 konu('İş, enerji ve güç', 'FİZ.10.2.2',
   p('**Enerji** iş yapabilme yeteneğidir.   **İş** aktarılan enerjidir.   **Güç** bir saniyede yapılan iştir.')
   + formul('Kinetik enerji:  E_k = {1|2}·m·v^2', 'Çekim potansiyel enerjisi:  E_p = m·g·h', 'Güç:  P = {W|t}')
-  + tablo(['Nicelik', 'Sembolü', 'Birimi', 'Aklında kalsın'], ['İş', 'W', 'joule (J)', 'Net iş = kinetik enerjideki değişim'], ['Enerji', 'E', 'joule (J)', 'Hız 2 katına çıkarsa kinetik enerji 4 katına çıkar'], ['Güç', 'P', 'watt (W)', 'Aynı işi kısa sürede yapan daha güçlüdür'])
-  + adim('Yük yukarı kaldırılıyorsa yapılan iş:  W = m·g·h', 'Cisim hızlanıyorsa yapılan net iş:  W = {1|2}·m·v_(son)^2 − {1|2}·m·v_(ilk)^2', 'Bulduğun işi **saniye cinsinden** süreye böl, gücü bul. (2 dakika = 120 s)')
+  + p('İş ve enerjinin birimi **joule (J)**, gücün birimi **watt (W)**.     Hız 2 katına çıkarsa kinetik enerji **4 katına** çıkar.')
+  + adim('Yük yukarı kaldırılıyorsa yapılan iş:  W = m·g·h', 'Cisim hızlanıyorsa yapılan net iş:  W = {1|2}·m·v_(son)^2 − {1|2}·m·v_(ilk)^2', 'Gücü bulmak için işi **saniyeye** böl.')
   + ornek('Bir motor 50 kg’lık yükü 10 saniyede 12 m yukarı sabit hızla çıkarıyor. Yaptığı iş ve gücü nedir? (g = 10 m/s²)', 'İş:  W = m·g·h = 50·10·12 = ==6000 J==     Güç:  P = {6000|10} = ==600 W=='),
   [soru('60 kg’lık Ece ve 60 kg’lık Can, 5 m yüksekliğindeki merdiveni çıkıyor. Ece 10 s’de, Can 15 s’de çıkıyor. (g = 10 m/s²)', 'Her birinin yer çekimine karşı yaptığı işi bulunuz.', 'Her birinin gücünü bulunuz.', 'İş aynıyken güçler neden farklıdır?', cev='a) 60·10·5 = 3000 J, eşit.  b) Ece 300 W, Can 200 W.  c) Aynı işi farklı sürelerde yaptılar; süre kısaldıkça güç artar.'),
    soru('1000 kg’lık bir otomobil 5 s’de hızını 10 m/s’den 20 m/s’ye çıkarıyor.', 'Otomobilin ilk ve son kinetik enerjisini bulunuz.', 'Otomobil üzerinde yapılan net iş kaç J’dür?', 'Bu işi yapan ortalama güç kaç W’tır?', cev='a) 50 000 J ve 200 000 J.  b) 150 000 J.  c) 150 000/5 = 30 000 W.'),
@@ -120,9 +120,9 @@ konu('İş, enerji ve güç', 'FİZ.10.2.2',
    soru('2 kg’lık bir cismin hızı 3 m/s’den 6 m/s’ye çıkarılıyor.', 'Cismin ilk ve son kinetik enerjilerini bulunuz.', 'Hız 2 katına çıkınca kinetik enerji kaç katına çıkmıştır?', 'Bu sonuçtan yararlanarak araçlarda hız sınırının önemini açıklayınız.', cev='a) 9 J ve 36 J.  b) 4 katına.  c) Hız 2 katına çıkınca durdurulması gereken enerji ve fren mesafesi yaklaşık 4 katına çıkar.')]),
 
 konu('Mekanik enerji ve korunumu', 'FİZ.10.2.4',
-  yan(p('**Mekanik enerji** = kinetik enerji + potansiyel enerji', 'Sürtünme yoksa mekanik enerji **her noktada aynıdır**. Biri azalırken diğeri o kadar artar.')
-      + adim('Bildiğin noktanın toplam enerjisini yaz.', 'İstenen noktanın toplam enerjisini yaz.', 'İkisini eşitle, bilinmeyeni bul.'), rampa())
-  + p('Durgun bırakılan cisim için:  m·g·h = {1|2}·m·v^2  →  v = √(2·g·h)     **Kütle sadeleşir, hız kütleye bağlı değildir.**', '**Sürtünme varsa:**  ısıya dönüşen enerji = ilk mekanik enerji − son mekanik enerji')
+  yan(p('**Mekanik enerji** = kinetik enerji + potansiyel enerji', 'Sürtünme yoksa **her noktada aynıdır**.')
+      + adim('İki noktanın toplam enerjisini yaz.', 'Eşitle, bilinmeyeni bul.'), rampa())
+  + p('Durgun bırakılan cisim için:  m·g·h = {1|2}·m·v^2  →  v = √(2·g·h)     (**Kütle sadeleşir.**)', '**Sürtünme varsa:**  ısıya dönüşen enerji = ilk mekanik enerji − son mekanik enerji')
   + ornek('Sürtünmesiz pistte 20 m yükseklikten durgun bırakılan cismin yerdeki ve 15 m yükseklikteki hızı nedir? (g = 10 m/s²)', 'Yerde:  v = √(2·10·20) = √(400) = ==20 m/s==     15 m’de kullanılan yükseklik 5 m:  v = √(2·10·5) = ==10 m/s=='),
   [soru('2 kg’lık bir top 45 m yükseklikten serbest bırakılıyor. (Hava direnci önemsiz, g = 10 m/s²)', 'Topun mekanik enerjisi kaç J’dür?', 'Top yere kaç m/s hızla çarpar?', 'Yerden 25 m yükseklikten geçerken kinetik enerjisi kaç J’dür?', cev='a) 2·10·45 = 900 J.  b) √900 = 30 m/s.  c) 900 − 500 = 400 J.'),
    soru('50 kg’lık bir kayakçı K noktasından durgun hâlden kaymaya başlıyor. (Sürtünme önemsiz, g = 10 m/s²)', 'L noktasındaki hızını bulunuz.', 'M noktasındaki hızını bulunuz.', 'Kayakçının kütlesi 100 kg olsaydı hızlar değişir miydi? Açıklayınız.', sek=pist(),
@@ -132,9 +132,9 @@ konu('Mekanik enerji ve korunumu', 'FİZ.10.2.4',
      cev='a) Potansiyel: K ve M; kinetik: L.  b) √(2·10·1,8) = 6 m/s.  c) 1,8 m; mekanik enerji korunur.')], True),
 
 konu('Enerji biçimleri ve enerji kaynakları', 'FİZ.10.2.3 · FİZ.10.2.5',
-  p('Enerji yok olmaz, yoktan var edilemez; **bir biçimden diğerine dönüşür**. Hepsinin birimi joule’dür ve hepsi skalerdir.')
-  + tablo(['Enerji biçimi', 'Nerede bulunur?', 'Dönüşüm örneği'], ['Kinetik', 'Hareket eden her cisimde', 'Rüzgâr türbini: kinetik → elektrik'], ['Potansiyel', 'Yüksekteki cisimde, gerilmiş yayda', 'Baraj: potansiyel → kinetik → elektrik'], ['Kimyasal', 'Besin, pil, yakıt', 'Pil: kimyasal → elektrik'], ['Isı ve ışık', 'Güneş, ateş, lamba', 'Güneş paneli: ışık → elektrik'], ['Nükleer', 'Atom çekirdeğinde', 'Santral: nükleer → ısı → kinetik → elektrik'], ['Elektrik, ses', 'Akımda, titreşen cisimde', 'Hoparlör: elektrik → ses'])
-  + tablo(['', 'Yenilenebilir kaynaklar', 'Yenilenemez kaynaklar'], ['**Örnek**', 'Güneş, rüzgâr, su, jeotermal, biyokütle, dalga', 'Kömür, petrol, doğal gaz, nükleer (uranyum)'], ['**Avantaj**', 'Tükenmez, sera gazı çok azdır', 'Kesintisiz ve çok miktarda enerji üretir'], ['**Dezavantaj**', 'Hava ve yere bağlıdır, kurulumu pahalıdır', 'Tükenir; fosil yakıt havayı kirletir, nükleer atık bırakır'])
+  p('Enerji yok olmaz, **bir biçimden diğerine dönüşür**. Birimi joule’dür, skalerdir.')
+  + tablo(['Enerji biçimi', 'Nerede bulunur?', 'Dönüşüm örneği'], ['Kinetik', 'Hareket eden cisimde', 'Rüzgâr türbini: kinetik → elektrik'], ['Potansiyel', 'Yüksekteki cisimde, gerilmiş yayda', 'Baraj: potansiyel → kinetik → elektrik'], ['Kimyasal', 'Besin, pil, yakıt', 'Pil: kimyasal → elektrik'], ['Isı ve ışık', 'Güneş, ateş, lamba', 'Güneş paneli: ışık → elektrik'], ['Nükleer', 'Atom çekirdeğinde', 'Santral: nükleer → ısı → kinetik → elektrik'])
+  + tablo(['', 'Yenilenebilir kaynaklar', 'Yenilenemez kaynaklar'], ['**Örnek**', 'Güneş, rüzgâr, su, jeotermal', 'Kömür, petrol, doğal gaz, nükleer (uranyum)'], ['**Avantaj**', 'Tükenmez, çevreyi az kirletir', 'Kesintisiz enerji üretir'], ['**Dezavantaj**', 'Hava koşullarına bağlıdır', 'Tükenir, çevreyi kirletir'])
   + ornek('El fenerindeki enerji dönüşümünü yazınız.', 'Pilde ==kimyasal==  →  tellerde ==elektrik==  →  lambada ==ışık + ısı=='),
   [soru('Aşağıdaki sistemlerde gerçekleşen enerji dönüşümlerini sırasıyla yazınız.', 'Hidroelektrik santral', 'Nükleer santral', 'Elektrikli araba (batarya ile giderken)', cev='a) Potansiyel → kinetik → elektrik.  b) Nükleer → ısı → kinetik → elektrik.  c) Kimyasal → elektrik → kinetik (+ ısı).'),
    soru('Güneş, kömür, rüzgâr, doğal gaz, jeotermal, uranyum', 'Bu kaynakları yenilenebilir ve yenilenemez olarak gruplandırınız.', 'Yenilenebilir kaynakların ortak iki avantajını yazınız.', 'Yenilenemez kaynakların bir avantajını ve bir dezavantajını yazınız.', cev='a) Yenilenebilir: güneş, rüzgâr, jeotermal; yenilenemez: kömür, doğal gaz, uranyum.  b) Tükenmez, sera gazı salımı çok azdır (dışa bağımlılığı azaltır).  c) Kesintisiz enerji; tükenir / çevreyi kirletir.'),

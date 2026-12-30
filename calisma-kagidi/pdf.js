@@ -2,7 +2,7 @@ const { chromium } = require('playwright'), fs = require('fs'), D = __dirname + 
 (async () => { const b = await chromium.launch(); let hata = 0;
   await Promise.all(JSON.parse(fs.readFileSync(D + '_is.json')).map(async ([ad, h]) => {
     const s = await b.newPage({ viewport: { width: 794, height: 1123 } }); await s.setContent(h); await s.evaluate(() => document.fonts.ready);
-    await s.evaluate(() => document.querySelectorAll('.cift .an').forEach(a => { const son = () => { const r = a.getBoundingClientRect(), k = [...a.children].reduce((t, e) => t + e.getBoundingClientRect().height, 0); return k < r.height * .93 && [a, ...a.querySelectorAll('.yan,.sol')].every(e => e.scrollWidth <= e.clientWidth + 1) && a.closest('.sayfa').scrollHeight <= a.closest('.sayfa').clientHeight + 1 }; for (let z = 1.16; z >= .84; z -= .02) { a.style.zoom = z; if (son()) break } }));
+    await s.evaluate(() => document.querySelectorAll('.cift .an').forEach(a => { const son = () => { const r = a.getBoundingClientRect(), k = [...a.children].reduce((t, e) => t + e.getBoundingClientRect().height, 0); return k < r.height * .93 && [a, ...a.querySelectorAll('.yan,.sol')].every(e => e.scrollWidth <= e.clientWidth + 1) && a.closest('.sayfa').scrollHeight <= a.closest('.sayfa').clientHeight + 1 }; for (let z = 1.3; z >= .84; z -= .02) { a.style.zoom = z; if (son()) break } }));
     const r = await s.evaluate(() => { const o = []; document.querySelectorAll('.sayfa').forEach((p, i) => {
       const R = p.getBoundingClientRect(), alt = p.querySelector('.alt').getBoundingClientRect();
       if (alt.bottom > R.bottom - 20) o.push(`s${i + 1} dikey taşma ${Math.round(alt.bottom - R.bottom + 30)}px`);
