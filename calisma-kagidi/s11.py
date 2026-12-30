@@ -148,7 +148,7 @@ konu('Düşey eksen: Serbest düşme', 'FİZ.11.1.1 · FİZ.11.1.2',
       + p('Her saniye bir öncekinden **10 m fazla** yol alır:', '5 m → 15 m → 25 m → 35 m   (h, 3h, 5h, 7h)',
           'Toplam yol:  2 s → 20 m,     3 s → 45 m,     4 s → 80 m'), dusme())
   + '<div class="ipucu">' + p('g = 10 m/s² demek, cismin hızı **her saniye 10 m/s artıyor** demek. Her saniye 10 m/s daha hızlı olunca, 1 saniyede **10 m daha fazla** yol alır:')
-  + tablo(['Saniye', 'Hız (başta → sonda)', 'Ortalama hız', 'O saniyedeki yol'], ['1.', '0 → 10 m/s', '5 m/s', '**5 m**'], ['2.', '10 → 20 m/s', '15 m/s', '**15 m**'], ['3.', '20 → 30 m/s', '25 m/s', '**25 m**'], ['4.', '30 → 40 m/s', '35 m/s', '**35 m**']) + '</div>'
+  + tablo(['Saniye', 'Hız (başta → sonda)', 'Ortalama hız', 'O saniyedeki yol'], ['1.', '0 → 10 m/s', '5 m/s', '5 m'], ['2.', '10 → 20 m/s', '15 m/s', '15 m'], ['3.', '20 → 30 m/s', '25 m/s', '25 m'], ['4.', '30 → 40 m/s', '35 m/s', '35 m'], cls='renkli') + '</div>'
   + ipucu('Her sayı **1 saniyedir**.     20 m = 5 + 15  →  **2 tane sayı** var  →  **t = 2 s**     (Metreleri değil, sayıların **adedini** say.)')
   + ornek('45 m yükseklikten bırakılan taş kaç saniyede, hangi hızla yere çarpar?',
       '1. yol:  45 = {1|2}·10·t^2  →  t^2 = 9  →  ==t = 3 s==          2. yol:  5 + 15 + 25 = 45 m  →  3 tane sayı var  →  ==t = 3 s==',
