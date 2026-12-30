@@ -272,20 +272,20 @@ konu('Düzgün çembersel hareket', 'FİZ.11.1.9 · FİZ.11.1.10',
 
 konu('Elektriksel kuvvet (Coulomb yasası)', 'FİZ.11.2.1',
   yan(p('Yükler birbirine **eşit büyüklükte ve zıt yönlü** kuvvet uygular.')
-      + p('Elektriksel kuvvet:  F = k·{q_1·q_2|d^2}     k = 9·10^9 N·m²/C²')
-      + adim('Birimleri çevir:  1 μC = 10^(−6) C,   30 cm = 0,3 m', 'İşareti formüle yazma; **itme mi çekme mi** ona bak.', 'Üç yük varsa kuvvetleri ayrı bul, sonra bileşkeyi al.'), coulomb())
-  + p('**Oranla çözme:** Bir yük 2 katına çıkarsa kuvvet 2 katına çıkar. Uzaklık 2 katına çıkarsa kuvvet {1|4}’üne iner.')
-  + ipucu('Uzaklığın **karesini** almayı unutma!     cm’yi metreye çevir.')
-  + ornek('Aralarında 30 cm olan +2 μC ve +3 μC yükleri birbirine kaç N kuvvet uygular?',
-      'F = 9·10^9·{2·10^(−6) · 3·10^(−6)|(0,3)^2} = {54·10^(−3)|9·10^(−2)} = ==0,6 N==     İşaretler aynı → birbirini **iterler**.'),
-  [soru('+4 μC ve −2 μC yüklü iki küçük küre arasındaki uzaklık 20 cm’dir. (k = 9·10⁹ N·m²/C²)', 'Küreler arasındaki kuvvet itme mi, çekme midir?', 'Kuvvetin büyüklüğü kaç N’dur?', 'Uzaklık 40 cm yapılırsa kuvvet kaç N olur?',
-     cev='a) Çekme.  b) 9·10⁹·8·10⁻¹²/0,04 = 1,8 N.  c) 1,8/4 = 0,45 N.'),
+      + p('Elektriksel kuvvet:  F = k·{q_1·q_2|d^2}     (k: sabit sayı)')
+      + adim('İşaretlere bak: **itme mi, çekme mi**?', 'Yükler kaç katına çıktı?  **Çarp.**', 'Uzaklık kaç katına çıktı?  **Karesine böl.**', 'Üç yük varsa kuvvetleri ayrı bul, sonra bileşkeyi al.'), coulomb())
+  + tablo(['Ne değişti?', 'Kuvvet ne olur?'], ['Bir yük 2 katına çıkarsa', '**2 katına** çıkar'], ['İki yük de 2 katına çıkarsa', '2·2 = **4 katına** çıkar'], ['Uzaklık 2 katına çıkarsa', '2·2 = 4’e bölünür  →  **{1|4}’üne** iner'], ['Uzaklık 3 katına çıkarsa', '3·3 = 9’a bölünür  →  **{1|9}’una** iner'])
+  + ipucu('Yük değişirse **çarp**, uzaklık değişirse **karesine böl**.')
+  + ornek('+q ve +q yükleri d uzaklığından birbirine 10 N kuvvet uyguluyor. Yükler +2q ve +3q yapılırsa kuvvet kaç N olur? Sonra uzaklık 2d yapılırsa kaç N olur?',
+      'Yükler:  2·3 = 6 katına çıktı  →  F = 10·6 = ==60 N==', 'Uzaklık 2 katına çıktı, 2·2 = 4’e böl  →  F = {60|4} = ==15 N==     İşaretler aynı → birbirini **iterler**.'),
+  [soru('+4q ve −2q yüklü iki küçük küre arasındaki uzaklık d iken elektriksel kuvvet 16 N’dur.', 'Küreler arasındaki kuvvet itme mi, çekme midir?', 'Uzaklık 2d yapılırsa kuvvet kaç N olur?', 'Uzaklık d iken −2q yükü −4q yapılırsa kuvvet kaç N olur?',
+     cev='a) Çekme.  b) 16/4 = 4 N.  c) Yük 2 katına çıktı: 16·2 = 32 N.'),
    soru('İki noktasal yük arasındaki elektriksel kuvvetin büyüklüğü 36 N’dur. Aşağıdaki durumlarda kuvvet kaç N olur?', 'Aradaki uzaklık 3 katına çıkarılırsa', 'Yalnız bir yük 2 katına çıkarılırsa', 'Her iki yük ve uzaklık 2 katına çıkarılırsa',
      cev='a) 36/9 = 4 N.  b) 72 N.  c) 2·2/4 = 1 → 36 N (değişmez).'),
    soru('İki yük arasındaki uzaklık değiştirilerek elektriksel kuvvet ölçülüyor:', 'Uzaklık ile kuvvet arasındaki ilişkiyi yazınız.', 'd = 6 m olduğunda kuvvet kaç N olur?', 'Kuvvet-uzaklık grafiğinin nasıl olacağını taslak olarak çiziniz.', sek=tablo(['d (m)', '1', '2', '3'], ['F (N)', '36', '9', '4'], cls='bt'),
      cev='a) Kuvvet uzaklığın karesiyle ters orantılıdır (F·d² = 36).  b) 36/36 = 1 N.  c) Azalan eğri; eksenlere değmez.'),
-   soru('Aynı doğru üzerindeki K, L, M yükleri sabitlenmiştir. (k = 9·10⁹ N·m²/C²)', 'K’nin L’ye uyguladığı kuvveti bulunuz.', 'M’nin L’ye uyguladığı kuvveti bulunuz.', 'L’ye etki eden bileşke kuvvetin büyüklüğü ve yönü nedir?', sek=yukler([(30, '+', 'K: +4 μC'), (190, '+', 'L: +1 μC'), (260, '+', 'M: +1 μC')], 300, uz=[(30, 190, '30 cm'), (190, 260, '10 cm')]),
-     cev='a) 9·10⁹·4·10⁻¹²/0,09 = 0,4 N, sağa.  b) 9·10⁹·10⁻¹²/0,01 = 0,9 N, sola.  c) 0,5 N, sola (K’ye doğru).')], True),
+   soru('Aynı doğru üzerindeki K, L, M yükleri sabitlenmiştir. +q ve +q yükleri d uzaklığından birbirine 10 N kuvvet uygulamaktadır.', 'K’nin L’ye uyguladığı kuvveti bulunuz.', 'M’nin L’ye uyguladığı kuvveti bulunuz.', 'L’ye etki eden bileşke kuvvetin büyüklüğü ve yönü nedir?', sek=yukler([(30, '+', 'K: +4q'), (183, '+', 'L: +q'), (260, '+', 'M: +2q')], 300, uz=[(30, 183, '2d'), (183, 260, 'd')]),
+     cev='a) 10·4/4 = 10 N, sağa.  b) 10·2 = 20 N, sola.  c) 20 − 10 = 10 N, sola (K’ye doğru).')], True),
 
 konu('Elektriksel alan', 'FİZ.11.2.2',
   yan(p('**Birim yüke etki eden kuvvettir**, vektöreldir.')
@@ -293,14 +293,14 @@ konu('Elektriksel alan', 'FİZ.11.2.2',
       + adim('**Yönü bul:** + yükte alan dışarı, − yükte yüke doğrudur.', '**Birden çok yük varsa** alanları ayrı bul. Aynı yönlüyse topla, zıt yönlüyse çıkar.'), alan_cizgi(True))
   + p('Kuvvet, + yüke alanla **aynı yönde**, − yüke **zıt yönde** etki eder. Çizgiler sıklaştıkça alan büyür.')
   + ipucu('“Oraya **+1 yük** koysam ne yöne giderdi?” Alanın yönü odur.', 'Kendine sor:')
-  + ornek('+2 μC yükün 3 m uzağındaki elektriksel alan kaç N/C’dir? Oraya konan 5 μC’luk yüke kaç N kuvvet etki eder?',
-      'E = 9·10^9·{2·10^(−6)|3^2} = ==2000 N/C==          F = q·E = 5·10^(−6)·2000 = 10·10^(−3) = ==0,01 N=='),
-  [soru('+8 μC’luk noktasal bir yükün 2 m uzağında K noktası bulunuyor. (k = 9·10⁹ N·m²/C²)', 'K noktasındaki elektriksel alanın büyüklüğünü bulunuz.', 'Bu alanın yönünü yazınız.', 'K’ye −1 μC’luk yük konursa etki eden kuvvetin büyüklüğü ve yönü ne olur?',
-     cev='a) 9·10⁹·8·10⁻⁶/4 = 18 000 N/C.  b) Yükten dışarı doğru.  c) 0,018 N; +8 μC’luk yüke doğru.'),
+  + ornek('+q yükünün d uzağındaki elektriksel alan 36 N/C’dir. 2d uzağındaki alan kaç N/C’dir? 2d uzağına +2 C’luk yük konursa kaç N kuvvet etki eder?',
+      'Uzaklık 2 katına çıktı, 2·2 = 4’e böl  →  E = {36|4} = ==9 N/C==', 'Kuvvet:  F = q·E = 2·9 = ==18 N==     (Yük + olduğu için alanla **aynı yönde**.)'),
+  [soru('+q noktasal yükünün yakınındaki K noktasında elektriksel alanın büyüklüğü 50 N/C’dir.', 'K noktasındaki elektriksel alanın yönünü yazınız.', 'K’ye +2 C’luk yük konursa etki eden kuvvet kaç N olur?', 'K’ye −2 C’luk yük konursa kuvvetin büyüklüğü ve yönü ne olur?',
+     cev='a) +q yükünden dışarı doğru.  b) F = 2·50 = 100 N.  c) 100 N; alana zıt, +q yüküne doğru.'),
    soru('K ve L yüklerinin çevresindeki elektriksel alan çizgileri şekildeki gibidir.', 'K ve L yüklerinin işaretlerini yazınız.', 'Bir yüke yaklaştıkça alanın büyüklüğü nasıl değişir? Çizgilerle açıklayınız.', 'K’nin alanına konan elektrona hangi yönde kuvvet etki eder?', sek=alan_cizgi(False, False),
      cev='a) K: +, L: −.  b) Artar; çizgiler sıklaşır.  c) Alana zıt yönde, K’ye doğru.'),
    soru('Bir q yükünün d kadar uzağındaki elektriksel alanın büyüklüğü 800 N/C’dir.', 'Aynı yükün 2d uzağındaki alan kaç N/C’dir?', 'Yük 2 katına çıkarılırsa d uzaklığındaki alan kaç N/C olur?', 'Yükün işareti değişirse alanın büyüklüğü ve yönü nasıl değişir?',
      cev='a) 800/4 = 200 N/C.  b) 1600 N/C.  c) Büyüklüğü değişmez, yönü tersine döner.'),
-   soru('+4 μC ve +1 μC yükleri arasında 6 m uzaklık vardır. (k = 9·10⁹ N·m²/C²)', 'Yüklerin tam ortasındaki elektriksel alanın büyüklüğünü bulunuz.', 'Ortadaki alanın yönünü yazınız.', 'Yükler arasında alanın sıfır olduğu nokta K’den kaç metre uzaktadır?', sek=yukler([(36, '+', 'K: +4 μC'), (240, '+', 'L: +1 μC')], 280, uz=[(36, 240, '6 m')]),
-     cev='a) 4000 − 1000 = 3000 N/C.  b) L’ye doğru (sağa).  c) 4/x² = 1/(6 − x)² → x = 4 m.')], True),
+   soru('+4q ve +q yüklerinin tam ortasında P noktası vardır. +q yükünün d uzağında oluşturduğu alan 100 N/C’dir.', 'K’nin ve L’nin P noktasında oluşturduğu alanları ayrı ayrı bulunuz.', 'P noktasındaki bileşke alanın büyüklüğünü ve yönünü bulunuz.', 'K yükü de +q olsaydı P’deki bileşke alan kaç N/C olurdu?', sek=yukler([(36, '+', 'K: +4q'), (240, '+', 'L: +q')], 280, uz=[(36, 138, 'd'), (138, 240, 'd')]).replace('</svg>', '<circle cx="138" cy="30" r="3.5"/><text x="138" y="20" font-size="15" text-anchor="middle">P</text></svg>'),
+     cev='a) K: 400 N/C, sağa; L: 100 N/C, sola.  b) 400 − 100 = 300 N/C, L’ye doğru (sağa).  c) 100 − 100 = 0.')], True),
 ]
