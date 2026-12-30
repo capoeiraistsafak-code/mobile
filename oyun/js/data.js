@@ -76,8 +76,10 @@ export const MATS = [
   { n:'Zincir', c:0x7c8288, m:.85, r:.5 }, { n:'Çelik', c:0xaab0b8, m:1, r:.32 }, { n:'Elf gümüşü', c:0xc4d8d4, m:1, r:.2 },
   { n:'Ejder pulu', c:0x7a2420, m:.55, r:.35 }, { n:'Şeytan demiri', c:0x2c2430, m:.95, r:.28 },
 ];
-export const SLOTS = { head:'Miğfer', body:'Zırh', hands:'Eldiven', feet:'Çizme', weapon:'Silah', bow:'Yay', shield:'Kalkan' };
+export const SLOTS = { head:'Miğfer', omuz:'Omuz', body:'Zırh', hands:'Eldiven', feet:'Çizme', weapon:'Silah', bow:'Yay', shield:'Kalkan' };
 export const WEAPONS = { sword:['kılıç',1,1,2.3], axe:['balta',1.3,1.25,2.2], spear:['mızrak',1.1,1.1,3.1], club:['topuz',1.45,1.4,2.2], claw:['pençe',.9,.8,1.9] };
+// Omuz kutusuna giren pelerinin adı ve rengi, eşya seviyesine göre
+export const PELERIN = [['Keten',0x6a5a44],['Yün',0x3c3a3a],['Avcı',0x2c4024],['Kadife',0x5e1218],['Soylu',0x1a2a50],['Elf ipeği',0x8fa89e],['Ejder işlemeli',0x7a2614],['Gece',0x19161f]];
 export const QUAL = ['','Sağlam','Usta işi','Efsanevi'];
 
 // x,y: -1..1 dünya konumu. En yakın bölge merkezi (gürültüyle kaydırılmış) araziyi belirler.
@@ -134,4 +136,4 @@ export const KIT={
 };
 export const RES={ odun:'Odun', tas:'Taş', demir:'Demir', altin:'Altın' };
 export const BASE_CITIES=CITIES.length;
-export const SURUM = '1.4.0'; // masaustu/package.json ile aynı
+export const SURUM = '1.4.1'; // masaustu/package.json ile aynı
