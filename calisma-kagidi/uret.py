@@ -32,7 +32,7 @@ sub,sup{font-size:.68em;line-height:0}
 .miniler{display:flex;justify-content:space-around;gap:8px;white-space:normal}.mini{text-align:center;line-height:1.1;max-width:215px}.mini .sek{display:block;margin:0 auto 2px}.mini span{display:block}.siy{gap:0;font-weight:700}
 .zincir{display:flex;justify-content:center;align-items:center;gap:12px;white-space:normal}.zincir span{border:2px solid #D0262A;color:#D0262A;border-radius:9px;padding:2px 14px}.zincir i{font-style:normal;line-height:1.05;text-align:center}
 .uc{display:grid;grid-template-columns:92px 134px 76px 134px 76px 134px;justify-content:center;align-items:center;gap:2px 0;white-space:normal}.uc span{border:2px solid #D0262A;color:#D0262A;border-radius:9px;padding:2px 0;text-align:center;white-space:nowrap;font-size:.9em}.uc .sek{margin-left:-4px}.uc i{font-style:normal;line-height:1.05;text-align:center}.uc b{color:#D0262A}
-.an table.renkli th{color:#1D3FB8}.an table.renkli tr>*:first-child{color:#0B7A3B;font-weight:700}.an table.renkli tr>*:last-child{color:#8A1FA8;font-weight:700}
+.an table.renkli th{color:#1D3FB8}.an table.renkli tr>*:first-child{color:#0B7A3B;font-weight:700}.an table.renkli tr>*:last-child{color:#D0262A;font-weight:700}
 .ipucu{background:#FFF6CF;border-radius:9px;padding:3px 12px;margin:4px 0}.ipucu>b{color:#D0262A}
 table{border-collapse:collapse;margin:5px auto;white-space:normal}.an table{width:100%}.an th,.an td{border:1.5px solid #7f93d6;padding:2px 8px;text-align:left}.an th{color:#D0262A;font-weight:700}.an table.dar{width:auto}.an table.dar td,.an table.dar th{text-align:center;padding:1px 16px}
 .sb{font:700 13px "Liberation Serif";text-align:center;border-top:2px solid #151515;border-bottom:1px solid #151515;padding:2px;margin-top:5px}
