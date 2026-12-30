@@ -145,8 +145,9 @@ konu('Düşey eksen: Serbest düşme', 'FİZ.11.1.1 · FİZ.11.1.2',
         'Hız her saniye 10 m/s artar:  v = g·t')
       + alt('1. yol: Formül') + p('Yükseklik:  h = {1|2}·g·t^2     Süre bilinmiyorsa:  v^2 = 2·g·h')
       + alt('2. yol: h, 3h, 5h kuralı (formülsüz!)')
-      + p('**g = 10 m/s²** olduğu için her saniye bir öncekinden **10 m fazla** yol alır:', '1. saniyede:  5 m  (h)', '2. saniyede:  5 **+ 10** = 15 m  (3h)', '3. saniyede:  15 **+ 10** = 25 m  (5h)', '4. saniyede:  25 **+ 10** = 35 m  (7h)',
+      + p('Her saniye bir öncekinden **10 m fazla** yol alır:', '1. saniyede:  5 m  (h)', '2. saniyede:  5 **+ 10** = 15 m  (3h)', '3. saniyede:  15 **+ 10** = 25 m  (5h)', '4. saniyede:  25 **+ 10** = 35 m  (7h)',
           'Toplam yol:  2 s → 20 m,     3 s → 45 m,     4 s → 80 m'), dusme())
+  + ipucu('Sebebi **yer çekimi ivmesidir**.  g = 10 m/s²  →  hız her saniye **10 m/s** artar  →  cisim her saniye **10 m fazla** yol alır.', 'Neden + 10?')
   + ipucu('Her sayı **1 saniyedir**.     20 m = 5 + 15  →  **2 tane sayı** var  →  **t = 2 s**     (Metreleri değil, sayıların **adedini** say.)')
   + ornek('45 m yükseklikten bırakılan taş kaç saniyede, hangi hızla yere çarpar?',
       '1. yol:  45 = {1|2}·10·t^2  →  t^2 = 9  →  ==t = 3 s==          2. yol:  5 + 15 + 25 = 45 m  →  3 tane sayı var  →  ==t = 3 s==',
