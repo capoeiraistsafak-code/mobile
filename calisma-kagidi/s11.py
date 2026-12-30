@@ -67,10 +67,10 @@ def surt_graf(el, a, b, ek=()):
         notlar=ek, xm=a*2.1, ym=a*1.25)
 
 def yuzeyler():
-    c = C(310, 84); c.zemin(4, 306, 66)
+    c = C(310, 96); c.zemin(4, 306, 66)
     c.kutu(12, 42, 72, 24, 'm'); c.kutu(128, 14, 26, 52, 'm'); c.kutu(206, 42, 72, 24, 'm'); c.kutu(220, 18, 44, 24, 'm')
     for x, y, i in ((84, 54, 'I'), (154, 40, 'II'), (278, 54, 'III')): c.ok(x, y, x+24, y, t=7)
-    c.t(48, 82, 'I'); c.t(141, 82, 'II'); c.t(242, 82, 'III'); return c.out()
+    c.t(48, 91, 'I', k=True); c.t(141, 91, 'II', k=True); c.t(242, 91, 'III', k=True); return c.out()
 
 def limit():
     c = C(385, 175, True)

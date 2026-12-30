@@ -60,9 +60,9 @@ class C:
     def out(s):
         return f'<svg class="sek" width="{s.w}" height="{s.h}" viewBox="0 0 {s.w} {s.h}">{"".join(s.e)}</svg>'
 
-def grafik(w, h, xad, yad, pts=(), xt=(), yt=(), xm=None, ym=None, yn=0, el=False, alan=(), kes=True, cizgiler=None, notlar=(), ek=None):
+def grafik(w, h, xad, yad, pts=(), xt=(), yt=(), xm=None, ym=None, yn=0, el=False, alan=(), kes=True, cizgiler=None, notlar=(), ek=None, dar=False):
     """pts: kırık çizgi; xt/yt: eksen işaretleri; yn: eksi taraf (pozitif sayı); alan: dolgulu çokgenler"""
-    c = C(w, h, el); L, R, T, B = 36, 52, 20, 20
+    c = C(w, h, el); L, R, T, B = (20, 24, 20, 20) if dar else (36, 52, 20, 20)
     cizgiler = cizgiler or [pts]
     hep = [p for z in cizgiler for p in z]
     xm = xm or max([p[0] for p in hep]+list(xt)); ym = ym or max([p[1] for p in hep]+list(yt))

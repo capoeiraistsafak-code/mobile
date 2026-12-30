@@ -38,7 +38,7 @@ def sarkac():
     c.yay(cx, cy, L, 212, 328, GRI); c.line(54, 59, 54, 104, w=1, d='3 3'); c.line(44, 104, 126, 104, w=1, d='3 3'); c.t(48, 90, '1,8 m', b=14, a='end'); return c.out()
 
 def uclu():
-    return '<div class="miniler siy">' + ''.join(f'<div class="mini">{G(98, 96, "t", "x", e, xm=4, ym=4, kes=False)}<span>{n}</span></div>' for n, e in (('I', E_(lambda t: .9*t)), ('II', E_(lambda t: .22*t*t)), ('III', E_(lambda t: 1.8*t-.23*t*t)))) + '</div>'
+    return '<div class="miniler siy">' + ''.join(f'<div class="mini">{G(112, 116, "t", "x", e, xm=4, ym=4, kes=False, dar=True)}<span>{n}</span></div>' for n, e in (('I', E_(lambda t: .9*t)), ('II', E_(lambda t: .22*t*t)), ('III', E_(lambda t: 1.8*t-.23*t*t)))) + '</div>'
 
 KONULAR = [
 konu('Konum-zaman grafiği ve sabit hızlı hareket', 'FİZ.10.1.1',
