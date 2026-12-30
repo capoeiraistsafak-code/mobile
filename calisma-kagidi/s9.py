@@ -52,7 +52,7 @@ def turler():
 
 KONULAR = [
 konu('Temel ve türetilmiş nicelikler, skaler ve vektörel nicelikler', 'FİZ.9.2.1 · FİZ.9.2.2',
-  p('**Temel nicelik:** Tek başına ifade edilir, başka niceliklerden türetilmez. 7 tanedir.  Kodlama: **KISA MUZ**')
+  p('**Temel nicelik:** Tek başına ifade edilir, başka niceliklerden türetilmez. 7 tanedir.  Kodlama: **KISAMUZ**')
   + tablo(['**K**ütle', '**I**şık şiddeti', '**S**ıcaklık', '**A**kım', '**M**adde mik.', '**U**zunluk', '**Z**aman'], ['kilogram (kg)', 'kandela (cd)', 'kelvin (K)', 'amper (A)', 'mol (mol)', 'metre (m)', 'saniye (s)'], cls='kucuk')
   + p('**Türetilmiş nicelik:** Temel niceliklerden elde edilir. Sürat = {uzunluk|zaman} → m/s     Kuvvet = kütle·ivme → kg·m/s² = newton (N)')
   + yan(p('**Skaler nicelik:** Sayı ve birim yeter. (kütle, zaman, sıcaklık, sürat, alınan yol, enerji)', '**Vektörel nicelik:** Sayı ve birimin yanında **yön** de gerekir. (kuvvet, hız, ivme, yer değiştirme)', 'Kendine sor: **“Ne yöne?” sorusu anlamlı mı?** Anlamlıysa vektöreldir.'), vek_ogeler())
