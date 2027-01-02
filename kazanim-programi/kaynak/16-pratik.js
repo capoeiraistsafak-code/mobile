@@ -62,7 +62,7 @@ function hizliKomutlar() {
   const tab = (ad, t, alt = 'Rehberlik') => ({ tur: 'Sayfa', ad, alt, git: () => sekmeAc(t) });
   const mod = (ad, m, alt, once) => ({ tur: 'Sayfa', ad, alt, git: () => { if (once) once(); modulAc(m); } });
   return [
-    tab('Ana Sayfa', 'panel'), tab('Öğrenciler', 'ogrenci'), tab('Kazanımlar', 'kazanim'), tab('Sınavlar', 'sinav'), tab('Sonuç Girişi', 'sonuc'),
+    tab('Ana Sayfa', 'panel'), tab('Öğrenciler', 'ogrenci'), tab('Sınavlar', 'sinav'), tab('Sonuç Girişi', 'sonuc'), tab('Kazanımlar', 'kazanim'),
     tab('Öğrenci Analizi', 'analiz'), tab('Sınıf Analizi', 'sinifanaliz'), tab('Eşleştirme', 'eslestirme'), tab('Etüt', 'etut'),
     mod('Öğrenci Gelişim Analizi', 'analiz', 'Deneme grafikleri'), mod('Personel Performans Analizi', 'personel', 'PMS'),
     mod('Destek kayıtları', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'destek'; }), mod('Aday kayıt hunisi', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'aday'; }),

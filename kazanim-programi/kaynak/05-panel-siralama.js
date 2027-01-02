@@ -272,7 +272,7 @@ function cizPanel() {
 // ---------------------------------------------------------------------------
 // ÖĞRENCİLER
 // ---------------------------------------------------------------------------
-const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', esrEslesen: true, esrEslesmeyen: true, esrSinif: '', esrDers: '', esrSira: 'ders', esrAyri: false, inDers: '', inSinif: '', oaDers: '', saDers: '' };
+const filtre = { anGor: 'konu', anBirim: 'konu', anDurum: '', anSoru: 'DYB', saGor: 'konu', saBirim: 'konu', saDurum: '', saSoru: 'DYB', kzGor: '', kbBirim: 'konu', kbSinav: 'son:0', kbSinif: '', kbDers: '', kbDurum: '', kbSoru: 'DYB', kbSira: 'zor', kbAra: '', kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', esrEslesen: true, esrEslesmeyen: true, esrSinif: '', esrDers: '', esrSira: 'ders', esrAyri: false, inDers: '', inSinif: '', oaDers: '', saDers: '' };
 
 // ---------------------------------------------------------------------------
 // ÇOK AŞAMALI SIRALAMA (1, 2 ya da 3 ölçüt): "önce sınıfa göre, sonra adına göre" gibi.

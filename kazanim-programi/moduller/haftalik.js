@@ -161,6 +161,15 @@ const HaftalikModul = {
     el.innerHTML = `<span class="seg" role="group" aria-label="Haftalık dağıtım"><button type="button" id="hfGelisim" class="${a.gelisim ? 'active' : ''}" aria-pressed="${a.gelisim}" title="Açıkken her sınav, o sınavın haftasından önceki haftalarda işlenen konulara göre değerlendirilir (Ayarlar → ${esc(this.ad)}).">Haftalık${a.gelisim ? ' ✓' : ''}</button></span>`;
     el.onclick = e => { if (!e.target.closest('#hfGelisim')) return; a.gelisim = !a.gelisim; kaydet(); cizAnalizModul(); };
   },
+  /** Öğrenci Analizi, Sınıf Analizi ve Kazanımlar sayfalarındaki "Haftalık" tuşu. Yalnız işlenmiş / işlenmemiş seçilince etkilidir. */
+  analizAracCiz(el, onek, yenile) {
+    const a = this.ayar(); if (!a.acik) return;
+    el.innerHTML = `<span class="seg"><button type="button" class="${a.gelisim ? 'active' : ''}" aria-pressed="${a.gelisim}" title="Açıkken bir konu, sınavın haftasından önce işlendiyse işlenmiş sayılır. Kapalıyken bugüne kadar işlenen bütün konular sayılır.">Haftalık${a.gelisim ? ' ✓' : ''}</button></span>`;
+    el.onclick = e => {
+      if (!e.target.closest('button')) return; a.gelisim = !a.gelisim; kaydet(); yenile();
+      if (islenmeSecimi(onek) === 'tum') toast('Haftalık seçimi, “İşlenmiş konular” ya da “İşlenmemiş konular” seçilince listeyi değiştirir.');
+    };
+  },
   /** Grafiğin altındaki küçük not. */
   gelisimNot() {
     const a = this.ayar();

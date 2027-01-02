@@ -6,6 +6,8 @@
 | `sistem/` | Nesne çekirdeği ve analiz sistemleri (soyut sınıflar, grafikler, sorular, anketler) |
 | `moduller/` | Çıkarılabilir modüller. Dosyayı silmek yeterlidir (`haftalik.js`; `milenyum.js` + `milenyum.css` + `milenyum-yazi.css`; `giris-efekti.js` = şifreden sonra oynayan Giriş Efekti; `efekt-galerisi.js` = Ayarlar'daki "Efektlere bak" penceresi, `milenyum.js` ile birlikte silinir) |
 | `kaynak/22-yks-puan.js` | Tahmini sınav puanı (TYT, AYT, LGS): ÖSYM ve MEB ortalama, standart sapma, ağırlık ve puan dağılımı tablosu. Yeni yılda yalnız baştaki `YKS` tablosu güncellenir |
+| `kaynak/25-kazanim-konu.js` | Kazanım cümlesinden konu adı tablosu (TYT, AYT, LGS). |
+| `kaynak/24-konu-basari.js` | Konu başarısı: Öğrenci Analizi'nde öğrenciye, Sınıf Analizi'nde sınıfa, Kazanımlar'da konuya ya da kazanıma göre; üç sayfanın ortak menüsü. |
 | `kaynak/23-karne-duzen.js` | Karneyi test test düzene koyar: TYT ve AYT'yi ayırır, B kitapçığını A sırasına çevirir, konuları sorulara bağlar, eski birleşik kayıtları ikiye böler |
 | `moduller/nebula.js`, `nebula.css` | Nebula arayüzü (çıkarılabilir). Büyük dosyaları `vendor/three.min.js` ve `vendor/nebula-veri.js` yalnız Nebula seçilince yüklenir |
 | `ortak/` | Başka programlara verilen efekt dosyası ve tarifi (`milenyum-efekt.js`, `OKU.md`); bu program kullanmaz |

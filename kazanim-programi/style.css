@@ -1908,3 +1908,19 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .yks-toplam td { font-weight: 700; }
 .karne-tur { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
 .karne-tur select { width: auto; max-width: 230px; }
+
+/* --- Çözemediği sorular ve konuya göre öğrenci başarısı (24-konu-basari.js) --- */
+.kb-satir { border-bottom: 1px solid var(--line); }
+.kb-satir > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 11px 4px; cursor: pointer; list-style: none; }
+.kb-satir > summary::-webkit-details-marker { display: none; }
+.kb-satir > summary::before { content: "▸"; color: var(--primary); font-weight: 800; }
+.kb-satir[open] > summary::before { content: "▾"; }
+.kb-satir > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.kb-ad { flex: 1 1 260px; min-width: 0; } .kb-ad .small { display: block; } .kb-oran { flex: 0 0 150px; } .kb-sayi { flex: 0 1 auto; }
+.kb-ic { padding: 0 4px 14px 22px; }
+.kb-gruplar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 22px; margin: 10px 0; }
+.kb-gruplar ol { margin: 8px 0 0; padding-left: 26px; } .kb-gruplar li { padding: 3px 0; }
+.kb-bas { display: flex; align-items: center; gap: 8px; margin: 20px 0 4px; }
+.kb-ad .kz-meta { display: block; } .kb-siniflar { margin: 8px 0; line-height: 2; }
+.kb-sinav > summary { font-size: 16px; } .soru-tikler { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
+.menu-kart > .sinav-tur { display: flex; }

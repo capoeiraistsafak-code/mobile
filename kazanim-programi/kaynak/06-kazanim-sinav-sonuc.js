@@ -6,6 +6,7 @@
 // KAZANIMLAR
 // ---------------------------------------------------------------------------
 function cizKazanim() {
+  cizKonuBasari(); if (kzGorunum() === 'basari') return;   // "Öğrenci başarısı" görünümü: 24-konu-basari.js
   const dersler = [...new Set(S.kazanimlar.map(k => k.ders))].sort(cmpTr);
   $('#kzDers').innerHTML = opt('', 'Tüm dersler') + dersler.map(d => opt(d, d, filtre.kzDers === d)).join('');
   const seviyeler = [...new Set(S.kazanimlar.map(k => k.seviye).filter(Boolean))].sort(cmpTr);

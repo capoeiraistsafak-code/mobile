@@ -294,8 +294,8 @@ function olaylar() {
     const o = ogrenciBul(an.dataset.ogrAnaliz);
     filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id;
     const sinavId = aktifSekme === 'sonuc' ? filtre.snSinav : aktifSekme === 'sinifanaliz' ? filtre.saSinav : '';
-    const saIdler = aktifSekme === 'sinifanaliz' ? sinifAnalizSinavlari().map(s => s.id) : aktifSekme === 'etut' ? etutSinavlari().map(s => s.id) : null;
-    const secim = aktifSekme === 'etut' ? etutF().sinav : filtre.saSinav;
+    const saIdler = aktifSekme === 'sinifanaliz' ? sinifAnalizSinavlari().map(s => s.id) : aktifSekme === 'etut' ? etutSinavlari().map(s => s.id) : aktifSekme === 'kazanim' ? sinifAnalizSinavlari(filtre.kbSinav, filtre.kbSinif).map(s => s.id) : null;
+    const secim = aktifSekme === 'etut' ? etutF().sinav : aktifSekme === 'kazanim' ? filtre.kbSinav : filtre.saSinav;
     if (saIdler) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set(saIdler.filter(id => S.sonuclar[id]?.[o.id])), kazanimlar: null, konular: null, elle: !/^son:/.test(secim) });
     else if (sinavId) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set([sinavId]), kazanimlar: null, konular: null, elle: true });
     sekmeAc('analiz');
@@ -473,22 +473,26 @@ function olaylar() {
     }
   });
 
+  konuBasariOlaylari();
+
   // Analiz
   $('#anSinif').onchange = e => { filtre.anSinif = e.target.value; filtre.anOgrenci = ''; cizAnaliz(); };
   $('#anOgrenci').onchange = e => { filtre.anOgrenci = e.target.value; cizAnaliz(); };
   $('#oaDers').onchange = e => { filtre.oaDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
   islenmeSegBagla('an', () => { analizSecim.konular = null; cizAnaliz(); });
+  $('#anSinavSayi').onchange = e => {
+    const v = e.target.value, y = window.scrollY;
+    // "Elle seçtiğim sınavlar": işaretli sınavlar aynen kalır, istenenler listeden işaretlenir
+    if (v === 'elle') analizSecim.elle = true;
+    else if (v.startsWith('s:')) Object.assign(analizSecim, { sinavlar: new Set([v.slice(2)]), kazanimlar: null, konular: null, elle: true });
+    else { S.ayarlar.analizSinavSayisi = parseInt(v, 10); kaydet(); Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null, elle: false }); }
+    cizAnaliz(); window.scrollTo(0, y);
+  };
   $('#analizAlan').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.anSinav) {
       t.checked ? analizSecim.sinavlar.add(t.dataset.anSinav) : analizSecim.sinavlar.delete(t.dataset.anSinav);
       analizSecim.kazanimlar = null; analizSecim.konular = null; analizSecim.elle = true; cizAnaliz();
-    } else if (t.id === 'anSinavSayi') {
-      // "Elle seçtiğim sınavlar": işaretli sınavlar aynen kalır, sen aşağıdan istediğini işaretlersin
-      if (t.value === 'elle') { analizSecim.elle = true; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); return; }
-      S.ayarlar.analizSinavSayisi = parseInt(t.value, 10); kaydet();
-      Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null, elle: false });
-      const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y);
     } else if (t.dataset.anDers) {
       anDersAyarla(t.closest('.an-ders'), t.checked);
     } else if (t.dataset.anKonu) {
@@ -571,7 +575,6 @@ function olaylar() {
   $('#saSinif').onchange = e => { filtre.saSinif = e.target.value; cizSinifAnaliz(); };
   $('#saDers').onchange = e => { filtre.saDers = e.target.value; cizSinifAnaliz(); };
   islenmeSegBagla('sa', cizSinifAnaliz);
-  $('#sinifAnalizAlan').addEventListener('click', e => { if (e.target.id === 'btnSinifExcel') sinifAnalizExcel(); });
   $('#btnDersKaydet').onclick = () => {
     S.dersler = [...new Set($('#dersListesi').value.split(',').map(x => x.trim()).filter(Boolean))];
     kaydet(); toast('Ders listesi kaydedildi.');

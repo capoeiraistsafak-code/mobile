@@ -212,7 +212,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
     S.konular.forEach(t => { const d = norm(t.ders); if (!dersHavuz.m.has(d)) dersHavuz.m.set(d, []); dersHavuz.m.get(d).push(t); });
   }
   let havuz = dersHavuz.m.get(norm(ders)) || [];
-  if (!havuz.length) return null;
+  if (!havuz.length) return kuralKonusuBul(svSet, seviye, ders, metinler, d => dersHavuz.m.get(norm(d)) || []);
   // Konu havuzunu belirli seviyelerle sınırla (ör. TYT/AYT sınavları yalnız TYT/AYT konularına eşleşir)
   if (svSet) { havuz = havuz.filter(t => svSet.has(String(t.seviye))); if (!havuz.length) return null; }
   const ayniTur = havuz.filter(t => !!t.ornek === !!ornek);
@@ -222,6 +222,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
     const t = havuz.find(t => (t.kodlar || []).some(x => kodNorm(x) === kn));
     if (t) return t;
   }
+  const kural = kuralKonusuBul(svSet, seviye, ders, metinler, d => d === ders ? havuz : dersHavuz.m.get(norm(d)) || []); if (kural) return kural;
   const ayniSeviye = havuz.filter(t => String(t.seviye) === String(seviye));
   const mh = metinler.filter(([m]) => m).map(([m, w]) => ({ w, n: normH(m), k: kelimeKokleri(m), p: ' ' + kelimeAyir(m) + ' ' }));
   const ara = l => {
@@ -245,7 +246,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
 // Kazanımlar ya da konu listeleri değişince (özetleri farklılaşınca) yeniden hesaplanır.
 const esle = { surum: -1, imza: '', harita: null, konuId: null, konuAnahtar: null, soruKonu: new Map() };
 function eslesmeImzasi() {
-  return metinOzeti(S.kazanimlar.map(k => `${k.id}|${k.kod}|${k.ders}|${k.seviye}|${k.konu}|${k.unite}|${k.metin}|${k.ornek ? 1 : 0}`)) + '-'
+  return KAZANIM_KONU_SURUM + '-' + metinOzeti(S.kazanimlar.map(k => `${k.id}|${k.kod}|${k.ders}|${k.seviye}|${k.konu}|${k.unite}|${k.metin}|${k.ornek ? 1 : 0}`)) + '-'
     + metinOzeti(S.konular.map(t => `${t.id}|${t.ders}|${t.seviye}|${t.unite}|${t.ad}|${(t.kodlar || []).join(' ')}|${(t.anahtar || []).join(',')}|${t.ornek ? 1 : 0}`));
 }
 /** Önbelleği tazeler (veri değiştiyse imzaya bakar; aynıysa kayıtlı eşleştirme kullanılır). */

@@ -32,7 +32,6 @@ function soruKonu(q) {
   const k = kazanimBul(q.kazanimId);
   return (q.konu || k?.konu || k?.unite || '').trim() || KONU_YOK;
 }
-const konuAnahtar = (ders, konu) => ders + '|' + konu;
 /** Başarı yüzdesine göre durum ve önerilen soru sayısı. */
 // GÖREV KUTUSU: her başarı düzeyi için hangi görevler verilir (öneri, ödev ve çalışma planı buna göre yazılır)
 const GOREV_TURLERI = [
@@ -97,15 +96,16 @@ function gorevKutusuOku(alan, onek) {
   });
   return g;
 }
-/** Öğrencinin seçili sınavlardaki konu bazlı sonucu. */
-function konuAnalizi(ogrId, sinavIdler) {
-  const harita = new Map();
+/** Öğrencinin seçili sınavlardaki konu bazlı sonucu. islenmeOnek ('an'): sayfanın işlenmiş / işlenmemiş konu seçimi uygulanır. */
+function konuAnalizi(ogrId, sinavIdler, islenmeOnek) {
+  const harita = new Map(), sev = sinifBul(ogrenciBul(ogrId)?.sinifId)?.seviye, a = S.ayarlar;
   for (const sid of sinavIdler) {
     const s = sinavBul(sid);
     const r = S.sonuclar[sid]?.[ogrId];
     if (!s || !r) continue;
     for (const q of s.sorular) {
-      const ders = soruDers(q), konu = soruKonu(q), key = konuAnahtar(ders, konu);
+      if (islenmeOnek && !islenmeFiltresi(soruKonuIslendiMi(s, q), a[islenmeOnek + 'Islenen'], a[islenmeOnek + 'Islenmemis'])) continue;
+      const ders = soruDers(q), konu = soruKonuBilgisi(s, q, sev)?.ad || KONU_YOK, key = konuBasariAnahtari(ders, konu);
       if (!harita.has(key)) harita.set(key, { key, ders, konu, toplam: 0, d: 0, y: 0, b: 0, sorular: [] });
       const e = harita.get(key);
       const durum = r[q.no] || 'D';
@@ -198,12 +198,14 @@ function cizAnaliz() {
   const oaDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.oaDers, oaDersler)) filtre.oaDers = '';
   $('#oaDers').innerHTML = dersSecimOpt(oaDersler, filtre.oaDers);
-  islenmeSegGuncelle('an');
+  const tekSinav = analizSecim.elle && analizSecim.sinavlar.size === 1 ? 's:' + [...analizSecim.sinavlar][0] : '';
+  $('#anSinavSayi').innerHTML = opt('elle', 'Elle seçtiğim sınavlar', analizSecim.elle && !tekSinav) + `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt(n, ad, !analizSecim.elle && n === sn)).join('')}</optgroup>`
+    + (girilmis.length ? `<optgroup label="Tek bir sınava göre">${girilmis.map(s => opt('s:' + s.id, `${s.ad} (${tarihTr(s.tarih)})`, tekSinav === 's:' + s.id)).join('')}</optgroup>` : '');
+  ortakMenuCiz('an', cizAnaliz);
   const eksikHepsi = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
-  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers)), kazanimsiz = eksikHepsi.kazanimsiz;
+  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers));
   if (!analizSecim.kazanimlar) analizSecim.kazanimlar = new Set(liste.map(e => e.k.id));
-  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.oaDers))
-    .filter(k => islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis));
+  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar], 'an').filter(k => dersSecimUyar(k.ders, filtre.oaDers) && k.toplam);
   if (!analizSecim.konular) analizSecim.konular = new Set(konular.filter(k => k.durum.kod !== 'iyi').map(k => k.key));
   const sayac = { eksik: 0, orta: 0, iyi: 0 };
   konular.forEach(k => { sayac[k.durum.kod]++; });
@@ -216,13 +218,22 @@ function cizAnaliz() {
   const dersGrup = {};
   liste.forEach(e => { (dersGrup[e.k.ders] = dersGrup[e.k.ders] || []).push(e); });
 
+  const kazanimHtml = liste.length ? `
+    ${liste.length ? analizHepsi('kz') : ''}
+    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
+      <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
+        <span class="kz-body"><span class="kz-kod">${esc(e.k.kod || '')}</span> ${esc(e.k.metin)}
+          <div class="kz-meta">${[e.k.seviye && seviyeAdi(e.k.seviye), e.k.unite, e.k.konu].filter(Boolean).map(esc).join(' · ')}</div>
+          <div class="kz-meta">${e.yanlis ? `<span class="chip red">${e.yanlis} yanlış</span> ` : ''}${e.bos ? `<span class="chip orange">${e.bos} boş</span> ` : ''}
+          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('') + '</div>').join('')}
+    ${liste.length ? `<div class="toolbar"><button class="btn primary" id="btnPlanHazirla">Seçili kazanımlarla ödev / çalışma planı hazırla</button>
+      ${ARTIFACT ? '' : '<button class="btn" id="btnKzListeYazdir">Kazanım listesini yazdır</button>'}</div>` : ''}
+` : '';
   $('#analizAlan').innerHTML = `
   <div class="card">
     <h2>${esc(adSoyad(o))} <span class="muted small">${esc(o.no)} · ${esc(sinifAdi(sinifBul(o.sinifId)))}</span></h2>
     <h3>Sınavlar</h3>
     ${girilmis.length ? `<div class="sinav-sayi">
-      <label for="anSinavSayi">Analizi şu sınavlara göre yap:</label>
-      <select id="anSinavSayi">${opt('elle', 'Elle seçtiğim sınavlar', analizSecim.elle)}${SINAV_SAYILARI.map(([n, ad]) => opt(n, ad, !analizSecim.elle && n === sn)).join('')}</select>
       <span class="muted small">Öğrencinin ${girilmis.length} sınavı var; ${secSay} sınava göre rapor hazırlanıyor.${!analizSecim.elle && sn > girilmis.length ? ' (Daha az sınavı olduğu için hepsi alındı.)' : ''}${analizSecim.elle ? ' Aşağıdan istediğin sınavları işaretle.' : ''}</span>
     </div>` : ''}
     ${girilmis.length > 1 ? analizHepsi('sinav') : ''}
@@ -235,6 +246,7 @@ function cizAnaliz() {
     }).join('') : '<p class="muted">Bu öğrenci için girilmiş sınav sonucu yok. “Sonuç Girişi” sekmesinden girin.</p>'}
   </div>
 
+  ${girilmis.length ? ogrenciKonuKarti(o, girilmis.filter(s => analizSecim.sinavlar.has(s.id))) : ''}
   ${yksOgrenciKart(o, girilmis.filter(s => analizSecim.sinavlar.has(s.id)))}
   ${konular.length ? `<div class="card">
     <h2>Soru çözme önerisi</h2>
@@ -251,8 +263,8 @@ function cizAnaliz() {
     : '<p><span class="chip green">Bütün konularda başarılı</span> Bu sınavlarda eksik konu görünmüyor.</p>'}
   </div>
 
-  <div class="card">
-    <h2>Konu analizi <span class="muted small">(${konular.length} konu)</span></h2>
+  <details class="card kart-katlanir">
+    <summary class="kart-ozet"><h2>Konu seçerek ödev planı hazırla <span class="muted small">(${konular.length} konu)</span></h2></summary>
     <div class="toolbar"><span class="chip red">${sayac.eksik} eksik</span><span class="chip orange">${sayac.orta} geliştirilmeli</span><span class="chip green">${sayac.iyi} iyi</span>
       <span class="muted small">Eksik: başarı %${S.ayarlar.esikEksik}'in altında · İyi: %${S.ayarlar.esikIyi} ve üstü</span></div>
     ${analizHepsi('konu')}
@@ -271,23 +283,9 @@ function cizAnaliz() {
     }).join('')}
     ${konular.some(k => k.konu === KONU_YOK) ? `<p class="small"><span class="chip orange">Bazı soruların konusu yok</span> “Sınavlar” sekmesinden konu veya kazanım atayın.</p>` : ''}
     <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="btnKonuPlan">İşaretli konularla ödev / çalışma planı hazırla</button></div>
-  </div>` : ''}
+  </details>` : ''}
 
-  <div class="card">
-    <h2>Çözemediği sorulara göre kazanımlar <span class="muted small">(${liste.length})</span></h2>
-    ${liste.length ? analizHepsi('kz') : ''}
-    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
-      <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
-        <span class="kz-body"><span class="kz-kod">${esc(e.k.kod || '')}</span> ${esc(e.k.metin)}
-          <div class="kz-meta">${[e.k.seviye && seviyeAdi(e.k.seviye), e.k.unite, e.k.konu].filter(Boolean).map(esc).join(' · ')}</div>
-          <div class="kz-meta">${e.yanlis ? `<span class="chip red">${e.yanlis} yanlış</span> ` : ''}${e.bos ? `<span class="chip orange">${e.bos} boş</span> ` : ''}
-          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('') + '</div>').join('')}
-    ${!liste.length && girilmis.length ? '<p class="muted">Seçili sınavlarda kazanımı belirli yanlış/boş soru yok.</p>' : ''}
-    ${kazanimsiz.length ? `<p class="small"><span class="chip orange">${kazanimsiz.length} yanlış/boş soruya kazanım atanmamış</span>
-      (${kazanimsiz.slice(0, 12).map(x => `${esc(x.sinav.ad)} #${esc(x.q.no)}`).join(', ')}${kazanimsiz.length > 12 ? '…' : ''}). “Sınavlar” sekmesinden kazanım atayın.</p>` : ''}
-    ${liste.length ? `<div class="toolbar"><button class="btn primary" id="btnPlanHazirla">Seçili kazanımlarla ödev / çalışma planı hazırla</button>
-      ${ARTIFACT ? '' : '<button class="btn" id="btnKzListeYazdir">Kazanım listesini yazdır</button>'}</div>` : ''}
-  </div>
+  ${kazanimHtml ? `<details class="card kart-katlanir"><summary class="kart-ozet"><h2>Çözemediği kazanımlarla ödev planı hazırla <span class="muted small">(${liste.length} kazanım)</span></h2></summary>${kazanimHtml}</details>` : ''}
 
   <div class="card">
     <h2>Ödev / çalışma planları <span class="muted small">(${planlar.length})</span></h2>
@@ -308,7 +306,7 @@ function kazanimPlanDialog(o) {
   planDialog(o, secili, false);
 }
 function konuPlanDialog(o) {
-  const secili = konuAnalizi(o.id, [...analizSecim.sinavlar])
+  const secili = konuAnalizi(o.id, [...analizSecim.sinavlar], 'an')
     .filter(k => analizSecim.konular.has(k.key))
     .sort((a, b) => a.basari - b.basari)
     .map(k => ({
@@ -518,8 +516,7 @@ function planYazdir(p) {
     `${p.baslik} - ${adSoyad(o)} - ${tarihTr(p.olusturma.slice(0, 10))}`);
 }
 function oneriSatirlari(o) {
-  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)
-    && islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
+  return konuAnalizi(o.id, [...analizSecim.sinavlar], 'an').filter(k => k.toplam && k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
 }
 function oneriExcel(o) {
   const sinavAdlari = S.sinavlar.filter(s => analizSecim.sinavlar.has(s.id)).map(s => s.ad).join(', ');
@@ -561,107 +558,19 @@ function kazanimListesiYazdir(o) {
 // SINIF KONU ANALİZİ
 // ---------------------------------------------------------------------------
 /** Sınıf analizinin sınavları: "son:N" seçiliyse sonucu girilmiş son N sınav (N=0 → hepsi), değilse tek sınav. */
-function sinifAnalizSinavlari() {
+function sinifAnalizSinavlari(secim = filtre.saSinav, sinif = filtre.saSinif) {
   const sonuclu = S.sinavlar.filter(s => turUygun(s) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  const m = /^son:(\d+)$/.exec(filtre.saSinav || '');
+  const m = /^son:(\d+)$/.exec(secim || '');
   if (m) {
     // Sınıf seçiliyse o sınıfın girdiği sınavlardan son N tanesi
-    const saSet = sinifSecimCoz(filtre.saSinif);
+    const saSet = sinifSecimCoz(sinif);
     const l = saSet ? sonuclu.filter(s => Object.keys(S.sonuclar[s.id]).some(id => saSet.has(ogrenciBul(id)?.sinifId))) : sonuclu;
     return sonSinavlar(l, +m[1]);
   }
-  const s = sinavBul(filtre.saSinav);
+  const s = sinavBul(secim);
   return s ? [s] : [];
 }
-function sinifAnaliziHesapla() {
-  const sinavlar = sinifAnalizSinavlari();
-  if (!sinavlar.length) return null;
-  const ids = sinavlar.map(s => s.id);
-  let ogr = [...new Set(ids.flatMap(id => Object.keys(S.sonuclar[id] || {})))].map(ogrenciBul).filter(Boolean);
-  const saSet = sinifSecimCoz(filtre.saSinif);
-  if (saSet) ogr = ogr.filter(o => saSet.has(o.sinifId));
-  else ogr = ogr.filter(o => tipUygun(sinifBul(o.sinifId)));
-  const konular = new Map();
-  for (const o of ogr) {
-    for (const k of konuAnalizi(o.id, ids)) {
-      if (!dersSecimUyar(k.ders, filtre.saDers)) continue;
-      if (!islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.saIslenen, S.ayarlar.saIslenmemis)) continue;
-      if (!konular.has(k.key)) konular.set(k.key, { key: k.key, ders: k.ders, konu: k.konu, soru: 0, d: 0, n: 0, ogrenciler: [] });
-      const e = konular.get(k.key);
-      e.soru = Math.max(e.soru, k.toplam);
-      e.d += k.d; e.n += k.toplam;
-      e.ogrenciler.push({ o, basari: k.basari, durum: k.durum });
-    }
-  }
-  const liste = [...konular.values()].map(e => {
-    const basari = Math.round(100 * e.d / Math.max(1, e.n));
-    const eksik = e.ogrenciler.filter(x => x.durum.kod === 'eksik').sort((a, b) => a.basari - b.basari);
-    const orta = e.ogrenciler.filter(x => x.durum.kod === 'orta').sort((a, b) => a.basari - b.basari);
-    return { ...e, basari, durum: konuDurum(basari), eksik, orta };
-  }).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
-  return { sinavlar, ids, ogr, liste };
-}
-function cizSinifAnaliz() {
-  const sinavlar = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  if (!/^son:\d+$/.test(filtre.saSinav || '') && !sinavBul(filtre.saSinav)) filtre.saSinav = 'son:' + analizSinavSayisi();
-  $('#saSinav').innerHTML = sinavlar.length
-    ? `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt('son:' + n, ad, filtre.saSinav === 'son:' + n)).join('')}</optgroup>`
-      + `<optgroup label="Tek bir sınava göre">${sinavlar.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === filtre.saSinav)).join('')}</optgroup>`
-    : opt('', 'Sınav yok');
-  const secSinavlar = (() => { const f = filtre.saSinif; filtre.saSinif = ''; const l = sinifAnalizSinavlari(); filtre.saSinif = f; return l; })();
-  const girenSiniflar = [...new Set(secSinavlar.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(tipUygun).sort(sinifSirala);
-  const gsa = !!filtre.saSinif && filtre.saSinif.startsWith('g:');
-  if (filtre.saSinif && (gsa ? !grupBul(filtre.saSinif.slice(2)) : !girenSiniflar.some(c => c.id === filtre.saSinif))) filtre.saSinif = '';
-  $('#saSinif').innerHTML = opt('', 'Sınava giren tüm sınıflar') + sinifSecOptlar(girenSiniflar, filtre.saSinif, { adFn: c => sinifAdi(c) });
-  const saDersler = [...new Set(secSinavlar.flatMap(s => s.sorular.map(soruDers)))];
-  if (!dersSecimGecerli(filtre.saDers, saDersler)) filtre.saDers = '';
-  $('#saDers').innerHTML = dersSecimOpt(saDersler, filtre.saDers);
-  islenmeSegGuncelle('sa');
-  const sonuc = sinifAnaliziHesapla();
-  if (!sonuc) { $('#sinifAnalizAlan').innerHTML = `<p class="muted">${sinavlar.length ? 'Seçili sınavlarda girilmiş sonuç yok.' : 'Önce bir sınav oluşturup sonuç girin.'}</p>`; return; }
-  if (!sonuc.ogr.length) { $('#sinifAnalizAlan').innerHTML = '<p class="muted">Bu sınav için girilmiş sonuç yok.</p>'; return; }
-  const { liste, ogr } = sonuc;
-  const zayif = liste.filter(k => k.durum.kod !== 'iyi');
-  $('#sinifAnalizAlan').innerHTML = `
-  <div class="card">
-    <h2>Sınıfın en zayıf konuları</h2>
-    <p class="muted small">${ogr.length} öğrencinin ${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınavdaki (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : `“${esc(sonuc.sinavlar[0].ad)}” sınavındaki`} sonucuna göre. Başarı = konudaki doğru sayısı / sorulan soru. Öğrenci adına dokunarak öğrencinin analizini açabilirsiniz.</p>
-    ${zayif.length ? '' : '<p><span class="chip green">Sınıf bütün konularda başarılı</span></p>'}
-    <div class="tablewrap"><table class="konu-tablo">
-      <tr><th>Ders</th><th>Konu</th><th class="sag">Soru</th><th>Sınıf başarısı</th><th>Durum</th><th>Eksik öğrenciler</th></tr>
-      ${liste.map(k => `<tr>
-        <td>${esc(k.ders)}</td><td><b>${esc(k.konu)}</b></td><td class="sag">${k.soru}</td>
-        <td style="min-width:120px">${basariCubugu(k.basari, k.durum.renk)}</td>
-        <td><span class="chip ${k.durum.renk}">${k.durum.ad}</span></td>
-        <td class="small">${k.eksik.length ? `<b>${k.eksik.length} eksik:</b> ` + k.eksik.map(x => `<a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a> <span class="muted">%${x.basari}</span>`).join(', ') : '<span class="muted">—</span>'}
-          ${k.orta.length ? `<div class="muted">Geliştirilmeli: ${k.orta.map(x => esc(adSoyad(x.o))).join(', ')}</div>` : ''}</td>
-      </tr>`).join('')}
-    </table></div>
-    <div class="toolbar" style="margin-top:10px"><button class="btn" id="btnSinifExcel">Sınıf analizini Excel'e aktar</button></div>
-  </div>`;
-}
-function sinifAnalizExcel() {
-  const sonuc = sinifAnaliziHesapla();
-  if (!sonuc) return;
-  const { sinavlar, ids, liste, ogr } = sonuc;
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(liste.map(k => ({
-    'Ders': k.ders, 'Konu': k.konu, 'Soru': k.soru, 'Sınıf başarısı %': k.basari, 'Durum': k.durum.ad,
-    'Eksik öğrenci sayısı': k.eksik.length, 'Eksik öğrenciler': k.eksik.map(x => `${adSoyad(x.o)} (%${x.basari})`).join(', '),
-    'Geliştirilmeli': k.orta.map(x => adSoyad(x.o)).join(', '),
-  }))), 'Konular');
-  // Öğrenci × konu başarı tablosu
-  const tablo = ogr.map(o => {
-    const satir = { 'No': o.no, 'Öğrenci': adSoyad(o) };
-    const ka = new Map(konuAnalizi(o.id, ids).map(k => [k.key, k.basari]));
-    liste.forEach(k => { satir[`${k.ders} – ${k.konu}`] = ka.has(k.key) ? ka.get(k.key) : ''; });
-    return satir;
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tablo), 'Öğrenci x Konu %');
-  const secAd = !filtre.saSinif ? '' : filtre.saSinif.startsWith('g:') ? (grupBul(filtre.saSinif.slice(2))?.ad || '') : sinifAdi(sinifBul(filtre.saSinif), true);
-  const sinavAdi = filtre.saSinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0].ad);
-  excelIndir(wb, `Sinif_Konu_Analizi_${sinavAdi}${secAd ? '_' + dosyaAdi(secAd) : ''}${filtre.saDers ? '_' + dosyaAdi(dersSecimAdi(filtre.saDers)) : ''}.xlsx`);
-}
+// Sayfanın çizimi: 24-konu-basari.js
 
 // MEB 2026–2027 konu listesi (5–12. sınıflar, bütün dersler): MEB'in 2026–2027 taslak yıllık planlarındaki
 // (tymm.meb.gov.tr, ortaokul ve ortaöğretim) ünite/tema ve konu başlıkları ile kazanım (öğrenme çıktısı) kodları.

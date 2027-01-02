@@ -1937,6 +1937,22 @@ button.stat:hover, button.stat:focus-visible { border-color: var(--primary); tra
 .karne-tur { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
 .karne-tur select { width: auto; max-width: 230px; }
 
+/* --- Çözemediği sorular ve konuya göre öğrenci başarısı (24-konu-basari.js) --- */
+.kb-satir { border-bottom: 1px solid var(--line); }
+.kb-satir > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 11px 4px; cursor: pointer; list-style: none; }
+.kb-satir > summary::-webkit-details-marker { display: none; }
+.kb-satir > summary::before { content: "▸"; color: var(--primary); font-weight: 800; }
+.kb-satir[open] > summary::before { content: "▾"; }
+.kb-satir > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.kb-ad { flex: 1 1 260px; min-width: 0; } .kb-ad .small { display: block; } .kb-oran { flex: 0 0 150px; } .kb-sayi { flex: 0 1 auto; }
+.kb-ic { padding: 0 4px 14px 22px; }
+.kb-gruplar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 22px; margin: 10px 0; }
+.kb-gruplar ol { margin: 8px 0 0; padding-left: 26px; } .kb-gruplar li { padding: 3px 0; }
+.kb-bas { display: flex; align-items: center; gap: 8px; margin: 20px 0 4px; }
+.kb-ad .kz-meta { display: block; } .kb-siniflar { margin: 8px 0; line-height: 2; }
+.kb-sinav > summary { font-size: 16px; } .soru-tikler { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
+.menu-kart > .sinav-tur { display: flex; }
+
 /* Milenyum arayüzünün başlık yazı tipi (internetsiz çalışsın diye dosyanın içinde).
    Chakra Petch: © 2018 The Chakra Petch Project Authors — SIL Open Font License 1.1 */
 @font-face{font-family:'Milenyum';font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
@@ -2168,9 +2184,9 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
   <nav id="tabs" class="alt-menu" aria-label="Rehberlik sekmeleri">
     <button data-tab="panel" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Ana Sayfa</button>
     <button data-tab="ogrenci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>Öğrenciler</button>
-    <button data-tab="kazanim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Kazanımlar</button>
     <button data-tab="sinav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 6H5v14h14V6h-1M9 12l2 2 4-4"/></svg>Sınavlar</button>
     <button data-tab="sonuc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Sonuç Girişi</button>
+    <button data-tab="kazanim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Kazanımlar</button>
     <button data-tab="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Öğrenci Analizi</button>
     <button data-tab="sinifanaliz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V5M15 20v-8M20 20v-5"/></svg>Sınıf Analizi</button>
     <button data-tab="eslestirme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Eşleştirme</button>
@@ -2275,6 +2291,32 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
   <!-- KAZANIMLAR -->
   <section id="tab-kazanim" class="tab">
     <h1>Kazanımlar</h1>
+    <div class="toolbar"><span class="seg" id="kzGor" role="group" aria-label="Görünüm"><button type="button" data-kz-gor="basari">Öğrenci başarısı</button><button type="button" data-kz-gor="liste">Kazanım listesi</button></span></div>
+    <div id="kbAlan" hidden>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="kbDers" aria-label="Ders"></select>
+        <select id="kbSinav" aria-label="Sınav"></select>
+        <select id="kbSinif" aria-label="Sınıf"></select>
+        <span class="seg" id="kbBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="kbDurum" aria-label="Başarı durumu"></select>
+        <select id="kbSira" aria-label="Sıralama"></select>
+        <input id="kbAra" type="search" placeholder="Konu ya da kazanım ara" aria-label="Konu ya da kazanım ara">
+        <span class="soru-tikler" id="kbSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="kbIslenme" data-isl-onek="kb" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="kbHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
+    </div>
+      <div class="card">
+        <h2>Başarılı ve başarısız öğrenciler</h2>
+        <div class="toolbar"><button type="button" class="btn" id="btnKbExcel">Excel'e aktar</button></div>
+        <div id="kbListe"></div>
+      </div>
+    </div>
+    <div id="kzListeAlan">
     <div class="toolbar">
       <label class="btn primary">Excel / PDF'den kazanım yükle
         <input type="file" id="kzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
@@ -2296,6 +2338,7 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
     <div class="card">
       <div class="muted" id="kzSayi"></div>
       <div class="tablewrap"><table id="kzTablo"></table></div>
+    </div>
     </div>
   </section>
 
@@ -2345,14 +2388,21 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
   <!-- ANALİZ -->
   <section id="tab-analiz" class="tab">
     <h1>Öğrenci Analizi</h1>
-    <div class="filters">
-      <select id="anSinif" aria-label="Sınıf"></select>
-      <select id="anOgrenci" aria-label="Öğrenci"></select>
-      <select id="oaDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
-      <span class="tik-ayrac" aria-hidden="true"></span>
-      <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Öğrenci analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
-      <span class="sinav-tur" data-tip-yer></span>
-      <span class="sinav-tur" data-tur-yer></span>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="anSinif" aria-label="Sınıf"></select>
+        <select id="anOgrenci" aria-label="Öğrenci"></select>
+        <select id="anSinavSayi" aria-label="Sınav"></select>
+        <select id="oaDers" aria-label="Ders"></select>
+        <span class="seg" id="anBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="anDurum" aria-label="Başarı durumu"></select>
+        <span class="soru-tikler" id="anSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="anHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
     </div>
     <div id="haftalikAlan"></div>
     <div id="analizAlan"><p class="muted">Bir öğrenci seç.</p></div>
@@ -2361,14 +2411,20 @@ dialog.ml-galeri-pencere { width: min(1080px, calc(100vw - 24px)); max-width: no
   <!-- SINIF KONU ANALİZİ -->
   <section id="tab-sinifanaliz" class="tab">
     <h1>Sınıf Analizi</h1>
-    <div class="filters">
-      <span class="sinav-tur" data-tur-yer></span>
-      <select id="saSinav" aria-label="Sınav"></select>
-      <select id="saSinif" aria-label="Sınıf"></select>
-      <select id="saDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
-      <span class="tik-ayrac" aria-hidden="true"></span>
-      <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Sınıf analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
-      <span class="sinav-tur" data-tip-yer></span>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="saSinif" aria-label="Sınıf"></select>
+        <select id="saSinav" aria-label="Sınav"></select>
+        <select id="saDers" aria-label="Ders"></select>
+        <span class="seg" id="saBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="saDurum" aria-label="Başarı durumu"></select>
+        <span class="soru-tikler" id="saSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="saHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
     </div>
     <div id="sinifAnalizAlan"></div>
   </section>
@@ -6753,7 +6809,7 @@ function cizPanel() {
 // ---------------------------------------------------------------------------
 // ÖĞRENCİLER
 // ---------------------------------------------------------------------------
-const filtre = { kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', esrEslesen: true, esrEslesmeyen: true, esrSinif: '', esrDers: '', esrSira: 'ders', esrAyri: false, inDers: '', inSinif: '', oaDers: '', saDers: '' };
+const filtre = { anGor: 'konu', anBirim: 'konu', anDurum: '', anSoru: 'DYB', saGor: 'konu', saBirim: 'konu', saDurum: '', saSoru: 'DYB', kzGor: '', kbBirim: 'konu', kbSinav: 'son:0', kbSinif: '', kbDers: '', kbDurum: '', kbSoru: 'DYB', kbSira: 'zor', kbAra: '', kurum: '', seviye: '', sinif: '', ara: '', seciliSinav: null, kzDers: '', kzSeviye: '', kzAra: '', snSinav: '', snSinif: '', anSinif: '', anOgrenci: '', saSinav: '', saSinif: '', etSinav: '', etSinif: '', etDers: '', etEnAz: 1, etEsDers: '', esSinif: '', esSira: 'kod', esrEslesen: true, esrEslesmeyen: true, esrSinif: '', esrDers: '', esrSira: 'ders', esrAyri: false, inDers: '', inSinif: '', oaDers: '', saDers: '' };
 
 // ---------------------------------------------------------------------------
 // ÇOK AŞAMALI SIRALAMA (1, 2 ya da 3 ölçüt): "önce sınıfa göre, sonra adına göre" gibi.
@@ -7177,6 +7233,7 @@ function ogrenciDialog(ogr) {
 // KAZANIMLAR
 // ---------------------------------------------------------------------------
 function cizKazanim() {
+  cizKonuBasari(); if (kzGorunum() === 'basari') return;   // "Öğrenci başarısı" görünümü: 24-konu-basari.js
   const dersler = [...new Set(S.kazanimlar.map(k => k.ders))].sort(cmpTr);
   $('#kzDers').innerHTML = opt('', 'Tüm dersler') + dersler.map(d => opt(d, d, filtre.kzDers === d)).join('');
   const seviyeler = [...new Set(S.kazanimlar.map(k => k.seviye).filter(Boolean))].sort(cmpTr);
@@ -7615,7 +7672,6 @@ function soruKonu(q) {
   const k = kazanimBul(q.kazanimId);
   return (q.konu || k?.konu || k?.unite || '').trim() || KONU_YOK;
 }
-const konuAnahtar = (ders, konu) => ders + '|' + konu;
 /** Başarı yüzdesine göre durum ve önerilen soru sayısı. */
 // GÖREV KUTUSU: her başarı düzeyi için hangi görevler verilir (öneri, ödev ve çalışma planı buna göre yazılır)
 const GOREV_TURLERI = [
@@ -7680,15 +7736,16 @@ function gorevKutusuOku(alan, onek) {
   });
   return g;
 }
-/** Öğrencinin seçili sınavlardaki konu bazlı sonucu. */
-function konuAnalizi(ogrId, sinavIdler) {
-  const harita = new Map();
+/** Öğrencinin seçili sınavlardaki konu bazlı sonucu. islenmeOnek ('an'): sayfanın işlenmiş / işlenmemiş konu seçimi uygulanır. */
+function konuAnalizi(ogrId, sinavIdler, islenmeOnek) {
+  const harita = new Map(), sev = sinifBul(ogrenciBul(ogrId)?.sinifId)?.seviye, a = S.ayarlar;
   for (const sid of sinavIdler) {
     const s = sinavBul(sid);
     const r = S.sonuclar[sid]?.[ogrId];
     if (!s || !r) continue;
     for (const q of s.sorular) {
-      const ders = soruDers(q), konu = soruKonu(q), key = konuAnahtar(ders, konu);
+      if (islenmeOnek && !islenmeFiltresi(soruKonuIslendiMi(s, q), a[islenmeOnek + 'Islenen'], a[islenmeOnek + 'Islenmemis'])) continue;
+      const ders = soruDers(q), konu = soruKonuBilgisi(s, q, sev)?.ad || KONU_YOK, key = konuBasariAnahtari(ders, konu);
       if (!harita.has(key)) harita.set(key, { key, ders, konu, toplam: 0, d: 0, y: 0, b: 0, sorular: [] });
       const e = harita.get(key);
       const durum = r[q.no] || 'D';
@@ -7781,12 +7838,14 @@ function cizAnaliz() {
   const oaDersler = [...new Set(girilmis.flatMap(s => s.sorular.map(soruDers)))];
   if (!dersSecimGecerli(filtre.oaDers, oaDersler)) filtre.oaDers = '';
   $('#oaDers').innerHTML = dersSecimOpt(oaDersler, filtre.oaDers);
-  islenmeSegGuncelle('an');
+  const tekSinav = analizSecim.elle && analizSecim.sinavlar.size === 1 ? 's:' + [...analizSecim.sinavlar][0] : '';
+  $('#anSinavSayi').innerHTML = opt('elle', 'Elle seçtiğim sınavlar', analizSecim.elle && !tekSinav) + `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt(n, ad, !analizSecim.elle && n === sn)).join('')}</optgroup>`
+    + (girilmis.length ? `<optgroup label="Tek bir sınava göre">${girilmis.map(s => opt('s:' + s.id, `${s.ad} (${tarihTr(s.tarih)})`, tekSinav === 's:' + s.id)).join('')}</optgroup>` : '');
+  ortakMenuCiz('an', cizAnaliz);
   const eksikHepsi = eksikKazanimlar(o.id, [...analizSecim.sinavlar]);
-  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers)), kazanimsiz = eksikHepsi.kazanimsiz;
+  const liste = eksikHepsi.liste.filter(e => dersSecimUyar(e.k.ders, filtre.oaDers));
   if (!analizSecim.kazanimlar) analizSecim.kazanimlar = new Set(liste.map(e => e.k.id));
-  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => dersSecimUyar(k.ders, filtre.oaDers))
-    .filter(k => islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis));
+  const konular = konuAnalizi(o.id, [...analizSecim.sinavlar], 'an').filter(k => dersSecimUyar(k.ders, filtre.oaDers) && k.toplam);
   if (!analizSecim.konular) analizSecim.konular = new Set(konular.filter(k => k.durum.kod !== 'iyi').map(k => k.key));
   const sayac = { eksik: 0, orta: 0, iyi: 0 };
   konular.forEach(k => { sayac[k.durum.kod]++; });
@@ -7799,13 +7858,22 @@ function cizAnaliz() {
   const dersGrup = {};
   liste.forEach(e => { (dersGrup[e.k.ders] = dersGrup[e.k.ders] || []).push(e); });
 
+  const kazanimHtml = liste.length ? `
+    ${liste.length ? analizHepsi('kz') : ''}
+    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
+      <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
+        <span class="kz-body"><span class="kz-kod">${esc(e.k.kod || '')}</span> ${esc(e.k.metin)}
+          <div class="kz-meta">${[e.k.seviye && seviyeAdi(e.k.seviye), e.k.unite, e.k.konu].filter(Boolean).map(esc).join(' · ')}</div>
+          <div class="kz-meta">${e.yanlis ? `<span class="chip red">${e.yanlis} yanlış</span> ` : ''}${e.bos ? `<span class="chip orange">${e.bos} boş</span> ` : ''}
+          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('') + '</div>').join('')}
+    ${liste.length ? `<div class="toolbar"><button class="btn primary" id="btnPlanHazirla">Seçili kazanımlarla ödev / çalışma planı hazırla</button>
+      ${ARTIFACT ? '' : '<button class="btn" id="btnKzListeYazdir">Kazanım listesini yazdır</button>'}</div>` : ''}
+` : '';
   $('#analizAlan').innerHTML = `
   <div class="card">
     <h2>${esc(adSoyad(o))} <span class="muted small">${esc(o.no)} · ${esc(sinifAdi(sinifBul(o.sinifId)))}</span></h2>
     <h3>Sınavlar</h3>
     ${girilmis.length ? `<div class="sinav-sayi">
-      <label for="anSinavSayi">Analizi şu sınavlara göre yap:</label>
-      <select id="anSinavSayi">${opt('elle', 'Elle seçtiğim sınavlar', analizSecim.elle)}${SINAV_SAYILARI.map(([n, ad]) => opt(n, ad, !analizSecim.elle && n === sn)).join('')}</select>
       <span class="muted small">Öğrencinin ${girilmis.length} sınavı var; ${secSay} sınava göre rapor hazırlanıyor.${!analizSecim.elle && sn > girilmis.length ? ' (Daha az sınavı olduğu için hepsi alındı.)' : ''}${analizSecim.elle ? ' Aşağıdan istediğin sınavları işaretle.' : ''}</span>
     </div>` : ''}
     ${girilmis.length > 1 ? analizHepsi('sinav') : ''}
@@ -7818,6 +7886,7 @@ function cizAnaliz() {
     }).join('') : '<p class="muted">Bu öğrenci için girilmiş sınav sonucu yok. “Sonuç Girişi” sekmesinden girin.</p>'}
   </div>
 
+  ${girilmis.length ? ogrenciKonuKarti(o, girilmis.filter(s => analizSecim.sinavlar.has(s.id))) : ''}
   ${yksOgrenciKart(o, girilmis.filter(s => analizSecim.sinavlar.has(s.id)))}
   ${konular.length ? `<div class="card">
     <h2>Soru çözme önerisi</h2>
@@ -7834,8 +7903,8 @@ function cizAnaliz() {
     : '<p><span class="chip green">Bütün konularda başarılı</span> Bu sınavlarda eksik konu görünmüyor.</p>'}
   </div>
 
-  <div class="card">
-    <h2>Konu analizi <span class="muted small">(${konular.length} konu)</span></h2>
+  <details class="card kart-katlanir">
+    <summary class="kart-ozet"><h2>Konu seçerek ödev planı hazırla <span class="muted small">(${konular.length} konu)</span></h2></summary>
     <div class="toolbar"><span class="chip red">${sayac.eksik} eksik</span><span class="chip orange">${sayac.orta} geliştirilmeli</span><span class="chip green">${sayac.iyi} iyi</span>
       <span class="muted small">Eksik: başarı %${S.ayarlar.esikEksik}'in altında · İyi: %${S.ayarlar.esikIyi} ve üstü</span></div>
     ${analizHepsi('konu')}
@@ -7854,23 +7923,9 @@ function cizAnaliz() {
     }).join('')}
     ${konular.some(k => k.konu === KONU_YOK) ? `<p class="small"><span class="chip orange">Bazı soruların konusu yok</span> “Sınavlar” sekmesinden konu veya kazanım atayın.</p>` : ''}
     <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="btnKonuPlan">İşaretli konularla ödev / çalışma planı hazırla</button></div>
-  </div>` : ''}
+  </details>` : ''}
 
-  <div class="card">
-    <h2>Çözemediği sorulara göre kazanımlar <span class="muted small">(${liste.length})</span></h2>
-    ${liste.length ? analizHepsi('kz') : ''}
-    ${Object.entries(dersGrup).map(([ders, l]) => `<div class="an-ders">${anDersBaslik('kz', ders, `${l.length} kazanım`)}` + l.map(e => `
-      <label class="kz-row"><input type="checkbox" data-an-kz="${e.k.id}" ${analizSecim.kazanimlar.has(e.k.id) ? 'checked' : ''}>
-        <span class="kz-body"><span class="kz-kod">${esc(e.k.kod || '')}</span> ${esc(e.k.metin)}
-          <div class="kz-meta">${[e.k.seviye && seviyeAdi(e.k.seviye), e.k.unite, e.k.konu].filter(Boolean).map(esc).join(' · ')}</div>
-          <div class="kz-meta">${e.yanlis ? `<span class="chip red">${e.yanlis} yanlış</span> ` : ''}${e.bos ? `<span class="chip orange">${e.bos} boş</span> ` : ''}
-          Sorular: ${e.sorular.map(q => `${esc(q.sinav)} #${esc(q.no)}`).join(', ')}</div></span></label>`).join('') + '</div>').join('')}
-    ${!liste.length && girilmis.length ? '<p class="muted">Seçili sınavlarda kazanımı belirli yanlış/boş soru yok.</p>' : ''}
-    ${kazanimsiz.length ? `<p class="small"><span class="chip orange">${kazanimsiz.length} yanlış/boş soruya kazanım atanmamış</span>
-      (${kazanimsiz.slice(0, 12).map(x => `${esc(x.sinav.ad)} #${esc(x.q.no)}`).join(', ')}${kazanimsiz.length > 12 ? '…' : ''}). “Sınavlar” sekmesinden kazanım atayın.</p>` : ''}
-    ${liste.length ? `<div class="toolbar"><button class="btn primary" id="btnPlanHazirla">Seçili kazanımlarla ödev / çalışma planı hazırla</button>
-      ${ARTIFACT ? '' : '<button class="btn" id="btnKzListeYazdir">Kazanım listesini yazdır</button>'}</div>` : ''}
-  </div>
+  ${kazanimHtml ? `<details class="card kart-katlanir"><summary class="kart-ozet"><h2>Çözemediği kazanımlarla ödev planı hazırla <span class="muted small">(${liste.length} kazanım)</span></h2></summary>${kazanimHtml}</details>` : ''}
 
   <div class="card">
     <h2>Ödev / çalışma planları <span class="muted small">(${planlar.length})</span></h2>
@@ -7891,7 +7946,7 @@ function kazanimPlanDialog(o) {
   planDialog(o, secili, false);
 }
 function konuPlanDialog(o) {
-  const secili = konuAnalizi(o.id, [...analizSecim.sinavlar])
+  const secili = konuAnalizi(o.id, [...analizSecim.sinavlar], 'an')
     .filter(k => analizSecim.konular.has(k.key))
     .sort((a, b) => a.basari - b.basari)
     .map(k => ({
@@ -8101,8 +8156,7 @@ function planYazdir(p) {
     `${p.baslik} - ${adSoyad(o)} - ${tarihTr(p.olusturma.slice(0, 10))}`);
 }
 function oneriSatirlari(o) {
-  return konuAnalizi(o.id, [...analizSecim.sinavlar]).filter(k => k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)
-    && islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
+  return konuAnalizi(o.id, [...analizSecim.sinavlar], 'an').filter(k => k.toplam && k.durum.kod !== 'iyi' && dersSecimUyar(k.ders, filtre.oaDers)).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
 }
 function oneriExcel(o) {
   const sinavAdlari = S.sinavlar.filter(s => analizSecim.sinavlar.has(s.id)).map(s => s.ad).join(', ');
@@ -8144,107 +8198,19 @@ function kazanimListesiYazdir(o) {
 // SINIF KONU ANALİZİ
 // ---------------------------------------------------------------------------
 /** Sınıf analizinin sınavları: "son:N" seçiliyse sonucu girilmiş son N sınav (N=0 → hepsi), değilse tek sınav. */
-function sinifAnalizSinavlari() {
+function sinifAnalizSinavlari(secim = filtre.saSinav, sinif = filtre.saSinif) {
   const sonuclu = S.sinavlar.filter(s => turUygun(s) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  const m = /^son:(\d+)$/.exec(filtre.saSinav || '');
+  const m = /^son:(\d+)$/.exec(secim || '');
   if (m) {
     // Sınıf seçiliyse o sınıfın girdiği sınavlardan son N tanesi
-    const saSet = sinifSecimCoz(filtre.saSinif);
+    const saSet = sinifSecimCoz(sinif);
     const l = saSet ? sonuclu.filter(s => Object.keys(S.sonuclar[s.id]).some(id => saSet.has(ogrenciBul(id)?.sinifId))) : sonuclu;
     return sonSinavlar(l, +m[1]);
   }
-  const s = sinavBul(filtre.saSinav);
+  const s = sinavBul(secim);
   return s ? [s] : [];
 }
-function sinifAnaliziHesapla() {
-  const sinavlar = sinifAnalizSinavlari();
-  if (!sinavlar.length) return null;
-  const ids = sinavlar.map(s => s.id);
-  let ogr = [...new Set(ids.flatMap(id => Object.keys(S.sonuclar[id] || {})))].map(ogrenciBul).filter(Boolean);
-  const saSet = sinifSecimCoz(filtre.saSinif);
-  if (saSet) ogr = ogr.filter(o => saSet.has(o.sinifId));
-  else ogr = ogr.filter(o => tipUygun(sinifBul(o.sinifId)));
-  const konular = new Map();
-  for (const o of ogr) {
-    for (const k of konuAnalizi(o.id, ids)) {
-      if (!dersSecimUyar(k.ders, filtre.saDers)) continue;
-      if (!islenmeFiltresi(konuAdiIslendiMi(k.ders, k.konu), S.ayarlar.saIslenen, S.ayarlar.saIslenmemis)) continue;
-      if (!konular.has(k.key)) konular.set(k.key, { key: k.key, ders: k.ders, konu: k.konu, soru: 0, d: 0, n: 0, ogrenciler: [] });
-      const e = konular.get(k.key);
-      e.soru = Math.max(e.soru, k.toplam);
-      e.d += k.d; e.n += k.toplam;
-      e.ogrenciler.push({ o, basari: k.basari, durum: k.durum });
-    }
-  }
-  const liste = [...konular.values()].map(e => {
-    const basari = Math.round(100 * e.d / Math.max(1, e.n));
-    const eksik = e.ogrenciler.filter(x => x.durum.kod === 'eksik').sort((a, b) => a.basari - b.basari);
-    const orta = e.ogrenciler.filter(x => x.durum.kod === 'orta').sort((a, b) => a.basari - b.basari);
-    return { ...e, basari, durum: konuDurum(basari), eksik, orta };
-  }).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders));
-  return { sinavlar, ids, ogr, liste };
-}
-function cizSinifAnaliz() {
-  const sinavlar = S.sinavlar.filter(turUygun).sort((a, b) => cmpTr(b.tarih, a.tarih));
-  if (!/^son:\d+$/.test(filtre.saSinav || '') && !sinavBul(filtre.saSinav)) filtre.saSinav = 'son:' + analizSinavSayisi();
-  $('#saSinav').innerHTML = sinavlar.length
-    ? `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt('son:' + n, ad, filtre.saSinav === 'son:' + n)).join('')}</optgroup>`
-      + `<optgroup label="Tek bir sınava göre">${sinavlar.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === filtre.saSinav)).join('')}</optgroup>`
-    : opt('', 'Sınav yok');
-  const secSinavlar = (() => { const f = filtre.saSinif; filtre.saSinif = ''; const l = sinifAnalizSinavlari(); filtre.saSinif = f; return l; })();
-  const girenSiniflar = [...new Set(secSinavlar.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(tipUygun).sort(sinifSirala);
-  const gsa = !!filtre.saSinif && filtre.saSinif.startsWith('g:');
-  if (filtre.saSinif && (gsa ? !grupBul(filtre.saSinif.slice(2)) : !girenSiniflar.some(c => c.id === filtre.saSinif))) filtre.saSinif = '';
-  $('#saSinif').innerHTML = opt('', 'Sınava giren tüm sınıflar') + sinifSecOptlar(girenSiniflar, filtre.saSinif, { adFn: c => sinifAdi(c) });
-  const saDersler = [...new Set(secSinavlar.flatMap(s => s.sorular.map(soruDers)))];
-  if (!dersSecimGecerli(filtre.saDers, saDersler)) filtre.saDers = '';
-  $('#saDers').innerHTML = dersSecimOpt(saDersler, filtre.saDers);
-  islenmeSegGuncelle('sa');
-  const sonuc = sinifAnaliziHesapla();
-  if (!sonuc) { $('#sinifAnalizAlan').innerHTML = `<p class="muted">${sinavlar.length ? 'Seçili sınavlarda girilmiş sonuç yok.' : 'Önce bir sınav oluşturup sonuç girin.'}</p>`; return; }
-  if (!sonuc.ogr.length) { $('#sinifAnalizAlan').innerHTML = '<p class="muted">Bu sınav için girilmiş sonuç yok.</p>'; return; }
-  const { liste, ogr } = sonuc;
-  const zayif = liste.filter(k => k.durum.kod !== 'iyi');
-  $('#sinifAnalizAlan').innerHTML = `
-  <div class="card">
-    <h2>Sınıfın en zayıf konuları</h2>
-    <p class="muted small">${ogr.length} öğrencinin ${sonuc.sinavlar.length > 1 ? `${sonuc.sinavlar.length} sınavdaki (${sonuc.sinavlar.map(s => esc(s.ad)).join(', ')})` : `“${esc(sonuc.sinavlar[0].ad)}” sınavındaki`} sonucuna göre. Başarı = konudaki doğru sayısı / sorulan soru. Öğrenci adına dokunarak öğrencinin analizini açabilirsiniz.</p>
-    ${zayif.length ? '' : '<p><span class="chip green">Sınıf bütün konularda başarılı</span></p>'}
-    <div class="tablewrap"><table class="konu-tablo">
-      <tr><th>Ders</th><th>Konu</th><th class="sag">Soru</th><th>Sınıf başarısı</th><th>Durum</th><th>Eksik öğrenciler</th></tr>
-      ${liste.map(k => `<tr>
-        <td>${esc(k.ders)}</td><td><b>${esc(k.konu)}</b></td><td class="sag">${k.soru}</td>
-        <td style="min-width:120px">${basariCubugu(k.basari, k.durum.renk)}</td>
-        <td><span class="chip ${k.durum.renk}">${k.durum.ad}</span></td>
-        <td class="small">${k.eksik.length ? `<b>${k.eksik.length} eksik:</b> ` + k.eksik.map(x => `<a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a> <span class="muted">%${x.basari}</span>`).join(', ') : '<span class="muted">—</span>'}
-          ${k.orta.length ? `<div class="muted">Geliştirilmeli: ${k.orta.map(x => esc(adSoyad(x.o))).join(', ')}</div>` : ''}</td>
-      </tr>`).join('')}
-    </table></div>
-    <div class="toolbar" style="margin-top:10px"><button class="btn" id="btnSinifExcel">Sınıf analizini Excel'e aktar</button></div>
-  </div>`;
-}
-function sinifAnalizExcel() {
-  const sonuc = sinifAnaliziHesapla();
-  if (!sonuc) return;
-  const { sinavlar, ids, liste, ogr } = sonuc;
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(liste.map(k => ({
-    'Ders': k.ders, 'Konu': k.konu, 'Soru': k.soru, 'Sınıf başarısı %': k.basari, 'Durum': k.durum.ad,
-    'Eksik öğrenci sayısı': k.eksik.length, 'Eksik öğrenciler': k.eksik.map(x => `${adSoyad(x.o)} (%${x.basari})`).join(', '),
-    'Geliştirilmeli': k.orta.map(x => adSoyad(x.o)).join(', '),
-  }))), 'Konular');
-  // Öğrenci × konu başarı tablosu
-  const tablo = ogr.map(o => {
-    const satir = { 'No': o.no, 'Öğrenci': adSoyad(o) };
-    const ka = new Map(konuAnalizi(o.id, ids).map(k => [k.key, k.basari]));
-    liste.forEach(k => { satir[`${k.ders} – ${k.konu}`] = ka.has(k.key) ? ka.get(k.key) : ''; });
-    return satir;
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tablo), 'Öğrenci x Konu %');
-  const secAd = !filtre.saSinif ? '' : filtre.saSinif.startsWith('g:') ? (grupBul(filtre.saSinif.slice(2))?.ad || '') : sinifAdi(sinifBul(filtre.saSinif), true);
-  const sinavAdi = filtre.saSinav === 'son:0' ? 'Tum_sinavlar' : sinavlar.length > 1 ? `Son_${sinavlar.length}_sinav` : dosyaAdi(sinavlar[0].ad);
-  excelIndir(wb, `Sinif_Konu_Analizi_${sinavAdi}${secAd ? '_' + dosyaAdi(secAd) : ''}${filtre.saDers ? '_' + dosyaAdi(dersSecimAdi(filtre.saDers)) : ''}.xlsx`);
-}
+// Sayfanın çizimi: 24-konu-basari.js
 
 // MEB 2026–2027 konu listesi (5–12. sınıflar, bütün dersler): MEB'in 2026–2027 taslak yıllık planlarındaki
 // (tymm.meb.gov.tr, ortaokul ve ortaöğretim) ünite/tema ve konu başlıkları ile kazanım (öğrenme çıktısı) kodları.
@@ -8505,7 +8471,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
     S.konular.forEach(t => { const d = norm(t.ders); if (!dersHavuz.m.has(d)) dersHavuz.m.set(d, []); dersHavuz.m.get(d).push(t); });
   }
   let havuz = dersHavuz.m.get(norm(ders)) || [];
-  if (!havuz.length) return null;
+  if (!havuz.length) return kuralKonusuBul(svSet, seviye, ders, metinler, d => dersHavuz.m.get(norm(d)) || []);
   // Konu havuzunu belirli seviyelerle sınırla (ör. TYT/AYT sınavları yalnız TYT/AYT konularına eşleşir)
   if (svSet) { havuz = havuz.filter(t => svSet.has(String(t.seviye))); if (!havuz.length) return null; }
   const ayniTur = havuz.filter(t => !!t.ornek === !!ornek);
@@ -8515,6 +8481,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
     const t = havuz.find(t => (t.kodlar || []).some(x => kodNorm(x) === kn));
     if (t) return t;
   }
+  const kural = kuralKonusuBul(svSet, seviye, ders, metinler, d => d === ders ? havuz : dersHavuz.m.get(norm(d)) || []); if (kural) return kural;
   const ayniSeviye = havuz.filter(t => String(t.seviye) === String(seviye));
   const mh = metinler.filter(([m]) => m).map(([m, w]) => ({ w, n: normH(m), k: kelimeKokleri(m), p: ' ' + kelimeAyir(m) + ' ' }));
   const ara = l => {
@@ -8538,7 +8505,7 @@ function konuBul(ders, seviye, metinler, ornek, kod = '', svSet = null) {
 // Kazanımlar ya da konu listeleri değişince (özetleri farklılaşınca) yeniden hesaplanır.
 const esle = { surum: -1, imza: '', harita: null, konuId: null, konuAnahtar: null, soruKonu: new Map() };
 function eslesmeImzasi() {
-  return metinOzeti(S.kazanimlar.map(k => `${k.id}|${k.kod}|${k.ders}|${k.seviye}|${k.konu}|${k.unite}|${k.metin}|${k.ornek ? 1 : 0}`)) + '-'
+  return KAZANIM_KONU_SURUM + '-' + metinOzeti(S.kazanimlar.map(k => `${k.id}|${k.kod}|${k.ders}|${k.seviye}|${k.konu}|${k.unite}|${k.metin}|${k.ornek ? 1 : 0}`)) + '-'
     + metinOzeti(S.konular.map(t => `${t.id}|${t.ders}|${t.seviye}|${t.unite}|${t.ad}|${(t.kodlar || []).join(' ')}|${(t.anahtar || []).join(',')}|${t.ornek ? 1 : 0}`));
 }
 /** Önbelleği tazeler (veri değiştiyse imzaya bakar; aynıysa kayıtlı eşleştirme kullanılır). */
@@ -10243,8 +10210,8 @@ function olaylar() {
     const o = ogrenciBul(an.dataset.ogrAnaliz);
     filtre.anSinif = o.sinifId; filtre.anOgrenci = o.id;
     const sinavId = aktifSekme === 'sonuc' ? filtre.snSinav : aktifSekme === 'sinifanaliz' ? filtre.saSinav : '';
-    const saIdler = aktifSekme === 'sinifanaliz' ? sinifAnalizSinavlari().map(s => s.id) : aktifSekme === 'etut' ? etutSinavlari().map(s => s.id) : null;
-    const secim = aktifSekme === 'etut' ? etutF().sinav : filtre.saSinav;
+    const saIdler = aktifSekme === 'sinifanaliz' ? sinifAnalizSinavlari().map(s => s.id) : aktifSekme === 'etut' ? etutSinavlari().map(s => s.id) : aktifSekme === 'kazanim' ? sinifAnalizSinavlari(filtre.kbSinav, filtre.kbSinif).map(s => s.id) : null;
+    const secim = aktifSekme === 'etut' ? etutF().sinav : aktifSekme === 'kazanim' ? filtre.kbSinav : filtre.saSinav;
     if (saIdler) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set(saIdler.filter(id => S.sonuclar[id]?.[o.id])), kazanimlar: null, konular: null, elle: !/^son:/.test(secim) });
     else if (sinavId) Object.assign(analizSecim, { ogrId: o.id, sinavlar: new Set([sinavId]), kazanimlar: null, konular: null, elle: true });
     sekmeAc('analiz');
@@ -10422,22 +10389,26 @@ function olaylar() {
     }
   });
 
+  konuBasariOlaylari();
+
   // Analiz
   $('#anSinif').onchange = e => { filtre.anSinif = e.target.value; filtre.anOgrenci = ''; cizAnaliz(); };
   $('#anOgrenci').onchange = e => { filtre.anOgrenci = e.target.value; cizAnaliz(); };
   $('#oaDers').onchange = e => { filtre.oaDers = e.target.value; analizSecim.kazanimlar = null; analizSecim.konular = null; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); };
   islenmeSegBagla('an', () => { analizSecim.konular = null; cizAnaliz(); });
+  $('#anSinavSayi').onchange = e => {
+    const v = e.target.value, y = window.scrollY;
+    // "Elle seçtiğim sınavlar": işaretli sınavlar aynen kalır, istenenler listeden işaretlenir
+    if (v === 'elle') analizSecim.elle = true;
+    else if (v.startsWith('s:')) Object.assign(analizSecim, { sinavlar: new Set([v.slice(2)]), kazanimlar: null, konular: null, elle: true });
+    else { S.ayarlar.analizSinavSayisi = parseInt(v, 10); kaydet(); Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null, elle: false }); }
+    cizAnaliz(); window.scrollTo(0, y);
+  };
   $('#analizAlan').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.anSinav) {
       t.checked ? analizSecim.sinavlar.add(t.dataset.anSinav) : analizSecim.sinavlar.delete(t.dataset.anSinav);
       analizSecim.kazanimlar = null; analizSecim.konular = null; analizSecim.elle = true; cizAnaliz();
-    } else if (t.id === 'anSinavSayi') {
-      // "Elle seçtiğim sınavlar": işaretli sınavlar aynen kalır, sen aşağıdan istediğini işaretlersin
-      if (t.value === 'elle') { analizSecim.elle = true; const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y); return; }
-      S.ayarlar.analizSinavSayisi = parseInt(t.value, 10); kaydet();
-      Object.assign(analizSecim, { sinavlar: null, kazanimlar: null, konular: null, elle: false });
-      const y = window.scrollY; cizAnaliz(); window.scrollTo(0, y);
     } else if (t.dataset.anDers) {
       anDersAyarla(t.closest('.an-ders'), t.checked);
     } else if (t.dataset.anKonu) {
@@ -10520,7 +10491,6 @@ function olaylar() {
   $('#saSinif').onchange = e => { filtre.saSinif = e.target.value; cizSinifAnaliz(); };
   $('#saDers').onchange = e => { filtre.saDers = e.target.value; cizSinifAnaliz(); };
   islenmeSegBagla('sa', cizSinifAnaliz);
-  $('#sinifAnalizAlan').addEventListener('click', e => { if (e.target.id === 'btnSinifExcel') sinifAnalizExcel(); });
   $('#btnDersKaydet').onclick = () => {
     S.dersler = [...new Set($('#dersListesi').value.split(',').map(x => x.trim()).filter(Boolean))];
     kaydet(); toast('Ders listesi kaydedildi.');
@@ -14375,7 +14345,7 @@ function hizliKomutlar() {
   const tab = (ad, t, alt = 'Rehberlik') => ({ tur: 'Sayfa', ad, alt, git: () => sekmeAc(t) });
   const mod = (ad, m, alt, once) => ({ tur: 'Sayfa', ad, alt, git: () => { if (once) once(); modulAc(m); } });
   return [
-    tab('Ana Sayfa', 'panel'), tab('Öğrenciler', 'ogrenci'), tab('Kazanımlar', 'kazanim'), tab('Sınavlar', 'sinav'), tab('Sonuç Girişi', 'sonuc'),
+    tab('Ana Sayfa', 'panel'), tab('Öğrenciler', 'ogrenci'), tab('Sınavlar', 'sinav'), tab('Sonuç Girişi', 'sonuc'), tab('Kazanımlar', 'kazanim'),
     tab('Öğrenci Analizi', 'analiz'), tab('Sınıf Analizi', 'sinifanaliz'), tab('Eşleştirme', 'eslestirme'), tab('Etüt', 'etut'),
     mod('Öğrenci Gelişim Analizi', 'analiz', 'Deneme grafikleri'), mod('Personel Performans Analizi', 'personel', 'PMS'),
     mod('Destek kayıtları', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'destek'; }), mod('Aday kayıt hunisi', 'crm', 'Müşteri Destek', () => { CRM.sekme = 'aday'; }),
@@ -18328,6 +18298,362 @@ function karneTurCiz() {
 document.addEventListener('change', e => { if (e.target.matches?.('[data-karne-tur]')) { karneTuru = e.target.value; karneTurCiz(); } });
 
 ;
+/* Kritik Kazanım Takip · Öğrenciye, sınıfa ve kazanıma göre konu başarısı
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
+// ---------------------------------------------------------------------------
+// SORUNUN KONUSU: konu tanımlıysa konu, değilse kazanım
+// ---------------------------------------------------------------------------
+// "-lar / -ler" ile bitip çoğul ad olmayan fiiller ("açıklar"); öteki geniş zaman fiilleri son harflerinden tanınır
+const KZ_FIIL = new Set('açıklar yorumlar hesaplar sorgular sıralar sınıflar tanımlar tasarlar uygular hazırlar planlar kıyaslar vurgular toplar saptar belirler inceler çözümler özetler listeler destekler cevaplar gözlemler denetler ekler düzenler irdeler örnekler söyler anlar başlar sağlar'.split(' '));
+const KZ_AD = new Set('şiir çember karakter kültür kader nesir değer tekrar eser nehir diğer iskelet hücre mimar sinir şekiller ticaret atmosfer'.split(' '));
+/** Yazı bir konu adı mı ("Rasyonel Sayılar"), yoksa kazanım cümlesi mi ("Rasyonel sayılarla işlem yapar")? */
+function kazanimCumlesiMi(metin) {
+  const t = trLower(metin).replace(/[\s.;,]+$/, ''), k = t.split(/\s+/);
+  if (/^students will/.test(t)) return true;
+  if (k.length < 3) return false;
+  const son = k[k.length - 1]; if (/(abil|ebil)(me|ir|mek)$/.test(son) || KZ_FIIL.has(son)) return true;
+  return /(ır|ir|ur|ür|er|ar)$/.test(son) && !/(lar|ler)$/.test(son) && !KZ_AD.has(son);
+}
+/** Karnedeki "PARAGRAF YORUMU" ve "Noktalama İşaretleri - Karma" yazımları aynı konuda birleşsin diye sadeleşir. */
+function konuAdiDuzelt(ad) {
+  ad = String(ad).trim().replace(/\s*-\s*Karma$/i, '').replace(/\.$/, '');
+  return ad.length > 3 && ad === trUpper(ad) && /\p{L}{4}/u.test(ad) ? trLower(ad).replace(/(^|[\s(/-])(\p{L})/gu, (_, a, b) => a + trUpper(b)).replace(/ (Ve|İle) /g, x => trLower(x)) : ad;
+}
+/** Sorunun ekranda yazılacak konusu. → { ad, konu: konu mu (değilse kazanım), kazanim: varsa kazanım cümlesi } ya da null (ikisi de girilmemiş).
+ *  Elle yapılan eşleştirme önceliklidir. Otomatik eşleştirme yalnız konu ile kazanımın ortak kelimesi varsa kullanılır: yanlış konu yazmaktansa kazanım yazılır. */
+function soruKonuBul(s, q, seviye) {
+  const k = q.kazanimId ? kazanimBul(q.kazanimId) : null, yazi = (q.konu || k?.konu || k?.unite || k?.metin || '').trim(); if (!yazi) return null;
+  const metin = k ? String(k.metin || '').trim() : '', kazanim = kazanimCumlesiMi(metin) ? metin : kazanimCumlesiMi(yazi) ? yazi : metin && norm(metin) !== norm(yazi) ? metin : '';
+  const elle = k ? kzElle(k) : S.kazanimKonuAd?.[`${norm(soruDers(q))}|${norm(yazi.replace(/^\S*\d\S*\s+/, ''))}`];
+  if (elle && elle !== '-') { const t = soruEtutKonusu(s, q, seviye); if (t) return { ad: t.ad, konu: true, kazanim: kazanim || (norm(yazi) === norm(t.ad) ? '' : yazi) }; }
+  if (!kazanimCumlesiMi(yazi)) return { ad: konuAdiDuzelt(yazi), konu: true, kazanim };
+  const t = elle === '-' ? null : soruEtutKonusu(s, q, seviye);
+  // Tablodaki konu listede yoksa da adı yazılır (ör. TYT listesinde "Mantık" konusu yok)
+  const tur = sinavTuru(s), kr = elle === '-' ? null : kuralKonusu(tur, soruDers(q), yazi); if (kr) return { ad: kr.ad, konu: true, kazanim: yazi };
+  if (t) { const kok = new Set(kelimeKokleri(t.ad)); if (kelimeKokleri(yazi).some(x => kok.has(x))) return { ad: t.ad, konu: true, kazanim: yazi }; }
+  return { ad: yazi.replace(/\.$/, ''), konu: false, kazanim: '' };
+}
+const konuBasariAnahtari = (ders, ad) => norm(ders) + '|' + norm(ad);
+// Aynı soru yüzlerce öğrenci için sorulur: sonuç, veri değişene kadar saklanır
+const skbOnb = { v: -1, m: new WeakMap() };
+function soruKonuBilgisi(s, q, seviye) {
+  if (skbOnb.v !== veriSurum) { skbOnb.v = veriSurum; skbOnb.m = new WeakMap(); }
+  let m = skbOnb.m.get(q); if (!m) skbOnb.m.set(q, m = new Map());
+  const a = String(seviye || ''); if (!m.has(a)) m.set(a, soruKonuBul(s, q, seviye)); return m.get(a);
+}
+
+// ---------------------------------------------------------------------------
+// ORTAK MENÜ: Öğrenci Analizi (an), Sınıf Analizi (sa) ve Kazanımlar (kb) sayfaları aynı seçimleri kullanır
+// ---------------------------------------------------------------------------
+const KB_DURUM = [['eksik', 'Başarısız', 'red'], ['orta', 'Geliştirilmeli', 'orange'], ['iyi', 'Başarılı', 'green']];
+const KB_SORU = [['D', 'Doğru', 'green', 'Doğru çözülen sorular'], ['Y', 'Yanlış', 'red', 'Yanlış yapılan sorular'], ['B', 'Boş', 'orange', 'Boş bırakılan sorular']];
+const KB_SIRA = [['zor', 'Önce başarısı düşük olanlar'], ['kolay', 'Önce başarısı yüksek olanlar'], ['ad', 'Derse ve ada göre'], ['soru', 'Önce çok soru sorulanlar']];
+const KB_ILK = 150, KB_KONUSUZ = 'Konusu ve kazanımı girilmemiş';
+const kzBirimi = on => filtre[on + 'Birim'] === 'kazanim';
+const birimAdi = on => kzBirimi(on) ? 'kazanım' : 'konu';
+const soruSecili = (on, d) => filtre[on + 'Soru'].includes(d);
+const segYaz = (kap, ad, deger) => $$(`${kap} [data-${ad}]`).forEach(b => { const a = b.getAttribute('data-' + ad) === deger; b.classList.toggle('active', a); b.setAttribute('aria-pressed', a); });
+/** Sayfanın ortak seçimlerini (konu/kazanım, durum, doğru/yanlış/boş, işlenme, haftalık) ekrana yazar. */
+function ortakMenuCiz(on, yenile) {
+  segYaz(`#${on}Birim`, 'birim', filtre[on + 'Birim']);
+  const ad = kzBirimi(on) ? 'kazanımlar' : 'konular', ogr = on === 'kb';
+  $(`#${on}Durum`).innerHTML = opt('', ogr ? 'Başarılı ve başarısız öğrenciler' : `Başarılı ve başarısız ${ad}`) + KB_DURUM.map(([k, d]) => opt(k, `Yalnız ${k === 'orta' ? 'geliştirilmesi gereken' : trLower(d)} ${ogr ? 'öğrenciler' : ad}`, k === filtre[on + 'Durum'])).join('');
+  $(`#${on}Soru`).innerHTML = KB_SORU.map(([k, , , uzun]) => `<label class="tur-tik"><input type="checkbox" data-soru="${k}"${soruSecili(on, k) ? ' checked' : ''}> ${uzun}</label>`).join('');
+  islenmeSegGuncelle(on);
+  const h = $(`#${on}Hafta`); h.innerHTML = ''; Moduller.cagir('analizAracCiz', h, on, yenile);
+}
+function ortakMenuBagla(on, yenile) {
+  const degis = () => { kbAcik.clear(); kbHepsi = false; const y = scrollY; yenile(); scrollTo(0, y); };
+  $(`#${on}Birim`).addEventListener('click', e => { const b = e.target.closest('[data-birim]'); if (b) { filtre[on + 'Birim'] = b.dataset.birim; degis(); } });
+  $(`#${on}Durum`).onchange = e => { filtre[on + 'Durum'] = e.target.value; degis(); };
+  $(`#${on}Soru`).addEventListener('change', e => {
+    const k = e.target.dataset.soru; if (!k) return;
+    const l = KB_SORU.map(x => x[0]).filter(x => x === k ? e.target.checked : soruSecili(on, x));
+    if (!l.length) { e.target.checked = true; toast('En az bir seçenek işaretli kalmalı.'); return; }
+    filtre[on + 'Soru'] = l.join(''); degis();
+  });
+}
+const grupla = (l, f) => { const m = new Map(); l.forEach(x => { const a = f(x); if (!m.has(a)) m.set(a, []); m.get(a).push(x); }); return [...m]; };
+const esikYazisi = () => `Başarılı: %${S.ayarlar.esikIyi} ve üstü · Geliştirilmeli: %${S.ayarlar.esikEksik} ile %${S.ayarlar.esikIyi - 1} arası · Başarısız: %${S.ayarlar.esikEksik} altı`;
+const durumBasligi = (k, n, on, kime) => { const [, , renk] = KB_DURUM.find(x => x[0] === k), c = kzBirimi(on) ? 'kazanımlar' : 'konular'; return `<h3 class="kb-bas"><span class="chip ${renk}">${n}</span> ${k === 'eksik' ? `${kime} başarısız olduğu ${c}` : k === 'orta' ? `Geliştirilmesi gereken ${c}` : `${kime} başarılı olduğu ${c}`}</h3>`; };
+const gorSeg = (ad, secili, l) => `<span class="seg" role="group" aria-label="Görünüm">${l.map(([k, y]) => `<button type="button" data-${ad}="${k}" class="${k === secili ? 'active' : ''}" aria-pressed="${k === secili}">${y}</button>`).join('')}</span>`;
+const sinavSecOpt = (deger, sonuclu) => `<optgroup label="Son sınavlara göre">${SINAV_SAYILARI.map(([n, ad]) => opt('son:' + n, ad, deger === 'son:' + n)).join('')}</optgroup>${sonuclu.length ? `<optgroup label="Tek bir sınava göre">${sonuclu.map(s => opt(s.id, `${s.ad} (${tarihTr(s.tarih)})`, s.id === deger)).join('')}</optgroup>` : ''}`;
+
+// ---------------------------------------------------------------------------
+// ÖĞRENCİ ANALİZİ: öğrencinin konuları ve soruları
+// ---------------------------------------------------------------------------
+/** Öğrencinin girdiği bütün sorular: { s, q, d: 'D' | 'Y' | 'B', ders, k: konu bilgisi } */
+function ogrenciSorulari(o, sinavlar) {
+  const sev = sinifBul(o.sinifId)?.seviye, l = [];
+  for (const s of sinavlar) {
+    const r = S.sonuclar[s.id]?.[o.id]; if (!r) continue;
+    for (const q of s.sorular) {
+      const d = r[q.no] || 'D', ders = soruDers(q); if (d === 'X' || !dersSecimUyar(ders, filtre.oaDers)) continue;   // X: bu soruya girmedi
+      if (!islenmeFiltresi(soruKonuIslendiMi(s, q), S.ayarlar.anIslenen, S.ayarlar.anIslenmemis)) continue;
+      l.push({ s, q, d, ders, k: soruKonuBilgisi(s, q, sev) });
+    }
+  }
+  return l;
+}
+/** Soruları konuya (ya da kazanıma) toplar; her birinin başarısı bütün sorularından hesaplanır. Konusu girilmemiş sorular dışarıda kalır. */
+function ogrenciKonulari(sorular) {
+  const kz = kzBirimi('an'), ad = x => (kz ? (x.k.kazanim || x.k.ad).replace(/\.$/, '') : x.k.ad);
+  return grupla(sorular.filter(x => x.k), x => konuBasariAnahtari(x.ders, ad(x))).map(([key, l]) => {
+    const n = d => l.filter(x => x.d === d).length, basari = Math.round(100 * n('D') / l.length);
+    return { key, ders: l[0].ders, ad: ad(l[0]), konu: l[0].k.konu ? l[0].k.ad : '', l, D: n('D'), Y: n('Y'), B: n('B'), basari, durum: konuDurum(basari) };
+  }).filter(k => (!filtre.anDurum || k.durum.kod === filtre.anDurum) && k.l.some(x => soruSecili('an', x.d))).sort((a, b) => a.basari - b.basari || cmpTr(a.ders, b.ders) || b.l.length - a.l.length || cmpTr(a.ad, b.ad));
+}
+const soruDurumu = d => { const [, ad, renk] = KB_SORU.find(x => x[0] === d); return `<span class="chip ${renk}">${ad}</span>`; };
+const dybChip = k => KB_SORU.map(([d, ad, renk]) => k[d] ? `<span class="chip ${renk}">${k[d]} ${trLower(ad)}</span>` : '').join(' ');
+const soruNolari = (l, sinavAdi) => grupla(l, x => x.s).map(([s, a]) => `${sinavAdi ? esc(s.ad) + ' ' : ''}${KB_SORU.map(([d, ad]) => { const n = a.filter(x => x.d === d && soruSecili('an', d)); return n.length ? `${ad}: <b>${n.map(x => esc(x.q.no)).join(', ')}</b>` : ''; }).filter(Boolean).join(' · ')}`).join('<br>');
+function soruTablosu(l, { sinav = false, konu = false } = {}) {
+  return `<div class="tablewrap"><table class="cs-tablo"><tr>${sinav ? '<th>Sınav</th>' : ''}<th class="sag">Soru</th>${konu ? '<th>Ders</th>' : ''}<th>${konu ? 'Konu ve kazanım' : 'Kazanım'}</th><th>Sonuç</th></tr>${l.map(x => `<tr>${sinav ? `<td class="small">${esc(x.s.ad)}</td>` : ''}<td class="sag"><b>${esc(x.q.no)}</b></td>${konu ? `<td class="small">${esc(x.ders)}</td>` : ''}<td>${konu ? (x.k ? `${x.k.konu ? `<b>${esc(x.k.ad)}</b>` : `<span class="muted small">Kazanım: </span>${esc(x.k.ad)}`}${x.k.kazanim ? `<div class="kz-meta">Kazanım: ${esc(x.k.kazanim)}</div>` : ''}` : `<span class="muted">${KB_KONUSUZ}</span>`) : x.k.konu ? (x.k.kazanim ? esc(x.k.kazanim) : '<span class="muted">Kazanımı girilmemiş</span>') : esc(x.k.ad)}</td><td>${soruDurumu(x.d)}</td></tr>`).join('')}</table></div>`;
+}
+/** Başarısız, geliştirilmeli ve başarılı konular; her satır açılınca soruları görünür. */
+function ogrenciKonuHtml(konular, tek) {
+  return KB_DURUM.map(([kod]) => {
+    const l = konular.filter(k => k.durum.kod === kod); if (!l.length) return '';
+    return durumBasligi(kod, l.length, 'an', 'Öğrencinin') + l.map(k => `<details class="kb-satir"><summary><span class="kb-ad"><span class="muted small">${esc(k.ders)}</span><b>${esc(k.ad)}</b>${kzBirimi('an') && k.konu && norm(k.konu) !== norm(k.ad) ? `<span class="kz-meta">Konu: ${esc(k.konu)}</span>` : ''}${tek ? `<span class="kz-meta">${soruNolari(k.l)}</span>` : ''}</span><span class="kb-oran">${basariCubugu(k.basari, k.durum.renk)}</span><span class="kb-sayi">${dybChip(k)}</span></summary>
+      <div class="kb-ic">${soruTablosu(k.l.filter(x => soruSecili('an', x.d)), { sinav: !tek, konu: false })}<button type="button" class="btn small" data-kb-ders="${esc(k.ders)}" data-kb-ad="${esc(k.ad)}">Bu ${birimAdi('an')}daki bütün öğrenciler</button></div></details>`).join('');
+  }).join('') || '<p class="muted">Bu seçime uyan konu yok.</p>';
+}
+const AN_GOR = () => [['konu', kzBirimi('an') ? 'Kazanımlar' : 'Konular'], ['sinav', 'Sınav sınav'], ['soru', 'Soru soru']];
+function ogrenciKonuKarti(o, sinavlar) {
+  const t = ogrenciSorulari(o, sinavlar), yok = grupla(t.filter(x => !x.k), x => x.s), gor = filtre.anGor;
+  const ic = () => {
+    if (gor === 'konu') return ogrenciKonuHtml(ogrenciKonulari(t), sinavlar.length === 1);
+    return grupla(t, x => x.s).map(([s, a], i) => {
+      const say = { D: 0, Y: 0, B: 0 }; a.forEach(x => say[x.d]++);
+      const l = a.filter(x => soruSecili('an', x.d) && (!filtre.anDurum || (x.k && konuDurumuIc(a).get(konuBasariAnahtari(x.ders, x.k.ad)) === filtre.anDurum)));
+      return `<details class="kb-satir kb-sinav" ${i < 1 ? 'open' : ''}><summary><span class="kb-ad"><b>${esc(s.ad)}</b><span class="muted small">${tarihTr(s.tarih)}</span></span><span class="kb-sayi">${dybChip(say)}</span></summary><div class="kb-ic">${gor === 'sinav' ? ogrenciKonuHtml(ogrenciKonulari(a), true) : l.length ? soruTablosu(l, { konu: true }) : '<p class="muted">Bu seçime uyan soru yok.</p>'}</div></details>`;
+    }).join('');
+  };
+  return `<div class="card" id="csKart"><h2>Başarılı ve başarısız olduğu ${kzBirimi('an') ? 'kazanımlar' : 'konular'}</h2>
+    ${t.length ? `<div class="toolbar">${gorSeg('an-gor', gor, AN_GOR())}${ARTIFACT ? '' : '<button type="button" class="btn small" id="btnCsYazdir">Bu listeyi yazdır</button>'}</div>
+    <p class="muted small">${sinavlar.length} sınav, ${t.length} soru. ${esikYazisi()}. Satıra dokununca soruları açılır.${kzBirimi('an') ? '' : ' Konusu tanımlı olmayan sorunun kazanımı yazılır.'}</p>${ic()}
+    ${yok.length ? `<p class="small"><span class="chip orange">${yok.reduce((n, x) => n + x[1].length, 0)} sorunun konusu yok</span> ${yok.map(([s]) => esc(s.ad)).join(', ')}: soruların konusu ve kazanımı girilmemiş. Karnesini yeniden yükleyebilir ya da “Sınavlar” sayfasından konu seçebilirsin.</p>` : ''}`
+    : '<p class="muted">Seçilen sınav, ders ve konularda soru yok.</p>'}</div>`;
+}
+/** Bir sınavın sorularından konuların durumu (soru soru görünümde durum seçimi için). */
+function konuDurumuIc(a) { if (!a.durumlar) a.durumlar = new Map(grupla(a.filter(x => x.k), x => konuBasariAnahtari(x.ders, x.k.ad)).map(([k, l]) => [k, konuDurum(Math.round(100 * l.filter(x => x.d === 'D').length / l.length)).kod])); return a.durumlar; }
+function ogrenciKonuYazdir(o) {
+  const sinavlar = S.sinavlar.filter(s => analizSecim.sinavlar.has(s.id)).sort((a, b) => cmpTr(b.tarih, a.tarih)), t = ogrenciSorulari(o, sinavlar);
+  const tablo = (a, tek) => KB_DURUM.map(([kod]) => { const l = ogrenciKonulari(a).filter(k => k.durum.kod === kod); return l.length ? `${durumBasligi(kod, l.length, 'an', 'Öğrencinin')}<table><tr><th>Ders</th><th>${kzBirimi('an') ? 'Kazanım' : 'Konu'}</th><th>Başarı</th><th>Sorular</th></tr>${l.map(k => `<tr><td>${esc(k.ders)}</td><td>${esc(k.ad)}</td><td>%${k.basari}</td><td>${soruNolari(k.l, !tek)}</td></tr>`).join('')}</table>` : ''; }).join('');
+  const ic = filtre.anGor === 'konu' ? tablo(t, sinavlar.length === 1) : grupla(t, x => x.s).map(([s, a]) => `<h2>${esc(s.ad)} (${tarihTr(s.tarih)})</h2>${filtre.anGor === 'sinav' ? tablo(a, true) : soruTablosu(a.filter(x => soruSecili('an', x.d)), { konu: true })}`).join('');
+  yazdir(`<h2>Başarılı ve başarısız olduğu ${kzBirimi('an') ? 'kazanımlar' : 'konular'}</h2><p><b>Öğrenci:</b> ${esc(adSoyad(o))} (${esc(o.no)}) · <b>Sınıf:</b> ${esc(sinifAdi(sinifBul(o.sinifId)))} · <b>Ders:</b> ${esc(dersSecimAdi(filtre.oaDers))}</p>${ic}`, `Konu Başarısı - ${adSoyad(o)} - ${tarihTr(bugun())}`);
+}
+
+// ---------------------------------------------------------------------------
+// SINIF ANALİZİ ve KAZANIMLAR: konu (kazanım) → öğrenciler
+// ---------------------------------------------------------------------------
+let kbAcik = new Set(), kbHepsi = false; const kbSon = { kb: null, sa: null };
+/** Seçime göre her konunun (kazanımın) öğrencileri ve soruları. */
+function konuBasariHesapla(on, sinavlar = sinifAnalizSinavlari(filtre[on + 'Sinav'], filtre[on + 'Sinif'])) {
+  const set = sinifSecimCoz(filtre[on + 'Sinif']), kz = kzBirimi(on), m = new Map(), konusuz = [], ogr = new Set(), isl = S.ayarlar[on + 'Islenen'], islMe = S.ayarlar[on + 'Islenmemis'];
+  for (const s of sinavlar) {
+    const sorular = s.sorular.filter(q => dersSecimUyar(soruDers(q), filtre[on + 'Ders']) && islenmeFiltresi(soruKonuIslendiMi(s, q), isl, islMe)), hazir = new Map();
+    for (const [oid, r] of Object.entries(S.sonuclar[s.id] || {})) {
+      const o = ogrenciBul(oid), c = o && sinifBul(o.sinifId); if (!o || (set ? !set.has(o.sinifId) : !tipUygun(c))) continue;
+      const sev = String(c?.seviye || ''); let h = hazir.get(sev); ogr.add(oid);
+      if (!h) hazir.set(sev, h = sorular.map(q => { const b = soruKonuBilgisi(s, q, sev); if (!b) return null; const ders = soruDers(q), ad = kz ? (b.kazanim || b.ad).replace(/\.$/, '') : b.ad; return { no: q.no, ders, ad, b, key: konuBasariAnahtari(ders, ad) }; }).filter(Boolean));
+      for (const x of h) {
+        const d = r[x.no] || 'D'; if (d === 'X') continue;   // bu soruya girmedi
+        let e = m.get(x.key); if (!e) m.set(x.key, e = { key: x.key, ders: x.ders, ad: x.ad, alt: new Set(), sorular: new Map(), ogr: new Map(), siniflar: new Map(), d: 0, n: 0 });
+        if (kz ? x.b.konu && x.b.ad !== x.ad : x.b.kazanim) e.alt.add(kz ? x.b.ad : x.b.kazanim);
+        let sm = e.sorular.get(s); if (!sm) e.sorular.set(s, sm = new Map()); let z = sm.get(x.no); if (!z) sm.set(x.no, z = { d: 0, n: 0 });
+        let y = e.ogr.get(oid); if (!y) e.ogr.set(oid, y = { o, d: 0, y: 0, b: 0 });
+        let w = e.siniflar.get(o.sinifId); if (!w) e.siniflar.set(o.sinifId, w = { d: 0, n: 0 });
+        if (d === 'Y') y.y++; else if (d === 'B') y.b++; else { y.d++; e.d++; z.d++; w.d++; } e.n++; z.n++; w.n++;
+      }
+    }
+    if (sorular.length && !sorular.some(q => soruKonuBilgisi(s, q, ''))) konusuz.push(s);
+  }
+  const uyar = x => (x.d && soruSecili(on, 'D')) || (x.y && soruSecili(on, 'Y')) || (x.b && soruSecili(on, 'B'));
+  const liste = [...m.values()].map(e => {
+    const g = { eksik: [], orta: [], iyi: [] };
+    e.ogr.forEach(x => { x.n = x.d + x.y + x.b; x.basari = Math.round(100 * x.d / x.n); if (uyar(x)) g[konuDurum(x.basari).kod].push(x); });
+    Object.entries(g).forEach(([k, l]) => l.sort((a, b) => (k === 'iyi' ? b.basari - a.basari : a.basari - b.basari) || b.n - a.n || cmpTr(adSoyad(a.o), adSoyad(b.o))));
+    const basari = Math.round(100 * e.d / e.n); return { ...e, g, basari, durum: konuDurum(basari) };
+  });
+  return { sinavlar, liste, konusuz, ogr };
+}
+/** Kazanımlar'da "başarısız öğrenciler" öğrencileri, Sınıf Analizi'nde "başarısız konular" sınıfın konularını süzer. */
+function konuBasariListesi(on, h) {
+  const ara = norm(filtre[on + 'Ara']), dr = filtre[on + 'Durum'], ad = (a, b) => cmpTr(a.ders, b.ders) || cmpTr(a.ad, b.ad), soru = e => [...e.sorular.values()].reduce((t, x) => t + x.size, 0);
+  const l = h.liste.filter(e => (!ara || norm(e.ad + e.ders + [...e.alt].join('')).includes(ara)) && (on === 'sa' ? !dr || e.durum.kod === dr : kbGruplar(on).some(([k]) => e.g[k].length)) && Object.values(e.g).some(x => x.length));
+  return l.sort({ kolay: (a, b) => b.basari - a.basari || ad(a, b), ad, soru: (a, b) => soru(b) - soru(a) || ad(a, b) }[filtre[on + 'Sira']] || ((a, b) => a.basari - b.basari || ad(a, b)));
+}
+const kbSorular = e => [...e.sorular].map(([s, n]) => `${s.ad}: ${[...n].sort((a, b) => a[0] - b[0]).map(([no, z]) => `${no}. soru (%${Math.round(100 * z.d / z.n)} doğru)`).join(', ')}`);
+const kbGruplar = on => KB_DURUM.filter(([k]) => on === 'sa' || !filtre[on + 'Durum'] || k === filtre[on + 'Durum']);
+function kbIcHtml(on, e, yazdirma = false) {
+  const sn = [...e.siniflar].map(([id, w]) => ({ c: sinifBul(id), b: Math.round(100 * w.d / w.n) })).filter(x => x.c).sort((a, b) => b.b - a.b || sinifSirala(a.c, b.c));
+  return `${[...e.alt].slice(0, 12).map(x => `<div class="kz-meta">${kzBirimi(on) ? 'Konu: ' : 'Kazanım: '}${esc(x)}</div>`).join('')}<div class="kz-meta">${kbSorular(e).map(esc).join('<br>')}</div>
+    ${sn.length > 1 ? `<p class="kb-siniflar"><span class="muted small">Sınıfların başarısı:</span> ${sn.map(x => `<span class="chip ${konuDurum(x.b).renk}">${esc(sinifAdi(x.c, true))} %${x.b}</span>`).join(' ')}</p>` : ''}
+    <div class="kb-gruplar">${kbGruplar(on).map(([k, ad, renk]) => `<div><div><span class="chip ${renk}">${ad}: ${e.g[k].length} öğrenci</span></div>${e.g[k].length ? `<ol>${e.g[k].map(x => `<li>${yazdirma ? esc(adSoyad(x.o)) : `<a href="#" class="ogr-link" data-ogr-analiz="${x.o.id}">${esc(adSoyad(x.o))}</a>`} <span class="muted small">${esc(sinifAdi(sinifBul(x.o.sinifId), true))} · %${x.basari} · ${[[x.d, 'doğru'], [x.y, 'yanlış'], [x.b, 'boş']].filter(z => z[0]).map(z => z.join(' ')).join(', ')}</span></li>`).join('')}</ol>` : '<p class="muted small">Öğrenci yok.</p>'}</div>`).join('')}</div>
+    ${yazdirma || ARTIFACT ? '' : `<button type="button" class="btn small" data-kb-yazdir="${esc(e.key)}">Bu listeyi yazdır</button>`}`;
+}
+function kbSatir(on, e, on2 = '') {
+  const a = on2 + e.key, acik = kbAcik.has(a);
+  return `<details class="kb-satir" data-kb-key="${esc(a)}"${acik ? ' open' : ''}><summary><span class="kb-ad"><span class="muted small">${esc(e.ders)}</span><b>${esc(e.ad)}</b></span><span class="kb-oran">${basariCubugu(e.basari, e.durum.renk)}</span><span class="kb-sayi">${kbGruplar(on).map(([k, ad, renk]) => `<span class="chip ${renk}">${e.g[k].length} ${trLower(ad)}</span>`).join(' ')}</span></summary><div class="kb-ic">${acik ? kbIcHtml(on, e) : ''}</div></details>`;
+}
+/** Sınıfın konuları: başarısız, geliştirilmeli, başarılı olarak ayrı başlıklarda. */
+function sinifKonuHtml(l, on2 = '') {
+  return KB_DURUM.map(([kod]) => { const a = l.filter(e => e.durum.kod === kod); return a.length ? durumBasligi(kod, a.length, 'sa', filtre.saSinif ? 'Sınıfın' : 'Sınıfların') + a.map(e => kbSatir('sa', e, on2)).join('') : ''; }).join('') || '<p class="muted">Bu seçime uyan konu yok.</p>';
+}
+const konusuzHtml = h => h.konusuz.length ? `<details class="small"><summary><span class="chip orange">${h.konusuz.length} sınav listede yok</span> sorularının konusu girilmemiş</summary><p>${h.konusuz.map(s => esc(s.ad)).join(', ')}</p></details>` : '';
+
+function cizSinifAnaliz() {
+  const sonuclu = S.sinavlar.filter(s => turUygun(s) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
+  if (!/^son:\d+$/.test(filtre.saSinav || '') && !sonuclu.some(s => s.id === filtre.saSinav)) filtre.saSinav = 'son:' + analizSinavSayisi();
+  $('#saSinav').innerHTML = sinavSecOpt(filtre.saSinav, sonuclu);
+  const secSinavlar = sinifAnalizSinavlari(filtre.saSinav, ''), m = /^son:/.test(filtre.saSinav) ? sonuclu : secSinavlar;   // "son N sınav" seçilen sınıfa göre değişir: girmiş bütün sınıflar listelenir
+  const giren = [...new Set(m.flatMap(s => Object.keys(S.sonuclar[s.id] || {})).map(id => ogrenciBul(id)?.sinifId).filter(Boolean))].map(sinifBul).filter(tipUygun).sort(sinifSirala);
+  if (filtre.saSinif && (filtre.saSinif.startsWith('g:') ? !grupBul(filtre.saSinif.slice(2)) : !giren.some(c => c.id === filtre.saSinif))) filtre.saSinif = '';
+  $('#saSinif').innerHTML = opt('', 'Bütün sınıflar') + sinifSecOptlar(giren, filtre.saSinif, { adFn: c => sinifAdi(c) });
+  const dersler = [...new Set(sinifAnalizSinavlari().flatMap(s => s.sorular.map(soruDers)))]; if (!dersSecimGecerli(filtre.saDers, dersler)) filtre.saDers = '';
+  $('#saDers').innerHTML = dersSecimOpt(dersler, filtre.saDers); ortakMenuCiz('sa', cizSinifAnaliz);
+  const h = kbSon.sa = konuBasariHesapla('sa'), alan = $('#sinifAnalizAlan');
+  if (!h.ogr.size) { alan.innerHTML = `<div class="card"><p class="muted">${sonuclu.length ? 'Seçili sınavlarda bu sınıfın sonucu yok.' : 'Önce bir sınav oluşturup sonuç girin.'}</p></div>`; return; }
+  const ad = filtre.saSinif ? $('#saSinif').selectedOptions[0].text : 'Bütün sınıflar', l = konuBasariListesi('sa', h);
+  alan.innerHTML = `<div class="card"><h2>${esc(ad)}: başarılı ve başarısız ${kzBirimi('sa') ? 'kazanımlar' : 'konular'}</h2>
+    <div class="toolbar">${gorSeg('sa-gor', filtre.saGor, [['konu', kzBirimi('sa') ? 'Kazanımlar' : 'Konular'], ['sinav', 'Sınav sınav']])}<button type="button" class="btn small" id="btnSinifExcel">Excel'e aktar</button></div>
+    <p class="muted small">${h.sinavlar.length} sınav, ${h.ogr.size} öğrenci, ${l.length} ${birimAdi('sa')}. ${esikYazisi()}. Satıra dokununca öğrencileri açılır.</p>${konusuzHtml(h)}
+    ${filtre.saGor === 'sinav' ? h.sinavlar.map(s => `<details class="kb-satir kb-sinav" data-sa-sinav="${s.id}"${kbAcik.has('s:' + s.id) ? ' open' : ''}><summary><span class="kb-ad"><b>${esc(s.ad)}</b><span class="muted small">${tarihTr(s.tarih)}</span></span></summary><div class="kb-ic">${kbAcik.has('s:' + s.id) ? sinifSinavHtml(s) : ''}</div></details>`).join('') : sinifKonuHtml(l)}</div>`;
+}
+const saSinavSon = new Map();
+function sinifSinavHtml(s) { const h = konuBasariHesapla('sa', [s]); saSinavSon.set(s.id, h); return h.konusuz.length ? `<p class="muted">${KB_KONUSUZ}.</p>` : sinifKonuHtml(konuBasariListesi('sa', h), s.id + '~'); }
+
+/** Seçim yapılmadıysa: sonuç girilmişse öğrenci başarısı, girilmemişse kazanım listesi. */
+const kzGorunum = () => filtre.kzGor || (Object.keys(S.sonuclar).length ? 'basari' : 'liste');
+function cizKonuBasari() {
+  const basari = kzGorunum() === 'basari'; $('#kzListeAlan').hidden = basari; $('#kbAlan').hidden = !basari; segYaz('#kzGor', 'kz-gor', kzGorunum());
+  if (!basari) return;
+  const sonuclu = S.sinavlar.filter(s => turUygun(s) && Object.keys(S.sonuclar[s.id] || {}).length).sort((a, b) => cmpTr(b.tarih, a.tarih));
+  if (!/^son:\d+$/.test(filtre.kbSinav || '') && !sonuclu.some(s => s.id === filtre.kbSinav)) filtre.kbSinav = 'son:0';
+  $('#kbSinav').innerHTML = sinavSecOpt(filtre.kbSinav, sonuclu);
+  const siniflar = S.siniflar.filter(tipUygun).sort(sinifSirala);
+  if (filtre.kbSinif && (filtre.kbSinif.startsWith('g:') ? !grupBul(filtre.kbSinif.slice(2)) : !siniflar.some(c => c.id === filtre.kbSinif))) filtre.kbSinif = '';
+  $('#kbSinif').innerHTML = opt('', 'Bütün sınıflar') + sinifSecOptlar(siniflar, filtre.kbSinif, { adFn: c => sinifAdi(c) });
+  const dersler = [...new Set(sinifAnalizSinavlari(filtre.kbSinav, filtre.kbSinif).flatMap(s => s.sorular.map(soruDers)))]; if (!dersSecimGecerli(filtre.kbDers, dersler)) filtre.kbDers = '';
+  $('#kbDers').innerHTML = dersSecimOpt(dersler, filtre.kbDers); if ($('#kbAra').value !== filtre.kbAra) $('#kbAra').value = filtre.kbAra;
+  $('#kbSira').innerHTML = KB_SIRA.map(([k, ad]) => opt(k, ad, k === filtre.kbSira)).join(''); ortakMenuCiz('kb', cizKonuBasari);
+  kbSon.kb = konuBasariHesapla('kb'); cizKonuBasariListe();
+}
+function cizKonuBasariListe() {
+  const h = kbSon.kb, l = konuBasariListesi('kb', h), birim = birimAdi('kb'), gor = kbHepsi ? l : l.slice(0, KB_ILK);
+  $('#kbListe').innerHTML = `<p class="muted small">${h.sinavlar.length} sınav, ${h.ogr.size} öğrenci, ${l.length} ${birim}. ${esikYazisi()}. Satıra dokununca öğrencileri açılır.</p>${konusuzHtml(h)}
+    ${gor.map(e => kbSatir('kb', e)).join('') || `<p class="muted">Bu seçime uyan ${birim} yok. Sınav, sınıf ya da ders seçimini değiştir.</p>`}
+    ${l.length > gor.length ? `<button type="button" class="btn" id="kbHepsi">Kalan ${l.length - gor.length} ${birim} de gösterilsin</button>` : ''}`;
+}
+/** Öğrencinin konusundan: o konudaki bütün öğrencileri açar. */
+function konuBasariAc(ders, ad) {
+  Object.assign(filtre, { kzGor: 'basari', kbBirim: filtre.anBirim, kbDers: ders, kbAra: '', kbDurum: '', kbSoru: 'DYB', kbSinif: '', kbSinav: 'son:0', kbSira: 'zor' }); S.ayarlar.kbIslenen = S.ayarlar.kbIslenmemis = true;
+  const key = konuBasariAnahtari(ders, ad); kbAcik = new Set([key]); kbHepsi = true; sekmeAc('kazanim');
+  const d = [...$$('#kbListe .kb-satir')].find(x => x.dataset.kbKey === key); if (d) d.scrollIntoView({ block: 'center' });
+}
+function konuBasariExcel(on) {
+  const h = kbSon[on], l = h ? konuBasariListesi(on, h) : [], kz = kzBirimi(on), bir = kz ? 'Kazanım' : 'Konu'; if (!l.length) { toast('Aktarılacak satır yok.'); return; }
+  const secAd = $(`#${on}Sinif`).selectedOptions[0].text, secim = `Sınıf: ${secAd} · Sınav: ${$(`#${on}Sinav`).selectedOptions[0].text} · Ders: ${dersSecimAdi(filtre[on + 'Ders'])}`, adlar = a => a.map(x => `${adSoyad(x.o)} (%${x.basari})`).join(', '), gr = kbGruplar(on);
+  renkliExcelIndir([
+    { ad: kz ? 'Kazanımlar' : 'Konular', baslik: kz ? 'KAZANIMA GÖRE ÖĞRENCİ BAŞARISI' : 'KONUYA GÖRE ÖĞRENCİ BAŞARISI', aciklama: [secim], basliklar: ['Ders', bir, 'Başarı %', 'Durum', ...gr.flatMap(([, ad]) => [`${ad} sayısı`, `${ad} öğrenciler`]), 'Sorular'], satirlar: l.map(e => [e.ders, e.ad, String(e.basari), KB_DURUM.find(x => x[0] === e.durum.kod)[1], ...gr.flatMap(([k]) => [String(e.g[k].length), adlar(e.g[k])]), kbSorular(e).join(' | ')]), genislik: [18, 40, 9, 14, ...gr.flatMap(() => [10, 50]), 40] },
+    { ad: 'Öğrenciler', baslik: 'ÖĞRENCİ ÖĞRENCİ LİSTE', aciklama: [secim], basliklar: ['Ders', bir, 'Öğrenci', 'Sınıf', 'No', 'Soru', 'Doğru', 'Yanlış', 'Boş', 'Başarı %', 'Durum'], satirlar: l.flatMap(e => gr.flatMap(([k, ad]) => e.g[k].map(x => [e.ders, e.ad, adSoyad(x.o), sinifAdi(sinifBul(x.o.sinifId), true), x.o.no || '', String(x.n), String(x.d), String(x.y), String(x.b), String(x.basari), ad]))), genislik: [18, 40, 26, 14, 8, 7, 7, 7, 7, 9, 14] },
+  ], `${on === 'sa' ? 'Sinif' : 'Ogrenci'}_${kz ? 'Kazanim' : 'Konu'}_Basarisi${filtre[on + 'Sinif'] ? '_' + dosyaAdi(secAd) : ''}_${bugun()}.xlsx`);
+}
+function konuBasariOlaylari() {
+  const sec = (id, ad) => { $(id).onchange = e => { filtre[ad] = e.target.value; kbHepsi = false; kbAcik.clear(); cizKonuBasari(); }; };
+  sec('#kbSinav', 'kbSinav'); sec('#kbSinif', 'kbSinif'); sec('#kbDers', 'kbDers'); sec('#kbSira', 'kbSira');
+  ortakMenuBagla('an', cizAnaliz); ortakMenuBagla('sa', cizSinifAnaliz); ortakMenuBagla('kb', cizKonuBasari); islenmeSegBagla('kb', cizKonuBasari);
+  let z = 0; $('#kbAra').oninput = e => { filtre.kbAra = e.target.value; clearTimeout(z); z = setTimeout(cizKonuBasariListe, 150); };
+  $('#kzGor').addEventListener('click', e => { const b = e.target.closest('[data-kz-gor]'); if (b) { filtre.kzGor = b.dataset.kzGor; cizKazanim(); } });
+  $('#btnKbExcel').onclick = () => konuBasariExcel('kb');
+  const bagla = (on, kutu) => {
+    const bul = a => { const [sid, k] = a.includes('~') ? a.split('~') : ['', a]; return (sid ? saSinavSon.get(sid) : kbSon[on])?.liste.find(e => e.key === k); };
+    kutu.addEventListener('toggle', e => {
+      const d = e.target, sid = d.dataset?.saSinav, a = sid ? 's:' + sid : d.dataset?.kbKey; if (!a) return;
+      if (!d.open) { kbAcik.delete(a); return; } kbAcik.add(a); const ic = d.querySelector('.kb-ic'); if (ic.firstChild) return;
+      if (sid) ic.innerHTML = sinifSinavHtml(sinavBul(sid)); else { const x = bul(a); if (x) ic.innerHTML = kbIcHtml(on, x); }
+    }, true);
+    kutu.addEventListener('click', e => {
+      const g = e.target.closest('[data-sa-gor]'), y = e.target.closest('[data-kb-yazdir]');
+      if (e.target.id === 'kbHepsi') { kbHepsi = true; cizKonuBasariListe(); } else if (e.target.id === 'btnSinifExcel') konuBasariExcel('sa');
+      else if (g) { filtre.saGor = g.dataset.saGor; if (kbSon.sa?.sinavlar.length) kbAcik.add('s:' + kbSon.sa.sinavlar[0].id); cizSinifAnaliz(); }
+      else if (y) { const x = bul(y.closest('.kb-satir').dataset.kbKey); if (x) yazdir(`<h2>${esc(x.ders)} · ${esc(x.ad)}</h2><p>${esc($(`#${on}Sinif`).selectedOptions[0].text)} · ${esc($(`#${on}Sinav`).selectedOptions[0].text)} · genel başarı %${x.basari}</p>${kbIcHtml(on, x, true)}`, `${x.ders} ${x.ad} - Öğrenci Başarısı - ${tarihTr(bugun())}`); }
+    });
+  };
+  bagla('kb', $('#kbListe')); bagla('sa', $('#sinifAnalizAlan'));
+  $('#analizAlan').addEventListener('click', e => {
+    const g = e.target.closest('[data-an-gor]'), k = e.target.closest('[data-kb-ad]');
+    if (g) { filtre.anGor = g.dataset.anGor; const y = scrollY; cizAnaliz(); scrollTo(0, y); } else if (k) konuBasariAc(k.dataset.kbDers, k.dataset.kbAd); else if (e.target.id === 'btnCsYazdir') ogrenciKonuYazdir(ogrenciBul(filtre.anOgrenci));
+  });
+}
+
+;
+/* Kritik Kazanım Takip · Kazanım cümlesinden konu adı
+ * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
+'use strict';
+
+// Kazanım cümlesinde konunun adı geçmeyebilir ("Hayvanları tanır" → "Canlıların Sınıflandırılması"). Kelime benzerliği bunları
+// bulamaz ya da yanlış bulur; bu tabloda sınav türüne ve derse göre karşılıkları yazılıdır. Elle yapılan eşleştirme her zaman önceliklidir.
+// Satır: [konu adı, cümlede aranan kalıp]. "Ders|Konu" yazılırsa konu o dersin listesindedir.
+const KAZANIM_KONU = {
+  TYT: {
+    Türkçe: [['Paragrafta Anlam', /ana fikr|ana düşünce|yardımcı (fikir|düşünce)/], ['Anlatım Biçimleri', /düşünceyi geliştirme yollar|anlatım biçim/]],
+    Matematik: [['Mutlak Değer', /mutlak değer/], ['Denklem Çözme', /bir bilinmeyenli denklem/], ['Kümeler', /^kümelerde/], ['Oran Orantı', /oran ve orantı/], ['Bölme ve Bölünebilme', /bölünebilme/], ['Köklü Sayılar', /köklü ifade/], ['Üslü Sayılar', /üslü ifade/], ['Mantık', /önerme/], ['İstatistik', /veri grup|merkez[iî] eğilim|yayılım ölçü/], ['Kombinasyon', /kaç farklı şekilde seçil/]],
+    Fizik: [['Madde ve Özellikleri', /özkütle/], ['Optik', /renkli görül|ayna|mercek|kırılma/], ['Hareket ve Kuvvet', /ortalama hız|etki-tepki/], ['Isı, Sıcaklık ve Genleşme', /enerji iletim yol|h[aâ]l değişim/], ['Fizik Bilimine Giriş', /fiziksel nicelik/]],
+    Kimya: [['Kimya Bilimi', /kimyacıların|laboratuvar/], ['Maddenin Halleri', /viskozite|buhar basınc|buharlaşma/], ['Kimyanın Temel Yasaları', /mol sayısı/], ['Karışımlar', /çözelti|çözünmüş madde/], ['Periyodik Sistem', /periyodik özellik/], ['Kimyasal Tür Arası Etkileşimler', /hidrojen ba[ğg]/]],
+    Biyoloji: [['Canlıların Temel Bileşenleri', /nükleik asit|enzim|lipit|protein|karbonhidrat|inorganik/], ['Kalıtım', /soyağa|soy ağa|otozomal/], ['Hücre Zarından Madde Geçişi', /moleküllerin taşınma/], ['Hücre ve Organelleri', /hücresel yapı/], ['Canlıların Sınıflandırılması', /hayvanları tanır|bitkileri tanır|mantarları/], ['Mayoz ve Eşeyli Üreme', /mitoz ve mayoz|mayoz/], ['Mitoz ve Eşeysiz Üreme', /mitoz/], ['Ekosistem Ekolojisi', /madde döngü/]],
+    Coğrafya: [['Harita Bilgisi', /harita(ları|ya|larda)/], ['İklim Bilgisi', /hava olay|iklim eleman/], ["Dünya'nın Yapısı ve Oluşum Süreci", /tektonik|iç kuvvet|dış kuvvet/], ['Çevre ve Toplum', /afet/], ["Nüfus-Türkiye'de Nüfus", /nüfus/]],
+    Tarih: [['İlk Türk Devletleri', /islamiyet öncesi/], ['Türkiye Tarihi', /anadolu'daki ilk türk/], ['Türk-İslam Devletleri', /büyük selçuklu/], ['1. Dünya Savaşı – Milli Mücadeleye Hazırlık Dönemi', /kuvay|büyük millet meclisinin açıl/], ['Beylikten Devlete (1300-1453)', /tımar sistem/], ['Kurtuluş Savaşında Cepheler', /mill[iî] mücadele sonucunda/], ['Türk İnkılabı', /^siyasi alanda meydana gelen/]],
+    Felsefe: [['Felsefenin Alanı', /felsefi düşüncenin|akıl yürütme|felsefi bir görüş/], ['20. Yüzyıl Felsefesi', /20\. yüzyıl f/], ['18. Yüzyıl - 19. Yüzyıl Felsefesi', /18\. yüzyıl/]],
+    'Din Kültürü ve Ahlak Bilgisi': [['İnsan ve Din (İnanç)', /allah'ı tanır|iman/], ['Vahiy ve Akıl', /bilginin kaynak/], ['İslamda Değerler, Sanat ve Laiklik', /islam medeniyetinin|yerilen|temel değer/]],
+  },
+  AYT: {
+    'Türk Dili ve Edebiyatı': [['Edebi Bilgiler (Şiir Bilgisi)', /ahengi sağlayan/], ['Halk Edebiyatı', /halk şair/], ['Tanzimat Edebiyatı', /tanzimat/], ['Servetifünun Edebiyatı', /servetifünun/], ['Divan Edebiyatı', /divan edebiyat/], ['Cumhuriyet Romanı', /1923.*roman/]],
+    Matematik: [['Mantık', /önerme/], ['Trigonometri', /trigonometrik/]],
+    Fizik: [['Elektrik Alan ve Potansiyel', /elektriksel kuvvet|elektrik alan/], ['İtme ve Momentum', /çizgisel momentum/], ['Çembersel Hareket', /açısal momentum|çembersel hareket/], ['Atışlar', /atış hareket/], ['Basit Harmonik Hareket', /harmonik|sarka/], ['Büyük Patlama ve Radyoaktivite', /radyoaktif|büyük patlama/], ['İndüksiyon, Alternatif Akım ve Transformatörler', /indüktans|transformatör/], ['Modern Fizik', /compton|fotoelektrik|enerji-frekans/], ['Kuvvet, Tork ve Denge', /denge şart/], ["Newton'un Hareket Yasaları", /net kuvvet/], ['Manyetik Alan ve Manyetik Kuvvet', /akım geçen iletken|manyetik alan/], ['Atom Modelleri', /atomun uyarıl/], ['Modern Fiziğin Teknolojideki Uygulamaları', /güneş pil/]],
+    Kimya: [['Modern Atom Teorisi', /periyodik özellik/], ['Gazlar', /gaz yasa/], ['Tepkimelerde Hız ve Denge', /tepkime hız|dengeyi etkileyen|ph de[ğg]er|asit\/baz/], ['Kimya ve Elektrik', /galvanik|elektroliz/], ['Karbon Kimyası', /karbon allotrop|hibritleş/], ['Organik Kimya', /alken|alkan|alkin/]],
+    Biyoloji: [['Genetik Şifre ve Protein Sentezi', /protein sentez/], ['Destek ve Hareket Sistemi', /iskelet kas/], ['Solunum Sistemi', /alveol/], ['Dolaşım ve Bağışıklık Sistemi', /kalbin çalış/], ['Üriner Sistem', /idrar/], ['Komünite ve Popülasyon Ekolojisi', /büyüme eğri/], ['Nükleik Asitler', /dna'nın kendini/], ['Fotosentez ve Kemosentez', /kemosentez/], ['Bitki Biyolojisi', /bitki/], ['Canlılar ve Çevre', /genetik değişim/]],
+    Coğrafya: [['Çevre ve İnsan', /çevre sorun|çevresel örgüt|çevre üzerindeki/], ['Ekosistem ve Madde Döngüleri', /biyoçeşitlilik|biyoçeşitliliğin|ekosistem/], ['Doğal Afetler', /ekstrem/], ['İklim Bilgisi', /iklim eleman/], ['Beşeri Sistemler', /nüfus|şehirleri|yerleşme|ticaret|baskın ekonomik|doğal kaynaklar ile ekonomi/], ['Küresel Ortam: Bölgeler ve Ülkeler', /küresel ölçekteki örgüt/], ['Mekansal Bir Sentez: Türkiye', /türkiye'nin maden/]],
+    Tarih: [['Birinci Dünya Savaşı', /^(i\.|ı\.|birinci) dünya savaşı/], ['İslam Tarihi ve Medeniyeti', /dört halife/], ['İlk Türk İslam Devletleri', /büyük selçuklu/], ['İslam Öncesi Türk Tarihi', /türklerin asya/], ['Osmanlı Kültür ve Medeniyeti', /osmanlı ekonomik|lonca/], ['Yüzyıl Değişim ve Diploması', /1700-1774/], ['En Uzun Yüzyıl', /1774-1914|iç ve dış tehdit|tanzimat ferman/], ['İnkılap Tarihi Tüm Konular', /kuvay|mill[iî] mücadele|atatürk ilke|düzenli ordu|^ekonomi alanında/]],
+    'Din Kültürü ve Ahlak Bilgisi': [['İnançla İlgili Meseleler', /allah'ın varlığı/], ['İslam ve Bilim', /bilginin kaynak|kültür, sanat ve düşünce/]],
+    'Felsefe Grubu': [['Psikoloji|Öğrenme, Bellek, Düşünme', /öğrenme|bellek/], ['Sosyoloji|Sosyolojiye Giriş', /sosyoloji hakkında/], ['Sosyoloji|Toplumsal Yapı', /toplumsal yapı/], ['Mantık|Mantığa Giriş', /mantık ve doğru düşünme/], ['Mantık|Klasik Mantık', /önerme/]],
+  },
+  LGS: {
+    Türkçe: [['Paragrafta Anlam ve Yapı', /yardımcı fikir|bakış açı|ana fikr|metinle ilgili soru|çıkarım|düşünceyi geliştirme|anlatım biçim|karşılaştırma yapar|içeriğini yorumlar|metnin konusu|hik[aâ]ye unsur|farklı çözüm/], ['Sözel Mantık ve Görsel Okuma', /grafik, tablo|görsel/], ['Metin Türleri', /türün özellik/], ['Sözcükte Anlam', /kelimeleri anlam|bilmediği kelime/]],
+    Matematik: [['Çarpanlar ve Katlar', /aralarında asal|ebob|ekok|çarpan(ları|larını)/], ['Kareköklü İfadeler', /karekök/], ['Üslü İfadeler', /10'un|tam sayı kuvvet|üslü|bilimsel gösterim/]],
+    'Fen Bilimleri': [['Mevsimlerin Oluşumu', /güneş ışınlarının gelme/], ['İklim ve Hava Hareketleri', /rüzg[aâ]r|hava olay/], ['Mutasyon ve Modifikasyon', /modifikasyon|mutasyon/], ['Adaptasyon (Çevreye Uyum)', /doğal seçilim|varyasyon|çevreye uyum/], ['Kalıtım', /çaprazlama/], ['DNA ve Genetik Kod', /dna|gen kavram/]],
+    'T.C. İnkılap Tarihi ve Atatürkçülük': [['Bir Kahraman Doğuyor', /mustafa kemal'in (askerlik|çocukluk|fikir)|yirminci yüzyılın/], ['Bağımsızlık Yolunda Atılan Adımlar', /birinci dünya|mondros|kuv[aâ]-?y/]],
+    'Din Kültürü ve Ahlak Bilgisi': [['Kader İnancı', /kader|hz\. musa|ayet el/], ['Zekât ve Sadaka', /zek[aâ]t|paylaşma ve yardımlaşma/]],
+    'Yabancı Dil': [['Friendship', /friendship|invitation/], ['Teen Life', /teenagers|prefer, like|daily activities/], ['In The Kitchen', /a process/]],
+  },
+};
+KAZANIM_KONU.LGS['İngilizce'] = KAZANIM_KONU.LGS['Yabancı Dil'];
+const KAZANIM_KONU_SURUM = 1;   // tablo değişince artırılır: kayıtlı eşleştirmeler yeniden hesaplanır
+const kkOnb = new Map();
+/** Kazanım cümlesinin tablodaki konusu → { ders, ad } ya da null. tur: 'TYT' | 'AYT' | 'LGS' */
+function kuralKonusu(tur, ders, metin) {
+  if (!metin) return null;
+  const a = `${tur}|${ders}|${metin}`; let r = kkOnb.get(a);
+  if (r === undefined) {
+    r = null; const l = KAZANIM_KONU[tur]?.[ders];
+    if (l && kazanimCumlesiMi(metin)) { const t = trLower(metin).replace(/[’‘`]/g, "'").trim(), x = l.find(([, k]) => k.test(t)); if (x) { const p = x[0].split('|'); r = p.length > 1 ? { ders: p[0], ad: p[1] } : { ders, ad: p[0] }; } }
+    if (kkOnb.size > 20000) kkOnb.clear(); kkOnb.set(a, r);
+  }
+  return r;
+}
+/** Konu listesinden karşılığı: havuz(ders) o dersin konularını verir. Konu listede yoksa null. */
+function kuralKonusuBul(svSet, seviye, ders, metinler, havuz) {
+  const turler = svSet ? [svSet.has('TYT') && 'TYT', svSet.has('AYT Sayısal') && 'AYT'].filter(Boolean) : ['', '8'].includes(String(seviye || '')) ? ['LGS'] : [];
+  for (const tur of turler) for (const [m] of metinler) {
+    const k = kuralKonusu(tur, ders, String(m || '').replace(/^\S*\d\S*\s+(?=\S)/, x => /^\d+\.\s$/.test(x) ? x : '')); if (!k) continue;
+    const t = havuz(k.ders).find(t => t.ad === k.ad && (tur === 'LGS' ? String(t.seviye) === '8' : String(t.seviye).startsWith(tur))); if (t) return t;
+  }
+  return null;
+}
+
+;
 /* Kritik Kazanım Takip · Programı başlatır (her zaman son dosya)
  * © 2026 Şafak Ulusoy. Tüm hakları saklıdır; izinsiz kopyalanamaz. */
 'use strict';
@@ -18573,6 +18899,15 @@ const HaftalikModul = {
     if (!a.acik) return;
     el.innerHTML = `<span class="seg" role="group" aria-label="Haftalık dağıtım"><button type="button" id="hfGelisim" class="${a.gelisim ? 'active' : ''}" aria-pressed="${a.gelisim}" title="Açıkken her sınav, o sınavın haftasından önceki haftalarda işlenen konulara göre değerlendirilir (Ayarlar → ${esc(this.ad)}).">Haftalık${a.gelisim ? ' ✓' : ''}</button></span>`;
     el.onclick = e => { if (!e.target.closest('#hfGelisim')) return; a.gelisim = !a.gelisim; kaydet(); cizAnalizModul(); };
+  },
+  /** Öğrenci Analizi, Sınıf Analizi ve Kazanımlar sayfalarındaki "Haftalık" tuşu. Yalnız işlenmiş / işlenmemiş seçilince etkilidir. */
+  analizAracCiz(el, onek, yenile) {
+    const a = this.ayar(); if (!a.acik) return;
+    el.innerHTML = `<span class="seg"><button type="button" class="${a.gelisim ? 'active' : ''}" aria-pressed="${a.gelisim}" title="Açıkken bir konu, sınavın haftasından önce işlendiyse işlenmiş sayılır. Kapalıyken bugüne kadar işlenen bütün konular sayılır.">Haftalık${a.gelisim ? ' ✓' : ''}</button></span>`;
+    el.onclick = e => {
+      if (!e.target.closest('button')) return; a.gelisim = !a.gelisim; kaydet(); yenile();
+      if (islenmeSecimi(onek) === 'tum') toast('Haftalık seçimi, “İşlenmiş konular” ya da “İşlenmemiş konular” seçilince listeyi değiştirir.');
+    };
   },
   /** Grafiğin altındaki küçük not. */
   gelisimNot() {

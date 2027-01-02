@@ -67,9 +67,9 @@ it unless the requester is the copyright owner working on their own program.
   <nav id="tabs" class="alt-menu" aria-label="Rehberlik sekmeleri">
     <button data-tab="panel" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Ana Sayfa</button>
     <button data-tab="ogrenci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>Öğrenciler</button>
-    <button data-tab="kazanim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Kazanımlar</button>
     <button data-tab="sinav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 6H5v14h14V6h-1M9 12l2 2 4-4"/></svg>Sınavlar</button>
     <button data-tab="sonuc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Sonuç Girişi</button>
+    <button data-tab="kazanim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Kazanımlar</button>
     <button data-tab="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Öğrenci Analizi</button>
     <button data-tab="sinifanaliz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V5M15 20v-8M20 20v-5"/></svg>Sınıf Analizi</button>
     <button data-tab="eslestirme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Eşleştirme</button>
@@ -174,6 +174,32 @@ it unless the requester is the copyright owner working on their own program.
   <!-- KAZANIMLAR -->
   <section id="tab-kazanim" class="tab">
     <h1>Kazanımlar</h1>
+    <div class="toolbar"><span class="seg" id="kzGor" role="group" aria-label="Görünüm"><button type="button" data-kz-gor="basari">Öğrenci başarısı</button><button type="button" data-kz-gor="liste">Kazanım listesi</button></span></div>
+    <div id="kbAlan" hidden>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="kbDers" aria-label="Ders"></select>
+        <select id="kbSinav" aria-label="Sınav"></select>
+        <select id="kbSinif" aria-label="Sınıf"></select>
+        <span class="seg" id="kbBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="kbDurum" aria-label="Başarı durumu"></select>
+        <select id="kbSira" aria-label="Sıralama"></select>
+        <input id="kbAra" type="search" placeholder="Konu ya da kazanım ara" aria-label="Konu ya da kazanım ara">
+        <span class="soru-tikler" id="kbSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="kbIslenme" data-isl-onek="kb" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="kbHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
+    </div>
+      <div class="card">
+        <h2>Başarılı ve başarısız öğrenciler</h2>
+        <div class="toolbar"><button type="button" class="btn" id="btnKbExcel">Excel'e aktar</button></div>
+        <div id="kbListe"></div>
+      </div>
+    </div>
+    <div id="kzListeAlan">
     <div class="toolbar">
       <label class="btn primary">Excel / PDF'den kazanım yükle
         <input type="file" id="kzFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
@@ -195,6 +221,7 @@ it unless the requester is the copyright owner working on their own program.
     <div class="card">
       <div class="muted" id="kzSayi"></div>
       <div class="tablewrap"><table id="kzTablo"></table></div>
+    </div>
     </div>
   </section>
 
@@ -244,14 +271,21 @@ it unless the requester is the copyright owner working on their own program.
   <!-- ANALİZ -->
   <section id="tab-analiz" class="tab">
     <h1>Öğrenci Analizi</h1>
-    <div class="filters">
-      <select id="anSinif" aria-label="Sınıf"></select>
-      <select id="anOgrenci" aria-label="Öğrenci"></select>
-      <select id="oaDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
-      <span class="tik-ayrac" aria-hidden="true"></span>
-      <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Öğrenci analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
-      <span class="sinav-tur" data-tip-yer></span>
-      <span class="sinav-tur" data-tur-yer></span>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="anSinif" aria-label="Sınıf"></select>
+        <select id="anOgrenci" aria-label="Öğrenci"></select>
+        <select id="anSinavSayi" aria-label="Sınav"></select>
+        <select id="oaDers" aria-label="Ders"></select>
+        <span class="seg" id="anBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="anDurum" aria-label="Başarı durumu"></select>
+        <span class="soru-tikler" id="anSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="anIslenme" data-isl-onek="an" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="anHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
     </div>
     <div id="haftalikAlan"></div>
     <div id="analizAlan"><p class="muted">Bir öğrenci seç.</p></div>
@@ -260,14 +294,20 @@ it unless the requester is the copyright owner working on their own program.
   <!-- SINIF KONU ANALİZİ -->
   <section id="tab-sinifanaliz" class="tab">
     <h1>Sınıf Analizi</h1>
-    <div class="filters">
-      <span class="sinav-tur" data-tur-yer></span>
-      <select id="saSinav" aria-label="Sınav"></select>
-      <select id="saSinif" aria-label="Sınıf"></select>
-      <select id="saDers" aria-label="Ders: bütün dersler, sözel, sayısal ya da tek ders" title="Ders: bütün dersler, sözel, sayısal ya da tek ders"></select>
-      <span class="tik-ayrac" aria-hidden="true"></span>
-      <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Sınıf analizi hangi konulardan yapılsın? İşlenmiş = Eşleştirme sekmesinde “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
-      <span class="sinav-tur" data-tip-yer></span>
+    <div class="card menu-kart">
+      <div class="filters etut-filtre">
+        <select id="saSinif" aria-label="Sınıf"></select>
+        <select id="saSinav" aria-label="Sınav"></select>
+        <select id="saDers" aria-label="Ders"></select>
+        <span class="seg" id="saBirim" role="group" aria-label="Neye göre"><button type="button" data-birim="konu">Konulara göre</button><button type="button" data-birim="kazanim">Kazanımlara göre</button></span>
+        <select id="saDurum" aria-label="Başarı durumu"></select>
+        <span class="soru-tikler" id="saSoru" role="group" aria-label="Soruların sonucu"></span>
+        <span class="tik-ayrac" aria-hidden="true"></span>
+        <span class="seg islenme-seg" id="saIslenme" data-isl-onek="sa" role="group" aria-label="Konular" title="Hangi konular gösterilsin? İşlenmiş = Eşleştirme sayfasında “işlendi” işaretlenen konular."><button type="button" data-isl="tum">Tüm konular</button><button type="button" data-isl="islenmis">İşlenmiş konular</button><button type="button" data-isl="islenmemis">İşlenmemiş konular</button></span>
+        <span id="saHafta"></span>
+      </div>
+      <div class="sinav-tur" data-tur-yer></div>
+      <div class="sinav-tur" data-tip-yer></div>
     </div>
     <div id="sinifAnalizAlan"></div>
   </section>
@@ -806,6 +846,8 @@ it unless the requester is the copyright owner working on their own program.
 <script src="kaynak/21-kayitlar.js"></script>
 <script src="kaynak/22-yks-puan.js"></script>
 <script src="kaynak/23-karne-duzen.js"></script>
+<script src="kaynak/24-konu-basari.js"></script>
+<script src="kaynak/25-kazanim-konu.js"></script>
 <script src="kaynak/99-baslat.js"></script>
 <script src="moduller/haftalik.js"></script>
 <script src="moduller/milenyum.js"></script>
