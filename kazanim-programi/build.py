@@ -59,8 +59,29 @@ def gizle(kaynak):
     finally:
         os.unlink(yol)
 
+def sikistir(veri):
+    """gzip; zopfli kuruluysa (pip install zopfli) aynı biçimde %3-5 daha küçük."""
+    try:
+        import zopfli.gzip as z
+        return z.compress(veri, numiterations=5)
+    except ImportError:
+        return gzip.compress(veri, 9, mtime=0)
+def kucult_css(c):
+    """Yorumlar ve gereksiz boşluklar silinir; tırnak ve url() içine dokunulmaz."""
+    c = re.sub(r'/\*.*?\*/', '', c, flags=re.S)
+    p = re.split(r'("[^"]*"|\'[^\']*\'|url\([^)]*\))', c)
+    for i in range(0, len(p), 2):
+        p[i] = re.sub(r'\s*([{};,])\s*', r'\1', re.sub(r'\s+', ' ', p[i])).replace(': ', ':').replace(';}', '}')
+    return ''.join(p).strip()
+def kucult_html(x):
+    """HTML yorumları (kod yeri dışında) ve satır başı boşlukları silinir."""
+    x = re.sub(r'<!--(?!KOD-->|[^>]*Ulusoy).*?-->', '', x, flags=re.S)
+    return re.sub(r'\n\s+', '\n', x)
 if '--gizli' in sys.argv:
     js = gizle(js)
+    css = kucult_css(css)
+    if not re.search(r'<(pre|textarea)[^>]*>[^<]', h):
+        h = kucult_html(h)
 CDN = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
 # Bütünlük özeti: CDN'deki dosya değiştirilirse tarayıcı çalıştırmaz (vendor/ ile aynı dosya)
 CDN_SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw'
@@ -85,7 +106,7 @@ else:
     for _id, _yol in (('xlsxGom', 'xlsx.full.min.js'), ('pdfjsWorkerGom', 'pdf.worker.min.js'), ('pdfjsGom', 'pdf.min.js'), ('threeGom', 'three.min.js'), ('nebulaGom', 'nebula-veri.js')):
         if _id in ('threeGom', 'nebulaGom') and not os.path.exists('moduller/nebula.js'):
             continue
-        gom += f'<script type="text/plain" id="{_id}">' + base64.b64encode(gzip.compress(open('vendor/' + _yol, 'rb').read(), 9, mtime=0)).decode() + '</script>\n'
+        gom += f'<script type="text/plain" id="{_id}">' + base64.b64encode(sikistir(open('vendor/' + _yol, 'rb').read())).decode() + '</script>\n'
     h = h.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
     h = h.replace('<script src="vendor/xlsx.full.min.js"></script>', '')
     h = h.replace(KOD_YERI, gom + '<script>\n' + js + '\n</script>')

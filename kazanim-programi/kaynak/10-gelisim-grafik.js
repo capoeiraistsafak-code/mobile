@@ -447,7 +447,7 @@ function cizAnalizModul(animasyon = false) {
     const hicSonuc = !Object.keys(S.sonuclar).length;
     el.innerHTML = `<div class="card bos-durum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>
       <h2>${hicSonuc ? 'Henüz sınav sonucu yok' : 'Bu seçimde sonuç bulunamadı'}</h2>
-      <p>${hicSonuc ? 'Rehberlik bölümünden sınav sonuçlarını yükleyince gelişim grafikleri burada oluşur.' : AN.olcu === 'puan' ? 'Puan yalnız TYT ve AYT denemelerinde hesaplanır; AYT puanı için öğrencinin bir TYT sonucu da gerekir.' : 'Kapsamı, sınav türünü ya da dönemi değiştirmeyi deneyin.'}</p>
+      <p>${hicSonuc ? 'Rehberlik bölümünden sınav sonuçlarını yükleyince gelişim grafikleri burada oluşur.' : AN.olcu === 'puan' ? 'Puan yalnız TYT, AYT ve LGS denemelerinde hesaplanır; AYT puanı için öğrencinin bir TYT sonucu da gerekir.' : 'Kapsamı, sınav türünü ya da dönemi değiştirmeyi deneyin.'}</p>
       ${!hicSonuc && AN.olcu === 'puan' ? '<button type="button" class="btn primary" data-olcu="net">Net ölçüsüne dön</button>' : ''}
       ${hicSonuc && !S.ornek ? '<button type="button" class="btn primary" id="anOrnek">Örnek verilerle göster</button>' : ''}</div>`;
     anSon = null;
@@ -587,6 +587,11 @@ function dgKonular(sorular) {
   m.forEach(k => { k.n = k.d + k.y + k.b; k.oran = k.n ? k.d / k.n * 100 : 0; });
   return m;
 }
+/** Seçili öğrencinin nokta ipucunda netin altına yazılan puan. */
+function puanSatiri(sid, oid) {
+  const s = AN.olcu !== 'puan' && sinavBul(sid), o = s && ogrenciBul(oid), p = o && PUAN_TURLERI.includes(sinavTuru(s)) && yksPuan(s, o);
+  return p ? `\nTahmini ${p.tur} puanı: ${fmt(p.v, 1)}` : '';
+}
 function dgDetay(sec = dgSec) {
   if (!sec) return null;
   const s = sinavBul(sec.s);
@@ -643,6 +648,13 @@ function dgSoruListeHtml(x, o) {
       return `<tr><td class="sag"><b>${esc(q.q.no)}</b></td>${dersSutun ? `<td>${esc(q.ders)}</td>` : ''}<td>${durum}</td>${o.konu ? `<td>${esc(ndSoruKonu(x.s, q.q))}</td>` : ''}${o.kazanim ? `<td class="nd-kz">${kz ? esc(kazanimEtiket(kz)) : '<span class="muted">—</span>'}</td>` : ''}<td class="sag">${hn ? '%' + fmt(hk.d / hn * 100, 0) : '—'}</td>${puanVar ? (k => `<td class="sag">${k ? fmt(k, 2) : '—'}</td><td class="sag">${k && (q.y || q.b) ? fmt(q.y ? k * 1.25 : k, 2) : '—'}</td>`)(yksSoruDegeri(x.s, x.o, q.q.no)) : ''}</tr>`;
     }).join('')}</tbody></table>`;
 }
+/** Netin yanında puan; ölçü zaten puansa puanın yanında net. Ders seçiliyken puan yine bütün sınavındır. */
+function puanKpi(x, kpi) {
+  const p = yksKpi(x.s, x.o);
+  if (!p) return '';
+  if (AN.olcu === 'puan' && !AN.ders) return kpi('Toplam net', fmt(sinavPuan(x.s, x.o)?.net, 1), p.alt);
+  return kpi(p.ad, p.deger, p.alt + (AN.ders ? ' · bütün sınavdan' : ''));
+}
 function dgDetayHtml(rapor = false, o = ndSecim()) {
   const x = dgDetay();
   if (!x) return `<div class="nd-bas"><h2>Nokta ayrıntısı</h2></div><p class="nd-ipucu">Dağılım grafiğinde bir noktaya tıklayın. Burada o öğrencinin (ya da sınıfın, sınavın) o sınavda <b>hangi konu ve kazanımlardan soru yapamadığı</b> ve bir önceki sınava göre neyin düştüğü yazar. Üstten ders seçerseniz yalnız o dersin soruları gösterilir.</p>`;
@@ -652,9 +664,10 @@ function dgDetayHtml(rapor = false, o = ndSecim()) {
   let h = `<div class="nd-bas"><h2>${esc(x.ad)}</h2></div>
     <p class="nd-alt">${esc(x.s.ad)} · ${tarihTr(x.s.tarih)} · ${esc(dersAdi)}${x.tek ? '' : ` · ${x.n} öğrenci`}</p>
     <div class="nd-kpiler">${kpi(`Bu sınavda ${olcuAd()}`, olcuFmt(x.v))}
+      ${x.o ? puanKpi(x, kpi) : ''}
       ${kpi('Önceki sınava göre', Number.isFinite(deg) ? degisimHtml(deg) : '—', x.oSinav ? `${esc(x.oSinav.ad)}: ${olcuFmt(x.ov)}` : 'Önceki sınav yok')}
       ${kpi('Bu sınavın ortalaması', olcuFmt(x.ort), esc(kapsamAd()))}</div>
-    <p class="nd-dyb"><span class="nd-d">${x.top.d} doğru</span> · <span class="nd-y">${x.top.y} yanlış</span> · <span class="nd-b">${x.top.b} boş</span></p>${x.o ? yksKutuHtml(x.s, x.o, rapor && o.dersTablo) : ''}`;
+    <p class="nd-dyb"><span class="nd-d">${x.top.d} doğru</span> · <span class="nd-y">${x.top.y} yanlış</span> · <span class="nd-b">${x.top.b} boş</span></p>${x.o && PUAN_TURLERI.includes(sinavTuru(x.s)) ? yksKutuHtml(x.s, x.o, rapor && o.dersTablo) : ''}`;
   if (!rapor) return h + dgKisaHtml(x);
   if (o.dersTablo && x.dersler.length > 1) h += `<h3>Derslere göre</h3><table class="nd-tablo"><thead><tr><th>Ders</th><th class="sag">Bu sınav</th><th class="sag">Önceki</th><th class="sag">Değişim</th></tr></thead><tbody>
     ${x.dersler.map(d => `<tr class="${d.deg < 0 ? 'nd-dusen' : ''}"><td>${esc(d.ders)}</td><td class="sag"><b>${olcuFmt(d.v)}</b></td><td class="sag">${Number.isFinite(d.ov) ? olcuFmt(d.ov) : '—'}</td><td class="sag">${Number.isFinite(d.deg) ? degisimHtml(d.deg) : '—'}</td></tr>`).join('')}</tbody></table>`;
@@ -680,7 +693,7 @@ function dgDetayHtml(rapor = false, o = ndSecim()) {
 }
 /** Tek öğrencide: bu konudaki yanlış ve boşların götürdüğü puan. */
 function yksKayipYazi(x, k) {
-  const v = x.o ? k.sorular.reduce((t, q) => t + (q.y ? 1.25 : q.b ? 1 : 0) * yksSoruDegeri(x.s, x.o, q.q.no), 0) : 0;
+  const v = x.o ? k.sorular.reduce((t, q) => t + (q.y ? 1 + 1 / puanYanlis(x.s) : q.b ? 1 : 0) * yksSoruDegeri(x.s, x.o, q.q.no), 0) : 0;
   return v ? ` · ${fmt(v, 1)} puan kayıp` : '';
 }
 /** Kutudaki kısa görünüm: en çok düşen dersler ve yapılamayan ilk konular (soru soru ayrıntı ok düğmesiyle açılan sayfada). */
@@ -857,7 +870,7 @@ function anDagilimCiz(kap) {
     if (pts.length > 1) s += `<path d="${yol(pts)}" fill="none" stroke="var(--g-2)" stroke-width="2.5"/>`;
     const eo = egilim(l.map(n => ({ x: n.t, y: n.v })));
     if (eo) s += OGR_HO([[x(l[0].t), y(eo.a + eo.b * l[0].t)], [x(l[l.length - 1].t), y(eo.a + eo.b * l[l.length - 1].t)]]);
-    s += l.map(n => `<circle class="dg-nokta" data-dg="${n.sid}|${n.oid || ''}|${n.cid || ''}" cx="${x(n.t)}" cy="${y(n.v)}" r="6.5" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}</title></circle>`).join('');
+    s += l.map(n => `<circle class="dg-nokta" data-dg="${n.sid}|${n.oid || ''}|${n.cid || ''}" cx="${x(n.t)}" cy="${y(n.v)}" r="6.5" fill="var(--g-2)" stroke="var(--g-surface)" stroke-width="2"><title>${esc(n.baslik)}\n${olcuAd()}: ${olcuFmt(n.v)}${puanSatiri(n.sid, n.oid)}</title></circle>`).join('');
   }
   s += '</svg>';
   kap.innerHTML = s;

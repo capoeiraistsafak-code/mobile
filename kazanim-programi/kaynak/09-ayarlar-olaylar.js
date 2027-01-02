@@ -544,7 +544,7 @@ function olaylar() {
       if (sorun) { toast(`Yedek yüklenmedi: ${sorun} Mevcut verilerinize dokunulmadı.`, 5000); return; }
       // Yedeklerde cihaz güvenliği yok: her yedek her cihazda yüklenebilir. Yabancı yedekteki
       // cihaz kaydı (varsa) içeri alınmaz; bu cihazın kaydı korunur ki yanlışlıkla veri silinmesin.
-      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const onceki = S; try { const sifre = S.sifre, cihaz = S.cihaz; S = { ...bosDurum(), ...v }; delete S.cihaz; if (cihaz) S.cihaz = cihaz; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); ciz(); kaydet(); toast('Yedek geri yüklendi.'); } catch (err) { S = onceki; ciz(); toast('Yedek yüklenmedi: içindeki bilgiler programla uyumsuz. Mevcut verilerinize dokunulmadı.', 5000); } });
+      onayla('Mevcut tüm veriler yedektekiyle değiştirilsin mi?', () => { const onceki = S; try { const sifre = S.sifre, cihaz = S.cihaz; S = { ...bosDurum(), ...v }; delete S.cihaz; if (cihaz) S.cihaz = cihaz; if (sifre) S.sifre = sifre; else delete S.sifre; S.sifreSurum = SIFRE_SURUM; S.ayarlar = { ...VARSAYILAN_AYARLAR, ...(v.ayarlar || {}) }; kurumlariYukle(); const ayr = sinavlariDuzene(); ciz(); kaydet(); toast(`Yedek geri yüklendi.${ayr.length ? ` TYT ve AYT birlikte kayıtlı ${ayr.length} sınav düzenlendi.` : ''}`, 5000); } catch (err) { S = onceki; ciz(); toast('Yedek yüklenmedi: içindeki bilgiler programla uyumsuz. Mevcut verilerinize dokunulmadı.', 5000); } });
     } catch (err) { toast('Yedek dosyası okunamadı.'); }
   });
   $('#btnTumExcel').onclick = tumExcel;

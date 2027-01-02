@@ -33,6 +33,8 @@
   S.gruplar = S.gruplar.filter(g => g && g.id && typeof g.ad === 'string')
     .map(g => ({ id: g.id, ad: g.ad, sinifIds: Array.isArray(g.sinifIds) ? g.sinifIds.filter(id => typeof id === 'string') : [] }));
   kurumlariYukle();
+  const ayrilan = sinavlariDuzene();   // TYT + AYT birlikte kaydedilmiş sınavlar
+  if (ayrilan.length) { kaydet(); setTimeout(() => toast(`TYT ve AYT birlikte kayıtlı ${ayrilan.length} sınav düzenlendi.`, 6000), 1500); }
   if (!S.lgsDersDuzeltildi) { if (k12OrtaokulDuzelt()) { if (typeof eslesmeDegisti === 'function') eslesmeDegisti(); } S.lgsDersDuzeltildi = true; kaydet(); }   // LGS / ortaokul listelerinin dersleri (bir kez)
   if (!S.soruDersK12Uyumlandi) { k12SoruDersUyumla(); S.soruDersK12Uyumlandi = true; kaydet(); }   // soru dersi = K12 kazanımının dersi (bir kez)
   if (!S.dkEklendi) { denemeKulubuEkle(); S.dkEklendi = true; kaydet(); }   // Okul, Kurs'un yanına Deneme Kulübü (bir kez)

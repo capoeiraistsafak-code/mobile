@@ -203,6 +203,7 @@ it unless the requester is the copyright owner working on their own program.
     <h1>Sınavlar</h1>
     <div class="toolbar">
       <button class="btn primary" id="btnYeniSinav">Yeni sınav</button>
+      <label class="karne-tur">Okunacak sınav türü<select data-karne-tur></select></label>
       <label class="btn fun">K12 sınav dosyası (karne PDF / ayrıntı raporu)
         <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
@@ -230,6 +231,7 @@ it unless the requester is the copyright owner working on their own program.
       <label class="btn primary">Excel'den sonuç yükle
         <input type="file" id="snFiles" accept=".xlsx,.xls,.xlsm,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/pdf" multiple class="dosya-input">
       </label>
+      <label class="karne-tur">Okunacak sınav türü<select data-karne-tur></select></label>
       <label class="btn fun">K12 sınav dosyası (karne PDF / ayrıntı raporu)
         <input type="file" data-k12-sinav accept=".pdf,.xlsx,.xls,.xlsm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple class="dosya-input">
       </label>
@@ -803,6 +805,7 @@ it unless the requester is the copyright owner working on their own program.
 <script src="sistem/09-yonetim-sistemi.js"></script>
 <script src="kaynak/21-kayitlar.js"></script>
 <script src="kaynak/22-yks-puan.js"></script>
+<script src="kaynak/23-karne-duzen.js"></script>
 <script src="kaynak/99-baslat.js"></script>
 <script src="moduller/haftalik.js"></script>
 <script src="moduller/milenyum.js"></script>

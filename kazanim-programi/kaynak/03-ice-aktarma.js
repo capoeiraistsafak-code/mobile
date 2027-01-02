@@ -223,10 +223,10 @@ function k12SinavlaraBagla() {
   for (const s of S.sinavlar) {
     const bos = s.sorular.filter(q => !q.kazanimId && !q.kazanimKod);
     if (!bos.length) continue;
-    const ad = norm(s.ad);
+    const ad = norm(s.ad), bAd = s.birlesik ? norm(s.birlesik.ad) : '', kay = s.birlesik?.kay || 0;   // birleşik listede AYT soruları TYT'den sonra numaralanır
     for (const q of bos) {
       const no = parseInt(q.no, 10);
-      const k = S.kazanimlar.find(k => !!k.ornek === !!s.ornek && k.kod && (m => m && norm(m[1]) === ad && +m[2] === no)(K12_KOD.exec(k.kod)));
+      const k = S.kazanimlar.find(k => !!k.ornek === !!s.ornek && k.kod && (m => m && ((+m[2] === no && norm(m[1]) === ad) || (bAd && +m[2] === no + kay && norm(m[1]) === bAd)))(K12_KOD.exec(k.kod)));
       if (k) { q.kazanimId = k.id; if (!q.ders) q.ders = k.ders; n++; }
     }
   }

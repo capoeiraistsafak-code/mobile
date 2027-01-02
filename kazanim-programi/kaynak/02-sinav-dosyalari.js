@@ -38,6 +38,21 @@ function ogrenciBulEslestir({ ad, soyad, no, tc, sinifId, seviye }, ornek = fals
     || (seviye && uyumlu.find(o => sinifBul(o.sinifId)?.seviye === seviye))
     || (uyumlu.length === 1 && !sinifId && !seviye ? uyumlu[0] : null);
 }
+/** Numarası değişmiş öğrenci (K12 numaraları yeniden verebiliyor): adı soyadı birebir aynı ve sınıf düzeyi uyan TEK kayıt. */
+function ogrenciAdlaBul({ ad, soyad, tc, sinifId, seviye }) {
+  const a = norm(`${ad} ${soyad}`), sv = o => sinifBul(o.sinifId)?.seviye || '', son = ['12', 'Mezun'];
+  const ayni = S.ogrenciler.filter(o => !o.ornek && norm(`${o.ad} ${o.soyad}`) === a && (!tc || !o.tc || o.tc === tc));
+  const tek = l => (l.length === 1 ? l[0] : null);
+  return tek(ayni.filter(o => sinifId && o.sinifId === sinifId)) || tek(ayni.filter(o => !seviye || sv(o) === seviye))
+    || (ayni.length === 1 && son.includes(seviye) && son.includes(sv(ayni[0])) ? ayni[0] : null);
+}
+/** Numarası ve şubesi yazılmamış karne: adı uyan kayıtlardan önce adı birebir aynı, sonra en son sınava girmiş olanı (12 ile Mezun bir sayılır). */
+function ogrenciNumarasizBul({ ad, soyad, seviye }) {
+  const a = norm(`${ad} ${soyad}`), grup = v => (v === 'Mezun' ? '12' : v);
+  return S.ogrenciler.filter(o => !o.ornek && adUyumlu(o.ad, o.soyad, ad, soyad) && (!seviye || grup(sinifBul(o.sinifId)?.seviye || '') === grup(seviye)))
+    .map(o => ({ o, t: ogrSonSinavTarihi(o.id), ayni: norm(`${o.ad} ${o.soyad}`) === a }))
+    .filter(x => x.t).sort((x, y) => y.ayni - x.ayni || y.t.localeCompare(x.t))[0]?.o || null;
+}
 /** Öğrencinin sonucu olan en son sınavın tarihi (haric: hesaba katılmayan sınav). */
 function ogrSonSinavTarihi(oid, haric = null) {
   let t = '';
@@ -133,14 +148,22 @@ const sinavAdBul = ad => sinavAdlari(ad).sort((a, b) => cmpTr(b.tarih || '', a.t
 // Sınav türleri Ayarlar'dan eklenir, adı değiştirilir ya da silinir (S.sinavTurleri). "Diğer" her zaman vardır ve sondadır.
 // Tür, sınavın adından tahmin edilir (adında türün adı geçiyorsa o tür; yoksa soru sayısından); Sınavlar sekmesinden elle de seçilebilir.
 const DIGER_TUR = 'Diğer';
-const VARSAYILAN_SINAV_TURLERI = ['TYT', 'AYT', 'LGS', DIGER_TUR];
+const VARSAYILAN_SINAV_TURLERI = ['TYT', 'AYT', '11. Sınıf', 'LGS', DIGER_TUR];
 let SINAV_TURLERI = VARSAYILAN_SINAV_TURLERI.slice();
 /** S.sinavTurleri'ni doğrular. LGS'nin olmadığı eski kayıtlarda LGS eklenir ve "Diğer" sınavlar yeniden tahmin edilir. */
 function sinavTurleriYukle() {
   let yeniLgs = false;
   if (!Array.isArray(S.sinavTurleri) || !S.sinavTurleri.length) { S.sinavTurleri = VARSAYILAN_SINAV_TURLERI.slice(); yeniLgs = true; }
   S.sinavTurleri = [...new Set(S.sinavTurleri.map(t => String(t).trim()).filter(t => t && t !== DIGER_TUR)), DIGER_TUR];
+  // 11. sınıf denemeleri ayrı tür (bir kez eklenir; Ayarlar'dan silinirse geri gelmez)
+  const tur11 = !S.tur11Eklendi;
+  if (tur11) {
+    S.tur11Eklendi = true;
+    if (!S.sinavTurleri.includes('11. Sınıf')) { S.sinavTurleri.splice(Math.max(0, S.sinavTurleri.indexOf('AYT') + 1), 0, '11. Sınıf'); if (Array.isArray(S.ayarlar?.sinavTurleri)) S.ayarlar.sinavTurleri.push('11. Sınıf'); }
+  }
   SINAV_TURLERI = S.sinavTurleri;
+  if (tur11) (S.sinavlar || []).forEach(x => { if (!x.turElle && SINIF_11.test(trUpper(x.ad || ''))) x.tur = '11. Sınıf'; });
+  karneTurCiz();
   if (yeniLgs) {
     if (Array.isArray(S.ayarlar?.sinavTurleri) && !S.ayarlar.sinavTurleri.includes('LGS')) S.ayarlar.sinavTurleri.push('LGS');
     (S.sinavlar || []).forEach(x => { if (x.tur === DIGER_TUR && !x.turElle) delete x.tur; });
@@ -149,6 +172,8 @@ function sinavTurleriYukle() {
 function sinavTuruTahmin(ad, n = 0) {
   const t = ' ' + trUpper(ad).replace(/[^A-ZÇĞİÖŞÜ0-9]+/g, ' ') + ' ';
   const gecer = tur => { const k = trUpper(tur).replace(/[^A-ZÇĞİÖŞÜ0-9]+/g, ' ').trim(); return !!k && (t.includes(' ' + k + ' ') || new RegExp(' ' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d').test(t)); };
+  const sinif = SINAV_TURLERI.find(x => /^\d+\. Sınıf$/.test(x) && gecer(x));   // "11.SINIF … TYT-1": kendi türünde
+  if (sinif) return sinif;
   const tyt = SINAV_TURLERI.includes('TYT') && gecer('TYT'), ayt = SINAV_TURLERI.includes('AYT') && gecer('AYT');
   if (tyt && ayt) return n > 125 ? 'AYT' : 'TYT';
   const bulunan = SINAV_TURLERI.find(x => x !== DIGER_TUR && gecer(x));
@@ -167,7 +192,7 @@ function sinavTuruTahmin(ad, n = 0) {
 const YAYIN_BENZERLIK = 0.8;
 const VARSAYILAN_YAYINLAR = ['3D', '345', 'Apotemi', 'Bilgi Sarmal', 'Limit', 'Karekök', 'Endemik', 'Paraf', 'Özdebir', 'Töder', 'Hız ve Renk', 'Yayın Denizi', 'Orijinal', 'Palme', 'Çap', 'Okyanus', 'Kafa Dengi', 'Tonguç', 'Nartest', 'Kurmay', 'Acil', 'Bilfen', 'Hiper Zeka', 'Miray', 'Toprak', 'Benim Hocam', 'Doktrin'];
 const yayinKelimeler = s => trLower(String(s || '')).replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
-  .replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u').split(/[^a-z0-9]+/).filter(Boolean);
+  .replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u').replace(/uc ?dort ?bes/g, '345').split(/[^a-z0-9]+/).filter(Boolean);
 function benzerlik(a, b) {
   if (a === b) return 1;
   const m = a.length, n = b.length;
@@ -293,7 +318,7 @@ function secmeliBloklar(s) {
 /** Seçmeli kural: hiç dokunulmayan blok "girmedi" (X) olur; ikisi de boşsa seçmeli Felsefe girmedi sayılır. */
 function secmeliUygula(s, r) {
   const bl = secmeliBloklar(s);
-  if (!bl) return;
+  if (!bl || [...bl.din, ...bl.sec].some(no => r[no] === 'X')) return;   // karneden zaten belliyse dokunulmaz
   const dokunuldu = l => l.some(no => r[no] !== 'B');
   const dinD = dokunuldu(bl.din), secD = dokunuldu(bl.sec);
   const girmedi = !secD ? bl.sec : !dinD ? bl.din : [];
@@ -313,14 +338,14 @@ function altTestDers(t) {
   return d.replace(/_/g, ' ');
 }
 /** Raporu sınava uygular: sorular, dersler, cevaplar, kazanımlar (yoksa eklenir), B kitapçığı karşılığı. */
-function ayrintiRaporuUygula(satirlar, dosya, hedefSinav = null) {
+function ayrintiRaporuUygula(satirlar, dosya, hedefSinav = null, sinavAdi = '') {
   const bi = ayrintiRaporuMu(satirlar);
   const b = satirlar[bi].map(norm);
   const c = ad => b.indexOf(ad);
   const iNo = c('') >= 0 ? c('') : c('sira'), iAlt = c('alttest'), iSoru = c('soru'), iCevap = c('dogrucevap'), iB = b.findIndex(h => h.startsWith('bformu')),
     iKod = c('kazanimkodu'), iKz = c('kazanim');
   const baslik = satirlar.slice(0, bi).flat().filter(Boolean).join(' ');
-  const ad = (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(baslik) || [])[1] || dosyaAdiTemiz(dosya);
+  const ad = sinavAdi || (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(baslik) || [])[1] || dosyaAdiTemiz(dosya);
   const veri = satirlar.slice(bi + 1).filter(r => r[iCevap] || r[iKod]);
   let s = hedefSinav || sinavAdBul(ad), yeni = false;
   if (!s) { s = { id: uid(), ad: ad.trim(), tarih: bugun(), tarihBelirsiz: true, kurum: varsayilanKurum(), seviye: '', sorular: [] }; S.sinavlar.push(s); yeni = true; }
@@ -379,8 +404,9 @@ async function karneBelgeOku(doc, file) {
   // Konu tablosu bir öğrencide bile soru sırasını tutmuyorsa konu adları hiçbir soruya bağlanmaz (yanlış konu yazılmasın)
   if (ogrenciler.some(o => o.konular.length && !o.konuSirali)) ogrenciler.forEach(o => { o.konular = []; });
   ogrenciler.forEach(o => { delete o.konuSirali; });
-  return { sinavAdi: meta.sinavAdi || dosyaAdiTemiz(file.name), tarih: meta.tarih, anahtar: meta.anahtar, ogrenciler, ozet: ogrenciler.some(o => o.ozet), dersler: meta.dersler || null };
+  return { bos: meta.bos || 0, sinavAdi: meta.sinavAdi || dosyaAdiTemiz(file.name), tarih: meta.tarih, anahtar: meta.anahtar, ogrenciler, ozet: ogrenciler.some(o => o.ozet), dersler: meta.dersler || null };
 }
+const YAPISIK_NO = /\s+Numara\s*(\d*)\s*$/i;
 /** Karnedeki bir öğrencinin bloğunu okur. Sonuçlar sırasıyla: konu tablosu (soru soru) → cevap satırları → ders toplamları. */
 function karneBlokOku(it, meta) {
   const sat = [];
@@ -396,9 +422,10 @@ function karneBlokOku(it, meta) {
   const ayniSatir = (e, re) => { if (!e) return null; for (const s of sat) if (Math.abs(s.y - e.s.y) <= 6) { const o = s.l.find(o => o.x > e.o.x && re.test(o.s)); if (o) return o; } return null; };
   const adE = bul(/^Öğrenci Adı$/), noE = bul(/^Numara\b/), subeE = bul(/^Şube$/), sAdE = bul(/^(Sınav )?Adı$/), tarE = bul(/^(Sınav )?Tarihi$/), kitE = bul(/^Kitapçık$/), konuE = bul(/^Konu Adı$/), dersE = bul(/^DERSLER$/);
   if (!adE || (!konuE && !dersE)) return null;
-  const ad = sonra(adE, noE && noE.s === adE.s ? noE.o.x : adE.o.x + 200);
+  // Uzun adlarda "Numara" etiketi adın sonuna yapışabilir: "… NİZAMOĞLU Numara 672"
+  const adHam = sonra(adE, noE && noE.s === adE.s ? noE.o.x : adE.o.x + 200), yapisik = YAPISIK_NO.exec(adHam), ad = adHam.replace(YAPISIK_NO, '').trim();
   if (!ad) return null;
-  const no = noE ? (noE.o.s.replace(/^Numara\s*/, '') || sonra(noE, subeE && subeE.s === noE.s ? subeE.o.x : noE.o.x + 50)) : '';
+  const no = yapisik?.[1] || (noE ? (noE.o.s.replace(/^Numara\s*/, '') || sonra(noE, subeE && subeE.s === noE.s ? subeE.o.x : noE.o.x + 50)) : '');
   const sube = subeE ? sonra(subeE, subeE.o.x + 95) : '';
   if (sAdE && !meta.sinavAdi) {
     const alanE = ayniSatir(sAdE, /^Alan$/);   // sınav adı iki satıra bölünürse "Alan" etiketi araya girmesin
@@ -420,7 +447,7 @@ function karneBlokOku(it, meta) {
       const v = {}; s.l.forEach(o => { const k = sut(o.x); if (k && /^\d+$/.test(o.s)) v[k] = +o.s; });
       // sayılar adın satırından biraz aşağıda olabilir
       if (v.n == null) sat.filter(t => t !== s && t.y < s.y && t.y > s.y - 5).forEach(t => t.l.forEach(o => { const k = sut(o.x); if (k && /^\d+$/.test(o.s) && v[k] == null) v[k] = +o.s; }));
-      if (v.n > 0) dersler.push({ ad: adP.replace(/\s*\([^)]*\)\s*$/, '').trim(), n: v.n, d: v.d || 0, y: v.y || 0 });
+      if (v.n > 0) dersler.push({ ham: adP, ad: adP.replace(/\s*\([^)]*\)\s*$/, '').trim(), n: v.n, d: v.d || 0, y: v.y || 0 });
     }
   }
   const N = dersler.reduce((t, x) => t + x.n, 0);
@@ -436,21 +463,22 @@ function karneBlokOku(it, meta) {
   const anahtarHarf = cevapSatirlari.map(c => c.anahtarParca.map(o => o.s.replace(/[^A-E]/gi, '')).join('')).join('');
   if (!meta.anahtar && trUpper(kit) !== 'B' && anahtarHarf) meta.anahtar = trUpper(anahtarHarf);
 
-  let sonuc = null, konular = [], ozet = false, konuSonuc = null;
+  let sonuc = null, konular = [], ozet = false, konuSonuc = null, konuHam = [];
+  const testler = [];   // test test okunan hâli: TYT/AYT ayrımı ve kitapçık sırası bununla yapılır (23-karne-duzen.js)
   // Konu tablosu (her soru ayrı satırsa). Dikkat: tablo konuya göre sıralı olabilir, soru sırasına göre değil.
   if (konuE) {
     const k = konuTablosuOku(sat, konuE);
+    konuHam = k.map(g => [g.ad.trim(), g.u[1] ? 'D' : g.u[2] ? 'Y' : 'B']);
     if (k.length && (!N || k.length === N)) { konuSonuc = k.map(g => g.u[1] ? 'D' : g.u[2] ? 'Y' : 'B'); konular = k.map(g => g.ad.trim()); }
   }
   // 1) Cevap satırları: soru numarası sırasıyla dizilidir, önce bunlar kullanılır
-  if (anahtarHarf && (!N || anahtarHarf.length >= N)) {   // YKS: seçmeli sorular anahtarda var, ders tablosunda sayılmaz
+  if (anahtarHarf) {   // YKS: seçmeli sorular anahtarda var, ders tablosunda sayılmaz
     const l = [];
     let tamam = true;
-    const cwl = cevapSatirlari.flatMap(c => c.anahtarParca).filter(k => !/\s/.test(k.r.trim())).map(k => k.w / k.r.trim().length).sort((a, b) => a - b);
-    const cw0 = cwl.length ? cwl[Math.floor(cwl.length / 2)] : 0;
     cevapSatirlari.forEach((c, i) => {
-      const r = cevapSatiriOku(c.anahtarParca, c.ogrParca, cw0);
+      const r = cevapSatiriOku(c.anahtarParca, c.ogrParca);
       const dr = dersler[i];
+      if (dr) testler.push({ ham: dr.ham, ad: dr.ad, n: dr.n, d: dr.d, y: dr.y, anahtar: trUpper(c.anahtarParca.slice().sort((a, b) => a.x - b.x).map(o => o.s.replace(/[^A-E]/gi, '')).join('')), res: r.join('') });
       if (dr && r.length >= dr.n) {
         const uyar = l => l.filter(x => x === 'D').length === dr.d && l.filter(x => x === 'Y').length === dr.y;
         const fazla = r.length - dr.n;   // YKS: Din ya da onun yerine seçmeli Felsefe; öğrencinin sayılmayan bloğu "girmedi" (X) olur
@@ -463,47 +491,75 @@ function karneBlokOku(it, meta) {
       }
       l.push(...r);
     });
-    if (l.length && (!N || l.length === N || l.length === anahtarHarf.length) && tamam) sonuc = l;
+    if (l.length && (!N || anahtarHarf.length >= N) && (!N || l.length === N || l.length === anahtarHarf.length) && tamam) sonuc = l;
   }
   // 2) Cevap satırı yoksa konu tablosu
   if (!sonuc && konuSonuc) sonuc = konuSonuc;
   // 3) Yalnızca ders toplamları (soru soru bilgi yok)
   if (!sonuc && dersler.length) { sonuc = dersler.flatMap(dersOzetSonuc); ozet = true; }
-  if (!sonuc) return null;
+  if (!sonuc) { meta.bos = (meta.bos || 0) + 1; return null; }
   if (dersler.length && !meta.dersler) meta.dersler = dersler.map(x => ({ ad: x.ad, n: x.n }));
   // Konu adları ancak tablo soru sırasıyla aynıysa sorulara bağlanabilir
   const konuSirali = !!konuSonuc && konuSonuc.join('') === sonuc.join('');
-  return { ad, no: no.trim(), tc: tcE ? tcE.s : '', sube, kitapcik: kit, konular, konuSirali, sonuc, ozet };
+  return { ad, no: no.trim(), tc: tcE ? tcE.s : '', sube, kitapcik: kit, konular, konuSirali, sonuc, ozet, testler: testler.length === dersler.length ? testler : [], konuHam };
 }
 /** Soru soru bilgi yoksa: dersin doğruları, sonra yanlışları, kalanı boş sayılır (net ve ders başarısı doğru çıkar). */
 const dersOzetSonuc = dr => Array.from({ length: dr.n }, (_, i) => i < dr.d ? 'D' : i < dr.d + dr.y ? 'Y' : 'B');
-/** Bir ders satırındaki öğrenci cevaplarını, cevap anahtarındaki harflerin yerine göre sorulara dağıtır.
- *  Harfler eşit genişlikte yazılır; boşluk karakterleri yer kaplamaz, boş bırakılan soru harf grupları arasındaki açıklıktır. */
-function cevapSatiriOku(anahtarParca, ogrParca, cw0 = 0) {
-  const yuvalar = [];
-  anahtarParca.slice().sort((a, b) => a.x - b.x).forEach(k => {
-    const bloklar = k.r.trim().split(/\s+/).filter(Boolean);
-    const harf = bloklar.join('').length;
-    const cw = cw0 || k.w / Math.max(1, harf);
-    // bloklar arasındaki açıklık (10'arlı sütunlar)
-    const ara = bloklar.length > 1 ? Math.max(0, (k.w - harf * cw) / (bloklar.length - 1)) : 0;
+/** Harflerin genişliği (yazı boyuna oranı). Harfler eşit genişlikte değildir; "c" dar, "D" geniştir. */
+const HARF_EN = { A: .579, B: .544, C: .533, D: .615, E: .488, a: .479, b: .525, c: .423, d: .525, e: .498, ' ': .226 };
+const harfEn = c => HARF_EN[c] || .53;
+/** Bir ders satırındaki öğrenci cevaplarını sorulara dağıtır: D / Y / B.
+ *  Boş bırakılan soru yalnızca bir açıklıktır. Harfin hangi soruya ait olduğu üç bilgiyle birlikte bulunur: yeri,
+ *  büyük harfin cevap anahtarıyla aynı, küçük harfin farklı olması ve arada boşluk olmayan harflerin art arda gelmesi. */
+function cevapSatiriOku(anahtarParca, ogrParca) {
+  // Yazı boyu: boşluksuz parçaların genişliğinden
+  const boylar = [...anahtarParca, ...ogrParca].filter(k => !/\s/.test(k.r.trim()) && k.r.trim().length > 2).map(k => k.w / [...k.r.trim()].reduce((a, c) => a + harfEn(c), 0)).sort((a, b) => a - b);
+  const yuvalar = [], top = l => l.reduce((a, c) => a + harfEn(c), 0);
+  let boy = boylar.length ? boylar[boylar.length >> 1] : 0;
+  const ank = anahtarParca.slice().sort((a, b) => a.x - b.x);
+  if (!boy) { const k = ank[0]; if (k) boy = k.w / top([...k.r.trim().replace(/\s+/g, ' ')]) * .96; }
+  ank.forEach(k => {
+    const bl = k.r.trim().split(/\s+/).filter(Boolean), harfW = top([...bl.join('')]) * boy;
+    const tek = i => bl[i].length === 1 && bl[i + 1].length === 1;   // "C E A E": aralıklı yazılmış sütun
+    const aralar = bl.slice(1).map((_, i) => tek(i)), bosluk = Math.max(0, k.w - harfW), dar = harfEn(' ') * boy, nT = aralar.filter(Boolean).length, nG = aralar.length - nT;
+    const t = nG ? Math.min(dar, bosluk / Math.max(1, nT)) : bosluk / Math.max(1, nT), g = nG ? Math.max(0, (bosluk - nT * t) / nG) : 0;
     let x = k.x;
-    bloklar.forEach(bl => { for (const h of bl) { yuvalar.push({ bas: x, x: x + cw / 2, cw, h: trUpper(h), c: '' }); x += cw; } x += ara; });
+    bl.forEach((b, i) => { for (const h of b) { const w = harfEn(h) * boy; yuvalar.push({ x: x + w / 2, h: trUpper(h) }); x += w; } if (i < aralar.length) x += aralar[i] ? t : g; });
   });
-  if (!yuvalar.length) return [];
-  const buyuk = c => c !== trLower(c);
+  const n = yuvalar.length;
+  if (!n) return [];
+  const harfler = [];
   for (const o of ogrParca.slice().sort((a, b) => a.x - b.x)) {
-    const harfler = [...o.r].filter(c => c.trim());
-    let x = o.x;
-    for (const c of harfler) {
-      const orta = x + yuvalar[0].cw / 2;
-      const en = yuvalar.filter(y => !y.c).sort((a, b) => Math.abs(a.x - orta) - Math.abs(b.x - orta))[0];
-      if (!en) break;
-      en.c = c;
-      x = en.bas + en.cw;   // sonraki harf bu sorunun hemen sağından başlar
-    }
+    const r = o.r.trim(), l = [...r.replace(/\s+/g, ' ')], bosS = l.filter(c => c === ' ').length;
+    const ara = bosS ? Math.max(0, (o.w - top(l.filter(c => c !== ' ')) * boy) / bosS) : 0;
+    let x = o.x, bitisik = false;
+    for (const c of l) { if (c === ' ') { x += ara; bitisik = false; continue; } const w = harfEn(c) * boy; harfler.push({ c, x: x + w / 2, bitisik }); x += w; bitisik = true; }
   }
-  return yuvalar.map(y => !y.c ? 'B' : buyuk(y.c) ? 'D' : 'Y');
+  const m = harfler.length, sonuc = new Array(n).fill('B');
+  if (!m || m > n) { harfler.slice(0, n).forEach((h, i) => { sonuc[i] = h.c !== trLower(h.c) ? 'D' : 'Y'; }); return sonuc; }
+  // En az uyumsuzlukla soldan sağa yerleştirme
+  const BIRIM = .55 * boy || 1, AYRIK = 2.5, CELISKI = 12;
+  const buyuk = c => c !== trLower(c);
+  let onceki = null;
+  const geri = [];
+  for (let i = 0; i < m; i++) {
+    const h = harfler[i], b = buyuk(h.c), U = trUpper(h.c), su = new Float64Array(n).fill(Infinity), g = new Int16Array(n).fill(-1);
+    let en = Infinity, enJ = -1;   // j-2 ve öncesinin en iyisi
+    for (let j = i; j <= n - (m - i); j++) {
+      let taban = 0;
+      if (i) {
+        if (j >= 2 && onceki[j - 2] < en) { en = onceki[j - 2]; enJ = j - 2; }
+        const yan = onceki[j - 1], uzak = en + (h.bitisik ? AYRIK : 0);
+        taban = Math.min(yan, uzak); g[j] = yan <= uzak ? j - 1 : enJ;
+      }
+      const d = (h.x - yuvalar[j].x) / BIRIM;
+      su[j] = taban + d * d * .5 + Math.abs(d) * .2 + ((yuvalar[j].h === U) !== b ? CELISKI : 0);
+    }
+    geri.push(g); onceki = su;
+  }
+  let j = onceki.reduce((a, v, k) => (v < onceki[a] ? k : a), n - 1);
+  for (let i = m - 1; i >= 0; i--) { sonuc[j] = buyuk(harfler[i].c) ? 'D' : 'Y'; j = geri[i][j]; }
+  return sonuc;
 }
 /** Konu Analizi tablosu: iki sütun; her sütunda Konu Adı | Sayı | Doğ | Yan | %. Yalnızca tek soruluk satırlar döner. */
 function konuTablosuOku(sat, konuE) {
@@ -542,21 +598,24 @@ function konuTablosuOku(sat, konuE) {
 /** Karneyi programa işler: sınav, sınıflar, öğrenciler ve sonuçlar. */
 function karneUygula(k, hedef = null) {
   const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
-  const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], sinifDegisen: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, uyari: [] };
+  const rapor = { sinavYeni: false, soruEklendi: 0, sinifYeni: [], sinifDegisen: [], ogrYeni: 0, ogrBulundu: 0, sonuc: 0, subesiz: 0, noDegisen: 0, uyari: [] };
   // Sınıflar ve öğrenciler
   const seviyeler = k.ogrenciler.map(o => karneSubeCoz(o.sube)?.seviye).filter(Boolean);
   const cokSeviye = seviyeler.sort((a, b) => seviyeler.filter(x => x === b).length - seviyeler.filter(x => x === a).length)[0] || '';
+  const adSay = new Map(); k.ogrenciler.forEach(o => adSay.set(norm(o.ad), (adSay.get(norm(o.ad)) || 0) + 1));
   const eslesen = k.ogrenciler.map(ko => {
     const { ad, soyad } = adSoyadAyir(ko.ad);
     if (!ad) return null;
     const sb = karneSubeCoz(ko.sube);
     let sinif = sb ? sinifAra(sb) : null;            // sınıf yalnızca yeni öğrenci için açılır
-    let o = ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sinif?.id, seviye: sb?.seviye || cokSeviye });
+    let o = (!ko.no && !ko.tc && !sb && ogrenciNumarasizBul({ ad, soyad, seviye: cokSeviye })) || ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sinif?.id, seviye: sb?.seviye || cokSeviye });
+    if (!o && adSay.get(norm(ko.ad)) === 1) o = ogrenciAdlaBul({ ad, soyad, tc: ko.tc, sinifId: sinif?.id, seviye: sb?.seviye || '' });
     if (o) {
       rapor.ogrBulundu++;
-      if (sb) return { ko, o, sb, vardi: true };
-      if (!o.no && ko.no) o.no = ko.no;
+      // Numarası değişmişse yeni karnedeki numara yazılır (daha eski tarihli karne numarayı geri almaz)
+      if (ko.no && noNormal(o.no) !== noNormal(ko.no) && (!o.no || String(k.tarih || '9') >= ogrSonSinavTarihi(o.id))) { if (o.no) rapor.noDegisen++; o.no = ko.no; }
       if (!o.tc && ko.tc) o.tc = ko.tc;
+      if (sb) return { ko, o, sb, vardi: true };
     } else {
       if (!sinif && sb) { const r = sinifBulAc(sb); sinif = r.c; if (r.yeni) rapor.sinifYeni.push(sinifAdi(r.c)); }
       if (!sinif) {   // şubesi yazılmamış yeni öğrenci: aynı karnedeki en yaygın sınıf seviyesinde "Şubesiz" sınıfa
@@ -572,8 +631,8 @@ function karneUygula(k, hedef = null) {
   }).filter(Boolean);
   // Sınav: adıyla bulunur, yoksa açılır (dersler YKS sırasından, konular karnedeki konu tablosundan)
   let s = hedef || sinavAdBul(k.sinavAdi);
-  const konular = (k.ogrenciler.find(o => o.konular.length === n) || k.ogrenciler[0]).konular;
-  const duzen = yksDuzeni(k.sinavAdi, n);
+  const konular = k.konuListesi || (k.ogrenciler.find(o => o.konular.length === n) || k.ogrenciler[0]).konular;
+  const duzen = k.duzen || yksDuzeni(k.sinavAdi, n);
   if (!s) {
     const sinif0 = eslesen[0] && sinifBul(eslesen[0].o.sinifId);
     s = { id: uid(), ad: k.sinavAdi, tarih: k.tarih || bugun(), kurum: sinif0?.kurum || varsayilanKurum(), seviye: cokSeviye || '', sorular: [] };
@@ -592,6 +651,12 @@ function karneUygula(k, hedef = null) {
     ? (o => /^LGS_/.test(o.duzen) ? o.dersler : null)(ortaokulDersleri(konular.slice(0, 90).map(m => ({ metin: m || '' })), konular.slice(0, 90).map((_, i) => i + 1), cokSeviye || '8')) : null;
   const dersBul = i => lgsDers?.[i - 1] || ((k.ozet || !duzen) && k.dersler ? karneDers(i) : duzen ? duzenDers(duzen, i) : '');
   if (k.ozet) { s.ozetKarne = true; rapor.ozet = true; }
+  if (k.tur && SINAV_TURLERI.includes(k.tur)) { s.tur = k.tur; if (sinavTuruTahmin(s.ad, n) !== k.tur) s.turElle = true; }
+  if (k.birlesik) s.birlesik = k.birlesik;
+  if (k.duzen) {
+    if (s.sorular.length && s.sorular.length < n) secmeliYerAc(s);   // eski kayıtta seçmeli Felsefe soruları yoksa yeri açılır
+    if (s.ozetKarne) { delete s.ozetKarne; s.sorular.forEach(q => { if (!q.kazanimId) q.ders = duzenDers(duzen, +q.no) || q.ders; }); }
+  }
   for (let i = 1; i <= n; i++) {
     let q = s.sorular.find(x => String(x.no) === String(i));
     if (!q) { q = { no: String(i), ders: dersBul(i), kazanimId: '', cevap: '' }; s.sorular.push(q); rapor.soruEklendi++; }
@@ -626,7 +691,8 @@ function karneOgrencisi(ko) {
   const { ad, soyad } = adSoyadAyir(ko.ad);
   if (!ad) return null;
   const sb = karneSubeCoz(ko.sube);
-  return ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId: sb ? sinifAra(sb)?.id : undefined, seviye: sb?.seviye });
+  const sinifId = sb ? sinifAra(sb)?.id : undefined;
+  return (!ko.no && !ko.tc && !sb && ogrenciNumarasizBul({ ad, soyad })) || ogrenciBulEslestir({ ad, soyad, no: ko.no, tc: ko.tc, sinifId, seviye: sb?.seviye }) || ogrenciAdlaBul({ ad, soyad, tc: ko.tc, sinifId, seviye: sb?.seviye || '' });
 }
 /** İki cevap dizisi (D/Y/B) aynı mı? Girmediği seçmeli sorular (X) karşılaştırılmaz. */
 function cevaplarAyni(a, b) {
@@ -651,11 +717,11 @@ function karneIcerikEslesmesi(k) {
   const n = Math.max(...k.ogrenciler.map(o => o.sonuc.length));
   const ogr = k.ogrenciler.map(ko => ({ ko, o: karneOgrencisi(ko) })).filter(x => x.o && x.ko.sonuc.length === n);
   for (const s of S.sinavlar) {
-    if (s.ornek || s.sorular.length !== n) continue;
+    if (s.ornek || s.sorular.length !== n || (k.tur && sinavTuru(s) !== k.tur)) continue;
     // 1) Cevap anahtarı birebir aynı
-    if (k.anahtar && k.anahtar.length === n && s.sorular.every(q => q.cevap)) {
+    if (k.anahtar && k.anahtar.length === n && s.sorular.filter(q => q.cevap).length >= n * 0.9) {
       const sir = s.sorular.slice().sort((a, b) => (+a.no || 0) - (+b.no || 0));
-      if (sir.every((q, i) => trUpper(q.cevap) === trUpper(k.anahtar[i] || ''))) return { s, neden: 'cevap anahtarı aynı' };
+      if (sir.every((q, i) => !q.cevap || !k.anahtar[i] || trUpper(q.cevap) === trUpper(k.anahtar[i]))) return { s, neden: 'cevap anahtarı aynı' };
     }
     // 2) Öğrencilerin cevapları birebir aynı
     const r = S.sonuclar[s.id];
@@ -744,7 +810,8 @@ async function karneleriAyir(girdiler) {
 }
 const k12SinavDosyasiYukle = tekIslem(fileList => k12SinavDosyasiYukleIc(fileList));
 async function k12SinavDosyasiYukleIc(fileList, goster = true) {
-  const kartlar = izliKartlar();
+  const kartlar = izliKartlar(), tur = karneTuru;
+  karneTuru = ''; karneTurCiz();   // seçim yalnız bu yükleme için
   const ciftKontrol = () => { const b = ogrenciCiftleriniBirlestir(); if (b.length) kartlar.push({ ok: true, baslik: 'Çift kayıtlar birleştirildi', detay: `${b.length} öğrenci iki ayrı kayıt olarak görünüyordu; en son sınavdaki sınıfında tek kayıt yapıldı: ${b.slice(0, 5).join(', ')}${b.length > 5 ? '…' : ''}.` }); };
   const hata = f => kartlar.push({ ok: false, baslik: `${f.name} okunamadı`, detay: 'Dosya bozuk, şifreli ya da taranmış (resim) olabilir.' });
   // 1) Karneler okunur ve her biri için aynı sınav var mı bakılır (ad, tarih, cevap anahtarı, öğrenci cevapları)
@@ -755,11 +822,15 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
       await YK.dosya(f.name);
       const k = await karneOku(f);
       if (!k) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu PDF bir K12 sınav karnesine benzemiyor (öğrenci adı ve konu analizi tablosu bulunamadı).' }); continue; }
-      const x = { f, k };
-      const e = await karneSinaviBul(k, karneler);
-      if (!e) { kartlar.push({ ok: false, baslik: `${f.name} atlandı`, detay: 'Seçiminize göre bu karne programa işlenmedi.' }); continue; }
-      x.hedef = e.s; x.not = e.not;
-      karneler.push(x);
+      const ayri = karneAyir(k, tur);
+      if (!ayri.liste.length) { kartlar.push({ ok: false, baslik: `${f.name} atlandı`, detay: `Yalnız “${tur === 'TYT+AYT' ? 'TYT ve AYT' : tur}” okunsun demiştiniz; bu dosya “${ayri.neden}” karnesi.` }); continue; }
+      for (const p of ayri.liste) {
+        const x = { f, k: p };
+        const e = await karneSinaviBul(p, karneler);
+        if (!e) { kartlar.push({ ok: false, baslik: `${f.name} atlandı`, detay: 'Seçiminize göre bu karne programa işlenmedi.' }); continue; }
+        x.hedef = e.s; x.not = [ayri.birlesik && ayri.liste.length > 1 && p === ayri.liste[0] ? 'Bu dosyada TYT ve AYT birlikteydi; iki ayrı sınava ayrıldı.' : '', e.not].filter(Boolean).join(' ');
+        karneler.push(x);
+      }
       YK.sonuc(f.name, true);
     } catch (e) { console.error(e); hata(f); }
   }
@@ -772,12 +843,17 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
       if (!sy) { kartlar.push({ ok: false, baslik: `${f.name} tanınmadı`, detay: 'Bu Excel bir K12 Sınav Ayrıntı Raporu değil. Öğrenci, kazanım, cevap anahtarı ve sonuç Excel\'leri için ilgili sekmedeki düğmeyi kullan.' }); continue; }
       const bas = sy.satirlar.slice(0, ayrintiRaporuMu(sy.satirlar)).flat().filter(Boolean).join(' ');
       const rAd = (/-\s*(.+?)\s+Ayrıntı Raporu/i.exec(bas) || [])[1] || dosyaAdiTemiz(f.name);
-      const ayniKarne = karneler.find(x => norm(x.k.sinavAdi) === norm(rAd) || norm(x.hedef.ad) === norm(rAd));
-      const r = ayrintiRaporuUygula(sy.satirlar, f.name, ayniKarne?.hedef || null);
+      for (const p of ayrintiRaporuAyir(sy.satirlar, ayrintiRaporuMu(sy.satirlar), rAd) || [{ ad: rAd, satirlar: sy.satirlar }]) {
+      const ayniKarne = karneler.find(x => norm(x.k.sinavAdi) === norm(p.ad) || norm(x.hedef.ad) === norm(p.ad));
+      const r = ayrintiRaporuUygula(p.satirlar, f.name, ayniKarne?.hedef || null, p.ad);
       kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.soru} sorunun dersi, doğru cevabı ve kazanımı yüklendi.${r.yeni ? ' Sınav açıldı.' : ''}`, not: r.kzYeni ? `${r.kzYeni} kazanım programda yoktu, eklendi.` : '' });
       filtre.seciliSinav = r.s.id; filtre.snSinav = r.s.id;
+      }
     } catch (e) { console.error(e); hata(f); }
   }
+  // Yüklenen türün tiki kapalıysa açılır: yoksa sınav listede görünmez, "yüklenmedi" sanılır
+  const acilan = [...new Set(karneler.map(x => x.k.tur || sinavTuruTahmin(x.k.sinavAdi, x.k.ogrenciler[0]?.sonuc.length)))].filter(t => SINAV_TURLERI.includes(t) && !seciliTurler().includes(t));
+  if (acilan.length) S.ayarlar.sinavTurleri = [...seciliTurler(), ...acilan];
   // 3) Karneler işlenir
   if (karneler.length) await YK.isleme(karneler.length);
   for (const { f, k, hedef, not: eNot } of karneler) {
@@ -789,6 +865,10 @@ async function k12SinavDosyasiYukleIc(fileList, goster = true) {
       if (r.sinifYeni.length) not.push(`Açılan sınıf: ${[...new Set(r.sinifYeni)].join(', ')}.`);
       if (r.sinifDegisen.length) not.push(`Sınıfı değişen ${r.sinifDegisen.length} öğrenci en son sınavdaki şubesine aktarıldı: ${r.sinifDegisen.slice(0, 5).join(', ')}${r.sinifDegisen.length > 5 ? '…' : ''}.`);
       if (r.subesiz) not.push(`${r.subesiz} öğrencinin karnesinde şube yazmadığı için “Şubesiz” sınıfa kondu; Öğrenciler sekmesinden sınıfını değiştirebilirsin.`);
+      if (r.noDegisen) not.push(`${r.noDegisen} öğrencinin numarası değişmiş; yeni karnedeki numarayla güncellendi, ikinci kayıt açılmadı.`);
+      if (k.bos) not.push(`${k.bos} karne boştu (hiçbir derse girilmemiş), atlandı.`);
+      if (k.eksik) not.push(`${k.eksik} ders soru soru okunamadı; doğru, yanlış ve boş sayıları yazıldı.`);
+      if (k.belirsiz) not.push('B kitapçığının soru sırası karneden bulunamadı; netler doğrudur, konu analizinde kayma olabilir.');
       if (r.uyari.length) not.push(r.uyari.slice(0, 5).join(' · '));
       if (r.ozet) not.push('Bu karnede soru soru cevaplar yok, yalnızca derslerin doğru ve yanlış sayıları var. Net, ders başarısı ve gelişim grafikleri doğru çalışır; kazanım ve konu analizi bu sınav için yapılamaz.');
       kartlar.push({ ok: true, baslik: `${f.name} aktarıldı`, detay: `${r.s.ad}: ${r.sonuc} öğrencinin sonucu girildi. ${r.ogrYeni} öğrenci eklendi, ${r.ogrBulundu} öğrenci zaten vardı.${r.sinavYeni ? ' Sınav açıldı.' : ' Bu sınav programda zaten vardı; yeni sınav açılmadı, sonuçlar güncellendi.'}`, not: not.join(' ') });
