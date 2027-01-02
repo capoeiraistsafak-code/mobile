@@ -10,6 +10,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,7 +26,6 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -50,7 +50,7 @@ public class AnaEkran extends Activity {
 
   private FrameLayout kok;
   private WebView sayfa;
-  private boolean tamEkran;
+  private boolean tamEkran = true;   // uygulama doğrudan tam ekran açılır
   private ValueCallback<Uri[]> secilen;
   private byte[] kaydedilecek;
   private int kapanma;
@@ -61,6 +61,8 @@ public class AnaEkran extends Activity {
     kok = new FrameLayout(this);
     kok.setBackgroundColor(0xFF040B14);
     setContentView(kok);
+    cubuklar(false);
+    kok.getViewTreeObserver().addOnGlobalLayoutListener(this::klavyeyeYerAc);
     sayfaKur();
   }
 
@@ -126,7 +128,15 @@ public class AnaEkran extends Activity {
   @SuppressWarnings("deprecation")
   private void cubuklar(boolean goster) {
     getWindow().getDecorView().setSystemUiVisibility(goster ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-    if (goster) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+  }
+  /** Dosya seçme, yazdırma, klavye ya da başka uygulamadan dönünce Android çubukları geri getirebilir; yeniden gizlenir. */
+  @Override public void onWindowFocusChanged(boolean odak) { super.onWindowFocusChanged(odak); if (odak) cubuklar(!tamEkran); }
+  /** Tam ekranda Android sayfayı klavyeye göre küçültmezse yazılan kutu klavyenin altında kalır; kapanan kısım kadar yer açılır. */
+  private void klavyeyeYerAc() {
+    Rect g = new Rect(); kok.getWindowVisibleDisplayFrame(g);
+    int[] y = new int[2]; kok.getLocationOnScreen(y);
+    int ust = y[1] + kok.getHeight() - g.bottom, bosluk = ust > kok.getRootView().getHeight() / 7 ? ust : 0;
+    if (kok.getPaddingBottom() != bosluk) kok.setPadding(0, 0, 0, bosluk);
   }
 
   @Override protected void onActivityResult(int kod, int sonuc, Intent veri) {
@@ -196,11 +206,10 @@ public class AnaEkran extends Activity {
     @Override public void onFinish() { asil.onFinish(); yazdirmaBitti(); }
   }
 
-  /** Geri tuşu: önce açık pencereyi kapatır, yoksa programı arkaya alır (kapatmaz). */
+  /** Geri tuşu: önce açık pencereyi kapatır, yoksa programı arkaya alır (kapatmaz). Tam ekrandan üst çubuktaki düğmeyle çıkılır. */
   @SuppressWarnings("deprecation")
   @Override public void onBackPressed() {
     if (sayfa == null) return;
-    if (tamEkran) { sayfa.evaluateJavascript("document.exitFullscreen()", null); return; }
     sayfa.evaluateJavascript("(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d) return false; if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; })()", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
   }
   @Override protected void onPause() { if (sayfa != null) sayfa.onPause(); super.onPause(); }

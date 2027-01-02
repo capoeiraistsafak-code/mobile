@@ -12,7 +12,8 @@
   P.dispatchEvent = function (e) { if (e.type === 'click' && dosya(this)) { kaydet(this); return true; } return gonder.call(this, e); };
   document.addEventListener('click', e => { const a = e.target.closest?.('a[download]'); if (a && dosya(a)) { e.preventDefault(); kaydet(a); } }, true);
   // Tam ekran ve döndürme kilidi Android'in kendi yöntemiyle yapılır: sayfa başka bir pencereye taşınmaz
-  let tam = null; const tamYap = v => { tam = v; A.tamEkran(!!v); document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); };
+  let tam = document.documentElement; A.tamEkran(true);   // uygulama doğrudan tam ekran açılır
+  const tamYap = v => { tam = v; A.tamEkran(!!v); document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve(); };
   Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get: () => tam });
   Element.prototype.requestFullscreen = function () { return tamYap(this); }; Document.prototype.exitFullscreen = () => { A.yonKilidi(false); return tamYap(null); };
   if (window.ScreenOrientation) { ScreenOrientation.prototype.lock = () => { A.yonKilidi(true); return Promise.resolve(); }; ScreenOrientation.prototype.unlock = () => A.yonKilidi(false); }
