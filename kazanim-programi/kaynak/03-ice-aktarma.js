@@ -770,9 +770,66 @@ function sinifCozumle(r, ayar) {
   return { kurum, seviye: String(seviye), sube };
 }
 const sinifVarMi = c => S.siniflar.find(x => !x.ornek && x.kurum === c.kurum && x.seviye === c.seviye && trUpper(x.sube) === c.sube);
+/** İki yazı arasındaki harf farkı (en çok sinir + 1 döner). */
+function harfFarki(a, b, sinir = 2) {
+  if (Math.abs(a.length - b.length) > sinir) return sinir + 1;
+  let on = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const su = [i];
+    for (let j = 1; j <= b.length; j++) su[j] = Math.min(on[j] + 1, su[j - 1] + 1, on[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    on = su;
+  }
+  return Math.min(on[b.length], sinir + 1);
+}
+const duzeyGrubu = v => (String(v) === 'Mezun' ? '12' : String(v || ''));
+/** Aynı kişinin yanlış yazılmış adı mı? Uzun adlarda en çok iki harf fark; iki kısa ad karışmasın diye en az 8 harf. */
+const adBenzer = (x, y) => Math.min(x.tam.length, y.tam.length) >= 8 && harfFarki(x.tam, y.tam) <= 2;
+/** Liste bütün kurumu mu kapsıyor (tek sınıfın listesi değil)? */
+const tamListeMi = n => n > 20 && n >= S.ogrenciler.filter(o => !o.ornek).length / 2;
+/** Yeni listedeki satırları programdaki öğrencilerle eşleştirir. Numaralar yenilenmiş olabileceği için ÖNCE ADA bakılır;
+ *  numara tek başına yetmez (eski numara artık başka öğrencinin olabilir). satirlar: [{ad, soyad, no, c:{kurum,seviye,sube}|null}] → Map(satır → öğrenci) */
+function listeEslestir(satirlar) {
+  const tamListe = tamListeMi(satirlar.length), yakin = (a, b) => Math.abs((+a || 0) - (+b || 0)) <= 1;
+  const es = new Map(), sinifAnahtar = c => `${c.kurum}|${c.seviye}|${trUpper(c.sube || '')}`;
+  const sonT = new Map();
+  for (const s of S.sinavlar) for (const id in S.sonuclar[s.id] || {}) { const t = String(s.tarih || ''); if (t >= (sonT.get(id) || '')) sonT.set(id, t); }
+  let bos = S.ogrenciler.filter(o => !o.ornek).map(o => { const c = sinifBul(o.sinifId); return { o, ad: o.ad, soyad: o.soyad, tam: norm(`${o.ad} ${o.soyad}`), no: noNormal(o.no), sinif: c ? sinifAnahtar(c) : '', duzey: duzeyGrubu(c?.seviye), t: sonT.get(o.id) || '' }; });
+  let kalan = satirlar.map(r => ({ r, ad: r.ad, soyad: r.soyad, tam: norm(`${r.ad} ${r.soyad}`), no: noNormal(r.no), sinif: r.c ? sinifAnahtar(r.c) : '', duzey: duzeyGrubu(r.c?.seviye) }));
+  const tur = (uyar, tek = true) => {
+    for (const x of kalan) {
+      const l = bos.filter(y => uyar(x, y));
+      if (!l.length || (tek && (l.length > 1 || kalan.filter(z => !es.has(z.r) && uyar(z, l[0])).length > 1))) continue;
+      const y = l.sort((a, b) => (b.no === x.no) - (a.no === x.no) || b.t.localeCompare(a.t))[0];
+      es.set(x.r, y.o); bos = bos.filter(z => z !== y);
+    }
+    kalan = kalan.filter(x => !es.has(x.r));
+  };
+  const ayniAd = (x, y) => x.tam === y.tam, uyumlu = (x, y) => adUyumlu(x.ad, x.soyad, y.ad, y.soyad);
+  tur((x, y) => ayniAd(x, y) && x.sinif && x.sinif === y.sinif, false);
+  tur((x, y) => x.no && x.no === y.no && uyumlu(x, y), false);
+  tur((x, y) => ayniAd(x, y) && x.duzey && x.duzey === y.duzey);
+  tur((x, y) => ayniAd(x, y) && (!x.duzey || !y.duzey || yakin(x.duzey, y.duzey)));   // sınıf atlamış olabilir; uzak sınıftaki aynı ad başka kişidir
+  tur((x, y) => uyumlu(x, y) && x.sinif && x.sinif === y.sinif);
+  tur((x, y) => x.duzey && x.duzey === y.duzey && (uyumlu(x, y) || ((tamListe || x.sinif === y.sinif) && adBenzer(x, y))));
+  return es;
+}
+/** Listede olmayan kayıt, listedeki bir öğrencinin yanlış yazılmış ikinci kaydıysa birleştirilir. Aynı sınava ikisi de girmişse ayrı kişidir. */
+function yanlisYazilaniBirlestir(listede) {
+  const bilgi = o => ({ o, ad: o.ad, soyad: o.soyad, tam: norm(`${o.ad} ${o.soyad}`), duzey: duzeyGrubu(sinifBul(o.sinifId)?.seviye) });
+  const A = S.ogrenciler.filter(o => listede.has(o.id)).map(bilgi), birlesen = [], giden = new Set();
+  for (const x of S.ogrenciler.filter(o => !o.ornek && !listede.has(o.id)).map(bilgi)) {
+    const l = A.filter(y => y.duzey === x.duzey && (y.tam === x.tam || adUyumlu(y.ad, y.soyad, x.ad, x.soyad) || adBenzer(x, y)));
+    if (l.length !== 1 || Object.values(S.sonuclar).some(r => r[x.o.id] && r[l[0].o.id])) continue;
+    const { ad, soyad } = l[0].o;
+    birlesen.push(`${adSoyad(x.o)} → ${adSoyad(l[0].o)}`);
+    ogrenciBirlestir(l[0].o, x.o); Object.assign(l[0].o, { ad, soyad }); giden.add(x.o.id);
+  }
+  if (giden.size) S.ogrenciler = S.ogrenciler.filter(o => !giden.has(o.id));
+  return birlesen;
+}
 /** Öğrenci satırlarını uygular. ayar: {vk, genelKurum, vs, vsb, cakisma} */
 function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
-  const sonuc = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0, subesiz: 0, dokunulan: new Set() };
+  const sonuc = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0, subesiz: 0, noDegisen: 0, birlesen: [], dokunulan: new Set() };
   // K12 öğrenci listesi (şubeler "12/MF-A OKUL" gibi): şubesi boş öğrenci, en kalabalık seviyedeki "ŞUBESİZ" sınıfa gider
   const k12Sube = kayitlar.filter(r => r.sinif && /\//.test(r.sinif));
   let subesizSinif = null;
@@ -782,6 +839,7 @@ function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
     const cok = Object.entries(say).sort((a, b) => b[1] - a[1])[0]?.[0];
     if (cok) subesizSinif = { kurum: seviyeliKurum(cok, varsayilanTip()), seviye: cok, sube: 'ŞUBESİZ' };
   }
+  const satirlar = [];
   for (const r of kayitlar) {
     let ad = r.ad || '', soyad = r.soyad || '';
     if (r.adsoyad && !ad && !soyad) {
@@ -790,34 +848,38 @@ function ogrenciSatirlariUygula(kayitlar, ayar, kaynakId) {
       ad = parca.join(' ');
     } else if (r.adsoyad && !ad) ad = r.adsoyad;
     if (!ad && !soyad) { sonuc.hatali++; continue; }
-    const bosSube = subesizSinif && !r.sinif && !r.seviye && !r.sube;
-    if (bosSube) sonuc.subesiz++;
-    const { kurum, seviye, sube } = bosSube ? subesizSinif : sinifCozumle(r, ayar);
-    const sinif = sinifGetirVeyaOlustur(kurum, seviye, sube);
-    const no = (r.no || '').trim();
-    const ayniTip = o => kurumTipi(sinifBul(o.sinifId)?.kurum) === kurumTipi(kurum);
-    const mevcut = no
-      ? S.ogrenciler.find(o => !o.ornek && o.no === no && ayniTip(o) && !sonuc.dokunulan.has(o.id))
-      : (S.ogrenciler.find(o => !o.ornek && norm(adSoyad(o)) === norm(ad + ' ' + soyad) && o.sinifId === sinif.id && !sonuc.dokunulan.has(o.id))
-        || S.ogrenciler.find(o => !o.ornek && adUyumlu(o.ad, o.soyad, ad, soyad) && o.sinifId === sinif.id && !sonuc.dokunulan.has(o.id)));
+    const bosSube = !!subesizSinif && !r.sinif && !r.seviye && !r.sube;
+    satirlar.push({ ad: ad.trim(), soyad: soyad.trim(), no: (r.no || '').trim(), c: bosSube ? null : sinifCozumle(r, ayar) });
+  }
+  const es = listeEslestir(satirlar);
+  for (const r of satirlar) {
+    const { ad, soyad, no } = r, mevcut = es.get(r);
+    if (mevcut && ayar.cakisma === 'atla') { sonuc.dokunulan.add(mevcut.id); sonuc.atlandi++; continue; }
+    if (!r.c) sonuc.subesiz++;
+    const c = r.c || (mevcut ? null : subesizSinif);   // şubesi yazılmamış, tanınan öğrenci kendi sınıfında kalır
+    const sinifId = c ? sinifGetirVeyaOlustur(c.kurum, c.seviye, c.sube).id : mevcut.sinifId;
     if (mevcut) {
       sonuc.dokunulan.add(mevcut.id);
-      if (ayar.cakisma === 'atla') { sonuc.atlandi++; continue; }
       // Adın biri yazılmamışsa (ör. "Ayşe Nur" yerine "Ayşe") daha uzun olan ad korunur
-      const uzunAd = adUyumlu(mevcut.ad, mevcut.soyad, ad, soyad) && mevcut.ad.trim().split(/\s+/).length > ad.trim().split(/\s+/).length ? mevcut.ad : ad.trim();
-      Object.assign(mevcut, { ad: uzunAd, soyad: soyad.trim(), sinifId: sinif.id, kaynakId });
+      const uzunAd = adUyumlu(mevcut.ad, mevcut.soyad, ad, soyad) && mevcut.ad.trim().split(/\s+/).length > ad.split(/\s+/).length ? mevcut.ad : ad;
+      if (no && noNormal(mevcut.no) !== noNormal(no)) { if (mevcut.no) sonuc.noDegisen++; mevcut.no = no; }
+      Object.assign(mevcut, { ad: uzunAd, soyad, sinifId, kaynakId });
       sonuc.guncellendi++;
     } else {
-      const o = { id: uid(), no, ad: ad.trim(), soyad: soyad.trim(), sinifId: sinif.id, kaynakId };
+      const o = { id: uid(), no, ad, soyad, sinifId, kaynakId };
       S.ogrenciler.push(o);
       sonuc.dokunulan.add(o.id);
       sonuc.eklendi++;
     }
   }
+  if (ayar.cakisma !== 'atla' && tamListeMi(sonuc.dokunulan.size)) sonuc.birlesen = yanlisYazilaniBirlestir(sonuc.dokunulan);
   // Yer değiştiren öğrencilerin eski sınıfları boş kaldıysa kaldır
   S.siniflar = S.siniflar.filter(c => S.ogrenciler.some(o => o.sinifId === c.id) || c.elle);
   return sonuc;
 }
+/** Numarası değişen ve birleştirilen öğrencilerin açıklaması. */
+const listeNotu = r => [r.noDegisen && `${r.noDegisen} öğrencinin numarası yeni listedeki numarayla güncellendi; öğrenciler adından bulundu, sınav sonuçları korundu.`,
+  r.birlesen?.length && `Adı farklı yazılmış ${r.birlesen.length} ikinci kayıt birleştirildi: ${r.birlesen.join(', ')}.`].filter(Boolean).join(' ');
 const ozetMetni = (r, birim) => `${r.eklendi} ${birim} eklendi, ${r.guncellendi} güncellendi${r.atlandi ? `, ${r.atlandi} atlandı` : ''}${r.hatali ? `, ${r.hatali} satır boş/hatalı` : ''}.`;
 
 async function ogrenciIceAktarElle(girdiler, klasor) {
@@ -865,19 +927,19 @@ async function ogrenciIceAktarElle(girdiler, klasor) {
       const genelKurum = $('[name=genelKurum]').value;
       const cakisma = $('[name=cakisma]').value;
       const oncekiSiniflar = new Set(S.siniflar.map(c => c.id));
-      const toplam = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0 };
+      const toplam = { eklendi: 0, guncellendi: 0, atlandi: 0, hatali: 0, noDegisen: 0, birlesen: [] };
       const cikanlar = [];
       for (const p of secilenler) {
         const ayar = { vk: $(`[data-vk="${p.i}"]`).value, genelKurum, vs: $(`[data-vs="${p.i}"]`).value, vsb: $(`[data-vsb="${p.i}"]`).value.trim(), cakisma };
         const k = kaynakKaydiAl('ogrenci', p, ayar);
         const r = ogrenciSatirlariUygula(p.kayitlar, ayar, k.id);
-        Object.keys(toplam).forEach(x => { toplam[x] += r[x]; });
+        ['eklendi', 'guncellendi', 'atlandi', 'hatali', 'noDegisen'].forEach(x => { toplam[x] += r[x]; }); toplam.birlesen.push(...r.birlesen);
         toplam.cikarildi = (toplam.cikarildi || 0) + sinifListesiniYenile(r.dokunulan, k.id);
         kaynakTaniticisiniSakla(k, p.handle).then(() => { kaydet(); ciz(); });
       }
       kaydet(); ciz();
       const yeniSiniflar = S.siniflar.filter(c => !oncekiSiniflar.has(c.id)).sort(sinifSirala);
-      cikanlariSor('ogrenci', cikanlar, ozetMetni(toplam, 'öğrenci') + (toplam.cikarildi ? ` ${toplam.cikarildi} öğrenci yeni listede olmadığı için çıkarıldı.` : '') + ' Liste kaydedildi; “İçe aktarılan listeler” bölümünden güncelleyebilir veya silebilirsiniz.',
+      cikanlariSor('ogrenci', cikanlar, ozetMetni(toplam, 'öğrenci') + (toplam.cikarildi ? ` ${toplam.cikarildi} öğrenci yeni listede olmadığı için çıkarıldı.` : '') + (listeNotu(toplam) ? ' ' + listeNotu(toplam) : '') + ' Liste kaydedildi; “İçe aktarılan listeler” bölümünden güncelleyebilir veya silebilirsiniz.',
         yeniSiniflar.length ? `<p><b>Sistemde olmayan ${yeniSiniflar.length} sınıf otomatik oluşturuldu:</b></p><ul>${yeniSiniflar.map(c => `<li>${esc(sinifAdi(c))} · ${S.ogrenciler.filter(o => o.sinifId === c.id).length} öğrenci</li>`).join('')}</ul>` : '');
     },
   });
@@ -1118,13 +1180,14 @@ async function hizliAktar(tur, girdiler, klasor) {
       kartlar.push({ ok: false, baslik: `${sayfalar[0].dosya} aktarılamadı`, detay: denemeler[0].hata, ornek: tur, elle: girdi ? () => elle([girdi], false) : null });
       continue;
     }
-    const top = { eklendi: 0, guncellendi: 0, cikarildi: 0, subesiz: 0 };
+    const top = { eklendi: 0, guncellendi: 0, cikarildi: 0, subesiz: 0, noDegisen: 0, birlesen: [] };
     let k12 = null;
     for (const { p, ayar } of iyiler) {
       const k = kaynakKaydiAl(tur, p, ayar);
       const r = ogr ? ogrenciSatirlariUygula(p.kayitlar, ayar, k.id) : kazanimSatirlariUygula(p.kayitlar, ayar, k.id);
       if (r.k12) k12 = r.k12;
       top.eklendi += r.eklendi; top.guncellendi += r.guncellendi; top.subesiz += r.subesiz || 0;
+      top.noDegisen += r.noDegisen || 0; top.birlesen.push(...(r.birlesen || []));
       if (ogr) top.cikarildi += sinifListesiniYenile(r.dokunulan, k.id);   // eski liste gider, yenisi gelir
       else cikanlar.push(...S.kazanimlar.filter(z => z.kaynakId === k.id && !r.dokunulan.has(z.id)));
       kaynakTaniticisiniSakla(k, p.handle).then(() => { kaydet(); ciz(); });
@@ -1142,6 +1205,7 @@ async function hizliAktar(tur, girdiler, klasor) {
     const kart = { ok: true, baslik: `${sayfalar[0].dosya} aktarıldı`, detay: `${ozet}.${hedef ? ` ${ogr ? 'Sınıf' : 'Ders'}: ${hedef}.` : ''}` };
     const notlar = [];
     if (ogr) {
+      if (listeNotu(top)) notlar.push(listeNotu(top));
       // Yeni listede şubesi değişen öğrenciler yeni sınıfına taşındı
       const yeniK = new Set(iyiler.map(d => S.kaynaklar.find(x => x.tur === 'ogrenci' && x.yol === d.p.yol && x.sayfa === d.p.sayfa)?.id).filter(Boolean));
       const tasinan = S.ogrenciler.filter(o => yeniK.has(o.kaynakId) && onceOgr.has(o.id) && onceOgr.get(o.id).sinifId !== o.sinifId);
@@ -1377,7 +1441,7 @@ async function kaynakGuncelle(id, sessiz = false) {
   const yeniDersler = [...new Set(S.kazanimlar.filter(z => !oncekiDersler.has(norm(z.ders))).map(z => z.ders))].sort(cmpTr);
   const ekHtml = (yeniSiniflar.length ? `<p><b>Sistemde olmayan ${yeniSiniflar.length} sınıf otomatik oluşturuldu:</b> ${yeniSiniflar.map(c => esc(sinifAdi(c))).join(', ')}</p>` : '')
     + (yeniDersler.length ? `<p><b>Sistemde olmayan ${yeniDersler.length} ders otomatik oluşturuldu:</b> ${yeniDersler.map(esc).join(', ')}</p>` : '');
-  if (!sessiz) cikanlariSor(k.tur, cikanlar, `“${k.dosya}” güncellendi: ` + ozetMetni(r, k.tur === 'ogrenci' ? 'öğrenci' : 'kazanım') + (r.cikarildi ? ` ${r.cikarildi} öğrenci yeni listede olmadığı için çıkarıldı.` : ''), ekHtml);
+  if (!sessiz) cikanlariSor(k.tur, cikanlar, `“${k.dosya}” güncellendi: ` + ozetMetni(r, k.tur === 'ogrenci' ? 'öğrenci' : 'kazanım') + (r.cikarildi ? ` ${r.cikarildi} öğrenci yeni listede olmadığı için çıkarıldı.` : '') + (k.tur === 'ogrenci' && listeNotu(r) ? ' ' + listeNotu(r) : ''), ekHtml);
   return { ...r, cikanlar };
 }
 const tumunuGuncelle = tekIslem(tumunuGuncelleIc);
