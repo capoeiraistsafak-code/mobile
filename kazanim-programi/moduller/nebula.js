@@ -428,11 +428,12 @@ class NebulaArayuzu extends ProgramArayuzu {
   }
   ac() { this.#bicim(); this.ayarDegisti(); }
   ayarDegisti() { if (NebulaEfekt.izin) NebulaKitap.yukle().catch(h => console.warn('Nebula efekti yüklenemedi:', h)); else NebulaEfekt.bitir(); TozTutarlilik.uyan(); }
-  kapat() { NebulaEfekt.bitir(); TozTutarlilik.birak(); $$('.nb-tutar').forEach(x => x.remove()); document.getElementById('nebulaToz')?.remove(); }
-  /** Dağılım grafiği her çizildiğinde yanına tutarlılığı gösteren toz adam konur. */
+  kapat() { NebulaEfekt.bitir(); TozTutarlilik.birak(); if (typeof GrafikYildizlari !== 'undefined') GrafikYildizlari.kaldir(); $$('.nb-tutar').forEach(x => x.remove()); document.getElementById('nebulaToz')?.remove(); }
+  /** Dağılım grafiği her çizildiğinde üstüne yükseliş yıldızları (Milenyum modülü varsa), yanına tutarlılığı gösteren toz adam konur. */
   dagilim(veri) {
+    const v = veri(); if (typeof GrafikYildizlari !== 'undefined') GrafikYildizlari.kur(v);
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!yan) return;
-    const k = dagilimTutarliligi(veri().noktalar), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu !== 'net' ? 'puan' : 'net', d = document.createElement('section'), detay = $('#anNoktaDetay');
+    const k = dagilimTutarliligi(v.noktalar), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu !== 'net' ? 'puan' : 'net', d = document.createElement('section'), detay = $('#anNoktaDetay');
     yan.querySelector('.nb-tutar')?.remove(); d.className = 'nb-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
     d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><div class="nb-adam"><span class="nb-olcek" aria-hidden="true"><i>%100</i><i>%0</i></span><span class="nb-cizgi" aria-hidden="true"></span></div><p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Toz adam, grafik ne kadar tutarlıysa aşağıdan yukarıya o kadar şekil alır. Çizginin üstünde kalan tutarsız kısımda tozlar dağınıktır. %100: bütün noktalar ortalamada.</p>`;
     yan.prepend(d); if (detay) d.after(detay); TozTutarlilik.kur(d, k.oran / 100, anAnimasyon);

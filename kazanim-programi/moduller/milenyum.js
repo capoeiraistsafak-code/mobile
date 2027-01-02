@@ -415,7 +415,7 @@ class DegisimYildizlari {
     l.forEach((q, i) => { q.y = Math.max(i ? l[i - 1].y + ara : ust, q.x.p[q.x.p.length - 1][1]); }); for (let i = l.length - 1, s = alt; i >= 0; i--, s -= ara) { if (l[i].y > s) l[i].y = s; else s = l[i].y; }
   }
   #isim(c, q, a, parlak, dolu) {
-    const [x, y] = q.x.p[q.x.p.length - 1]; c.font = '700 14px Milenyum, Nunito, sans-serif'; const w = c.measureText(q.x.yazi).width;
+    const [x, y] = q.x.p[q.x.p.length - 1]; c.font = `700 14px ${document.documentElement.dataset.arayuz === 'nebula' ? '' : 'Milenyum, '}Nunito, sans-serif`; const w = c.measureText(q.x.yazi).width;
     q.x0 ??= Math.max(w + 6, Math.min(this.#W - 6, x + 8)); q.w = w;
     if (q.y == null) { q.y = Math.max(16, Math.min(this.#H - 70, y)); const y0 = q.y, bos = v => v >= 12 && v <= this.#H - 62 && !dolu.some(o => Math.abs(o.y - v) < 20 && Math.abs(o.x0 - q.x0) < Math.max(o.w, w) + 8);
       for (let i = 0; i < 30; i++) { const v = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 10; if (bos(v)) { q.y = v; break; } } }
@@ -449,6 +449,20 @@ class DegisimYildizlari {
   }
 }
 
+/** Yıldızları dağılım grafiğinin üstüne, açıklamasını altına koyar. Milenyum ve Nebula arayüzleri ortak kullanır. */
+const GrafikYildizlari = new class {
+  #yildiz = null; #sahne = null;
+  kaldir() { $$('.ml-yildizlar, .ml-yildiz').forEach(x => x.remove()); this.#yildiz = this.#sahne = null; }
+  kur(v) {
+    this.kaldir(); const svg = $('#anAnaGrafik svg'); if (!svg) return; const y = this.#yildiz = new DegisimYildizlari(v), d = document.createElement('div'); d.className = 'ml-yildiz'; d.innerHTML = y.html(AN.nokta === 'sinif' ? 'o sınıfın' : AN.nokta === 'sinav' ? 'bütün' : 'o öğrencinin'); $('#anLejant').after(d);
+    d.onclick = e => { const b = e.target.closest('[data-ml-kim]'); if (b) { e.stopPropagation(); this.#odakla(b.dataset.mlKim); } };
+    if (!y.liste.length) return; const t = GrafikEfekti.ortu(svg); t.classList.add('ml-yildizlar'); this.#sahne = new NoronSahne(t, y);
+  }
+  #odakla(kim) { const y = this.#yildiz; y.odak = y.odak === kim ? '' : kim; $$('[data-ml-kim]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mlKim === y.odak)); if (this.#sahne?.tuval.isConnected) NoronDongu.ekle(this.#sahne); }
+  /** Grafikte hareket eden yıldıza tıklandı mı? */
+  tikla(e) { const t = this.#sahne?.tuval; if (!t?.isConnected || !e.isTrusted || !e.target.closest?.('#anAnaGrafik')) return; const r = t.getBoundingClientRect(), kim = this.#yildiz.bul(e.clientX - r.left, e.clientY - r.top, r.width); if (kim) this.#odakla(kim); }
+}();
+
 class MilenyumArayuzu extends ProgramArayuzu {
   static HAREKETLER = [['karisik', 'Karışık'], ['dalga', 'Dalga'], ['kalp', 'Kalp atışı'], ['dunya', 'Dünya']];
   static get hareket() { return EkranDurumu.al('ml-hareket', 'karisik'); }
@@ -471,14 +485,14 @@ class MilenyumArayuzu extends ProgramArayuzu {
   kapat() {
     this.#gozcu?.disconnect(); this.#gozcu = null; clearInterval(this.#saat); cancelAnimationFrame(this.#raf); this.#raf = 0; this.#kuyruk.clear();
     this.#bekleme?.kapat(); this.#bekleme = null; NoronDongu.hepsiniKapat(); this.#ana = this.#cekirdek = this.#kilit = null;
-    $$('.ml-saat, .ml-ana, .ml-tutar, .ml-yildiz, .ml-bekle, .ml-ortu, .ml-hesap').forEach(x => x.remove()); $$('.ml-yer').forEach(x => x.classList.remove('ml-yer')); $$('.ml-dogus').forEach(x => x.classList.remove('ml-dogus'));
+    GrafikYildizlari.kaldir(); $$('.ml-saat, .ml-ana, .ml-tutar, .ml-bekle, .ml-ortu, .ml-hesap').forEach(x => x.remove()); $$('.ml-yer').forEach(x => x.classList.remove('ml-yer')); $$('.ml-dogus').forEach(x => x.classList.remove('ml-dogus'));
   }
   ayarDegisti() { if (this.#efektSon !== MilenyumArayuzu.efekt) { this.kapat(); this.ac(); } }
   #efektSon = null;
   /** Dağılım grafiği her çizildiğinde sağına tutarlılık küresi konur (yalnız Milenyum seçiliyken). */
   dagilim(veri) {
     const yan = $('#mod-analiz .an-yan') || $('#anAnaKart')?.parentElement.querySelector('.an-yan'); if (!this.#gozcu || !yan) return;
-    const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; this.#yildizKur(v); yan.querySelector('.ml-tutar')?.remove();
+    const v = veri(), k = new TutarlilikKuresi(v, anAnimasyon && MilenyumArayuzu.efekt); k.hareket = MilenyumArayuzu.hareket; GrafikYildizlari.kur(v); yan.querySelector('.ml-tutar')?.remove();
     const d = document.createElement('section'), yuzde = '%' + fmt(k.oran, 0), birim = AN.olcu !== 'net' ? 'puan' : 'net', neye = k.tek ? 'sınavların genel ortalamasından' : 'kendi sınavının ortalamasından'; d.className = 'ml-tutar'; d.setAttribute('aria-label', 'Dağılım tutarlılığı');
     d.innerHTML = `<h2>Dağılım tutarlılığı <b>${yuzde}</b></h2><canvas></canvas>${MilenyumArayuzu.hareketHtml()}${k.adet > 1 ? `<p class="ml-kalp">Kalp: <b>${k.durum}</b> · dakikada <b>${k.nabiz}</b> atış</p>` : ''}<p>Grafikteki <b>${k.adet.toLocaleString('tr-TR')}</b> nokta, ${neye} ortalama <b>${fmt(k.sapma, 1)} ${birim}</b> uzakta.</p><p class="small">Başarısı yüksek olan nokta ortadaki ışığa yakın, düşük olan uzaktır.</p><p class="small">Noktalar grafikte ne kadar bir aradaysa kalp o kadar canlı atar; dağıldıkça yavaşlar, zayıflar ve söner. Ortadaki ışık %100'de yeşil, %50'de sarı, %0'da kırmızıdır. %100: bütün noktalar ortalamada. Bir noktaya tıklayınca ayrıntısı aşağıda açılır.</p>`;
     yan.prepend(d); const t = d.querySelector('canvas'), detay = $('#anNoktaDetay'); this.#tutar = new NoronSahne(t, k); if (detay) d.after(detay);   // ayrıntı kutusu kürenin hemen altında
@@ -491,15 +505,7 @@ class MilenyumArayuzu extends ProgramArayuzu {
       const kutu = $('#anNoktaDetay'), alt = kutu?.getBoundingClientRect().top - (innerHeight - 260); if (alt > 0) scrollBy({ top: alt, behavior: ML_AZ_HAREKET.matches ? 'auto' : 'smooth' });
     };
   }
-  #tutar = null; #yildiz = null; #yildizSahne = null;
-  #yildizKur(v) {
-    $$('.ml-yildizlar, .ml-yildiz').forEach(x => x.remove()); const svg = $('#anAnaGrafik svg'); if (!svg) return; const y = this.#yildiz = new DegisimYildizlari(v), d = document.createElement('div'); d.className = 'ml-yildiz'; d.innerHTML = y.html(AN.nokta === 'sinif' ? 'o sınıfın' : AN.nokta === 'sinav' ? 'bütün' : 'o öğrencinin'); $('#anLejant').after(d);
-    d.onclick = e => { const b = e.target.closest('[data-ml-kim]'); if (b) { e.stopPropagation(); this.#odakla(b.dataset.mlKim); } };
-    if (!y.liste.length) return; const t = GrafikEfekti.ortu(svg); t.classList.add('ml-yildizlar'); this.#yildizSahne = new NoronSahne(t, y);
-  }
-  #odakla(kim) { const y = this.#yildiz; y.odak = y.odak === kim ? '' : kim; $$('[data-ml-kim]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mlKim === y.odak)); if (this.#yildizSahne?.tuval.isConnected) NoronDongu.ekle(this.#yildizSahne); }
-  /** Grafikte hareket eden yıldıza tıklandı mı? */
-  tikla(e) { const t = this.#yildizSahne?.tuval; if (!t?.isConnected || !e.isTrusted || !e.target.closest?.('#anAnaGrafik')) return; const r = t.getBoundingClientRect(), kim = this.#yildiz.bul(e.clientX - r.left, e.clientY - r.top, r.width); if (kim) this.#odakla(kim); }
+  #tutar = null;
   /** Hareketsiz görünümde seçilen nokta değişince küre bir kez daha çizilir. */
   tutarYenile() { if (this.#tutar?.tuval.isConnected) NoronDongu.ekle(this.#tutar); }
   /** Sayfaya yeni eklenen parçalarda efekt yeri var mı? */
@@ -552,4 +558,4 @@ class MilenyumArayuzu extends ProgramArayuzu {
   }
 }
 { let z = 0; addEventListener('resize', () => { clearTimeout(z); z = setTimeout(() => GrafikEfekti.yenidenYerlestir(), 250); }); }
-{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); document.addEventListener('click', e => { const h = e.target.closest?.('[data-ml-hareket]'); if (h) m.hareketSec(h.dataset.mlHareket); m.tikla(e); m.tutarYenile(); }); Arayuzler.kaydol(m); }
+{ const m = new MilenyumArayuzu(); document.addEventListener('kt-dagilim', e => m.dagilim(e.detail)); document.addEventListener('click', e => { const h = e.target.closest?.('[data-ml-hareket]'); if (h) m.hareketSec(h.dataset.mlHareket); GrafikYildizlari.tikla(e); m.tutarYenile(); }); Arayuzler.kaydol(m); }
